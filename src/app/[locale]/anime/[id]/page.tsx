@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
@@ -15,6 +16,26 @@ function strip(html: string | null): string {
     .replace(/<[^>]+>/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+export async function generateMetadata({
+  params: { locale, id }
+}: {
+  params: { locale: string; id: string };
+}): Promise<Metadata> {
+  const m = await getMedia(Number(id));
+  if (!m) return { title: 'Anime not found — Anime Loft' };
+  const title = titleOf(m, locale);
+  const desc = strip(m.description).slice(0, 160);
+  return {
+    title: `${title} — Anime Loft`,
+    description: desc || `Watch ${title} on Anime Loft.`,
+    openGraph: {
+      title: `${title} — Anime Loft`,
+      description: desc || undefined,
+      images: [{ url: coverOf(m) }]
+    }
+  };
 }
 
 export default async function AnimePage({

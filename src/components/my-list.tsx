@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 
 interface Fav {
@@ -11,6 +12,8 @@ interface Fav {
 }
 
 export function MyList() {
+  const t = useTranslations('list');
+  const tNav = useTranslations('nav');
   const [favs, setFavs] = useState<Fav[]>([]);
   const [ready, setReady] = useState(false);
 
@@ -29,9 +32,9 @@ export function MyList() {
   if (!favs.length) {
     return (
       <div className="py-20 text-center text-muted">
-        <p className="mb-4">No favorites yet. Tap the heart on any anime and it waits for you here.</p>
+        <p className="mb-4">{t('empty')}</p>
         <Link href="/browse" className="rounded-xl bg-accent px-4 py-2 font-semibold text-white">
-          Browse
+          {tNav('browse')}
         </Link>
       </div>
     );

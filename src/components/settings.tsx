@@ -54,6 +54,7 @@ export function Settings() {
     const next = !nsfw;
     setNsfw(next);
     document.cookie = `loft_nsfw=${next ? '1' : '0'}; path=/; max-age=31536000`;
+    router.refresh();
   }
 
   const field =

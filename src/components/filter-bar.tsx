@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
@@ -22,6 +23,7 @@ export interface FilterState {
 }
 
 export function FilterBar({ genres, value }: { genres: string[]; value: FilterState }) {
+  const t = useTranslations('browse');
   const router = useRouter();
   const pathname = usePathname();
 
@@ -45,7 +47,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
   return (
     <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line/20 bg-surface/60 p-4 md:grid-cols-6">
       <select value={value.year} onChange={(e) => update({ year: e.target.value })} className={field} aria-label="Year">
-        <option value="">Any year</option>
+        <option value="">{t('anyYear')}</option>
         {Array.from({ length: now - 1960 }, (_, i) => now - i).map((y) => (
           <option key={y} value={String(y)}>
             {y}
@@ -53,7 +55,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
         ))}
       </select>
       <select value={value.season} onChange={(e) => update({ season: e.target.value })} className={field} aria-label="Season">
-        <option value="">Any season</option>
+        <option value="">{t('anySeason')}</option>
         {SEASONS.map((s) => (
           <option key={s} value={s}>
             {s.charAt(0) + s.slice(1).toLowerCase()}
@@ -61,7 +63,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
         ))}
       </select>
       <select value={value.format} onChange={(e) => update({ format: e.target.value })} className={field} aria-label="Format">
-        <option value="">Any format</option>
+        <option value="">{t('anyFormat')}</option>
         {FORMATS.map((f) => (
           <option key={f} value={f}>
             {f.replace('_', ' ')}
@@ -69,7 +71,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
         ))}
       </select>
       <select value={value.genre} onChange={(e) => update({ genre: e.target.value })} className={field} aria-label="Genre">
-        <option value="">Any genre</option>
+        <option value="">{t('anyGenre')}</option>
         {genres.map((g) => (
           <option key={g} value={g}>
             {g}
@@ -93,7 +95,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
         onClick={() => router.push(pathname, { scroll: false })}
         className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
       >
-        Clear
+        {t('clear')}
       </button>
     </div>
   );

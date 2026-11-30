@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 
 interface Cont {
@@ -14,6 +15,7 @@ interface Cont {
 }
 
 export function ContinueWatching() {
+  const t = useTranslations('rows');
   const [items, setItems] = useState<Cont[]>([]);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export function ContinueWatching() {
   return (
     <section className="wrap mt-10">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold md:text-2xl">Continue watching</h2>
+        <h2 className="text-xl font-semibold md:text-2xl">{t('continueWatching')}</h2>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items.map((c) => {

@@ -1,9 +1,11 @@
+import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Media } from '@/lib/anilist';
 import { AnimeCard } from './anime-card';
 
-export function Row({ title, items, locale }: { title: string; items: Media[]; locale: string }) {
+export async function Row({ title, items, locale }: { title: string; items: Media[]; locale: string }) {
   if (!items.length) return null;
+  const t = await getTranslations('rows');
   return (
     <section className="wrap mt-12">
       <div className="mb-4 flex items-end justify-between gap-4">
@@ -15,7 +17,7 @@ export function Row({ title, items, locale }: { title: string; items: Media[]; l
           href="/browse"
           className="shrink-0 text-sm font-semibold text-accent-hi transition-colors hover:text-accent"
         >
-          See all →
+          {t('seeAll')} →
         </Link>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">

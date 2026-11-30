@@ -1,9 +1,23 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { unstable_setRequestLocale } from 'next-intl/server';
 import { Player } from '@/components/player';
 import { getMedia, titleOf, coverOf } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params: { locale, id }
+}: {
+  params: { locale: string; id: string };
+}): Promise<Metadata> {
+  const m = await getMedia(Number(id));
+  const title = m ? titleOf(m, locale) : 'Anime';
+  return {
+    title: `Watch ${title} — Anime Loft`,
+    robots: { index: false, follow: false }
+  };
+}
 
 export default async function WatchPage({
   params: { locale, id },

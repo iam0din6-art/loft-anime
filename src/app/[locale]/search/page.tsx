@@ -1,4 +1,4 @@
-import { unstable_setRequestLocale } from 'next-intl/server';
+import { unstable_setRequestLocale, getTranslations } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { AnimeCard } from '@/components/anime-card';
@@ -15,6 +15,7 @@ export default async function SearchPage({
   searchParams: Record<string, string | undefined>;
 }) {
   unstable_setRequestLocale(locale);
+  const t = await getTranslations('search');
   const q = (searchParams.q || '').trim();
 
   let media: Awaited<ReturnType<typeof getSearch>> = [];
@@ -32,15 +33,15 @@ export default async function SearchPage({
       <Header />
       <main id="main" className="min-h-screen pt-24">
         <div className="wrap">
-          <h1 className="mb-6 text-2xl font-semibold md:text-3xl">{q ? `Results for “${q}”` : 'Search'}</h1>
+          <h1 className="mb-6 text-2xl font-semibold md:text-3xl">{q ? t('results', { q }) : t('title')}</h1>
 
           {!q ? (
-            <div className="py-20 text-center text-muted">Type something in the search bar above.</div>
+            <div className="py-20 text-center text-muted">{t('empty')}</div>
           ) : failed ? (
             <div className="py-20 text-center text-muted">
-              <p className="mb-4">Could not reach AniList.</p>
+              <p className="mb-4">{t('failed')}</p>
               <Link href="/search" className="rounded-xl bg-accent px-4 py-2 font-semibold text-white">
-                Retry
+                {t('retry')}
               </Link>
             </div>
           ) : media.length ? (
@@ -50,7 +51,7 @@ export default async function SearchPage({
               ))}
             </div>
           ) : (
-            <div className="py-20 text-center text-muted">Nothing found. Check the spelling or try the Japanese title.</div>
+            <div className="py-20 text-center text-muted">{t('noResults')}</div>
           )}
         </div>
       </main>

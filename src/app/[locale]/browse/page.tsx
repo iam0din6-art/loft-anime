@@ -16,6 +16,7 @@ export default async function BrowsePage({
   searchParams: Record<string, string | undefined>;
 }) {
   unstable_setRequestLocale(locale);
+  const t = await getTranslations('browse');
 
   const value: FilterState = {
     year: searchParams.year || '',
@@ -61,17 +62,17 @@ export default async function BrowsePage({
       <main id="main" className="min-h-screen pt-24">
         <div className="wrap">
           <div className="mb-6 flex items-end justify-between gap-4">
-            <h1 className="text-2xl font-semibold md:text-3xl">Browse</h1>
-            {result.total > 0 && <span className="text-sm text-muted">{result.total.toLocaleString()} titles</span>}
+            <h1 className="text-2xl font-semibold md:text-3xl">{t('title')}</h1>
+            {result.total > 0 && <span className="text-sm text-muted">{t('titles', { n: result.total.toLocaleString() })}</span>}
           </div>
 
           <FilterBar genres={genres} value={value} />
 
           {failed ? (
             <div className="py-20 text-center text-muted">
-              <p className="mb-4">Could not reach AniList.</p>
+              <p className="mb-4">{t('failed')}</p>
               <Link href="/browse" className="rounded-xl bg-accent px-4 py-2 font-semibold text-white">
-                Retry
+                {t('retry')}
               </Link>
             </div>
           ) : result.media.length ? (
@@ -87,13 +88,13 @@ export default async function BrowsePage({
                     href={pageHref(page + 1)}
                     className="rounded-xl bg-raised px-5 py-2.5 font-semibold text-text hover:bg-card"
                   >
-                    Load more
+                    {t('loadMore')}
                   </Link>
                 </div>
               )}
             </>
           ) : (
-            <div className="py-20 text-center text-muted">No titles match these filters.</div>
+            <div className="py-20 text-center text-muted">{t('noMatch')}</div>
           )}
         </div>
       </main>

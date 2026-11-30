@@ -17,7 +17,9 @@
     "season": "Populares nesta temporada",
     "airing": "Em exibição",
     "top": "Mais bem avaliados de todos os tempos",
-    "genres": "Explorar por gênero"
+    "genres": "Explorar por gênero",
+    "continueWatching": "Continuar assistindo",
+    "seeAll": "Ver tudo"
   },
   "tagline": "Cada temporada, cada história. Um Loft tranquilo para ver tudo.",
   "footer": "O Anime Loft é open source e sem fins lucrativos. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
@@ -26,5 +28,29 @@
     "loading": "Carregando",
     "retry": "Tentar de novo"
   },
-  "episodes": "Episódios"
+  "episodes": "Episódios",
+  "browse": {
+    "title": "Explorar",
+    "anyYear": "Qualquer ano",
+    "anySeason": "Qualquer temporada",
+    "anyFormat": "Qualquer formato",
+    "anyGenre": "Qualquer gênero",
+    "clear": "Limpar",
+    "loadMore": "Carregar mais",
+    "noMatch": "Nenhum título corresponde a estes filtros.",
+    "titles": "{n} títulos",
+    "retry": "Tentar de novo",
+    "failed": "Não foi possível acessar o AniList."
+  },
+  "search": {
+    "title": "Buscar",
+    "results": "Resultados para “{q}”",
+    "empty": "Digite algo na barra de busca acima.",
+    "noResults": "Nada encontrado. Verifique a grafia ou tente o título em japonês.",
+    "retry": "Tentar de novo",
+    "failed": "Não foi possível acessar o AniList."
+  },
+  "list": {
+    "empty": "Ainda sem favoritos. Toque no coração de um anime e ele espera por você aqui."
+  }
 }
