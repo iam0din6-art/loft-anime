@@ -116,13 +116,6 @@ export interface BrowseVars {
   sort?: string;
 }
 
-const BROWSE_QUERY = `query($page: Int, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $genre: String, $sort: [MediaSort]) {
-  Page(page: $page, perPage: 30) {
-    pageInfo { hasNextPage total }
-    media(type: ANIME, season: $season, seasonYear: $seasonYear, format: $format, genre: $genre, sort: $sort, __ADULT__) { ${MEDIA_FIELDS} }
-  }
-}`;
-
 export interface BrowseResult {
   media: Media[];
   hasNext: boolean;
@@ -131,20 +124,28 @@ export interface BrowseResult {
 
 export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   const clause = vars.genre === 'Hentai' ? '' : adultClause();
+
+  // Build media arguments dynamically: passing `season: null` makes AniList
+  // ignore `seasonYear`, so null filters must be omitted entirely.
+  const args: string[] = ['type: ANIME'];
+  if (vars.season) args.push(`season: ${vars.season}`);
+  if (vars.year) args.push(`seasonYear: ${vars.year}`);
+  if (vars.format) args.push(`format: ${vars.format}`);
+  if (vars.genre) args.push(`genre: ${JSON.stringify(vars.genre)}`);
+  args.push(`sort: [${vars.sort || 'POPULARITY_DESC'}]`);
+  if (clause) args.push(clause);
+
+  const query = `query($page: Int) {
+    Page(page: $page, perPage: 30) {
+      pageInfo { hasNextPage total }
+      media(${args.join(', ')}) { ${MEDIA_FIELDS} }
+    }
+  }`;
+
   const res = await fetch(ANILIST_API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({
-      query: BROWSE_QUERY.replace(/__ADULT__/g, clause),
-      variables: {
-        page: vars.page ?? 1,
-        season: vars.season || null,
-        seasonYear: vars.year || null,
-        format: vars.format || null,
-        genre: vars.genre || null,
-        sort: [vars.sort || 'POPULARITY_DESC']
-      }
-    }),
+    body: JSON.stringify({ query, variables: { page: vars.page ?? 1 } }),
     cache: 'no-store'
   });
   if (!res.ok) throw new Error(`AniList ${res.status}`);
