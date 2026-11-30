@@ -26,7 +26,7 @@ export function Mascot() {
   const pathname = usePathname();
   const router = useRouter();
   const [min, setMin] = useState(false);
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(2);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -130,9 +130,18 @@ export function Mascot() {
         onClick={toggle}
         aria-label="Yuki"
         aria-expanded={!min}
-        className="grid h-14 w-14 place-items-center rounded-full border-2 border-accent-hi bg-accent text-2xl text-white shadow-[0_8px_24px_rgba(1,147,233,0.5)] transition-transform hover:scale-105"
+        className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-full border-2 border-accent-hi bg-accent text-2xl text-white shadow-[0_8px_24px_rgba(1,147,233,0.5)] transition-transform hover:scale-105"
       >
-        📖
+        <span className="pointer-events-none absolute">📖</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="https://img.anili.st/characters/2174"
+          alt="Yuki"
+          className="h-full w-full object-cover"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}
+        />
       </button>
     </aside>
   );

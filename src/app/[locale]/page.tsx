@@ -28,7 +28,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
   return (
     <>
       <Header />
-      <main className="min-h-screen pt-[calc(var(--nav-h,72px)+1rem)]">
+      <main className="min-h-screen pt-28">
         {data ? (
           <>
             <Hero items={data.trending} locale={locale} />
