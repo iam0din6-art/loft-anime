@@ -5,7 +5,10 @@
     "browse": "Explorer",
     "myList": "Ma liste",
     "search": "Rechercher un anime",
-    "signIn": "Se connecter"
+    "signIn": "Se connecter",
+    "settings": "Paramètres",
+    "theme": "Changer de thème",
+    "mobile": "Mobile"
   },
   "hero": {
     "featured": "À la une",
@@ -40,7 +43,12 @@
     "noMatch": "Aucun titre ne correspond à ces filtres.",
     "titles": "{n} titres",
     "retry": "Réessayer",
-    "failed": "Impossible de joindre AniList."
+    "failed": "Impossible de joindre AniList.",
+    "year": "Année",
+    "season": "Saison",
+    "format": "Format",
+    "genre": "Genre",
+    "sort": "Trier"
   },
   "search": {
     "title": "Recherche",
@@ -51,7 +59,9 @@
     "failed": "Impossible de joindre AniList."
   },
   "list": {
-    "empty": "Aucun favori pour le moment. Touchez le cœur d'un anime et il vous attendra ici."
+    "empty": "Aucun favori pour le moment. Touchez le cœur d'un anime et il vous attendra ici.",
+    "add": "Ajouter à la liste",
+    "remove": "Retirer {title} de la liste"
   },
   "settings": {
     "appearance": "Apparence",
@@ -89,7 +99,9 @@
     "autoSwitchSub": "Passe au serveur suivant si l'écran reste noir.",
     "servers": "Serveurs",
     "back": "Retour",
-    "noSource": "Aucune source pour ce titre."
+    "noSource": "Aucune source pour ce titre.",
+    "fullscreen": "Plein écran",
+    "videoPlayer": "Lecteur vidéo"
   },
   "sorts": {
     "popular": "Populaires",
@@ -134,5 +146,12 @@
   },
   "detail": {
     "episodesLimit": "Affichage des 200 premiers épisodes."
+  },
+  "actions": {
+    "surprise": "Surprenez-moi"
+  },
+  "mascot": {
+    "minimize": "Réduire",
+    "recommend": "Recommander"
   }
 }

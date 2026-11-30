@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 
 const LINES: Record<string, string[]> = {
@@ -73,6 +73,7 @@ const LINES: Record<string, string[]> = {
 
 export function Mascot() {
   const locale = useLocale();
+  const t = useTranslations('mascot');
   const pathname = usePathname();
   const router = useRouter();
   const [min, setMin] = useState(false);
@@ -152,7 +153,7 @@ export function Mascot() {
             type="button"
             onClick={toggle}
             className="absolute top-2 end-2 grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-accent/15 hover:text-text"
-            aria-label="Minimize"
+            aria-label={t('minimize')}
           >
             −
           </button>
@@ -165,7 +166,7 @@ export function Mascot() {
               disabled={loading}
               className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-hi disabled:opacity-50"
             >
-              {loading ? '…' : 'Recommend one'}
+              {loading ? '…' : t('recommend')}
             </button>
             <a href="https://discord.gg/3qeKkseWSs" target="_blank" rel="noopener noreferrer" className="rounded-lg bg-raised px-2.5 py-1.5 text-xs font-semibold hover:bg-card">
               Discord

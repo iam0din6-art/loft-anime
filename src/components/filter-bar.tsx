@@ -47,7 +47,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
 
   return (
     <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line/20 bg-surface/60 p-4 md:grid-cols-6">
-      <select value={value.year} onChange={(e) => update({ year: e.target.value })} className={field} aria-label="Year">
+      <select value={value.year} onChange={(e) => update({ year: e.target.value })} className={field} aria-label={t('year')}>
         <option value="">{t('anyYear')}</option>
         {Array.from({ length: now - 1960 }, (_, i) => now - i).map((y) => (
           <option key={y} value={String(y)}>
@@ -55,7 +55,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
           </option>
         ))}
       </select>
-      <select value={value.season} onChange={(e) => update({ season: e.target.value })} className={field} aria-label="Season">
+      <select value={value.season} onChange={(e) => update({ season: e.target.value })} className={field} aria-label={t('season')}>
         <option value="">{t('anySeason')}</option>
         {SEASONS.map((s) => (
           <option key={s} value={s}>
@@ -63,7 +63,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
           </option>
         ))}
       </select>
-      <select value={value.format} onChange={(e) => update({ format: e.target.value })} className={field} aria-label="Format">
+      <select value={value.format} onChange={(e) => update({ format: e.target.value })} className={field} aria-label={t('format')}>
         <option value="">{t('anyFormat')}</option>
         {FORMATS.map((f) => (
           <option key={f} value={f}>
@@ -71,7 +71,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
           </option>
         ))}
       </select>
-      <select value={value.genre} onChange={(e) => update({ genre: e.target.value })} className={field} aria-label="Genre">
+      <select value={value.genre} onChange={(e) => update({ genre: e.target.value })} className={field} aria-label={t('genre')}>
         <option value="">{t('anyGenre')}</option>
         {genres.map((g) => (
           <option key={g} value={g}>
@@ -83,7 +83,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
         value={value.sort || 'POPULARITY_DESC'}
         onChange={(e) => update({ sort: e.target.value })}
         className={field}
-        aria-label="Sort"
+        aria-label={t('sort')}
       >
         {SORTS.map((s) => (
           <option key={s} value={s}>

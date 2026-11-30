@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { NavLinks } from './nav-links';
 import { LanguageSwitcher } from './language-switcher';
@@ -6,7 +7,8 @@ import { ThemeToggle } from './theme-toggle';
 import { SearchBar } from './search-bar';
 import { SurpriseButton } from './surprise-button';
 
-export function Header() {
+export async function Header() {
+  const t = await getTranslations('nav');
   return (
     <header className="fixed inset-x-0 top-0 z-40 px-3 pt-2 md:px-8 md:pt-3">
       <nav className="mx-auto flex max-w-wrap flex-wrap items-center gap-2 rounded-2xl border border-line/20 bg-surface/90 px-3 py-2 text-text shadow-lg backdrop-blur-xl md:gap-3 md:px-4">
@@ -30,8 +32,8 @@ export function Header() {
           <Link
             href="/settings"
             className="hidden h-9 w-9 place-items-center rounded-xl bg-white/8 hover:bg-accent/20 md:grid"
-            aria-label="Settings"
-            title="Settings"
+            aria-label={t('settings')}
+            title={t('settings')}
           >
             ⚙
           </Link>

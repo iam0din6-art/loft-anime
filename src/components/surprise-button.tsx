@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 
 export function SurpriseButton() {
+  const t = useTranslations('actions');
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -35,8 +37,8 @@ export function SurpriseButton() {
       type="button"
       onClick={pick}
       disabled={loading}
-      aria-label="Surprise me"
-      title="Surprise me"
+      aria-label={t('surprise')}
+      title={t('surprise')}
       className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-base hover:bg-accent/20 disabled:opacity-50"
     >
       {loading ? '…' : '🎲'}

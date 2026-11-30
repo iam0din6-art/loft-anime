@@ -5,7 +5,10 @@
     "browse": "浏览",
     "myList": "我的列表",
     "search": "搜索动漫",
-    "signIn": "登录"
+    "signIn": "登录",
+    "settings": "设置",
+    "theme": "切换主题",
+    "mobile": "手机"
   },
   "hero": {
     "featured": "精选",
@@ -40,7 +43,12 @@
     "noMatch": "没有符合这些筛选的标题。",
     "titles": "{n} 个标题",
     "retry": "重试",
-    "failed": "无法连接 AniList。"
+    "failed": "无法连接 AniList。",
+    "year": "年份",
+    "season": "季度",
+    "format": "格式",
+    "genre": "类型",
+    "sort": "排序"
   },
   "search": {
     "title": "搜索",
@@ -51,7 +59,9 @@
     "failed": "无法连接 AniList。"
   },
   "list": {
-    "empty": "还没有收藏。点击任意动漫的心形按钮，它会在这里等你。"
+    "empty": "还没有收藏。点击任意动漫的心形按钮，它会在这里等你。",
+    "add": "添加到列表",
+    "remove": "从列表中移除 {title}"
   },
   "settings": {
     "appearance": "外观",
@@ -89,7 +99,9 @@
     "autoSwitchSub": "如果画面一直黑屏，自动切换到下一个服务器。",
     "servers": "服务器",
     "back": "返回",
-    "noSource": "此标题没有可用来源。"
+    "noSource": "此标题没有可用来源。",
+    "fullscreen": "全屏",
+    "videoPlayer": "视频播放器"
   },
   "sorts": {
     "popular": "热门",
@@ -134,5 +146,12 @@
   },
   "detail": {
     "episodesLimit": "显示前 200 集。"
+  },
+  "actions": {
+    "surprise": "随机推荐"
+  },
+  "mascot": {
+    "minimize": "最小化",
+    "recommend": "推荐一个"
   }
 }

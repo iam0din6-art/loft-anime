@@ -185,7 +185,7 @@ export function Player({
           type="button"
           onClick={toggleFullscreen}
           className="grid h-10 w-10 place-items-center rounded-xl bg-white/8 hover:bg-white/15"
-          aria-label="Fullscreen"
+          aria-label={t('fullscreen')}
         >
           ⛶
         </button>
@@ -237,7 +237,7 @@ export function Player({
             <iframe
               ref={frameRef}
               src={url}
-              title="Video player"
+              title={t('videoPlayer')}
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
               allowFullScreen
               referrerPolicy="origin"

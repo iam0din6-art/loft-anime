@@ -5,7 +5,10 @@
     "browse": "Browse",
     "myList": "My list",
     "search": "Search anime",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "settings": "Settings",
+    "theme": "Toggle theme",
+    "mobile": "Mobile"
   },
   "hero": {
     "featured": "Featured",
@@ -40,7 +43,12 @@
     "noMatch": "No titles match these filters.",
     "titles": "{n} titles",
     "retry": "Try again",
-    "failed": "Could not reach AniList."
+    "failed": "Could not reach AniList.",
+    "year": "Year",
+    "season": "Season",
+    "format": "Format",
+    "genre": "Genre",
+    "sort": "Sort"
   },
   "search": {
     "title": "Search",
@@ -51,7 +59,9 @@
     "failed": "Could not reach AniList."
   },
   "list": {
-    "empty": "No favorites yet. Tap the heart on any anime and it waits for you here."
+    "empty": "No favorites yet. Tap the heart on any anime and it waits for you here.",
+    "add": "Add to list",
+    "remove": "Remove {title} from list"
   },
   "settings": {
     "appearance": "Appearance",
@@ -89,7 +99,9 @@
     "autoSwitchSub": "Skips to the next server if the screen stays black.",
     "servers": "Servers",
     "back": "Back",
-    "noSource": "No source for this title."
+    "noSource": "No source for this title.",
+    "fullscreen": "Fullscreen",
+    "videoPlayer": "Video player"
   },
   "sorts": {
     "popular": "Popular",
@@ -134,5 +146,12 @@
   },
   "detail": {
     "episodesLimit": "Showing the first 200 episodes."
+  },
+  "actions": {
+    "surprise": "Surprise me"
+  },
+  "mascot": {
+    "minimize": "Minimize",
+    "recommend": "Recommend one"
   }
 }
