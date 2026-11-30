@@ -110,9 +110,12 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
         </Link>
         <div className="min-w-0 flex-1">
           <strong className="block truncate text-sm md:text-base">{anime.title}</strong>
-          <span className="text-xs text-white/55">
+          <span className="flex items-center gap-2 text-xs text-white/55">
             Episode {ep}
             {total > 1 ? ` / ${total}` : ''}
+            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/70">
+              {DEFAULT_SERVERS.find((s) => s.id === serverId)?.label}
+            </span>
           </span>
         </div>
         <button
@@ -172,7 +175,10 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
 
       {/* Stage */}
       <div className="relative z-10 flex flex-1 items-center justify-center px-2 md:px-6">
-        <div className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
+        <div
+          onDoubleClick={toggleFullscreen}
+          className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
+        >
           {url ? (
             <iframe
               ref={frameRef}
