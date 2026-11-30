@@ -71,7 +71,7 @@ export default async function AnimePage({
             <img
               src={coverOf(m)}
               alt={title}
-              className="w-32 rounded-2xl border border-line/30 shadow-2xl md:w-44"
+              className="aspect-[2/3] w-32 rounded-2xl border border-line/30 object-cover shadow-2xl md:w-44"
             />
             <div className="flex flex-1 flex-col gap-3 pb-2">
               <div className="flex flex-wrap gap-2">

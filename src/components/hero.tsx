@@ -17,8 +17,8 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
           alt=""
           className="h-full w-full object-cover transition-transform duration-[6000ms] group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/60 to-black/10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/45 to-black/5" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
 
         <div className="absolute inset-x-0 bottom-0 flex max-w-2xl flex-col gap-4 p-6 text-white md:p-10">
           <div className="flex flex-wrap items-center gap-2">

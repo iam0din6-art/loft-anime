@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 interface BIPEvent extends Event {
   prompt: () => Promise<void>;
@@ -8,6 +9,7 @@ interface BIPEvent extends Event {
 }
 
 export function InstallPrompt() {
+  const pathname = usePathname();
   const [event, setEvent] = useState<BIPEvent | null>(null);
   const [done, setDone] = useState(false);
 
@@ -20,7 +22,7 @@ export function InstallPrompt() {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
-  if (!event || done) return null;
+  if (!event || done || pathname.startsWith('/watch')) return null;
 
   return (
     <button
