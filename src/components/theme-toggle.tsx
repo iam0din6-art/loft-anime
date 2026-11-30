@@ -27,7 +27,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-text hover:bg-accent/20"
+      className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-text hover:bg-accent/20"
       aria-label={t('theme')}
       title={`${t('theme')}: ${theme}`}
     >
