@@ -149,6 +149,27 @@ export async function getGenres(): Promise<string[]> {
   return json.data?.GenreCollection ?? [];
 }
 
+/* --------------------------------- Search --------------------------------- */
+
+const SEARCH_QUERY = `query($q: String) {
+  Page(perPage: 40) {
+    media(type: ANIME, search: $q, sort: SEARCH_MATCH, isAdult: false) { ${MEDIA_FIELDS} }
+  }
+}`;
+
+export async function getSearch(q: string): Promise<Media[]> {
+  const res = await fetch(ANILIST_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: SEARCH_QUERY, variables: { q } }),
+    next: { revalidate: 300 }
+  });
+  if (!res.ok) throw new Error(`AniList ${res.status}`);
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
+  return json.data.Page.media ?? [];
+}
+
 /* --------------------------------- Detail --------------------------------- */
 
 const DETAIL_QUERY = `query($id: Int) {

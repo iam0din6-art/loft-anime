@@ -21,6 +21,9 @@ export async function Footer() {
           <Link className="hover:text-text" href="/browse">
             AniList
           </Link>
+          <Link className="hover:text-text" href="/about">
+            About
+          </Link>
         </div>
       </div>
     </footer>

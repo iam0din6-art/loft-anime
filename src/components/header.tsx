@@ -3,6 +3,7 @@ import { Link } from '@/i18n/navigation';
 import { LanguageSwitcher } from './language-switcher';
 import { AccountButton } from './account-button';
 import { ThemeToggle } from './theme-toggle';
+import { SearchBar } from './search-bar';
 
 export async function Header() {
   const t = await getTranslations('nav');
@@ -34,6 +35,8 @@ export async function Header() {
             {t('myList')}
           </Link>
         </div>
+
+        <SearchBar />
 
         <div className="ms-auto flex items-center gap-2">
           <ThemeToggle />
