@@ -41,8 +41,18 @@ src/
 - **Vercel**: import the repo, framework preset auto-detected.
 - Add more languages by creating `src/messages/<code>.json` and listing the code in `src/i18n/config.ts`.
 
-## Roadmap
+## Status
 
-- Browse / filters, My list, detail modal, player (embeds + optional HLS)
+Done:
+- Home (hero + rows from AniList), 8 languages with RTL
+- Browse with filters (year, season, format, genre, sort) + load more
+- Anime detail page (banner, cover, meta, synopsis, genres, trailer)
+- Watch page / player: embeds, sub/dub, episode select, server switch, auto-switch
+- My List with local favorites (heart on detail)
+- Responsive layout, dark/light tokens, SEO metadata
+
+Next:
 - AniList OAuth + social login (Supabase Auth)
-- Accounts, favorites and history sync
+- Accounts with favorites/history sync across devices
+- HLS source support (hls.js) + real quality/speed controls
+- PWA manifest + service worker, more translations polish
