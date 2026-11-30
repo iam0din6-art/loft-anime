@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 
 export function SearchBar() {
+  const t = useTranslations('nav');
   const router = useRouter();
   const [q, setQ] = useState('');
   const ref = useRef<HTMLInputElement>(null);
@@ -33,7 +35,7 @@ export function SearchBar() {
         ref={ref}
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search anime"
+        placeholder={t('search')}
         className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-text/40"
       />
       <kbd className="hidden rounded border border-line/25 px-1.5 text-[10px] text-text/50 sm:block">/</kbd>
