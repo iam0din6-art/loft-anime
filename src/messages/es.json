@@ -121,5 +121,18 @@
     "title": "Algo se rompió",
     "text": "Ocurrió un error inesperado. Inténtalo de nuevo.",
     "retry": "Intentar de nuevo"
+  },
+  "onboarding": {
+    "title": "¡Hola, soy Yuki!",
+    "text": "¿Qué dispositivo usas? Ajustaré el diseño, el tamaño de las tarjetas y el foco para él. Puedes cambiarlo luego en Configuración.",
+    "pc": "Ordenador",
+    "pcSub": "Escritorio / portátil",
+    "tv": "Smart TV / Consola",
+    "tvSub": "Pantalla grande, mando",
+    "mobile": "Móvil / Tablet",
+    "mobileSub": "En la mano, donde sea"
+  },
+  "detail": {
+    "episodesLimit": "Mostrando los primeros 200 episodios."
   }
 }

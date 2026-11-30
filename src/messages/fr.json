@@ -121,5 +121,18 @@
     "title": "Quelque chose a cassé",
     "text": "Une erreur inattendue s'est produite. Réessayez.",
     "retry": "Réessayer"
+  },
+  "onboarding": {
+    "title": "Salut, moi c'est Yuki !",
+    "text": "Quel appareil utilisez-vous ? J'ajusterai la mise en page, la taille des cartes et le focus pour lui. Vous pourrez changer plus tard dans les Paramètres.",
+    "pc": "Ordinateur",
+    "pcSub": "Bureau / portable",
+    "tv": "Smart TV / Console",
+    "tvSub": "Grand écran, manette",
+    "mobile": "Téléphone / Tablette",
+    "mobileSub": "En déplacement, partout"
+  },
+  "detail": {
+    "episodesLimit": "Affichage des 200 premiers épisodes."
   }
 }

@@ -121,5 +121,18 @@
     "title": "Something broke",
     "text": "An unexpected error happened. Try again.",
     "retry": "Try again"
+  },
+  "onboarding": {
+    "title": "Hi, I'm Yuki!",
+    "text": "Which device are you using? I'll tune the layout, card size and focus for it. You can change this later in Settings.",
+    "pc": "Computer",
+    "pcSub": "Desktop / notebook",
+    "tv": "Smart TV / Console",
+    "tvSub": "Big screen, controller",
+    "mobile": "Phone / Tablet",
+    "mobileSub": "On the go, anywhere"
+  },
+  "detail": {
+    "episodesLimit": "Showing the first 200 episodes."
   }
 }

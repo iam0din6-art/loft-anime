@@ -143,7 +143,7 @@ export default async function AnimePage({
                 ))}
               </div>
               {m.episodes > 200 && (
-                <p className="mt-2 text-xs text-muted">Showing the first 200 episodes.</p>
+                <p className="mt-2 text-xs text-muted">{tt('detail.episodesLimit')}</p>
               )}
             </section>
           )}
