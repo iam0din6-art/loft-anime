@@ -10,7 +10,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   }, [error]);
 
   return (
-    <main className="grid min-h-screen place-items-center px-4">
+    <main id="main" className="grid min-h-screen place-items-center px-4">
       <div className="text-center">
         <p className="text-5xl">😵‍💫</p>
         <h1 className="mt-3 text-2xl font-semibold">{t('title')}</h1>

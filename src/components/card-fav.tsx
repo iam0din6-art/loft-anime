@@ -36,7 +36,7 @@ export function CardFav({ id, title, cover }: { id: number; title: string; cover
       onClick={toggle}
       aria-label={on ? t('remove', { title }) : t('add')}
       aria-pressed={on}
-      className="absolute bottom-1.5 end-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-colors hover:bg-accent"
+      className="absolute bottom-1.5 end-1.5 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-colors hover:bg-accent"
     >
       {on ? '♥' : '♡'}
     </button>

@@ -70,7 +70,7 @@ export function MyList() {
             type="button"
             onClick={() => remove(f.id)}
             aria-label={t('remove', { title: f.title })}
-            className="absolute bottom-1.5 end-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-colors hover:bg-red-500"
+            className="absolute bottom-1.5 end-1.5 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-colors hover:bg-red-500"
           >
             ✕
           </button>

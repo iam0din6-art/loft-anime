@@ -119,6 +119,15 @@
   }
 }
 
+@supports (height: 100svh) {
+  body {
+    min-height: 100svh;
+  }
+  main.min-h-screen {
+    min-height: 100svh;
+  }
+}
+
 @layer components {
   .wrap {
     @apply mx-auto w-full max-w-wrap px-4 md:px-8;

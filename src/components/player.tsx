@@ -149,7 +149,7 @@ export function Player({
   }
 
   return (
-    <div ref={shellRef} className="relative flex min-h-screen flex-col bg-[#05080d] text-white">
+    <div ref={shellRef} className="relative flex min-h-screen flex-col bg-[#05080d] text-white supports-[height:100svh]:min-h-[100svh]">
       {/* ambient glow */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(1,147,233,0.25),transparent)]" />
 
