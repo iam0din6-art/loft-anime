@@ -24,6 +24,12 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
   const frameRef = useRef<HTMLIFrameElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const def = localStorage.getItem('loft_default_server');
+    if (def && DEFAULT_SERVERS.some((s) => s.id === def)) setServerId(def);
+    setAudio((localStorage.getItem('loft_audio') as 'sub' | 'dub') || 'sub');
+  }, []);
+
   const url = useMemo(() => {
     const srv = DEFAULT_SERVERS.find((s) => s.id === serverId) || DEFAULT_SERVERS[0];
     return buildEmbedUrl(srv, { anilistId: anime.id, malId: anime.idMal, ep, audio }) || '';

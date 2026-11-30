@@ -42,11 +42,13 @@ O **Anime Loft** nasceu de uma ideia simples: um lugar onde você chega em casa,
 
 ## 🗺️ Roadmap
 
-- [ ] Login via AniList + redes sociais
+- [x] Login via AniList (OAuth)
+- [x] Busca, filtros, detalhe, player com auto-switch, favoritos e continuar assistindo
+- [x] Configurações (tema, idioma, 18+, servidor padrão, AniList)
+- [x] Mascote Yuki + PWA (manifest/ícones) + tema escuro
 - [ ] Conta com favoritos e histórico sincronizados entre aparelhos
 - [ ] Suporte a HLS (qualidade e velocidade reais)
-- [ ] PWA instalável + service worker
-- [ ] Mais idiomas e ajustes de tradução
+- [ ] Service worker (offline) e mais idiomas
 
 ---
 

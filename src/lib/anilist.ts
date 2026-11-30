@@ -1,4 +1,10 @@
+import { cookies } from 'next/headers';
+
 export const ANILIST_API = 'https://graphql.anilist.co';
+
+function adultVar(): boolean | null {
+  return cookies().get('loft_nsfw')?.value === '1' ? null : false;
+}
 
 export interface Media {
   id: number;
@@ -29,11 +35,11 @@ export interface HomeData {
   top: Media[];
 }
 
-const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
-  trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { ${MEDIA_FIELDS} } }
-  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC, isAdult: false) { ${MEDIA_FIELDS} } }
-  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], isAdult: false) { ${MEDIA_FIELDS} } }
-  top: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC, isAdult: false) { ${MEDIA_FIELDS} } }
+const HOME_QUERY = `query($season: MediaSeason, $year: Int, $adult: Boolean) {
+  trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC, isAdult: $adult) { ${MEDIA_FIELDS} } }
+  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC, isAdult: $adult) { ${MEDIA_FIELDS} } }
+  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], isAdult: $adult) { ${MEDIA_FIELDS} } }
+  top: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC, isAdult: $adult) { ${MEDIA_FIELDS} } }
 }`;
 
 function currentSeason() {
@@ -52,7 +58,7 @@ export async function getHomeData(): Promise<HomeData> {
       res = await fetch(ANILIST_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: HOME_QUERY, variables: { season, year } }),
+        body: JSON.stringify({ query: HOME_QUERY, variables: { season, year, adult: adultVar() } }),
         next: { revalidate: 900 }
       });
     } catch {
@@ -101,10 +107,10 @@ export interface BrowseVars {
   sort?: string;
 }
 
-const BROWSE_QUERY = `query($page: Int, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $genre: String, $sort: [MediaSort]) {
+const BROWSE_QUERY = `query($page: Int, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $genre: String, $sort: [MediaSort], $adult: Boolean) {
   Page(page: $page, perPage: 30) {
     pageInfo { hasNextPage total }
-    media(type: ANIME, season: $season, seasonYear: $seasonYear, format: $format, genre: $genre, sort: $sort, isAdult: false) { ${MEDIA_FIELDS} }
+    media(type: ANIME, season: $season, seasonYear: $seasonYear, format: $format, genre: $genre, sort: $sort, isAdult: $adult) { ${MEDIA_FIELDS} }
   }
 }`;
 
@@ -126,7 +132,8 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         seasonYear: vars.year || null,
         format: vars.format || null,
         genre: vars.genre || null,
-        sort: [vars.sort || 'POPULARITY_DESC']
+        sort: [vars.sort || 'POPULARITY_DESC'],
+        adult: adultVar()
       }
     }),
     next: { revalidate: 900 }
@@ -151,9 +158,9 @@ export async function getGenres(): Promise<string[]> {
 
 /* --------------------------------- Search --------------------------------- */
 
-const SEARCH_QUERY = `query($q: String) {
+const SEARCH_QUERY = `query($q: String, $adult: Boolean) {
   Page(perPage: 40) {
-    media(type: ANIME, search: $q, sort: SEARCH_MATCH, isAdult: false) { ${MEDIA_FIELDS} }
+    media(type: ANIME, search: $q, sort: SEARCH_MATCH, isAdult: $adult) { ${MEDIA_FIELDS} }
   }
 }`;
 
@@ -161,7 +168,7 @@ export async function getSearch(q: string): Promise<Media[]> {
   const res = await fetch(ANILIST_API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query: SEARCH_QUERY, variables: { q } }),
+    body: JSON.stringify({ query: SEARCH_QUERY, variables: { q, adult: adultVar() } }),
     next: { revalidate: 300 }
   });
   if (!res.ok) throw new Error(`AniList ${res.status}`);

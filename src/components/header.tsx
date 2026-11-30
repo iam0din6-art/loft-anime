@@ -39,6 +39,9 @@ export async function Header() {
         <SearchBar />
 
         <div className="ms-auto flex items-center gap-2">
+          <Link href="/settings" className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 hover:bg-accent/20" aria-label="Settings" title="Settings">
+            ⚙
+          </Link>
           <ThemeToggle />
           <LanguageSwitcher />
           <AccountButton />

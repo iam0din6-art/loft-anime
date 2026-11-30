@@ -5,6 +5,7 @@ import { Manrope, Metal_Mania } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { isLocale, rtlLocales, locales } from '@/i18n/config';
 import { AuthProvider } from '@/components/auth-provider';
+import { Mascot } from '@/components/mascot';
 import '../globals.css';
 
 const manrope = Manrope({
@@ -20,6 +21,7 @@ const metal = Metal_Mania({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: 'Anime Loft',
   description:
     'Open source, non-profit, multilingual anime catalog and player. Browse, watch, keep your list on your own device.',
@@ -56,7 +58,10 @@ export default async function LocaleLayout({
     <html lang={locale} dir={dir} className={`${manrope.variable} ${metal.variable}`}>
       <body>
         <AuthProvider>
-          <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+          <NextIntlClientProvider messages={messages}>
+            {children}
+            <Mascot />
+          </NextIntlClientProvider>
         </AuthProvider>
       </body>
     </html>

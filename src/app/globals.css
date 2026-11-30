@@ -3,13 +3,25 @@
 @tailwind utilities;
 
 :root {
-  --c-bg: 6 21 33;
-  --c-surface: 10 31 48;
-  --c-card: 14 42 64;
-  --c-raised: 19 53 81;
+  --c-bg: 3 8 15;
+  --c-surface: 8 15 24;
+  --c-card: 12 22 34;
+  --c-raised: 18 32 48;
   --c-line: 53 200 244;
   --c-text: 243 254 255;
-  --c-muted: 148 179 200;
+  --c-muted: 140 165 185;
+  --c-accent: 1 147 233;
+  --c-accent-hi: 53 200 244;
+}
+
+[data-theme='oled'] {
+  --c-bg: 0 0 0;
+  --c-surface: 4 6 10;
+  --c-card: 8 12 18;
+  --c-raised: 14 20 28;
+  --c-line: 53 200 244;
+  --c-text: 243 254 255;
+  --c-muted: 130 150 168;
   --c-accent: 1 147 233;
   --c-accent-hi: 53 200 244;
 }
