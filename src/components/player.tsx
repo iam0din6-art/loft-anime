@@ -157,7 +157,7 @@ export function Player({
       <header className="relative z-10 flex items-center gap-3 px-4 py-3 md:px-6">
         <Link
           href={`/anime/${anime.id}`}
-          className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/8 text-lg hover:bg-white/15"
+          className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/10 text-lg hover:bg-white/15"
           aria-label={t('back')}
         >
           ←
@@ -175,7 +175,7 @@ export function Player({
         <button
           type="button"
           onClick={() => setShowSettings((v) => !v)}
-          className="grid h-10 w-10 place-items-center rounded-xl bg-white/8 hover:bg-white/15"
+          className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 hover:bg-white/15"
           aria-label={t('settings')}
           aria-expanded={showSettings}
         >
@@ -184,7 +184,7 @@ export function Player({
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="grid h-10 w-10 place-items-center rounded-xl bg-white/8 hover:bg-white/15"
+          className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 hover:bg-white/15"
           aria-label={t('fullscreen')}
         >
           ⛶
@@ -217,7 +217,7 @@ export function Player({
                   setShowSettings(false);
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  serverId === s.id ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/8 text-white/70 hover:bg-white/15'
+                  serverId === s.id ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/10 text-white/70 hover:bg-white/15'
                 }`}
               >
                 {s.label}
@@ -263,7 +263,7 @@ export function Player({
           type="button"
           onClick={() => go(-1)}
           disabled={ep <= 1}
-          className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15 disabled:opacity-40"
+          className="rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/15 disabled:opacity-40"
         >
           ‹ {t('prev')}
         </button>
@@ -310,7 +310,7 @@ export function Player({
                 localStorage.setItem('loft_audio', a);
               }}
               className={`px-3 py-2 text-xs font-bold uppercase transition-colors ${
-                audio === a ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/8 text-white/70 hover:bg-white/15'
+                audio === a ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/10 text-white/70 hover:bg-white/15'
               }`}
             >
               {t(a)}
@@ -318,14 +318,14 @@ export function Player({
           ))}
         </div>
 
-        <button type="button" onClick={reload} className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15">
+        <button type="button" onClick={reload} className="rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/15">
           ⟳ {t('reload')}
         </button>
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15"
+          className="rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/15"
         >
           {t('openDirect')} ↗
         </a>

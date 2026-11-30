@@ -39,7 +39,7 @@ export function SurpriseButton() {
       disabled={loading}
       aria-label={t('surprise')}
       title={t('surprise')}
-      className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-base hover:bg-accent/20 disabled:opacity-50"
+      className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-base hover:bg-accent/20 disabled:opacity-50"
     >
       {loading ? '…' : '🎲'}
     </button>

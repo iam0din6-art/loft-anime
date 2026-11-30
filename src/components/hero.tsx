@@ -45,7 +45,7 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
             </Link>
             <Link
               href={`/anime/${m.id}`}
-              className="rounded-xl bg-white/12 px-5 py-2.5 font-semibold text-white backdrop-blur transition-colors hover:bg-white/20"
+              className="rounded-xl bg-white/15 px-5 py-2.5 font-semibold text-white backdrop-blur transition-colors hover:bg-white/20"
             >
               {t('details')}
             </Link>

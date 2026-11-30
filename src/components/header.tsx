@@ -31,7 +31,7 @@ export async function Header() {
           <SurpriseButton />
           <Link
             href="/settings"
-            className="hidden h-9 w-9 place-items-center rounded-xl bg-white/8 hover:bg-accent/20 md:grid"
+            className="hidden h-9 w-9 place-items-center rounded-xl bg-white/10 hover:bg-accent/20 md:grid"
             aria-label={t('settings')}
             title={t('settings')}
           >
