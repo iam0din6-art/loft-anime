@@ -9,6 +9,7 @@ import { Mascot } from '@/components/mascot';
 import { DeviceOnboarding } from '@/components/device-onboarding';
 import { ServiceWorkerRegister } from '@/components/service-worker-register';
 import { MobileNav } from '@/components/mobile-nav';
+import { InstallPrompt } from '@/components/install-prompt';
 import '../globals.css';
 
 const manrope = Manrope({
@@ -80,6 +81,7 @@ export default async function LocaleLayout({
           <NextIntlClientProvider messages={messages}>
             {children}
             <MobileNav />
+            <InstallPrompt />
             <Mascot />
             <DeviceOnboarding />
             <ServiceWorkerRegister />

@@ -37,21 +37,41 @@ export function MyList() {
     );
   }
 
+  function remove(id: number) {
+    try {
+      const list = JSON.parse(localStorage.getItem('loft_favs') || '[]').filter((f: Fav) => f.id !== id);
+      localStorage.setItem('loft_favs', JSON.stringify(list));
+      setFavs(list);
+    } catch {
+      /* ignore */
+    }
+  }
+
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       {favs.map((f) => (
-        <Link key={f.id} href={`/anime/${f.id}`} className="group flex min-w-0 flex-col gap-1.5">
-          <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={f.cover}
-              alt=""
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          </div>
-          <span className="clamp-2 text-sm font-medium leading-snug">{f.title}</span>
-        </Link>
+        <div key={f.id} className="group relative flex min-w-0 flex-col gap-1.5">
+          <Link href={`/anime/${f.id}`} className="flex min-w-0 flex-col gap-1.5">
+            <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={f.cover}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            </div>
+            <span className="clamp-2 text-sm font-medium leading-snug">{f.title}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => remove(f.id)}
+            aria-label={`Remove ${f.title}`}
+            className="absolute bottom-1.5 end-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-colors hover:bg-red-500"
+          >
+            ✕
+          </button>
+        </div>
       ))}
     </div>
   );
