@@ -28,7 +28,8 @@
     "continueWatching": "Continuar assistindo",
     "seeAll": "Ver tudo",
     "movies": "Filmes de Anime",
-    "top10": "Top 10 Avaliados"
+    "top10": "Top 10 Avaliados",
+    "upcoming": "Em breve (Próxima temporada)"
   },
   "tagline": "Cada temporada, cada história. Um Loft tranquilo para ver tudo.",
   "footer": "O Anime Loft é open source e sem fins lucrativos. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
@@ -104,7 +105,14 @@
     "importData": "Importar backup (.json)",
     "exported": "Backup baixado.",
     "imported": "{n} títulos importados.",
-    "importError": "Arquivo de backup inválido."
+    "importError": "Arquivo de backup inválido.",
+    "sakura": "Sakura",
+    "installApp": "Instalar App e Port Nativo",
+    "installAppSub": "Instale o Anime Loft no Android, iPhone, Windows, macOS, Linux ou Smart TV como aplicativo dedicado.",
+    "installBtn": "Instalar Anime Loft",
+    "installedBadge": "Rodando como aplicativo instalado",
+    "iosGuide": "No iPhone/iPad: toque em Compartilhar no Safari → Adicionar à Tela de Início.",
+    "desktopGuide": "No Chrome ou Edge, clique no ícone Instalar na barra de endereço (ou Menu → Instalar Anime Loft)."
   },
   "player": {
     "prev": "Anterior",
@@ -129,7 +137,9 @@
     "autoNextSub": "Avança automaticamente quando o episódio termina.",
     "shortcuts": "Atalhos: ←/→ Episódio · F Tela cheia · R Recarregar · S Config.",
     "syncAnilist": "Salvar EP no AniList",
-    "syncedAnilist": "EP {ep} salvo!"
+    "syncedAnilist": "EP {ep} salvo!",
+    "introAt": "Abertura {start}–{end}",
+    "outroAt": "Encerramento {start}–{end}"
   },
   "sorts": {
     "popular": "Popular",
@@ -182,7 +192,11 @@
   },
   "mascot": {
     "minimize": "Minimizar",
-    "recommend": "Recomende um"
+    "recommend": "Recomende um",
+    "nextTip": "Próxima dica",
+    "hideYuki": "Esconder Yuki",
+    "showYuki": "Mostrar Yuki",
+    "backToTop": "Voltar ao topo"
   },
   "a11y": {
     "skip": "Pular para o conteúdo"
@@ -215,7 +229,8 @@
     "moreLikeThis": "Títulos parecidos",
     "saved": "Minha lista",
     "history": "Continuar assistindo",
-    "resumeEp": "Continuar EP {ep}"
+    "resumeEp": "Continuar EP {ep}",
+    "upcoming": "Em breve"
   },
   "schedule": {
     "title": "Agenda Semanal",
@@ -224,5 +239,29 @@
     "aired": "Disponível",
     "epLabel": "EP {ep}",
     "watchEp": "Assistir"
+  },
+  "anilistSync": {
+    "connect": "Entrar com AniList",
+    "syncTitle": "Sincronização AniList (2 vias)",
+    "syncSub": "Traz suas listas Assistindo, Reassistindo, Pausado, Dropado e Completado e sincroniza seus Favoritos.",
+    "refresh": "Atualizar AniList",
+    "redirectHint": "Em anilist.co/settings/developer defina a Redirect URL como: {url}",
+    "statuses": {
+      "CURRENT": "Assistindo",
+      "REPEATING": "Reassistindo",
+      "PLANNING": "Planejando",
+      "PAUSED": "Pausado",
+      "DROPPED": "Dropado",
+      "COMPLETED": "Completado"
+    },
+    "emptyStatus": "Nenhum anime nesta categoria do AniList."
+  },
+  "discord": {
+    "title": "Conta Discord",
+    "sub": "Entre com sua conta do Discord no Anime Loft.",
+    "connect": "Conectar Discord",
+    "disconnect": "Desconectar Discord",
+    "notConfiguredTitle": "Configuração do Discord OAuth pendente",
+    "notConfiguredBody": "Defina DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET nas variáveis de ambiente e adicione {callback} como Redirect URL no Discord Developer Portal."
   }
 }

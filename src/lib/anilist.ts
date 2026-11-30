@@ -39,6 +39,7 @@ export interface HomeData {
   airing: Media[];
   top: Media[];
   movies: Media[];
+  upcoming: Media[];
 }
 
 const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
@@ -47,6 +48,7 @@ const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
   airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], __ADULT__) { ${MEDIA_FIELDS} } }
   top: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC __ADULT__) { ${MEDIA_FIELDS} } }
   movies: Page(perPage: 20) { media(type: ANIME, format: MOVIE, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
+  upcoming: Page(perPage: 20) { media(type: ANIME, status: NOT_YET_RELEASED, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
 }`;
 
 /* --------------------- Fast Resilient In-Memory TTL Cache --------------------- */
@@ -134,6 +136,7 @@ export async function getHomeData(): Promise<HomeData> {
       airing?: { media?: Media[] };
       top?: { media?: Media[] };
       movies?: { media?: Media[] };
+      upcoming?: { media?: Media[] };
     }>(HOME_QUERY.replace(/__ADULT__/g, adultClause()), { season, year });
 
     const data: HomeData = {
@@ -141,7 +144,8 @@ export async function getHomeData(): Promise<HomeData> {
       season: d.season?.media ?? [],
       airing: d.airing?.media ?? [],
       top: d.top?.media ?? [],
-      movies: d.movies?.media ?? []
+      movies: d.movies?.media ?? [],
+      upcoming: d.upcoming?.media ?? []
     };
     setCached(cacheKey, data, 2 * 60 * 1000);
     return data;

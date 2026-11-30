@@ -1,20 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Contrast, Moon, Sun } from 'lucide-react';
+import { Contrast, Flower2, Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-type Theme = 'dark' | 'oled' | 'light';
-const ORDER: Theme[] = ['dark', 'oled', 'light'];
+export type Theme = 'dark' | 'oled' | 'sakura' | 'light';
+const ORDER: Theme[] = ['dark', 'oled', 'sakura', 'light'];
 
 export function ThemeToggle() {
   const t = useTranslations('nav');
   const [theme, setTheme] = useState<Theme>('dark');
 
   useEffect(() => {
-    const saved = (localStorage.getItem('loft_theme') as Theme) || 'dark';
-    setTheme(saved);
-    document.documentElement.setAttribute('data-theme', saved);
+    const saved = localStorage.getItem('loft_theme') as Theme | null;
+    const valid = saved && ORDER.includes(saved) ? saved : 'dark';
+    setTheme(valid);
+    document.documentElement.setAttribute('data-theme', valid);
   }, []);
 
   function toggle() {
@@ -36,6 +37,8 @@ export function ThemeToggle() {
         <Moon className="h-4 w-4" aria-hidden="true" />
       ) : theme === 'oled' ? (
         <Contrast className="h-4 w-4" aria-hidden="true" />
+      ) : theme === 'sakura' ? (
+        <Flower2 className="h-4 w-4 text-accent-hi" aria-hidden="true" />
       ) : (
         <Sun className="h-4 w-4" aria-hidden="true" />
       )}

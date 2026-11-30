@@ -36,16 +36,31 @@ interface ResolvedServerInfo {
   healthy: boolean;
 }
 
+interface SkipInterval {
+  type: 'op' | 'ed';
+  startTime: number;
+  endTime: number;
+}
+
+function fmtSec(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+
 export function Player({
   anime,
   episodes,
   initialEp = 1,
-  unknownEpisodes = false
+  unknownEpisodes = false,
+  episodeTitles
 }: {
   anime: PlayerAnime;
   episodes: number;
   initialEp?: number;
   unknownEpisodes?: boolean;
+  episodeTitles?: Record<number, string>;
 }) {
   const t = useTranslations('player');
   const tt = useTranslations('tabs');
@@ -65,6 +80,7 @@ export function Player({
   const [serverHealth, setServerHealth] = useState<Record<string, boolean>>({});
   const [manualOverride, setManualOverride] = useState(false);
   const [anilistSynced, setAnilistSynced] = useState(false);
+  const [skipIntervals, setSkipIntervals] = useState<SkipInterval[]>([]);
 
   const EP_CHUNK = 50;
   const epChunks = useMemo(() => {
@@ -167,6 +183,26 @@ export function Player({
       alive = false;
     };
   }, [anime.id, anime.idMal, ep, audio, auto, manualOverride, serverId]);
+
+  // Fetch AniSkip OP/ED Intro & Outro timestamps
+  useEffect(() => {
+    if (!anime.idMal) {
+      setSkipIntervals([]);
+      return;
+    }
+    let alive = true;
+    fetch(`/api/player/skip-times?malId=${anime.idMal}&ep=${ep}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { intervals?: SkipInterval[] } | null) => {
+        if (alive) setSkipIntervals(Array.isArray(d?.intervals) ? d.intervals : []);
+      })
+      .catch(() => {
+        if (alive) setSkipIntervals([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [anime.idMal, ep]);
 
   // Loading state + auto-switch ONLY if iframe never finishes loading
   useEffect(() => {
@@ -322,6 +358,7 @@ export function Player({
             <span>
               {t('episode')} {ep}
               {!unknownEpisodes && total > 1 ? ` / ${total}` : ''}
+              {episodeTitles?.[ep] ? ` — ${episodeTitles[ep]}` : ''}
             </span>
             <span aria-hidden="true">·</span>
             <span>{DEFAULT_SERVERS.find((s) => s.id === serverId)?.label}</span>
@@ -611,6 +648,23 @@ export function Player({
               )}
             </div>
           </div>
+
+          {/* AniSkip OP/ED Intro & Outro timestamps */}
+          {skipIntervals.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {skipIntervals.map((iv) => (
+                <span
+                  key={`${iv.type}-${iv.startTime}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 font-medium tabular-nums text-white/80"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                  {iv.type === 'op'
+                    ? t('introAt', { start: fmtSec(iv.startTime), end: fmtSec(iv.endTime) })
+                    : t('outroAt', { start: fmtSec(iv.startTime), end: fmtSec(iv.endTime) })}
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* Dedicated 18+ External Fallback Bar */}
           {anime.isAdult && (

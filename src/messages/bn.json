@@ -28,7 +28,8 @@
     "continueWatching": "দেখা চালিয়ে যান",
     "seeAll": "সব দেখুন",
     "movies": "অ্যানিমে মুভি",
-    "top10": "সেরা ১০ রেটেড"
+    "top10": "সেরা ১০ রেটেড",
+    "upcoming": "আসন্ন মৌসুম"
   },
   "tagline": "প্রতিটি সিজন, প্রতিটি গল্প। সব দেখার জন্য এক শান্ত Loft।",
   "footer": "Anime Loft ওপেন সোর্স এবং অলাভজনক। এটি কোনো ভিডিও ফাইল হোস্ট করে না; স্ট্রিম আসে তৃতীয় পক্ষের প্রোভাইডার থেকে, ক্যাটালগ ডেটা AniList থেকে।",
@@ -104,7 +105,14 @@
     "importData": "ব্যাকআপ ইম্পোর্ট (.json)",
     "exported": "ব্যাকআপ ডাউনলোড হয়েছে।",
     "imported": "{n}টি টাইটেল ইম্পোর্ট হয়েছে।",
-    "importError": "অবৈধ ব্যাকআপ ফাইল।"
+    "importError": "অবৈধ ব্যাকআপ ফাইল।",
+    "sakura": "সাকুরা",
+    "installApp": "অ্যাপ ইনস্টল ও নেটিভ পোর্ট",
+    "installAppSub": "Android, iPhone, Windows, macOS, Linux বা Smart TV-তে সরাসরি অ্যাপ হিসেবে Anime Loft ইনস্টল করুন।",
+    "installBtn": "Anime Loft ইনস্টল করুন",
+    "installedBadge": "ইনস্টল করা অ্যাপ হিসেবে চলছে",
+    "iosGuide": "iPhone/iPad-এ: Safari-তে Share ট্যাপ করুন → Add to Home Screen।",
+    "desktopGuide": "Chrome বা Edge-এ অ্যাড্রেস বারের Install আইকনে ক্লিক করুন।"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -129,7 +137,9 @@
     "autoNextSub": "পর্ব শেষ হলে স্বয়ংক্রিয়ভাবে পরের পর্বে যায়।",
     "shortcuts": "শর্টকাট: ←/→ পর্ব · F ফুলস্ক্রিন · R রিলোড · S সেটিংস",
     "syncAnilist": "AniList-এ EP সিঙ্ক",
-    "syncedAnilist": "EP {ep} সিঙ্ক হয়েছে!"
+    "syncedAnilist": "EP {ep} সিঙ্ক হয়েছে!",
+    "introAt": "ইন্ট্রো {start}–{end}",
+    "outroAt": "আউট্রো {start}–{end}"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -182,7 +192,11 @@
   },
   "mascot": {
     "minimize": "ছোট করুন",
-    "recommend": "একটি সুপারিশ করো"
+    "recommend": "একটি সুপারিশ করো",
+    "nextTip": "পরবর্তী টিপ",
+    "hideYuki": "Yuki লুকান",
+    "showYuki": "Yuki দেখান",
+    "backToTop": "উপরে যান"
   },
   "a11y": {
     "skip": "বিষয়বস্তুতে যান"
@@ -215,7 +229,8 @@
     "moreLikeThis": "অনুরূপ শিরোনাম",
     "saved": "আমার তালিকা",
     "history": "দেখা চালিয়ে যান",
-    "resumeEp": "EP {ep} চালিয়ে যান"
+    "resumeEp": "EP {ep} চালিয়ে যান",
+    "upcoming": "শীঘ্রই আসছে"
   },
   "schedule": {
     "title": "সাপ্তাহিক সময়সূচী",
@@ -224,5 +239,29 @@
     "aired": "প্রচারিত",
     "epLabel": "EP {ep}",
     "watchEp": "দেখুন"
+  },
+  "anilistSync": {
+    "connect": "AniList দিয়ে সাইন ইন",
+    "syncTitle": "AniList টু-ওয়ে সিঙ্ক",
+    "syncSub": "আপনার দেখা চলছে, পুনরায় দেখা, বিরতি, বাদ দেওয়া ও সম্পূর্ণ তালিকা এবং ফেভারিট সিঙ্ক করুন।",
+    "refresh": "AniList সিঙ্ক",
+    "redirectHint": "anilist.co/settings/developer-এ Redirect URL দিন: {url}",
+    "statuses": {
+      "CURRENT": "দেখছি",
+      "REPEATING": "আবার দেখছি",
+      "PLANNING": "পরিকল্পিত",
+      "PAUSED": "বিরতি",
+      "DROPPED": "বাদ দেওয়া",
+      "COMPLETED": "সম্পূর্ণ"
+    },
+    "emptyStatus": "এই AniList তালিকায় এখনো কোনো অ্যানিমে নেই।"
+  },
+  "discord": {
+    "title": "Discord অ্যাকাউন্ট",
+    "sub": "Anime Loft-এ আপনার Discord অ্যাকাউন্ট দিয়ে সাইন ইন করুন।",
+    "connect": "Discord সংযুক্ত করুন",
+    "disconnect": "Discord সংযোগ বিচ্ছিন্ন করুন",
+    "notConfiguredTitle": "Discord OAuth সেটআপ প্রয়োজন",
+    "notConfiguredBody": "DISCORD_CLIENT_ID ও DISCORD_CLIENT_SECRET সেট করুন এবং Discord Developer Portal-এ {callback} যোগ করুন।"
   }
 }

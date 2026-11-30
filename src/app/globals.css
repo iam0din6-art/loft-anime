@@ -26,6 +26,18 @@
   --c-accent-hi: 56 203 248;
 }
 
+[data-theme='sakura'] {
+  --c-bg: 13 9 20;
+  --c-surface: 21 15 32;
+  --c-card: 28 20 42;
+  --c-raised: 38 27 56;
+  --c-line: 244 114 182;
+  --c-text: 253 244 255;
+  --c-muted: 196 172 204;
+  --c-accent: 225 29 116;
+  --c-accent-hi: 244 114 182;
+}
+
 [data-theme='light'] {
   --c-bg: 240 247 252;
   --c-surface: 255 255 255;
@@ -52,8 +64,9 @@
     min-height: 100vh;
     overflow-x: hidden;
     background-image:
-      radial-gradient(60% 40% at 50% -10%, color-mix(in srgb, rgb(var(--c-accent)) 14%, transparent), transparent),
-      radial-gradient(40% 30% at 100% 0%, color-mix(in srgb, rgb(var(--c-accent-hi)) 10%, transparent), transparent);
+      radial-gradient(65% 45% at 50% -12%, color-mix(in srgb, rgb(var(--c-accent)) 18%, transparent), transparent),
+      radial-gradient(45% 32% at 100% 0%, color-mix(in srgb, rgb(var(--c-accent-hi)) 12%, transparent), transparent),
+      radial-gradient(40% 35% at 0% 45%, color-mix(in srgb, rgb(var(--c-accent)) 7%, transparent), transparent);
     background-attachment: fixed;
     background-repeat: no-repeat;
   }

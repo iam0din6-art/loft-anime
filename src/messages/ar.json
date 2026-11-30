@@ -28,7 +28,8 @@
     "continueWatching": "متابعة المشاهدة",
     "seeAll": "عرض الكل",
     "movies": "أفلام أنمي",
-    "top10": "أفضل 10 تقييمًا"
+    "top10": "أفضل 10 تقييمًا",
+    "upcoming": "الموسم القادم"
   },
   "tagline": "كل موسم، كل حكاية. Loft هادئ لتشاهد كل شيء.",
   "footer": "Anime Loft مفتوح المصدر وغير ربحي. لا يستضيف أي ملفات فيديو؛ البث من مزودين خارجيين وبيانات الكتالوج من AniList.",
@@ -104,7 +105,14 @@
     "importData": "استيراد نسخة (.json)",
     "exported": "تم تنزيل النسخة الاحتياطية.",
     "imported": "تم استيراد {n} عنوانًا.",
-    "importError": "ملف النسخة الاحتياطية غير صالح."
+    "importError": "ملف النسخة الاحتياطية غير صالح.",
+    "sakura": "ساكورا",
+    "installApp": "تثبيت التطبيق",
+    "installAppSub": "ثبّت Anime Loft كتطبيق مستقل على Android وiPhone وWindows وmacOS وLinux والتلفاز الذكي.",
+    "installBtn": "تثبيت Anime Loft",
+    "installedBadge": "يعمل كتطبيق مثبّت",
+    "iosGuide": "على iPhone/iPad: اضغط مشاركة في Safari ← إضافة إلى الشاشة الرئيسية.",
+    "desktopGuide": "في Chrome أو Edge، انقر أيقونة التثبيت في شريط العنوان."
   },
   "player": {
     "prev": "السابق",
@@ -129,7 +137,9 @@
     "autoNextSub": "ينتقل تلقائيًا عند انتهاء الحلقة.",
     "shortcuts": "اختصارات: ←/→ الحلقة · F ملء الشاشة · R تحديث · S الإعدادات",
     "syncAnilist": "مزامنة الحلقة مع AniList",
-    "syncedAnilist": "تمت مزامنة الحلقة {ep}!"
+    "syncedAnilist": "تمت مزامنة الحلقة {ep}!",
+    "introAt": "المقدمة {start}–{end}",
+    "outroAt": "النهاية {start}–{end}"
   },
   "sorts": {
     "popular": "شائع",
@@ -182,7 +192,11 @@
   },
   "mascot": {
     "minimize": "تصغير",
-    "recommend": "أوصِ بواحد"
+    "recommend": "أوصِ بواحد",
+    "nextTip": "النصيحة التالية",
+    "hideYuki": "إخفاء Yuki",
+    "showYuki": "إظهار Yuki",
+    "backToTop": "العودة للأعلى"
   },
   "a11y": {
     "skip": "تخط إلى المحتوى"
@@ -215,7 +229,8 @@
     "moreLikeThis": "أعمال مشابهة",
     "saved": "قائمتي",
     "history": "متابعة المشاهدة",
-    "resumeEp": "متابعة حلقة {ep}"
+    "resumeEp": "متابعة حلقة {ep}",
+    "upcoming": "قريبًا"
   },
   "schedule": {
     "title": "الجدول الأسبوعي",
@@ -224,5 +239,29 @@
     "aired": "عُرضت",
     "epLabel": "الحلقة {ep}",
     "watchEp": "مشاهدة"
+  },
+  "anilistSync": {
+    "connect": "تسجيل الدخول عبر AniList",
+    "syncTitle": "مزامنة AniList ثنائية الاتجاه",
+    "syncSub": "استيراد قوائم المشاهدة وإعادة المشاهدة والتوقف والإسقاط والإكمال ومزامنة المفضلة.",
+    "refresh": "تحديث AniList",
+    "redirectHint": "في anilist.co/settings/developer عيّن Redirect URL إلى: {url}",
+    "statuses": {
+      "CURRENT": "أشاهدها",
+      "REPEATING": "أعيد مشاهدتها",
+      "PLANNING": "مخطط لها",
+      "PAUSED": "متوقف مؤقتًا",
+      "DROPPED": "متروكة",
+      "COMPLETED": "مكتملة"
+    },
+    "emptyStatus": "لا توجد أنميات في هذا التصنيف على AniList."
+  },
+  "discord": {
+    "title": "حساب Discord",
+    "sub": "سجل الدخول بحساب Discord الخاص بك في Anime Loft.",
+    "connect": "ربط Discord",
+    "disconnect": "فصل Discord",
+    "notConfiguredTitle": "مطلوب إعداد Discord OAuth",
+    "notConfiguredBody": "أضف DISCORD_CLIENT_ID و DISCORD_CLIENT_SECRET وأضف {callback} في بوابة مطوري Discord."
   }
 }

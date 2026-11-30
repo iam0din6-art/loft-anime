@@ -6,6 +6,7 @@ import {
   Cloud,
   Download,
   ExternalLink,
+  Gamepad2,
   Github,
   Globe,
   Heart,
@@ -23,13 +24,13 @@ import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { localeNames, locales } from '@/i18n/config';
 import { DEFAULT_SERVERS } from '@/lib/servers';
+import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { useAuth } from './auth-provider';
-
-type Theme = 'dark' | 'oled' | 'light';
+import type { Theme } from './theme-toggle';
 
 function Card({ title, Icon, children }: { title: string; Icon: typeof Palette; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line/20 bg-surface/75 p-5">
+    <section className="rounded-2xl border border-line/20 bg-surface/75 p-5 backdrop-blur-md">
       <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
         <Icon className="h-4 w-4 text-accent-hi" aria-hidden="true" />
         {title}
@@ -39,13 +40,23 @@ function Card({ title, Icon, children }: { title: string; Icon: typeof Palette; 
   );
 }
 
+const THEME_OPTIONS: { id: Theme; bg: string; accent: string }[] = [
+  { id: 'dark', bg: '#050b14', accent: '#0193e9' },
+  { id: 'oled', bg: '#000000', accent: '#38cbf8' },
+  { id: 'sakura', bg: '#0d0914', accent: '#e11d74' },
+  { id: 'light', bg: '#f0f7fc', accent: '#0284c7' }
+];
+
 export function Settings() {
   const locale = useLocale();
   const t = useTranslations('settings');
   const tp = useTranslations('player');
   const tGh = useTranslations('github');
+  const tDc = useTranslations('discord');
+  const tAl = useTranslations('anilistSync');
   const router = useRouter();
   const pathname = usePathname();
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const {
     token,
     viewer,
@@ -53,12 +64,21 @@ export function Settings() {
     login,
     logout,
     setClientId,
+    anilistLoading,
+    anilistAuthError,
+    refreshAniListLibrary,
     githubUser,
     githubCallbackUrl,
     githubAuthLoading,
     githubAuthError,
     loginWithGitHub,
     logoutGitHub,
+    discordUser,
+    discordCallbackUrl,
+    discordAuthLoading,
+    discordAuthError,
+    loginWithDiscord,
+    logoutDiscord,
     syncNow,
     syncStatus,
     gistUrl,
@@ -80,9 +100,13 @@ export function Settings() {
   const [cleared, setCleared] = useState(false);
   const [backupNotice, setBackupNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [version, setVersion] = useState('');
+  const [originUrl, setOriginUrl] = useState('');
 
   useEffect(() => {
-    setTheme((localStorage.getItem('loft_theme') as Theme) || 'dark');
+    const savedTheme = localStorage.getItem('loft_theme') as Theme | null;
+    setTheme(
+      savedTheme === 'oled' || savedTheme === 'sakura' || savedTheme === 'light' ? savedTheme : 'dark'
+    );
     const dev = localStorage.getItem('loft_device');
     setDevice(dev === 'tv' || dev === 'mobile' ? dev : 'pc');
     setNsfw(document.cookie.includes('loft_nsfw=1'));
@@ -92,7 +116,8 @@ export function Settings() {
     setAutoSwitch(localStorage.getItem('loft_auto_switch') !== '0');
     setAutoNext(localStorage.getItem('loft_autonext') !== '0');
     setClientInput(clientId);
-    setVersion('0.3.0');
+    setVersion('0.4.0');
+    setOriginUrl(window.location.origin);
   }, [clientId]);
 
   function exportBackup() {
@@ -156,23 +181,26 @@ export function Settings() {
   return (
     <div className="mx-auto grid max-w-2xl gap-4">
       <Card title={t('appearance')} Icon={Palette}>
-        <div className="grid grid-cols-3 gap-2.5">
-          {(['dark', 'oled', 'light'] as Theme[]).map((th) => (
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {THEME_OPTIONS.map((th) => (
             <button
-              key={th}
+              key={th.id}
               type="button"
-              onClick={() => applyTheme(th)}
+              onClick={() => applyTheme(th.id)}
               className={`flex flex-col gap-2 rounded-xl border p-2.5 text-sm font-medium transition-colors ${
-                theme === th ? 'border-accent-hi bg-raised/50 ring-1 ring-accent-hi' : 'border-line/20 hover:bg-raised/30'
+                theme === th.id ? 'border-accent-hi bg-raised/50 ring-1 ring-accent-hi' : 'border-line/20 hover:bg-raised/30'
               }`}
             >
               <span
-                className="h-12 w-full rounded-lg border border-line/20"
-                style={{
-                  background: th === 'dark' ? '#050b14' : th === 'oled' ? '#000000' : '#f0f7fc'
-                }}
-              />
-              <span className="capitalize">{th === 'oled' ? t('oled') : t(th === 'dark' ? 'dark' : 'light')}</span>
+                className="relative h-12 w-full overflow-hidden rounded-lg border border-line/20"
+                style={{ background: th.bg }}
+              >
+                <span
+                  className="absolute bottom-1.5 end-1.5 h-3 w-8 rounded-full"
+                  style={{ background: th.accent }}
+                />
+              </span>
+              <span>{t(th.id)}</span>
             </button>
           ))}
         </div>
@@ -220,6 +248,28 @@ export function Settings() {
             </button>
           ))}
         </div>
+      </Card>
+
+      {/* Install App / PWA Card */}
+      <Card title={t('installApp')} Icon={Download}>
+        <p className="text-xs text-muted">{t('installAppSub')}</p>
+        {isInstalled ? (
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-400">
+            <Check className="h-4 w-4" aria-hidden="true" />
+            <span>{t('installedBadge')}</span>
+          </div>
+        ) : isInstallable ? (
+          <button
+            type="button"
+            onClick={install}
+            className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t('installBtn')}
+          </button>
+        ) : (
+          <p className="text-xs text-text/85">{isIOS ? t('iosGuide') : t('desktopGuide')}</p>
+        )}
       </Card>
 
       <Card title={t('content')} Icon={ShieldAlert}>
@@ -307,13 +357,69 @@ export function Settings() {
         </label>
       </Card>
 
+      {/* Discord Account OAuth */}
+      <Card title={tDc('title')} Icon={Gamepad2}>
+        <p className="text-xs text-muted">{tDc('sub')}</p>
+        {discordUser ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-raised/60 p-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={discordUser.avatar_url}
+                alt={discordUser.username}
+                referrerPolicy="no-referrer"
+                className="h-9 w-9 rounded-lg object-cover"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{discordUser.global_name || discordUser.username}</p>
+                <p className="truncate text-xs text-muted">@{discordUser.username}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={logoutDiscord}
+              className="min-h-[38px] rounded-xl bg-surface px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-card"
+            >
+              {tDc('disconnect')}
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={loginWithDiscord}
+              disabled={discordAuthLoading}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] disabled:opacity-50"
+            >
+              <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+              {discordAuthLoading ? '…' : tDc('connect')}
+            </button>
+            {discordAuthError === 'NOT_CONFIGURED' && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text">
+                <p className="font-semibold">{tDc('notConfiguredTitle')}</p>
+                <p className="mt-1 break-all text-muted">
+                  {tDc('notConfiguredBody', {
+                    callback:
+                      discordCallbackUrl ||
+                      (originUrl ? `${originUrl}/api/auth/discord/callback` : '/api/auth/discord/callback')
+                  })}
+                </p>
+              </div>
+            )}
+            {discordAuthError && discordAuthError !== 'NOT_CONFIGURED' && (
+              <p className="text-xs text-amber-400">{discordAuthError}</p>
+            )}
+          </div>
+        )}
+      </Card>
+
       {/* GitHub Account Library Sync */}
       <Card title={tGh('libraryTitle')} Icon={Github}>
         <p className="text-xs text-muted">{tGh('librarySub')}</p>
         {githubUser ? (
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3 rounded-xl bg-raised/60 p-3">
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex min-w-0 items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={githubUser.avatar_url}
@@ -371,11 +477,11 @@ export function Settings() {
             {githubAuthError === 'NOT_CONFIGURED' && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text">
                 <p className="font-semibold">{tGh('notConfiguredTitle')}</p>
-                <p className="mt-1 text-muted">
+                <p className="mt-1 break-all text-muted">
                   {tGh('notConfiguredBody', {
                     callback:
                       githubCallbackUrl ||
-                      (typeof window !== 'undefined' ? `${window.location.origin}/api/auth/github/callback` : '/api/auth/github/callback')
+                      (originUrl ? `${originUrl}/api/auth/github/callback` : '/api/auth/github/callback')
                   })}
                 </p>
               </div>
@@ -385,15 +491,38 @@ export function Settings() {
       </Card>
 
       <Card title={t('anilist')} Icon={Cloud}>
+        <p className="text-xs text-muted">{tAl('syncSub')}</p>
         {token && viewer ? (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">{t('signedInAs', { name: viewer.name })}</span>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-raised/60 p-3">
+              <div className="flex min-w-0 items-center gap-3">
+                {viewer.avatar?.medium && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={viewer.avatar.medium}
+                    alt={viewer.name}
+                    referrerPolicy="no-referrer"
+                    className="h-9 w-9 rounded-lg object-cover"
+                  />
+                )}
+                <span className="truncate text-sm font-semibold">{t('signedInAs', { name: viewer.name })}</span>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                className="min-h-[38px] rounded-xl bg-surface px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-card"
+              >
+                {t('signOut')}
+              </button>
+            </div>
             <button
               type="button"
-              onClick={logout}
-              className="min-h-[40px] rounded-xl bg-raised px-3.5 py-2 text-sm font-semibold hover:bg-card"
+              onClick={refreshAniListLibrary}
+              disabled={anilistLoading}
+              className="inline-flex min-h-[40px] w-fit items-center gap-2 rounded-xl bg-raised px-4 py-2 text-xs font-semibold text-text hover:bg-card disabled:opacity-50"
             >
-              {t('signOut')}
+              <RefreshCw className={`h-3.5 w-3.5 ${anilistLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {tAl('refresh')}
             </button>
           </div>
         ) : (
@@ -408,6 +537,9 @@ export function Settings() {
               className={field}
             />
             {anilistError && <p className="text-xs text-amber-400">{t('clientIdRequired')}</p>}
+            {anilistAuthError === 'POPUP_BLOCKED' && (
+              <p className="text-xs text-amber-400">Popup bloqueado — permita pop-ups para entrar no AniList.</p>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -419,6 +551,9 @@ export function Settings() {
             >
               {t('signIn')}
             </button>
+            {originUrl && (
+              <p className="break-all text-xs text-muted">{tAl('redirectHint', { url: originUrl })}</p>
+            )}
           </>
         )}
       </Card>

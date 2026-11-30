@@ -42,9 +42,13 @@ export function DeviceOnboarding() {
   return (
     <div className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-3xl border border-line/25 bg-surface/95 p-6 text-center text-text shadow-2xl">
-        <div className="mx-auto mb-3 h-16 w-16 overflow-hidden rounded-full border-2 border-accent-hi bg-accent">
+        <div className="mx-auto mb-3 flex h-24 w-20 items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/yuki.png" alt="Yuki" className="h-full w-full object-cover" />
+          <img
+            src="/assets/yuki-chibi.png"
+            alt="Yuki"
+            className="h-full w-auto object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]"
+          />
         </div>
         <h2 className="text-xl font-semibold">{t('title')}</h2>
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t('text')}</p>

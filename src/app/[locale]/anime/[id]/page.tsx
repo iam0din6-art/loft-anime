@@ -6,6 +6,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
 import { getMedia, coverOf, titleOf, Media } from '@/lib/anilist';
+import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { FavoriteButton } from '@/components/favorite-button';
 import { CoverImage } from '@/components/cover-image';
@@ -67,10 +68,7 @@ export default async function AnimePage({
     .map((n) => n.mediaRecommendation)
     .filter((item): item is Media => Boolean(item && !item.isAdult));
 
-  const episodeMeta = (m.streamingEpisodes ?? []).map((ep) => ({
-    title: ep.title?.replace(/^Episode\s+\d+\s*[-–:]\s*/i, '').trim() || ep.title || null,
-    thumbnail: ep.thumbnail || null
-  }));
+  const episodeMetaMap = await getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes);
 
   const nextEpLabel = m.nextAiringEpisode
     ? tt('detail.nextEpisode', {
@@ -210,7 +208,7 @@ export default async function AnimePage({
           <AnimeDetailTabs
             animeId={m.id}
             totalEpisodes={m.episodes}
-            episodeMeta={episodeMeta}
+            episodeMetaMap={episodeMetaMap}
             hasOverview={hasOverview}
             hasMoreLikeThis={hasMoreLikeThis}
             overviewSection={overviewSection}

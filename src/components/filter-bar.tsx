@@ -1,5 +1,6 @@
 'use client';
 
+import { motion, useReducedMotion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { RotateCcw } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
@@ -29,6 +30,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
   const tt = useTranslations('tabs');
   const router = useRouter();
   const pathname = usePathname();
+  const prefersReducedMotion = useReducedMotion();
 
   const field =
     'min-h-[40px] w-full rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
@@ -50,9 +52,13 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-line/15 bg-surface/65 p-4">
-      {/* Streaming Format Tabs */}
-      <div role="tablist" aria-label={t('format')} className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+    <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/80 p-3.5 shadow-lg backdrop-blur-xl">
+      {/* Streaming Format Segmented Tabs */}
+      <div
+        role="tablist"
+        aria-label={t('format')}
+        className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl bg-raised/50 p-1"
+      >
         {FORMAT_TABS.map((f) => {
           const active = value.format === f;
           const label = f === '' ? tt('all') : f.replace('_', ' ');
@@ -63,13 +69,22 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
               role="tab"
               aria-selected={active}
               onClick={() => update({ format: f })}
-              className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                active
-                  ? 'bg-accent text-white shadow-sm'
-                  : 'border border-line/15 bg-raised/60 text-muted hover:bg-raised hover:text-text'
+              className={`relative min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                active ? 'text-white' : 'text-muted hover:text-text'
               }`}
             >
-              {label}
+              {active && (
+                <motion.span
+                  layoutId="browse-format-pill"
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.1 }
+                      : { type: 'spring', stiffness: 380, damping: 32 }
+                  }
+                  className="absolute inset-0 rounded-lg bg-accent shadow-sm"
+                />
+              )}
+              <span className="relative z-10">{label}</span>
             </button>
           );
         })}
@@ -77,7 +92,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
 
       {/* Sort Tabs + Year/Season/Genre selectors */}
       <div className="flex flex-col gap-3 border-t border-line/15 pt-3 lg:flex-row lg:items-center lg:justify-between">
-        <div role="tablist" aria-label={t('sort')} className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <div role="tablist" aria-label={t('sort')} className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
           {SORTS.map((s) => {
             const active = currentSort === s;
             return (
@@ -92,7 +107,17 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
                 }`}
               >
                 {ts(SORT_KEYS[s])}
-                {active && <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-accent-hi" />}
+                {active && (
+                  <motion.span
+                    layoutId="browse-sort-line"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.1 }
+                        : { type: 'spring', stiffness: 380, damping: 32 }
+                    }
+                    className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-accent-hi"
+                  />
+                )}
               </button>
             );
           })}

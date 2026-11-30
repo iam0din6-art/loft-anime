@@ -28,7 +28,8 @@
     "continueWatching": "देखना जारी रखें",
     "seeAll": "सभी देखें",
     "movies": "एनीमे फ़िल्में",
-    "top10": "शीर्ष 10 रेटेड"
+    "top10": "शीर्ष 10 रेटेड",
+    "upcoming": "आने वाला सीज़न"
   },
   "tagline": "हर सीज़न, हर कहानी। सब देखने के लिए एक शांत Loft।",
   "footer": "Anime Loft ओपन सोर्स और गैर-लाभकारी है। यह कोई वीडियो फ़ाइल होस्ट नहीं करता; स्ट्रीम तृतीय पक्ष प्रदाताओं से और कैटलॉग डेटा AniList से आता है।",
@@ -104,7 +105,14 @@
     "importData": "बैकअप आयात (.json)",
     "exported": "बैकअप डाउनलोड हो गया।",
     "imported": "{n} शीर्षक आयात किए गए।",
-    "importError": "अमान्य बैकअप फ़ाइल।"
+    "importError": "अमान्य बैकअप फ़ाइल।",
+    "sakura": "साकुरा",
+    "installApp": "ऐप इंस्टॉल और नेटिव पोर्ट",
+    "installAppSub": "Anime Loft को Android, iPhone, Windows, macOS, Linux या Smart TV पर ऐप की तरह इंस्टॉल करें।",
+    "installBtn": "Anime Loft इंस्टॉल करें",
+    "installedBadge": "इंस्टॉल किए गए ऐप के रूप में चल रहा है",
+    "iosGuide": "iPhone/iPad पर: Safari में Share टैप करें → Add to Home Screen चुनें।",
+    "desktopGuide": "Chrome या Edge में एड्रेस बार के Install आइकन पर क्लिक करें।"
   },
   "player": {
     "prev": "पिछला",
@@ -129,7 +137,9 @@
     "autoNextSub": "एपिसोड खत्म होने पर अपने आप आगे बढ़ता है।",
     "shortcuts": "शॉर्टकट: ←/→ एपिसोड · F फुलस्क्रीन · R रीलोड · S सेटिंग्स",
     "syncAnilist": "AniList पर EP सिंक करें",
-    "syncedAnilist": "EP {ep} सिंक हो गया!"
+    "syncedAnilist": "EP {ep} सिंक हो गया!",
+    "introAt": "इंट्रो {start}–{end}",
+    "outroAt": "आउट्रो {start}–{end}"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -182,7 +192,11 @@
   },
   "mascot": {
     "minimize": "छोटा करें",
-    "recommend": "एक सुझाएं"
+    "recommend": "एक सुझाएं",
+    "nextTip": "अगला सुझाव",
+    "hideYuki": "Yuki छिपाएँ",
+    "showYuki": "Yuki दिखाएँ",
+    "backToTop": "ऊपर जाएँ"
   },
   "a11y": {
     "skip": "सामग्री पर जाएं"
@@ -215,7 +229,8 @@
     "moreLikeThis": "मिलते-जुलते",
     "saved": "मेरी सूची",
     "history": "देखना जारी रखें",
-    "resumeEp": "EP {ep} जारी रखें"
+    "resumeEp": "EP {ep} जारी रखें",
+    "upcoming": "जल्द आ रहा है"
   },
   "schedule": {
     "title": "साप्ताहिक शेड्यूल",
@@ -224,5 +239,29 @@
     "aired": "प्रसारित",
     "epLabel": "EP {ep}",
     "watchEp": "देखें"
+  },
+  "anilistSync": {
+    "connect": "AniList से साइन इन करें",
+    "syncTitle": "AniList टू-वे सिंक",
+    "syncSub": "अपनी Watching, Rewatching, Paused, Dropped, Completed सूचियाँ लाएँ और Favorites सिंक करें।",
+    "refresh": "AniList सिंक करें",
+    "redirectHint": "anilist.co/settings/developer में Redirect URL सेट करें: {url}",
+    "statuses": {
+      "CURRENT": "देख रहे हैं",
+      "REPEATING": "फिर से देख रहे हैं",
+      "PLANNING": "योजना",
+      "PAUSED": "रोका गया",
+      "DROPPED": "छोड़ा गया",
+      "COMPLETED": "पूरा हुआ"
+    },
+    "emptyStatus": "इस AniList श्रेणी में अभी कोई एनीमे नहीं है।"
+  },
+  "discord": {
+    "title": "Discord खाता",
+    "sub": "Anime Loft पर अपने Discord खाते से साइन इन करें।",
+    "connect": "Discord कनेक्ट करें",
+    "disconnect": "Discord डिस्कनेक्ट करें",
+    "notConfiguredTitle": "Discord OAuth सेटअप आवश्यक",
+    "notConfiguredBody": "DISCORD_CLIENT_ID और DISCORD_CLIENT_SECRET सेट करें और Discord Developer Portal में {callback} जोड़ें।"
   }
 }

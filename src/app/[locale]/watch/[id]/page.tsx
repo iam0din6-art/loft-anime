@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { unstable_setRequestLocale } from 'next-intl/server';
 import { Player } from '@/components/player';
 import { getMedia, titleOf, coverOf } from '@/lib/anilist';
+import { getEpisodeMetadataMap } from '@/lib/episodes';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,11 @@ export default async function WatchPage({
   if (!m) notFound();
 
   const initialEp = Number(searchParams.ep) || 1;
+  const episodeMetaMap = await getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes);
+  const episodeTitles: Record<number, string> = {};
+  for (const [num, info] of Object.entries(episodeMetaMap)) {
+    if (info.title) episodeTitles[Number(num)] = info.title;
+  }
 
   return (
     <Player
@@ -38,6 +44,7 @@ export default async function WatchPage({
       episodes={m.episodes || 1}
       initialEp={initialEp}
       unknownEpisodes={!m.episodes}
+      episodeTitles={episodeTitles}
     />
   );
 }

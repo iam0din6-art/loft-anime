@@ -75,7 +75,7 @@ export default async function LocaleLayout({
   const messages = await getMessages();
   const ta = await getTranslations('a11y');
 
-  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');if(t==='dark'||t==='oled'||t==='light'){document.documentElement.setAttribute('data-theme',t);}var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
+  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');if(t==='dark'||t==='oled'||t==='sakura'||t==='light'){document.documentElement.setAttribute('data-theme',t);}var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
 
   return (
     <html
