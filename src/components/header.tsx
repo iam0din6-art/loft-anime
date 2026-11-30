@@ -4,6 +4,7 @@ import { LanguageSwitcher } from './language-switcher';
 import { AccountButton } from './account-button';
 import { ThemeToggle } from './theme-toggle';
 import { SearchBar } from './search-bar';
+import { SurpriseButton } from './surprise-button';
 
 export function Header() {
   return (
@@ -25,6 +26,7 @@ export function Header() {
         <NavLinks />
 
         <div className="order-2 ms-auto flex items-center gap-1 md:order-none md:gap-2">
+          <SurpriseButton />
           <Link
             href="/settings"
             className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 hover:bg-accent/20"

@@ -23,6 +23,7 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
   const [showSettings, setShowSettings] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
+  const playingRef = useRef(false);
 
   useEffect(() => {
     const def = localStorage.getItem('loft_default_server');
@@ -46,12 +47,13 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
     }
   }, [anime.id, anime.title, anime.cover, ep]);
 
-  // Loading + auto server switch
+  // Loading + auto server switch (only when nothing is actually playing)
   useEffect(() => {
     setLoading(true);
+    playingRef.current = false;
     const timer = setTimeout(() => {
       setLoading(false);
-      if (!auto) return;
+      if (!auto || playingRef.current) return;
       const idx = DEFAULT_SERVERS.findIndex((s) => s.id === serverId);
       const next = DEFAULT_SERVERS[(idx + 1) % DEFAULT_SERVERS.length];
       if (next && next.id !== serverId && buildEmbedUrl(next, { anilistId: anime.id, malId: anime.idMal, ep, audio })) {
@@ -60,6 +62,45 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
     }, 15000);
     return () => clearTimeout(timer);
   }, [url, auto, serverId, anime.id, anime.idMal, ep, audio]);
+
+  // Listen to provider events (MegaPlay forwards postMessage): progress + auto-next
+  useEffect(() => {
+    function onMessage(e: MessageEvent) {
+      let data: unknown = e.data;
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      const d = data as { event?: string; type?: string; currentTime?: number; duration?: number };
+      if (!d || typeof d !== 'object') return;
+      if (d.event === 'time' || d.type === 'watching-log') {
+        playingRef.current = true;
+        try {
+          const all = JSON.parse(localStorage.getItem(LS_CONTINUE) || '{}');
+          all[anime.id] = {
+            id: anime.id,
+            title: anime.title,
+            cover: anime.cover,
+            ep,
+            time: d.currentTime ?? all[anime.id]?.time ?? 0,
+            duration: d.duration ?? all[anime.id]?.duration ?? 0,
+            updated: Date.now()
+          };
+          localStorage.setItem(LS_CONTINUE, JSON.stringify(all));
+        } catch {
+          /* ignore */
+        }
+      }
+      if (d.event === 'complete') {
+        setEp((e) => Math.min(total, e + 1));
+      }
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [anime.id, anime.title, anime.cover, ep, total]);
 
   const go = useCallback((delta: number) => setEp((e) => Math.min(total, Math.max(1, e + delta))), [total]);
 

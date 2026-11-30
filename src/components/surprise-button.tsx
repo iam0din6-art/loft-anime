@@ -1,0 +1,45 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from '@/i18n/navigation';
+
+export function SurpriseButton() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+
+  async function pick() {
+    setLoading(true);
+    try {
+      const page = 1 + Math.floor(Math.random() * 12);
+      const res = await fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          query:
+            'query($p:Int){Page(page:$p,perPage:50){media(type:ANIME,sort:POPULARITY_DESC,averageScore_greater:70,isAdult:false){id}}}',
+          variables: { p: page }
+        })
+      });
+      const json = await res.json();
+      const list = json.data?.Page?.media || [];
+      if (list.length) router.push(`/anime/${list[Math.floor(Math.random() * list.length)].id}`);
+    } catch {
+      /* ignore */
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={pick}
+      disabled={loading}
+      aria-label="Surprise me"
+      title="Surprise me"
+      className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-base hover:bg-accent/20 disabled:opacity-50"
+    >
+      {loading ? '…' : '🎲'}
+    </button>
+  );
+}
