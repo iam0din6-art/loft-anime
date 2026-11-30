@@ -20,6 +20,54 @@ const LINES: Record<string, string[]> = {
     'Eu recomendo Brave + Adblock: os players são de terceiros e podem exibir ads. Fique protegido.',
     'Aperte / para buscar de qualquer lugar.',
     'Se o vídeo ficar preto, eu troco de servidor automaticamente.'
+  ],
+  es: [
+    'Hola, soy Yuki. Elige una tarjeta, dale play y recordaré dónde te quedaste.',
+    'Anime Loft es sin fines de lucro y de código abierto: sin anuncios, sin paywall, solo la comunidad.',
+    'Los streams vienen de terceros y pueden mostrar anuncios. Usa Brave y Adblock para protegerte.',
+    'Recomiendo Brave + Adblock: los reproductores son de terceros, así que pueden aparecer anuncios. Mantente protegido.',
+    'Pulsa / para buscar desde cualquier lugar.',
+    'Si el vídeo se queda negro, cambio de servidor automáticamente.'
+  ],
+  fr: [
+    'Salut, moi c’est Yuki. Choisissez une carte, appuyez sur lecture et je retiendrai où vous en étiez.',
+    'Anime Loft est non-profit et open source — sans pub, sans paywall, juste la communauté.',
+    'Les streams viennent de tiers et peuvent afficher des pubs. Utilisez Brave et Adblock pour rester protégé.',
+    'Je recommande Brave + Adblock : les lecteurs sont tiers, donc des pubs peuvent apparaître. Restez protégé.',
+    'Appuyez sur / pour rechercher partout.',
+    'Si une vidéo reste noire, je change de serveur automatiquement.'
+  ],
+  zh: [
+    '嗨，我是 Yuki。选一张卡片，按下播放，我会记住你停在哪里。',
+    'Anime Loft 是非营利且开源的——没有广告、没有付费墙，只有社区。',
+    '流来自第三方，可能会显示广告。使用 Brave 和 Adblock 来保护自己。',
+    '我推荐 Brave + Adblock：播放器是第三方的，所以可能会出现广告。请保持防护。',
+    '按 / 可从任何地方搜索。',
+    '如果视频一直黑屏，我会自动切换服务器。'
+  ],
+  hi: [
+    'नमस्ते, मैं Yuki हूँ। एक कार्ड चुनें, play दबाएं और मैं याद रखूंगा कि आप कहाँ रुके थे।',
+    'Anime Loft गैर-लाभकारी और ओपन सोर्स है — कोई विज्ञापन नहीं, कोई paywall नहीं, सिर्फ समुदाय।',
+    'streams तीसरे पक्ष से आते हैं और विज्ञापन दिखा सकते हैं। सुरक्षित रहने के लिए Brave और Adblock का उपयोग करें।',
+    'मैं Brave + Adblock की सलाह देता हूँ: प्लेयर तीसरे पक्ष के हैं, इसलिए विज्ञापन दिख सकते हैं। सुरक्षित रहें।',
+    'कहीं से भी खोजने के लिए / दबाएं।',
+    'यदि वीडियो काली रहती है, तो मैं स्वतः सर्वर बदल देता हूँ।'
+  ],
+  ar: [
+    'مرحبًا، أنا Yuki. اختر بطاقة، اضغط تشغيل وسأتذكر أين توقفت.',
+    'Anime Loft غير ربحي ومفتوح المصدر — بلا إعلانات، بلا paywall، فقط المجتمع.',
+    'البثوث من أطراف ثالثة وقد تعرض إعلانات. استخدم Brave و Adblock للبقاء آمنًا.',
+    'أوصي بـ Brave + Adblock: المشغلات من أطراف ثالثة، لذا قد تظهر إعلانات. ابقَ محميًا.',
+    'اضغط / للبحث من أي مكان.',
+    'إذا بقي الفيديو أسود، أغير الخادم تلقائيًا.'
+  ],
+  bn: [
+    'হাই, আমি Yuki। একটি কার্ড বেছে নিন, play চাপুন এবং আমি মনে রাখব কোথায় থেমেছিলেন।',
+    'Anime Loft অ-লাভজনক ও ওপেন সোর্স — কোনো বিজ্ঞাপন নেই, কোনো paywall নেই, শুধু সম্প্রদায়।',
+    'স্ট্রিম তৃতীয় পক্ষ থেকে আসে এবং বিজ্ঞাপন দেখাতে পারে। নিরাপদ থাকতে Brave ও Adblock ব্যবহার করুন।',
+    'আমি Brave + Adblock সুপারিশ করি: প্লেয়ার তৃতীয় পক্ষের, তাই বিজ্ঞাপন দেখা যেতে পারে। সুরক্ষিত থাকুন।',
+    'যেকোনো জায়গা থেকে খুঁজতে / চাপুন।',
+    'ভিডিও কালো থাকলে আমি স্বয়ংক্রিয়ভাবে সার্ভার বদলাই।'
   ]
 };
 

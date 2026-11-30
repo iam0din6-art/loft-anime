@@ -40,7 +40,14 @@ export const metadata: Metadata = {
     description: 'Open source, non-profit, multilingual anime catalog and player.',
     images: ['/assets/og.png'],
     type: 'website'
-  }
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Anime Loft',
+    description: 'Open source, non-profit, multilingual anime catalog and player.',
+    images: ['/assets/og.png']
+  },
+  keywords: ['anime', 'streaming', 'AniList', 'open source', 'non-profit', 'player']
 };
 
 export const viewport: Viewport = {
