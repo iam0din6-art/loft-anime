@@ -24,6 +24,7 @@ export default async function AnimePage({
 }) {
   unstable_setRequestLocale(locale);
   const t = await getTranslations('hero');
+  const tt = await getTranslations();
   const m = await getMedia(Number(id));
   if (!m) notFound();
 
@@ -101,6 +102,29 @@ export default async function AnimePage({
                 </span>
               ))}
             </div>
+          )}
+
+          {!!m.episodes && m.episodes > 1 && (
+            <section className="mt-8">
+              <h2 className="mb-3 flex items-center gap-3 text-lg font-semibold md:text-xl">
+                <span className="inline-block h-5 w-1.5 rounded-full bg-accent" />
+                {tt('episodes')}
+              </h2>
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
+                {Array.from({ length: Math.min(m.episodes, 200) }, (_, i) => i + 1).map((n) => (
+                  <Link
+                    key={n}
+                    href={`/watch/${m.id}?ep=${n}`}
+                    className="rounded-lg border border-line/20 bg-surface py-2 text-center text-sm font-semibold text-muted transition-colors hover:border-accent-hi hover:text-text"
+                  >
+                    {n}
+                  </Link>
+                ))}
+              </div>
+              {m.episodes > 200 && (
+                <p className="mt-2 text-xs text-muted">Showing the first 200 episodes.</p>
+              )}
+            </section>
           )}
         </div>
       </main>
