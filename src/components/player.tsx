@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { DEFAULT_SERVERS, buildEmbedUrl } from '@/lib/servers';
 
@@ -8,7 +8,10 @@ export interface PlayerAnime {
   id: number;
   idMal: number | null;
   title: string;
+  cover: string;
 }
+
+const LS_CONTINUE = 'loft_continue';
 
 export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime; episodes: number; initialEp?: number }) {
   const total = Math.max(1, episodes);
@@ -17,139 +20,235 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
   const [serverId, setServerId] = useState(DEFAULT_SERVERS[0].id);
   const [auto, setAuto] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
 
   const url = useMemo(() => {
     const srv = DEFAULT_SERVERS.find((s) => s.id === serverId) || DEFAULT_SERVERS[0];
     return buildEmbedUrl(srv, { anilistId: anime.id, malId: anime.idMal, ep, audio }) || '';
   }, [serverId, anime.id, anime.idMal, ep, audio]);
 
+  // Save continue-watching locally
+  useEffect(() => {
+    try {
+      const all = JSON.parse(localStorage.getItem(LS_CONTINUE) || '{}');
+      all[anime.id] = { id: anime.id, title: anime.title, cover: anime.cover, ep, updated: Date.now() };
+      localStorage.setItem(LS_CONTINUE, JSON.stringify(all));
+    } catch {
+      /* ignore */
+    }
+  }, [anime.id, anime.title, anime.cover, ep]);
+
+  // Loading + auto server switch
   useEffect(() => {
     setLoading(true);
     const timer = setTimeout(() => {
       setLoading(false);
-      if (auto) {
-        const idx = DEFAULT_SERVERS.findIndex((s) => s.id === serverId);
-        const next = DEFAULT_SERVERS[(idx + 1) % DEFAULT_SERVERS.length];
-        if (next && next.id !== serverId && buildEmbedUrl(next, { anilistId: anime.id, malId: anime.idMal, ep, audio })) {
-          setServerId(next.id);
-        }
+      if (!auto) return;
+      const idx = DEFAULT_SERVERS.findIndex((s) => s.id === serverId);
+      const next = DEFAULT_SERVERS[(idx + 1) % DEFAULT_SERVERS.length];
+      if (next && next.id !== serverId && buildEmbedUrl(next, { anilistId: anime.id, malId: anime.idMal, ep, audio })) {
+        setServerId(next.id);
       }
     }, 15000);
     return () => clearTimeout(timer);
   }, [url, auto, serverId, anime.id, anime.idMal, ep, audio]);
 
-  function go(delta: number) {
-    setEp((e) => Math.min(total, Math.max(1, e + delta)));
+  const go = useCallback((delta: number) => setEp((e) => Math.min(total, Math.max(1, e + delta))), [total]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else shellRef.current?.requestFullscreen?.().catch(() => {});
+  }, []);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') go(1);
+      else if (e.key === 'ArrowLeft') go(-1);
+      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      else if (e.key.toLowerCase() === 'n') go(1);
+      else if (e.key.toLowerCase() === 'p') go(-1);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [go, toggleFullscreen]);
+
+  function reload() {
+    setLoading(true);
+    const f = frameRef.current;
+    if (f) {
+      f.src = 'about:blank';
+      setTimeout(() => {
+        f.src = url;
+      }, 60);
+    }
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-black text-white">
-      <header className="flex items-center gap-3 px-4 py-3">
-        <Link href={`/anime/${anime.id}`} className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 hover:bg-white/20">
+    <div ref={shellRef} className="relative flex min-h-screen flex-col bg-[#05080d] text-white">
+      {/* ambient glow */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(1,147,233,0.25),transparent)]" />
+
+      {/* Top bar */}
+      <header className="relative z-10 flex items-center gap-3 px-4 py-3 md:px-6">
+        <Link
+          href={`/anime/${anime.id}`}
+          className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/8 text-lg hover:bg-white/15"
+          aria-label="Back"
+        >
           ←
         </Link>
         <div className="min-w-0 flex-1">
-          <strong className="block truncate">{anime.title}</strong>
-          <span className="text-sm text-white/60">
+          <strong className="block truncate text-sm md:text-base">{anime.title}</strong>
+          <span className="text-xs text-white/55">
             Episode {ep}
             {total > 1 ? ` / ${total}` : ''}
           </span>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowSettings((v) => !v)}
+          className="grid h-10 w-10 place-items-center rounded-xl bg-white/8 hover:bg-white/15"
+          aria-label="Player settings"
+          aria-expanded={showSettings}
+        >
+          ⚙
+        </button>
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="grid h-10 w-10 place-items-center rounded-xl bg-white/8 hover:bg-white/15"
+          aria-label="Fullscreen"
+        >
+          ⛶
+        </button>
       </header>
 
-      <div className="relative flex-1 bg-black" style={{ minHeight: '50vh' }}>
-        {url ? (
-          <iframe
-            ref={frameRef}
-            src={url}
-            title="Video player"
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
-            allowFullScreen
-            referrerPolicy="origin"
-            className="absolute inset-0 h-full w-full border-0 bg-black"
-          />
-        ) : (
-          <div className="grid h-full place-items-center text-white/60">No source for this title.</div>
-        )}
-        {loading && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/60 text-white/70">Loading player…</div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#04121E] px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => go(-1)} disabled={ep <= 1} className="rounded-lg bg-[#0E2A40] px-3 py-2 text-sm font-semibold disabled:opacity-40">
-            ‹ Prev
-          </button>
-          <select
-            value={ep}
-            onChange={(e) => setEp(Number(e.target.value))}
-            className="rounded-lg border border-line/20 bg-[#0E2A40] px-3 py-2 text-sm"
-          >
-            {Array.from({ length: total }, (_, i) => (
-              <option key={i + 1} value={i + 1}>
-                Episode {i + 1}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={() => go(1)} disabled={ep >= total} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
-            Next ›
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex overflow-hidden rounded-lg border border-line/20">
-            {(['sub', 'dub'] as const).map((a) => (
+      {/* Settings popover */}
+      {showSettings && (
+        <div className="absolute end-4 top-16 z-20 w-[min(360px,calc(100vw-32px))] rounded-2xl border border-white/10 bg-[#0B2235] p-4 shadow-2xl md:end-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold">Auto-switch servers</p>
+              <p className="text-xs text-white/55">Pula pro próximo servidor se a tela ficar preta.</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => setAuto(e.target.checked)}
+              className="h-5 w-9 appearance-none rounded-full bg-white/20 transition-colors checked:bg-[rgb(var(--c-accent))] relative before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+            />
+          </div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/50">Servers</p>
+          <div className="flex flex-wrap gap-2">
+            {DEFAULT_SERVERS.map((s) => (
               <button
-                key={a}
+                key={s.id}
                 type="button"
-                onClick={() => setAudio(a)}
-                className={`px-3 py-2 text-xs font-bold uppercase ${audio === a ? 'bg-accent text-white' : 'bg-[#0E2A40] text-white/70'}`}
+                onClick={() => {
+                  setServerId(s.id);
+                  setShowSettings(false);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  serverId === s.id ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/8 text-white/70 hover:bg-white/15'
+                }`}
               >
-                {a}
+                {s.label}
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              const f = frameRef.current;
-              if (f) {
-                f.src = 'about:blank';
-                setTimeout(() => {
-                  f.src = url;
-                }, 60);
-              }
-            }}
-            className="rounded-lg bg-[#0E2A40] px-3 py-2 text-sm font-semibold"
-          >
-            Reload
-          </button>
-          <a href={url} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#0E2A40] px-3 py-2 text-sm font-semibold">
-            Open direct ↗
-          </a>
+        </div>
+      )}
+
+      {/* Stage */}
+      <div className="relative z-10 flex flex-1 items-center justify-center px-2 md:px-6">
+        <div className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
+          {url ? (
+            <iframe
+              ref={frameRef}
+              src={url}
+              title="Video player"
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
+              allowFullScreen
+              referrerPolicy="origin"
+              className="absolute inset-0 h-full w-full border-0"
+            />
+          ) : (
+            <div className="grid h-full place-items-center text-white/60">No source for this title.</div>
+          )}
+          {loading && (
+            <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/70">
+              <div className="flex flex-col items-center gap-3">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-[rgb(var(--c-accent-hi))]" />
+                <span className="text-sm text-white/70">Loading player…</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 bg-[#04121E] px-4 pb-4">
-        <label className="mr-2 inline-flex items-center gap-2 text-xs text-white/60">
-          <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="accent-[rgb(var(--c-accent))]" />
-          Auto-switch
-        </label>
-        {DEFAULT_SERVERS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setServerId(s.id)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              serverId === s.id ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-[#0E2A40] text-white/70'
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      {/* Controls */}
+      <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-2 px-3 pb-4 md:gap-3">
+        <button
+          type="button"
+          onClick={() => go(-1)}
+          disabled={ep <= 1}
+          className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15 disabled:opacity-40"
+        >
+          ‹ Prev
+        </button>
+        <select
+          value={ep}
+          onChange={(e) => setEp(Number(e.target.value))}
+          className="rounded-xl border border-white/10 bg-[#0E2A40] px-3 py-2 text-sm"
+        >
+          {Array.from({ length: total }, (_, i) => (
+            <option key={i + 1} value={i + 1}>
+              Episode {i + 1}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => go(1)}
+          disabled={ep >= total}
+          className="rounded-xl bg-[rgb(var(--c-accent))] px-4 py-2 text-sm font-semibold text-white hover:bg-[rgb(var(--c-accent-hi))] disabled:opacity-40"
+        >
+          Next ›
+        </button>
+
+        <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
+
+        <div className="inline-flex overflow-hidden rounded-xl border border-white/10">
+          {(['sub', 'dub'] as const).map((a) => (
+            <button
+              key={a}
+              type="button"
+              onClick={() => setAudio(a)}
+              className={`px-3 py-2 text-xs font-bold uppercase transition-colors ${
+                audio === a ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/8 text-white/70 hover:bg-white/15'
+              }`}
+            >
+              {a}
+            </button>
+          ))}
+        </div>
+
+        <button type="button" onClick={reload} className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15">
+          ⟳ Reload
+        </button>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15"
+        >
+          Open direct ↗
+        </a>
       </div>
     </div>
   );

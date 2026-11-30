@@ -3,6 +3,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Hero } from '@/components/hero';
 import { Row } from '@/components/row';
+import { ContinueWatching } from '@/components/continue-watching';
 import { getHomeData, HomeData } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
         {data ? (
           <>
             <Hero items={data.trending} locale={locale} />
+            <ContinueWatching />
             <Row title={t('trending')} items={data.trending} locale={locale} />
             <Row title={t('season')} items={data.season} locale={locale} />
             <Row title={t('airing')} items={data.airing} locale={locale} />

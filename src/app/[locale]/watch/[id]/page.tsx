@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { unstable_setRequestLocale } from 'next-intl/server';
 import { Player } from '@/components/player';
-import { getMedia, titleOf } from '@/lib/anilist';
+import { getMedia, titleOf, coverOf } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,7 @@ export default async function WatchPage({
 
   return (
     <Player
-      anime={{ id: m.id, idMal: m.idMal, title: titleOf(m, locale) }}
+      anime={{ id: m.id, idMal: m.idMal, title: titleOf(m, locale), cover: coverOf(m) }}
       episodes={m.episodes || 1}
     />
   );
