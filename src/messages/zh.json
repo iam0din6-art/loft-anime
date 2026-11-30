@@ -97,5 +97,29 @@
     "topRated": "评分最高",
     "newest": "最新",
     "mostFavorited": "最多收藏"
+  },
+  "about": {
+    "title": "关于 Anime Loft 🌸",
+    "intro": "Anime Loft 是互联网上一个安静的角落，只为看动漫——没有广告、没有付费墙、没有麻烦。",
+    "whyTitle": "为什么存在",
+    "whyBody": "它始于一个简单的想法：回家、打开网站、按下播放。没有噪音、没有弹窗、没有订阅。一个为社区而建的地方，帮助和壮大每一个只想安心观看的人。",
+    "npTitle": "非营利且开源",
+    "npBody": "Anime Loft 是非营利的。没有广告，也没有付费墙。代码是开源的——学习它、改进它、让它属于你。它不托管任何视频文件：流来自第三方提供商，目录数据来自 AniList。",
+    "madeTitle": "在巴西制作，与 Discord 的朋友一起",
+    "madeBody": "项目由一位巴西开发者与在 Discord 结识的几位朋友共同维护——从粉丝到粉丝。🌙",
+    "langsTitle": "多种语言",
+    "langsBody": "界面提供 8 种语言（English、Português、Español、Français、中文、हिन्दी、العربية 支持 RTL、বাংলা），并随社区成长。",
+    "join": "加入 Discord"
+  },
+  "notfound": {
+    "title": "页面走丢了",
+    "text": "你查找的页面不存在或已移动。",
+    "home": "返回首页",
+    "browse": "浏览"
+  },
+  "error": {
+    "title": "出错了",
+    "text": "发生了意外错误。请重试。",
+    "retry": "重试"
   }
 }

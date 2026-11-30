@@ -97,5 +97,29 @@
     "topRated": "Mais bem avaliados",
     "newest": "Mais recentes",
     "mostFavorited": "Mais favoritados"
+  },
+  "about": {
+    "title": "Sobre o Anime Loft 🌸",
+    "intro": "O Anime Loft é um cantinho tranquilo da internet para apenas assistir anime — sem anúncios, sem paywall, sem complicação.",
+    "whyTitle": "Por que existe",
+    "whyBody": "Começou com uma ideia simples: chegar em casa, abrir o site e dar play. Sem barulho, sem pop-ups, sem assinaturas. Um lugar feito para a comunidade, para ajudar e fortalecer quem só quer assistir em paz.",
+    "npTitle": "Sem fins lucrativos e open source",
+    "npBody": "O Anime Loft é sem fins lucrativos. Não há anúncios nem paywall. O código é open source — estude, melhore, faça seu. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
+    "madeTitle": "Feito no Brasil, com amigos do Discord",
+    "madeBody": "O projeto é mantido por um desenvolvedor brasileiro junto com alguns amigos conhecidos no Discord — de fã para fã. 🌙",
+    "langsTitle": "Muitos idiomas",
+    "langsBody": "A interface está disponível em 8 idiomas (English, Português, Español, Français, 中文, हिन्दी, العربية com RTL, বাংলা) e cresce com a comunidade.",
+    "join": "Entre no Discord"
+  },
+  "notfound": {
+    "title": "Esta página se perdeu",
+    "text": "A página que você procura não existe ou foi movida.",
+    "home": "Voltar ao início",
+    "browse": "Explorar"
+  },
+  "error": {
+    "title": "Algo quebrou",
+    "text": "Ocorreu um erro inesperado. Tente novamente.",
+    "retry": "Tentar de novo"
   }
 }
