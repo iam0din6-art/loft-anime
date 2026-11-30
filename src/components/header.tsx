@@ -29,7 +29,7 @@ export function Header() {
           <SurpriseButton />
           <Link
             href="/settings"
-            className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 hover:bg-accent/20"
+            className="hidden h-9 w-9 place-items-center rounded-xl bg-white/8 hover:bg-accent/20 md:grid"
             aria-label="Settings"
             title="Settings"
           >

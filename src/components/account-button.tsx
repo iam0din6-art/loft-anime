@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from './auth-provider';
 
 export function AccountButton() {
+  const t = useTranslations('nav');
   const { token, viewer, login, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -21,9 +23,10 @@ export function AccountButton() {
       <button
         type="button"
         onClick={() => login()}
-        className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
+        className="flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
       >
-        Sign in
+        <span aria-hidden>👤</span>
+        <span className="hidden sm:inline">{t('signIn')}</span>
       </button>
     );
   }
