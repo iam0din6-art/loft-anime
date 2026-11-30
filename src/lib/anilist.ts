@@ -35,12 +35,18 @@ export interface HomeData {
   top: Media[];
 }
 
-const HOME_QUERY = `query($season: MediaSeason, $year: Int, $adult: Boolean) {
-  trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC, isAdult: $adult) { ${MEDIA_FIELDS} } }
-  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC, isAdult: $adult) { ${MEDIA_FIELDS} } }
-  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], isAdult: $adult) { ${MEDIA_FIELDS} } }
-  top: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC, isAdult: $adult) { ${MEDIA_FIELDS} } }
+const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
+  trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC __ADULT__) { ${MEDIA_FIELDS} } }
+  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
+  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], __ADULT__) { ${MEDIA_FIELDS} } }
+  top: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC __ADULT__) { ${MEDIA_FIELDS} } }
 }`;
+
+// When +18 is on we must OMIT the isAdult argument entirely — passing null
+// makes AniList return zero results.
+function adultClause(): string {
+  return adultVar() ? '' : 'isAdult: false';
+}
 
 function currentSeason() {
   const d = new Date();
@@ -58,7 +64,10 @@ export async function getHomeData(): Promise<HomeData> {
       res = await fetch(ANILIST_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: HOME_QUERY, variables: { season, year, adult: adultVar() } }),
+        body: JSON.stringify({
+          query: HOME_QUERY.replace(/__ADULT__/g, adultClause()),
+          variables: { season, year }
+        }),
         cache: 'no-store'
       });
     } catch {
@@ -107,10 +116,10 @@ export interface BrowseVars {
   sort?: string;
 }
 
-const BROWSE_QUERY = `query($page: Int, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $genre: String, $sort: [MediaSort], $adult: Boolean) {
+const BROWSE_QUERY = `query($page: Int, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $genre: String, $sort: [MediaSort]) {
   Page(page: $page, perPage: 30) {
     pageInfo { hasNextPage total }
-    media(type: ANIME, season: $season, seasonYear: $seasonYear, format: $format, genre: $genre, sort: $sort, isAdult: $adult) { ${MEDIA_FIELDS} }
+    media(type: ANIME, season: $season, seasonYear: $seasonYear, format: $format, genre: $genre, sort: $sort, __ADULT__) { ${MEDIA_FIELDS} }
   }
 }`;
 
@@ -121,19 +130,19 @@ export interface BrowseResult {
 }
 
 export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
+  const clause = vars.genre === 'Hentai' ? '' : adultClause();
   const res = await fetch(ANILIST_API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      query: BROWSE_QUERY,
+      query: BROWSE_QUERY.replace(/__ADULT__/g, clause),
       variables: {
         page: vars.page ?? 1,
         season: vars.season || null,
         seasonYear: vars.year || null,
         format: vars.format || null,
         genre: vars.genre || null,
-        sort: [vars.sort || 'POPULARITY_DESC'],
-        adult: vars.genre === 'Hentai' ? true : adultVar()
+        sort: [vars.sort || 'POPULARITY_DESC']
       }
     }),
     cache: 'no-store'
@@ -158,9 +167,9 @@ export async function getGenres(): Promise<string[]> {
 
 /* --------------------------------- Search --------------------------------- */
 
-const SEARCH_QUERY = `query($q: String, $adult: Boolean) {
+const SEARCH_QUERY = `query($q: String) {
   Page(perPage: 40) {
-    media(type: ANIME, search: $q, sort: SEARCH_MATCH, isAdult: $adult) { ${MEDIA_FIELDS} }
+    media(type: ANIME, search: $q, sort: SEARCH_MATCH, __ADULT__) { ${MEDIA_FIELDS} }
   }
 }`;
 
@@ -168,7 +177,7 @@ export async function getSearch(q: string): Promise<Media[]> {
   const res = await fetch(ANILIST_API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query: SEARCH_QUERY, variables: { q, adult: adultVar() } }),
+    body: JSON.stringify({ query: SEARCH_QUERY.replace(/__ADULT__/g, adultClause()), variables: { q } }),
     cache: 'no-store'
   });
   if (!res.ok) throw new Error(`AniList ${res.status}`);

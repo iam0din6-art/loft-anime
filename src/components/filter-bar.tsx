@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
@@ -24,11 +23,6 @@ export interface FilterState {
 
 export function FilterBar({ genres, value }: { genres: string[]; value: FilterState }) {
   const pathname = usePathname();
-  const [nsfw, setNsfw] = useState(false);
-
-  useEffect(() => {
-    setNsfw(document.cookie.includes('loft_nsfw=1'));
-  }, []);
 
   const field =
     'w-full rounded-lg border border-line/30 bg-surface px-3 py-2 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
@@ -38,7 +32,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
     e.currentTarget.form?.requestSubmit();
   }
 
-  const genreOptions = nsfw ? [...genres, 'Hentai'] : genres;
+  const genreOptions = genres;
 
   return (
     <form
