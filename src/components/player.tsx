@@ -14,9 +14,20 @@ export interface PlayerAnime {
 
 const LS_CONTINUE = 'loft_continue';
 
-export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime; episodes: number; initialEp?: number }) {
+export function Player({
+  anime,
+  episodes,
+  initialEp = 1,
+  unknownEpisodes = false
+}: {
+  anime: PlayerAnime;
+  episodes: number;
+  initialEp?: number;
+  unknownEpisodes?: boolean;
+}) {
   const t = useTranslations('player');
   const total = Math.max(1, episodes);
+  const maxEp = unknownEpisodes ? 5000 : total;
   const [ep, setEp] = useState(Math.min(initialEp, total));
   const [audio, setAudio] = useState<'sub' | 'dub'>('sub');
   const [serverId, setServerId] = useState(DEFAULT_SERVERS[0].id);
@@ -97,14 +108,14 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
         }
       }
       if (d.event === 'complete') {
-        setEp((e) => Math.min(total, e + 1));
+        setEp((e) => Math.min(maxEp, e + 1));
       }
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [anime.id, anime.title, anime.cover, ep, total]);
+  }, [anime.id, anime.title, anime.cover, ep, maxEp]);
 
-  const go = useCallback((delta: number) => setEp((e) => Math.min(total, Math.max(1, e + delta))), [total]);
+  const go = useCallback((delta: number) => setEp((e) => Math.min(maxEp, Math.max(1, e + delta))), [maxEp]);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -155,7 +166,7 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
           <strong className="block truncate text-sm md:text-base">{anime.title}</strong>
           <span className="flex items-center gap-2 text-xs text-white/55">
             {t('episode')} {ep}
-            {total > 1 ? ` / ${total}` : ''}
+            {!unknownEpisodes && total > 1 ? ` / ${total}` : ''}
             <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/70">
               {DEFAULT_SERVERS.find((s) => s.id === serverId)?.label}
             </span>
@@ -256,21 +267,32 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
         >
           ‹ {t('prev')}
         </button>
-        <select
-          value={ep}
-          onChange={(e) => setEp(Number(e.target.value))}
-          className="rounded-xl border border-white/10 bg-[#0E2A40] px-3 py-2 text-sm"
-        >
-          {Array.from({ length: total }, (_, i) => (
-            <option key={i + 1} value={i + 1}>
-              Episode {i + 1}
-            </option>
-          ))}
-        </select>
+        {unknownEpisodes ? (
+          <input
+            type="number"
+            min={1}
+            value={ep}
+            onChange={(e) => setEp(Math.min(maxEp, Math.max(1, Number(e.target.value) || 1)))}
+            className="w-24 rounded-xl border border-white/10 bg-[#0E2A40] px-3 py-2 text-sm"
+            aria-label={t('episode')}
+          />
+        ) : (
+          <select
+            value={ep}
+            onChange={(e) => setEp(Number(e.target.value))}
+            className="rounded-xl border border-white/10 bg-[#0E2A40] px-3 py-2 text-sm"
+          >
+            {Array.from({ length: total }, (_, i) => (
+              <option key={i + 1} value={i + 1}>
+                {t('episode')} {i + 1}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           type="button"
           onClick={() => go(1)}
-          disabled={ep >= total}
+          disabled={!unknownEpisodes && ep >= total}
           className="rounded-xl bg-[rgb(var(--c-accent))] px-4 py-2 text-sm font-semibold text-white hover:bg-[rgb(var(--c-accent-hi))] disabled:opacity-40"
         >
           {t('next')} ›
