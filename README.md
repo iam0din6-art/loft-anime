@@ -2,7 +2,7 @@
 
 # 🌸 Anime Loft
 
-### Um cantinho tranquilo da internet pra assistir anime — sem anúncios, sem fins lucrativos, sem complicação.
+### A quiet little corner of the internet to watch anime — no ads, non-profit, no hassle.
 
 <img src="https://img.shields.io/badge/Next.js-14-000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js" />
 <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
@@ -10,117 +10,117 @@
 <img src="https://img.shields.io/badge/i18n-8_languages-0193E9?style=for-the-badge&logo=googletranslate&logoColor=white" alt="i18n" />
 <img src="https://img.shields.io/badge/status-MVP-F6C85F?style=for-the-badge&logo=github&logoColor=white" alt="status" />
 
-**Feito com ❤️ por um brasileiro e alguns amigos que conheci no Discord.**
+**Made with ❤️ by a Brazilian and a few friends I met on Discord.**
 
 </div>
 
 ---
 
-## 🌙 Sobre o projeto
+## 🌙 About the project
 
-O **Anime Loft** nasceu de uma ideia simples: um lugar onde você chega em casa, abre o site e **só assiste anime**, numa boa, sem se preocupar com nada.
+**Anime Loft** was born from a simple idea: a place where you get home, open the site and **just watch anime**, easygoing, without worrying about anything.
 
-- 🚫 **Sem fins lucrativos.** Não tem anúncio, não tem paywall, não tem pegadinha.
-- 🤝 **Feito pra comunidade.** A ideia é fortalecer e ajudar quem só quer assistir em paz.
-- 🌍 **Multilíngue de verdade.** Interface em vários idiomas, com suporte a escrita da direita pra esquerda (árabe).
-- 🇧🇷 **Criado por um brasileiro** junto com alguns amigos que conheci no Discord — de fã pra fã.
-- 💚 **Open source.** O código é aberto, pode estudar, melhorar e contribuir.
+- 🚫 **Non-profit.** No ads, no paywall, no catch.
+- 🤝 **Built for the community.** The goal is to strengthen and help anyone who just wants to watch in peace.
+- 🌍 **Truly multilingual.** Interface in several languages, with right-to-left support (Arabic).
+- 🇧🇷 **Created by a Brazilian** together with a few friends I met on Discord — fan to fan.
+- 💚 **Open source.** The code is open; study it, improve it, contribute.
 
-> Anime Loft não hospeda nenhum arquivo de vídeo. Os streams vêm de provedores terceiros e os dados do catálogo vêm do AniList. É um projeto de fãs, sem vínculo com estúdios ou distribuidoras.
+> Anime Loft does not host any video files. Streams come from third-party providers and catalog data comes from AniList. It is a fan project, with no affiliation to studios or distributors.
 
 ---
 
-## ✨ O que dá pra fazer hoje
+## ✨ What you can do today
 
-- 🏠 **Home** com destaques, em alta, da temporada, em exibição e mais bem avaliados
-- 🔎 **Explorar (Browse)** com filtros de ano, temporada, formato, gênero e ordenação
-- 📄 **Página de detalhe** com sinopse, nota, gêneros, estúdio e trailer
-- ▶️ **Player** com legendado/dublado, troca de episódio, escolha de servidor e troca automática
-- ❤️ **Minha Lista** com favoritos salvos no próprio dispositivo
-- 🌐 **8 idiomas** com detecção automática e RTL
-- 📱 **Responsivo** (PC, TV, celular) e tema claro/escuro
+- 🏠 **Home** with highlights, trending, this season, airing and top rated
+- 🔎 **Browse** with filters for year, season, format, genre and sorting
+- 📄 **Detail page** with synopsis, score, genres, studio and trailer
+- ▶️ **Player** with sub/dub, episode switching, server selection and auto-switch
+- ❤️ **My List** with favorites saved on your own device
+- 🌐 **8 languages** with automatic detection and RTL
+- 📱 **Responsive** (PC, TV, mobile) and light/dark theme
 
 ## 🗺️ Roadmap
 
-- [x] Login via AniList (OAuth)
-- [x] Busca, filtros, detalhe, player com auto-switch, favoritos e continuar assistindo
-- [x] Configurações (tema, idioma, 18+, servidor padrão, AniList)
-- [x] Mascote Yuki + PWA (manifest/ícones) + tema escuro
-- [ ] Conta com favoritos e histórico sincronizados entre aparelhos
-- [ ] Suporte a HLS (qualidade e velocidade reais)
-- [ ] Service worker (offline) e mais idiomas
+- [x] AniList login (OAuth)
+- [x] Search, filters, detail, player with auto-switch, favorites and continue watching
+- [x] Settings (theme, language, 18+, default server, AniList)
+- [x] Yuki mascot + PWA (manifest/icons) + dark theme
+- [ ] Account with favorites and history synced across devices
+- [ ] HLS support (real quality and speed)
+- [ ] Service worker (offline) and more languages
 
 ---
 
-## 🌐 Idiomas suportados
+## 🌐 Supported languages
 
-| | Idioma | | Idioma |
+| | Language | | Language |
 |---|---|---|---|
 | 🇬🇧 | English | 🇪🇸 | Español |
 | 🇧🇷 | Português | 🇫🇷 | Français |
 | 🇨🇳 | 中文 | 🇮🇳 | हिन्दी |
 | 🇸🇦 | العربية (RTL) | 🇧🇩 | বাংলা |
 
-Quer adicionar o seu? É só criar `src/messages/<código>.json` e listar o código em `src/i18n/config.ts`. 💪
+Want to add yours? Just create `src/messages/<code>.json` and list the code in `src/i18n/config.ts`. 💪
 
 ---
 
-## 🧱 Tecnologias
+## 🧱 Tech stack
 
-- **Next.js 14** (App Router) + **TypeScript** — o site é renderizado como HTML de verdade
-- **Tailwind CSS** — o CSS é gerado automaticamente a partir dos componentes
-- **next-intl** — traduções e rotas por idioma
-- **AniList GraphQL** — catálogo (com cache e retry)
+- **Next.js 14** (App Router) + **TypeScript** — the site is rendered as real HTML
+- **Tailwind CSS** — the CSS is generated automatically from the components
+- **next-intl** — translations and locale-based routing
+- **AniList GraphQL** — catalog (with cache and retry)
 
-> 💡 "Cadê o HTML e o CSS?" — eles existem! O Next.js transforma os componentes em **HTML** e o Tailwind gera o **CSS** a cada build. Você não vê arquivos `.html`/`.css` soltos porque eles são compilados, mas o resultado é um site web normal.
+> 💡 "Where are the HTML and CSS?" — they exist! Next.js turns the components into **HTML** and Tailwind generates the **CSS** on every build. You don't see loose `.html`/`.css` files because they are compiled, but the result is a normal website.
 
 ---
 
-## 🚀 Rodando localmente
+## 🚀 Running locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abra http://localhost:3000 (ele te leva pro seu idioma).
+Open http://localhost:3000 (it takes you to your language).
 
 ```bash
-npm run build     # build de produção
-npm run start     # serve o build
-npm run typecheck # checagem de tipos
+npm run build     # production build
+npm run start     # serve the build
+npm run typecheck # type checking
 ```
 
-## 📁 Estrutura
+## 📁 Structure
 
 ```
 src/
-  app/[locale]/      # páginas (home, browse, anime, watch, list)
+  app/[locale]/      # pages (home, browse, anime, watch, list)
   components/        # header, hero, cards, player, etc.
-  i18n/              # configuração de idiomas e navegação
-  lib/               # cliente AniList e servidores de stream
-  messages/*.json    # textos de cada idioma
+  i18n/              # language config and navigation
+  lib/               # AniList client and stream servers
+  messages/*.json    # text for each language
 ```
 
 ## ☁️ Deploy
 
-Importe o repositório na **Vercel** — ela detecta o framework sozinha. Grátis pra começar.
+Import the repository into **Vercel** — it detects the framework on its own. Free to start.
 
 ---
 
-## 💬 Comunidade
+## 💬 Community
 
 - 💬 **Discord:** https://discord.gg/3qeKkseWSs
 - 🐙 **GitHub:** https://github.com/iam0din6-art/AnimeLoft
 
-Bombardeia ideias, reporta servidor quebrado, pede feature. O Loft é nosso. 🌸
+Drop ideas, report a broken server, request a feature. The Loft is ours. 🌸
 
 ---
 
 <div align="center">
 
-**Se você gosta de anime e curte a ideia, dá uma estrela no repo ⭐ e vem pra comunidade.**
+**If you like anime and enjoy the idea, give the repo a star ⭐ and join the community.**
 
-<sub>Feito com calma, de madrugada, por um brasileiro e amigos do Discord. 🌙</sub>
+<sub>Made slowly, late at night, by a Brazilian and friends from Discord. 🌙</sub>
 
 </div>
