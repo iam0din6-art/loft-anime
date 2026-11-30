@@ -45,7 +45,7 @@ const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
 // When +18 is on we must OMIT the isAdult argument entirely — passing null
 // makes AniList return zero results.
 function adultClause(): string {
-  return adultVar() ? '' : 'isAdult: false';
+  return adultVar() === false ? 'isAdult: false' : '';
 }
 
 function currentSeason() {
@@ -123,7 +123,7 @@ export interface BrowseResult {
 }
 
 export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
-  const clause = vars.genre === 'Hentai' ? '' : adultClause();
+  const clause = adultClause();
 
   // Build media arguments dynamically: passing `season: null` makes AniList
   // ignore `seasonYear`, so null filters must be omitted entirely.
@@ -141,18 +141,33 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
       media(${args.join(', ')}) { ${MEDIA_FIELDS} }
     }
   }`;
-
-  const res = await fetch(ANILIST_API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query, variables: { page: vars.page ?? 1 } }),
-    cache: 'no-store'
-  });
-  if (!res.ok) throw new Error(`AniList ${res.status}`);
-  const json = await res.json();
-  if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
-  const page = json.data.Page;
-  return { media: page.media ?? [], hasNext: page.pageInfo.hasNextPage, total: page.pageInfo.total };
+  let lastError = 'AniList unavailable';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(ANILIST_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query, variables: { page: vars.page ?? 1 } }),
+        cache: 'no-store'
+      });
+    } catch {
+      lastError = 'network';
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      continue;
+    }
+    if (res.status === 429) {
+      const wait = Math.min(Number(res.headers.get('Retry-After')) || 4, 20);
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      continue;
+    }
+    if (!res.ok) throw new Error(`AniList ${res.status}`);
+    const json = await res.json();
+    if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
+    const page = json.data.Page;
+    return { media: page.media ?? [], hasNext: page.pageInfo.hasNextPage, total: page.pageInfo.total };
+  }
+  throw new Error(lastError);
 }
 
 export async function getGenres(): Promise<string[]> {
@@ -160,10 +175,12 @@ export async function getGenres(): Promise<string[]> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ query: '{ GenreCollection }' }),
-    next: { revalidate: 86400 }
+    cache: 'no-store'
   });
   const json = await res.json();
-  return json.data?.GenreCollection ?? [];
+  const list: string[] = json.data?.GenreCollection ?? [];
+  // Hide the Hentai genre entirely unless +18 is enabled.
+  return adultVar() === false ? list.filter((g) => g !== 'Hentai') : list;
 }
 
 /* --------------------------------- Search --------------------------------- */
@@ -175,16 +192,33 @@ const SEARCH_QUERY = `query($q: String) {
 }`;
 
 export async function getSearch(q: string): Promise<Media[]> {
-  const res = await fetch(ANILIST_API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query: SEARCH_QUERY.replace(/__ADULT__/g, adultClause()), variables: { q } }),
-    cache: 'no-store'
-  });
-  if (!res.ok) throw new Error(`AniList ${res.status}`);
-  const json = await res.json();
-  if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
-  return json.data.Page.media ?? [];
+  const query = SEARCH_QUERY.replace(/__ADULT__/g, adultClause());
+  let lastError = 'AniList unavailable';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(ANILIST_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query, variables: { q } }),
+        cache: 'no-store'
+      });
+    } catch {
+      lastError = 'network';
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      continue;
+    }
+    if (res.status === 429) {
+      const wait = Math.min(Number(res.headers.get('Retry-After')) || 4, 20);
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      continue;
+    }
+    if (!res.ok) throw new Error(`AniList ${res.status}`);
+    const json = await res.json();
+    if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
+    return json.data.Page.media ?? [];
+  }
+  throw new Error(lastError);
 }
 
 /* --------------------------------- Detail --------------------------------- */
