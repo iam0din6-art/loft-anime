@@ -42,6 +42,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
 
   return (
     <form
+      key={JSON.stringify(value)}
       action={pathname}
       method="get"
       className="grid grid-cols-2 gap-3 rounded-2xl border border-line/20 bg-surface/60 p-4 md:grid-cols-6"
