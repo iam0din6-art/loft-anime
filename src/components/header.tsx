@@ -1,13 +1,11 @@
-import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { NavLinks } from './nav-links';
 import { LanguageSwitcher } from './language-switcher';
 import { AccountButton } from './account-button';
 import { ThemeToggle } from './theme-toggle';
 import { SearchBar } from './search-bar';
 
-export async function Header() {
-  const t = await getTranslations('nav');
-
+export function Header() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 px-4 pt-3 md:px-8">
       <nav className="mx-auto flex max-w-wrap items-center gap-3 rounded-2xl border border-line/20 bg-surface/70 px-4 py-2 text-text shadow-lg backdrop-blur-xl">
@@ -24,17 +22,7 @@ export async function Header() {
           </span>
         </Link>
 
-        <div className="mx-2 hidden items-center gap-1 md:flex">
-          <Link href="/" className="rounded-lg px-3 py-2 text-sm font-semibold text-text/70 hover:bg-accent/15 hover:text-white">
-            {t('home')}
-          </Link>
-          <Link href="/browse" className="rounded-lg px-3 py-2 text-sm font-semibold text-text/70 hover:bg-accent/15 hover:text-white">
-            {t('browse')}
-          </Link>
-          <Link href="/list" className="rounded-lg px-3 py-2 text-sm font-semibold text-text/70 hover:bg-accent/15 hover:text-white">
-            {t('myList')}
-          </Link>
-        </div>
+        <NavLinks />
 
         <SearchBar />
 

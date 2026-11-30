@@ -234,7 +234,10 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
             <button
               key={a}
               type="button"
-              onClick={() => setAudio(a)}
+              onClick={() => {
+                setAudio(a);
+                localStorage.setItem('loft_audio', a);
+              }}
               className={`px-3 py-2 text-xs font-bold uppercase transition-colors ${
                 audio === a ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/8 text-white/70 hover:bg-white/15'
               }`}
