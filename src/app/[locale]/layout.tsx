@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 import { Manrope, Metal_Mania } from 'next/font/google';
@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   title: 'Anime Loft',
   description:
     'Open source, non-profit, multilingual anime catalog and player. Browse, watch, keep your list on your own device.',
+  applicationName: 'Anime Loft',
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Anime Loft' },
   icons: {
     icon: '/assets/favicon-48.png',
     apple: '/assets/apple-touch-icon.png'
@@ -39,6 +41,13 @@ export const metadata: Metadata = {
     images: ['/assets/og.png'],
     type: 'website'
   }
+};
+
+export const viewport: Viewport = {
+  themeColor: '#061521',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover'
 };
 
 export function generateStaticParams() {
