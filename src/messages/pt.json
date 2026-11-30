@@ -156,5 +156,8 @@
   },
   "a11y": {
     "skip": "Pular para o conteúdo"
+  },
+  "install": {
+    "prompt": "Instalar app"
   }
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 interface BIPEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,6 +10,7 @@ interface BIPEvent extends Event {
 }
 
 export function InstallPrompt() {
+  const t = useTranslations('install');
   const pathname = usePathname();
   const [event, setEvent] = useState<BIPEvent | null>(null);
   const [done, setDone] = useState(false);
@@ -35,7 +37,7 @@ export function InstallPrompt() {
       }}
       className="fixed bottom-[calc(var(--tab-h,0px)+16px)] start-4 z-40 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-lg hover:bg-accent-hi"
     >
-      ⬇ Install app
+      ⬇ {t('prompt')}
     </button>
   );
 }
