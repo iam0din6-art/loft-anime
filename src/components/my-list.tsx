@@ -1,0 +1,58 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Link } from '@/i18n/navigation';
+
+interface Fav {
+  id: number;
+  title: string;
+  cover: string;
+  at: number;
+}
+
+export function MyList() {
+  const [favs, setFavs] = useState<Fav[]>([]);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem('loft_favs') || '[]');
+      setFavs(list.sort((a: Fav, b: Fav) => b.at - a.at));
+    } catch {
+      /* ignore */
+    }
+    setReady(true);
+  }, []);
+
+  if (!ready) return <div className="py-20 text-center text-muted">Loading…</div>;
+
+  if (!favs.length) {
+    return (
+      <div className="py-20 text-center text-muted">
+        <p className="mb-4">No favorites yet. Tap the heart on any anime and it waits for you here.</p>
+        <Link href="/browse" className="rounded-xl bg-accent px-4 py-2 font-semibold text-white">
+          Browse
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      {favs.map((f) => (
+        <Link key={f.id} href={`/anime/${f.id}`} className="group flex min-w-0 flex-col gap-1.5">
+          <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={f.cover}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          </div>
+          <span className="clamp-2 text-sm font-medium leading-snug">{f.title}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}

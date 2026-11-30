@@ -8,7 +8,7 @@ export function AnimeCard({ media, locale }: { media: Media; locale: string }) {
 
   return (
     <Link
-      href="/browse"
+      href={`/anime/${media.id}`}
       className="group flex min-w-0 flex-col gap-1.5"
       aria-label={title}
     >

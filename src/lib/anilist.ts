@@ -2,6 +2,7 @@ export const ANILIST_API = 'https://graphql.anilist.co';
 
 export interface Media {
   id: number;
+  idMal: number | null;
   title: { romaji: string; english: string | null; native: string | null };
   coverImage: { extraLarge: string; large: string; color: string | null };
   bannerImage: string | null;
@@ -15,7 +16,7 @@ export interface Media {
 }
 
 const MEDIA_FIELDS = `
-  id
+  id idMal
   title { romaji english native }
   coverImage { extraLarge large color }
   bannerImage format status episodes averageScore seasonYear genres isAdult
@@ -87,4 +88,97 @@ export function titleOf(m: Media, locale: string): string {
 
 export function coverOf(m: Media): string {
   return m.coverImage.extraLarge || m.coverImage.large;
+}
+
+/* ----------------------------- Browse / filters ----------------------------- */
+
+export interface BrowseVars {
+  page?: number;
+  season?: string | null;
+  year?: number | null;
+  format?: string | null;
+  genre?: string | null;
+  sort?: string;
+}
+
+const BROWSE_QUERY = `query($page: Int, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $genre: String, $sort: [MediaSort]) {
+  Page(page: $page, perPage: 30) {
+    pageInfo { hasNextPage total }
+    media(type: ANIME, season: $season, seasonYear: $seasonYear, format: $format, genre: $genre, sort: $sort, isAdult: false) { ${MEDIA_FIELDS} }
+  }
+}`;
+
+export interface BrowseResult {
+  media: Media[];
+  hasNext: boolean;
+  total: number;
+}
+
+export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
+  const res = await fetch(ANILIST_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      query: BROWSE_QUERY,
+      variables: {
+        page: vars.page ?? 1,
+        season: vars.season || null,
+        seasonYear: vars.year || null,
+        format: vars.format || null,
+        genre: vars.genre || null,
+        sort: [vars.sort || 'POPULARITY_DESC']
+      }
+    }),
+    next: { revalidate: 900 }
+  });
+  if (!res.ok) throw new Error(`AniList ${res.status}`);
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
+  const page = json.data.Page;
+  return { media: page.media ?? [], hasNext: page.pageInfo.hasNextPage, total: page.pageInfo.total };
+}
+
+export async function getGenres(): Promise<string[]> {
+  const res = await fetch(ANILIST_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: '{ GenreCollection }' }),
+    next: { revalidate: 86400 }
+  });
+  const json = await res.json();
+  return json.data?.GenreCollection ?? [];
+}
+
+/* --------------------------------- Detail --------------------------------- */
+
+const DETAIL_QUERY = `query($id: Int) {
+  Media(id: $id, type: ANIME) {
+    ${MEDIA_FIELDS}
+    description(asHtml: false)
+    duration
+    season
+    studios(isMain: true) { nodes { name } }
+    trailer { id site }
+  }
+}`;
+
+export type MediaDetail = Media & {
+  description: string | null;
+  duration: number | null;
+  season: string | null;
+  studios: { nodes: { name: string }[] } | null;
+  trailer: { id: string; site: string } | null;
+};
+
+export async function getMedia(id: number): Promise<MediaDetail | null> {
+  const res = await fetch(ANILIST_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: DETAIL_QUERY, variables: { id } }),
+    next: { revalidate: 900 }
+  });
+  if (!res.ok) return null;
+  const json = await res.json();
+  if (json.errors) return null;
+  return json.data.Media ?? null;
 }

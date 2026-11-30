@@ -1,0 +1,102 @@
+import { notFound } from 'next/navigation';
+import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { Header } from '@/components/header';
+import { Footer } from '@/components/footer';
+import { Link } from '@/i18n/navigation';
+import { getMedia, coverOf, titleOf } from '@/lib/anilist';
+import { FavoriteButton } from '@/components/favorite-button';
+
+export const dynamic = 'force-dynamic';
+
+function strip(html: string | null): string {
+  if (!html) return '';
+  return html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export default async function AnimePage({
+  params: { locale, id }
+}: {
+  params: { locale: string; id: string };
+}) {
+  unstable_setRequestLocale(locale);
+  const t = await getTranslations('hero');
+  const m = await getMedia(Number(id));
+  if (!m) notFound();
+
+  const title = titleOf(m, locale);
+  const desc = strip(m.description);
+  const studio = m.studios?.nodes?.[0]?.name;
+  const score = m.averageScore ? (m.averageScore / 10).toFixed(1) : null;
+  const banner = m.bannerImage || coverOf(m);
+
+  return (
+    <>
+      <Header />
+      <main className="min-h-screen pt-24">
+        <div className="wrap">
+          <div className="relative overflow-hidden rounded-3xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={banner} alt="" className="h-[240px] w-full object-cover md:h-[320px]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent" />
+          </div>
+
+          <div className="-mt-24 flex flex-col gap-6 md:flex-row md:items-end">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={coverOf(m)}
+              alt={title}
+              className="h-auto w-32 rounded-xl border border-line/30 shadow-2xl md:w-44"
+            />
+            <div className="flex flex-1 flex-col gap-3 pb-2">
+              <div className="flex flex-wrap gap-2">
+                {m.status && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">{m.status}</span>}
+                {m.format && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">{m.format}</span>}
+                {score && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">★ {score}</span>}
+              </div>
+              <h1 className="text-balance text-2xl font-semibold md:text-4xl">{title}</h1>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+                {m.seasonYear && <span>{m.seasonYear}</span>}
+                {m.episodes && <span>{m.episodes} episodes</span>}
+                {m.duration && <span>{m.duration} min</span>}
+                {studio && <span>{studio}</span>}
+              </div>
+              <div className="mt-1 flex flex-wrap gap-3">
+                <Link href={`/watch/${m.id}`} className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-hi">
+                  ▶ {t('watchNow')}
+                </Link>
+                <FavoriteButton id={m.id} title={title} cover={coverOf(m)} />
+                {m.trailer?.site === 'youtube' && m.trailer.id && (
+                  <a
+                    href={`https://www.youtube-nocookie.com/embed/${m.trailer.id}?autoplay=1`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-xl bg-raised px-5 py-2.5 font-semibold text-text hover:bg-card"
+                  >
+                    {t('details')}
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {desc && <p className="mt-8 max-w-3xl whitespace-pre-line text-pretty text-muted">{desc}</p>}
+
+          {!!m.genres?.length && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {m.genres.map((g) => (
+                <span key={g} className="rounded-full border border-line/25 bg-surface px-3 py-1 text-xs font-semibold text-muted">
+                  {g}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </>
+  );
+}
