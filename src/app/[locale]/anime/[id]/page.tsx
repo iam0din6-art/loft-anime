@@ -83,7 +83,7 @@ export default async function AnimePage({
               <h1 className="text-balance text-2xl font-semibold md:text-4xl">{title}</h1>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
                 {m.seasonYear && <span>{m.seasonYear}</span>}
-                {m.episodes && <span>{m.episodes} episodes</span>}
+                {m.episodes && <span>{tt('common.episodes', { n: m.episodes })}</span>}
                 {m.duration && <span>{m.duration} min</span>}
                 {studio && <span>{studio}</span>}
               </div>
@@ -102,7 +102,7 @@ export default async function AnimePage({
                     rel="noopener noreferrer"
                     className="rounded-xl bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card"
                   >
-                    Trailer
+                    {tt('detail.trailer')}
                   </a>
                 )}
               </div>

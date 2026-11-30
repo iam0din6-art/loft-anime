@@ -146,7 +146,7 @@ export function Mascot() {
   }
 
   return (
-    <aside className="fixed bottom-[calc(var(--tab-h,0px)+16px)] end-4 z-40 flex max-w-[min(320px,calc(100vw-32px))] flex-col items-end gap-2">
+    <aside className="fixed bottom-[calc(var(--tab-h,0px)+16px+env(safe-area-inset-bottom))] end-4 z-40 flex max-w-[min(320px,calc(100vw-32px))] flex-col items-end gap-2">
       {!min && (
         <div className="mascot-bubble relative flex flex-col gap-2 rounded-2xl border border-line/25 bg-surface/80 p-4 text-text shadow-2xl backdrop-blur-xl">
           <button

@@ -51,7 +51,7 @@ export function MyList() {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+    <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       {favs.map((f) => (
         <div key={f.id} className="group relative flex min-w-0 flex-col gap-1.5">
           <Link href={`/anime/${f.id}`} className="flex min-w-0 flex-col gap-1.5">

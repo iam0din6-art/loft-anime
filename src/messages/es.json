@@ -8,7 +8,9 @@
     "signIn": "Iniciar sesión",
     "settings": "Ajustes",
     "theme": "Cambiar tema",
-    "mobile": "Móvil"
+    "mobile": "Móvil",
+    "signOut": "Cerrar sesión",
+    "aniListProfile": "Perfil de AniList"
   },
   "hero": {
     "featured": "Destacados",
@@ -61,7 +63,9 @@
   "list": {
     "empty": "Aún no hay favoritos. Toca el corazón de un anime y te esperará aquí.",
     "add": "Añadir a la lista",
-    "remove": "Quitar {title} de la lista"
+    "remove": "Quitar {title} de la lista",
+    "favorite": "Favorito",
+    "favorited": "En favoritos"
   },
   "settings": {
     "appearance": "Apariencia",
@@ -83,7 +87,10 @@
     "clearData": "Borrar historial y favoritos",
     "cleared": "Historial y favoritos borrados.",
     "community": "Comunidad de código abierto",
-    "version": "Anime Loft v{v} · sin fines de lucro · hecho con ♥ en Brasil"
+    "version": "Anime Loft v{v} · sin fines de lucro · hecho con ♥ en Brasil",
+    "dark": "Oscuro",
+    "light": "Claro",
+    "oled": "OLED"
   },
   "player": {
     "prev": "Anterior",
@@ -145,7 +152,8 @@
     "mobileSub": "En la mano, donde sea"
   },
   "detail": {
-    "episodesLimit": "Mostrando los primeros 200 episodios."
+    "episodesLimit": "Mostrando los primeros 200 episodios.",
+    "trailer": "Tráiler"
   },
   "actions": {
     "surprise": "Sorpréndeme"

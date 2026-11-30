@@ -8,7 +8,9 @@
     "signIn": "تسجيل الدخول",
     "settings": "الإعدادات",
     "theme": "تبديل السمة",
-    "mobile": "الهاتف"
+    "mobile": "الهاتف",
+    "signOut": "تسجيل الخروج",
+    "aniListProfile": "ملف AniList الشخصي"
   },
   "hero": {
     "featured": "مختارات",
@@ -61,7 +63,9 @@
   "list": {
     "empty": "لا توجد مفضلات بعد. اضغط على القلب في أي أنمي وسينتظرك هنا.",
     "add": "أضف إلى القائمة",
-    "remove": "إزالة {title} من القائمة"
+    "remove": "إزالة {title} من القائمة",
+    "favorite": "المفضلة",
+    "favorited": "في المفضلة"
   },
   "settings": {
     "appearance": "المظهر",
@@ -83,7 +87,10 @@
     "clearData": "مسح السجل والمفضلة",
     "cleared": "تم مسح السجل والمفضلة.",
     "community": "مجتمع مفتوح المصدر",
-    "version": "Anime Loft v{v} · غير ربحي · صُنع بـ ♥ في البرازيل"
+    "version": "Anime Loft v{v} · غير ربحي · صُنع بـ ♥ في البرازيل",
+    "dark": "داكن",
+    "light": "فاتح",
+    "oled": "OLED"
   },
   "player": {
     "prev": "السابق",
@@ -145,7 +152,8 @@
     "mobileSub": "أثناء التنقل، في أي مكان"
   },
   "detail": {
-    "episodesLimit": "يتم عرض أول 200 حلقة."
+    "episodesLimit": "يتم عرض أول 200 حلقة.",
+    "trailer": "الإعلان"
   },
   "actions": {
     "surprise": "فاجئني"

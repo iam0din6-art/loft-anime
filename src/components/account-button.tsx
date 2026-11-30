@@ -55,7 +55,7 @@ export function AccountButton() {
             rel="noopener noreferrer"
             className="block rounded-lg px-3 py-2 text-sm hover:bg-accent/15"
           >
-            AniList profile
+            {t('aniListProfile')}
           </a>
           <button
             type="button"
@@ -65,7 +65,7 @@ export function AccountButton() {
             }}
             className="block w-full rounded-lg px-3 py-2 text-start text-sm hover:bg-accent/15"
           >
-            Sign out
+            {t('signOut')}
           </button>
         </div>
       )}

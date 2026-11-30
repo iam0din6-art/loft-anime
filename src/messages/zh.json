@@ -8,7 +8,9 @@
     "signIn": "登录",
     "settings": "设置",
     "theme": "切换主题",
-    "mobile": "手机"
+    "mobile": "手机",
+    "signOut": "退出登录",
+    "aniListProfile": "AniList 个人资料"
   },
   "hero": {
     "featured": "精选",
@@ -61,7 +63,9 @@
   "list": {
     "empty": "还没有收藏。点击任意动漫的心形按钮，它会在这里等你。",
     "add": "添加到列表",
-    "remove": "从列表中移除 {title}"
+    "remove": "从列表中移除 {title}",
+    "favorite": "收藏",
+    "favorited": "已收藏"
   },
   "settings": {
     "appearance": "外观",
@@ -83,7 +87,10 @@
     "clearData": "清除历史和收藏",
     "cleared": "历史和收藏已清除。",
     "community": "开源社区",
-    "version": "Anime Loft v{v} · 非营利 · 用 ♥ 在巴西制作"
+    "version": "Anime Loft v{v} · 非营利 · 用 ♥ 在巴西制作",
+    "dark": "深色",
+    "light": "浅色",
+    "oled": "OLED"
   },
   "player": {
     "prev": "上一集",
@@ -145,7 +152,8 @@
     "mobileSub": "随身，随时随地"
   },
   "detail": {
-    "episodesLimit": "显示前 200 集。"
+    "episodesLimit": "显示前 200 集。",
+    "trailer": "预告片"
   },
   "actions": {
     "surprise": "随机推荐"

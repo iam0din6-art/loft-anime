@@ -35,7 +35,7 @@ export function ContinueWatching() {
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-semibold md:text-2xl">{t('continueWatching')}</h2>
       </div>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items.map((c) => {
           const pct = c.duration && c.time ? Math.min(100, Math.round((c.time / c.duration) * 100)) : 0;
           return (
@@ -48,7 +48,7 @@ export function ContinueWatching() {
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                   <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white">▶</span>
                 </div>
                 <span className="absolute bottom-1.5 end-1.5 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-semibold text-white">

@@ -8,7 +8,9 @@
     "signIn": "Se connecter",
     "settings": "Paramètres",
     "theme": "Changer de thème",
-    "mobile": "Mobile"
+    "mobile": "Mobile",
+    "signOut": "Se déconnecter",
+    "aniListProfile": "Profil AniList"
   },
   "hero": {
     "featured": "À la une",
@@ -61,7 +63,9 @@
   "list": {
     "empty": "Aucun favori pour le moment. Touchez le cœur d'un anime et il vous attendra ici.",
     "add": "Ajouter à la liste",
-    "remove": "Retirer {title} de la liste"
+    "remove": "Retirer {title} de la liste",
+    "favorite": "Favori",
+    "favorited": "En favoris"
   },
   "settings": {
     "appearance": "Apparence",
@@ -83,7 +87,10 @@
     "clearData": "Effacer l'historique et les favoris",
     "cleared": "Historique et favoris effacés.",
     "community": "Communauté open source",
-    "version": "Anime Loft v{v} · non-profit · fait avec ♥ au Brésil"
+    "version": "Anime Loft v{v} · non-profit · fait avec ♥ au Brésil",
+    "dark": "Sombre",
+    "light": "Clair",
+    "oled": "OLED"
   },
   "player": {
     "prev": "Préc.",
@@ -145,7 +152,8 @@
     "mobileSub": "En déplacement, partout"
   },
   "detail": {
-    "episodesLimit": "Affichage des 200 premiers épisodes."
+    "episodesLimit": "Affichage des 200 premiers épisodes.",
+    "trailer": "Bande-annonce"
   },
   "actions": {
     "surprise": "Surprenez-moi"

@@ -20,7 +20,7 @@ export async function Row({ title, items, locale }: { title: string; items: Medi
           {t('seeAll')} →
         </Link>
       </div>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {items.map((m) => (
           <AnimeCard key={m.id} media={m} locale={locale} />
         ))}

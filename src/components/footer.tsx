@@ -22,7 +22,7 @@ export async function Footer() {
             AniList
           </Link>
           <Link className="hover:text-text" href="/about">
-            About
+            {t('footer.about')}
           </Link>
         </div>
       </div>

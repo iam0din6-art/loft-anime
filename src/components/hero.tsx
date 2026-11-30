@@ -10,7 +10,7 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
 
   return (
     <section className="wrap pt-4">
-      <div className="group relative h-[clamp(360px,58vh,640px)] overflow-hidden rounded-3xl border border-line/15 bg-card shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+      <div className="group relative h-[clamp(360px,58vh,640px)] overflow-hidden rounded-3xl border border-line/15 bg-card shadow-[0_30px_80px_rgba(0,0,0,0.5)] supports-[height:100svh]:h-[clamp(360px,58svh,640px)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={bg}

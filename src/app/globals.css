@@ -61,7 +61,7 @@
   /* fixed header has two rows on mobile — keep content clear of it */
   main.min-h-screen {
     padding-top: 8rem;
-    padding-bottom: 5.5rem;
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
   @media (min-width: 768px) {
     main.min-h-screen {
@@ -147,15 +147,18 @@
 [data-device='tv'] {
   font-size: 125%;
 }
-[data-device='tv'] .grid {
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+/* Only the card grids change column count per device. Never touch the
+   icon/placeholder grids (`grid place-items-center`) or form grids. */
+[data-device='tv'] .card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
 }
-[data-device='mobile'] .grid {
+[data-device='mobile'] .card-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
-[data-device='tv'] .card-poster,
-[data-device='tv'] a.group > div:first-child {
-  box-shadow: 0 0 0 1px rgba(53, 200, 244, 0.15);
+/* TVs are driven by a remote: make keyboard focus clearly visible. */
+[data-device='tv'] :focus-visible {
+  outline: 3px solid rgb(var(--c-accent-hi));
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

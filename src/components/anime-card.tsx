@@ -31,7 +31,7 @@ export function AnimeCard({ media, locale }: { media: Media; locale: string }) {
           )}
           <span />
         </div>
-        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white">▶</span>
         </div>
         {media.isAdult && (

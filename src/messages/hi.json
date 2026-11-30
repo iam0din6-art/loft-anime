@@ -8,7 +8,9 @@
     "signIn": "साइन इन",
     "settings": "सेटिंग्स",
     "theme": "थीम बदलें",
-    "mobile": "मोबाइल"
+    "mobile": "मोबाइल",
+    "signOut": "साइन आउट",
+    "aniListProfile": "AniList प्रोफ़ाइल"
   },
   "hero": {
     "featured": "विशेष",
@@ -61,7 +63,9 @@
   "list": {
     "empty": "अभी कोई पसंदीदा नहीं। किसी anime पर दिल दबाएं और वह यहां आपका इंतज़ार करेगा।",
     "add": "सूची में जोड़ें",
-    "remove": "सूची से {title} हटाएं"
+    "remove": "सूची से {title} हटाएं",
+    "favorite": "पसंदीदा",
+    "favorited": "पसंदीदा में"
   },
   "settings": {
     "appearance": "दिखावाट",
@@ -83,7 +87,10 @@
     "clearData": "इतिहास और पसंदीदा साफ़ करें",
     "cleared": "इतिहास और पसंदीदा साफ़ कर दिए गए।",
     "community": "ओपन सोर्स समुदाय",
-    "version": "Anime Loft v{v} · गैर-लाभकारी · ब्राज़ील में ♥ के साथ बनाया गया"
+    "version": "Anime Loft v{v} · गैर-लाभकारी · ब्राज़ील में ♥ के साथ बनाया गया",
+    "dark": "गहरा",
+    "light": "हल्का",
+    "oled": "OLED"
   },
   "player": {
     "prev": "पिछला",
@@ -145,7 +152,8 @@
     "mobileSub": "साथ में, कहीं भी"
   },
   "detail": {
-    "episodesLimit": "पहले 200 एपिसोड दिखाए जा रहे हैं।"
+    "episodesLimit": "पहले 200 एपिसोड दिखाए जा रहे हैं।",
+    "trailer": "ट्रेलर"
   },
   "actions": {
     "surprise": "मुझे चौंकाओ"

@@ -35,7 +35,7 @@ export function InstallPrompt() {
         if (choice.outcome === 'accepted') setDone(true);
         setEvent(null);
       }}
-      className="fixed bottom-[calc(var(--tab-h,0px)+16px)] start-4 z-40 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-lg hover:bg-accent-hi"
+      className="fixed bottom-[calc(var(--tab-h,0px)+16px+env(safe-area-inset-bottom))] start-4 z-40 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-lg hover:bg-accent-hi"
     >
       ⬇ {t('prompt')}
     </button>

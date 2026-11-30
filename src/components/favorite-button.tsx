@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export function FavoriteButton({ id, title, cover }: { id: number; title: string; cover: string }) {
+  const t = useTranslations('list');
   const [on, setOn] = useState(false);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function FavoriteButton({ id, title, cover }: { id: number; title: string
       aria-pressed={on}
       className={`rounded-xl px-5 py-2.5 font-semibold ${on ? 'bg-raised text-text' : 'bg-raised text-text hover:bg-card'}`}
     >
-      {on ? '♥ Favorited' : '♡ Favorite'}
+      {on ? `♥ ${t('favorited')}` : `♡ ${t('favorite')}`}
     </button>
   );
 }

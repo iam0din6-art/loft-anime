@@ -1,11 +1,12 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { localeNames, locales } from '@/i18n/config';
 
 export function LanguageSwitcher() {
+  const t = useTranslations('settings');
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -13,7 +14,7 @@ export function LanguageSwitcher() {
 
   return (
     <label className="inline-flex items-center gap-2 text-sm">
-      <span className="sr-only">Language</span>
+      <span className="sr-only">{t('language')}</span>
       <select
         value={locale}
         disabled={pending}

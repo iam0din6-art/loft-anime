@@ -81,7 +81,7 @@ export function Settings() {
                   background: th === 'dark' ? '#03080f' : th === 'oled' ? '#000' : '#EAF5FC'
                 }}
               />
-              <span className="capitalize">{th === 'oled' ? 'OLED' : th}</span>
+              <span className="capitalize">{th === 'oled' ? t('oled') : t(th === 'dark' ? 'dark' : 'light')}</span>
             </button>
           ))}
         </div>
