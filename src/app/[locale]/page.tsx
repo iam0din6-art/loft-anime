@@ -29,7 +29,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
   return (
     <>
       <Header />
-      <main id="main" className="min-h-screen pt-28">
+      <main id="main" className="min-h-screen">
         {data ? (
           <>
             <Hero items={data.trending} locale={locale} />
@@ -42,9 +42,9 @@ export default async function HomePage({ params: { locale } }: { params: { local
           </>
         ) : (
           <div className="wrap py-20 text-center text-muted">
-            <p className="mb-4">Could not reach AniList.</p>
+            <p className="mb-4">{tt('browse.failed')}</p>
             <a href="/" className="rounded-xl bg-accent px-4 py-2 font-semibold text-white">
-              Retry
+              {tt('browse.retry')}
             </a>
           </div>
         )}

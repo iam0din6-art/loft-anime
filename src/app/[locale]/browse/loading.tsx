@@ -5,7 +5,7 @@ export default function Loading() {
   return (
     <>
       <Header />
-      <main id="main" className="min-h-screen pt-24">
+      <main id="main" className="min-h-screen">
         <div className="wrap">
           <div className="mb-6 flex items-end justify-between gap-4">
             <div className="h-8 w-40 animate-pulse rounded-lg bg-white/10" />

@@ -58,7 +58,7 @@ export default async function AnimePage({
   return (
     <>
       <Header />
-      <main id="main" className="min-h-screen pt-24">
+      <main id="main" className="min-h-screen">
         <div className="wrap">
           <div className="relative overflow-hidden rounded-3xl border border-line/15">
             {/* eslint-disable-next-line @next/next/no-img-element */}

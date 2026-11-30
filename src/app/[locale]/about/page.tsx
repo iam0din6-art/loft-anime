@@ -11,7 +11,7 @@ export default async function AboutPage({ params: { locale } }: { params: { loca
   return (
     <>
       <Header />
-      <main id="main" className="min-h-screen pt-24">
+      <main id="main" className="min-h-screen">
         <div className="wrap max-w-3xl">
           <h1 className="text-3xl font-semibold md:text-4xl">{t('title')}</h1>
 

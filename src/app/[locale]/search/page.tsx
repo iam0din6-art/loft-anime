@@ -31,7 +31,7 @@ export default async function SearchPage({
   return (
     <>
       <Header />
-      <main id="main" className="min-h-screen pt-24">
+      <main id="main" className="min-h-screen">
         <div className="wrap">
           <h1 className="mb-6 text-2xl font-semibold md:text-3xl">{q ? t('results', { q }) : t('title')}</h1>
 
