@@ -7,8 +7,8 @@ import { SearchBar } from './search-bar';
 
 export function Header() {
   return (
-    <header className="fixed inset-x-0 top-0 z-40 px-4 pt-3 md:px-8">
-      <nav className="mx-auto flex max-w-wrap flex-wrap items-center gap-2 rounded-2xl border border-line/20 bg-surface/90 px-4 py-2 text-text shadow-lg backdrop-blur-xl md:gap-3">
+    <header className="fixed inset-x-0 top-0 z-40 px-3 pt-2 md:px-8 md:pt-3">
+      <nav className="mx-auto flex max-w-wrap flex-wrap items-center gap-2 rounded-2xl border border-line/20 bg-surface/90 px-3 py-2 text-text shadow-lg backdrop-blur-xl md:gap-3 md:px-4">
         <Link href="/" className="flex flex-none items-center gap-2" aria-label="Anime Loft">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-white">
             <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true">
@@ -16,7 +16,7 @@ export function Header() {
               <path d="M25 46 L32 30 L39 46 Z" fill="#0193E9" />
             </svg>
           </span>
-          <span className="font-display text-xl tracking-wide">
+          <span className="font-display text-lg tracking-wide md:text-xl">
             <span className="text-white">ANIME</span>
             <span className="text-accent-hi">LOFT</span>
           </span>
@@ -24,15 +24,24 @@ export function Header() {
 
         <NavLinks />
 
-        <SearchBar />
-
-        <div className="ms-auto flex items-center gap-2">
-          <Link href="/settings" className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 hover:bg-accent/20" aria-label="Settings" title="Settings">
+        <div className="order-2 ms-auto flex items-center gap-1 md:order-none md:gap-2">
+          <Link
+            href="/settings"
+            className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 hover:bg-accent/20"
+            aria-label="Settings"
+            title="Settings"
+          >
             ⚙
           </Link>
           <ThemeToggle />
-          <LanguageSwitcher />
+          <div className="hidden sm:block">
+            <LanguageSwitcher />
+          </div>
           <AccountButton />
+        </div>
+
+        <div className="order-3 w-full md:order-none md:w-auto md:flex-1">
+          <SearchBar />
         </div>
       </nav>
     </header>

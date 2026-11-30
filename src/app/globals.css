@@ -50,11 +50,34 @@
     @apply bg-bg text-text font-sans antialiased;
     margin: 0;
     min-height: 100vh;
+    overflow-x: hidden;
     background-image:
       radial-gradient(60% 40% at 50% -10%, color-mix(in srgb, rgb(var(--c-accent)) 18%, transparent), transparent),
       radial-gradient(40% 30% at 100% 0%, color-mix(in srgb, rgb(var(--c-accent-hi)) 12%, transparent), transparent);
     background-attachment: fixed;
     background-repeat: no-repeat;
+  }
+
+  /* fixed header has two rows on mobile — keep content clear of it */
+  main.min-h-screen {
+    padding-top: 8rem;
+    padding-bottom: 5.5rem;
+  }
+  @media (min-width: 768px) {
+    main.min-h-screen {
+      padding-top: 6rem;
+      padding-bottom: 0;
+    }
+  }
+
+  /* mobile bottom tab bar height, used by floating widgets */
+  :root {
+    --tab-h: 4.5rem;
+  }
+  @media (min-width: 768px) {
+    :root {
+      --tab-h: 0px;
+    }
   }
   a {
     color: inherit;

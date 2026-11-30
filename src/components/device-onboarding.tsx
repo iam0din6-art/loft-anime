@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 type Device = 'pc' | 'tv' | 'mobile';
 
@@ -12,14 +13,16 @@ const OPTIONS: { id: Device; icon: string; title: string; sub: string }[] = [
 
 export function DeviceOnboarding() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
+    if (pathname.startsWith('/watch')) return;
     const saved = localStorage.getItem('loft_device');
     if (saved === 'pc' || saved === 'tv' || saved === 'mobile') {
       document.documentElement.setAttribute('data-device', saved);
     }
     if (localStorage.getItem('loft_onboarded') !== '1') setOpen(true);
-  }, []);
+  }, [pathname]);
 
   function choose(device: Device) {
     localStorage.setItem('loft_device', device);
