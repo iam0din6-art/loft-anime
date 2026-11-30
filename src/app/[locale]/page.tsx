@@ -4,6 +4,7 @@ import { Footer } from '@/components/footer';
 import { Hero } from '@/components/hero';
 import { Row } from '@/components/row';
 import { ContinueWatching } from '@/components/continue-watching';
+import { GenreRow } from '@/components/genre-row';
 import { getHomeData, HomeData } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
   return (
     <>
       <Header />
-      <main className="min-h-screen pt-28">
+      <main id="main" className="min-h-screen pt-28">
         {data ? (
           <>
             <Hero items={data.trending} locale={locale} />
@@ -37,6 +38,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
             <Row title={t('season')} items={data.season} locale={locale} />
             <Row title={t('airing')} items={data.airing} locale={locale} />
             <Row title={t('top')} items={data.top} locale={locale} />
+            <GenreRow title={tt('rows.genres')} />
           </>
         ) : (
           <div className="wrap py-20 text-center text-muted">

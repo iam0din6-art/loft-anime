@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <main className="min-h-screen pt-24">
+    <main id="main" className="min-h-screen pt-24">
       <div className="wrap">
         <div className="skeleton mb-6 h-[clamp(300px,50vh,520px)] w-full rounded-3xl" />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">

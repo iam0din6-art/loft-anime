@@ -2,7 +2,7 @@ import { Link } from '@/i18n/navigation';
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-screen place-items-center px-4">
+    <main id="main" className="grid min-h-screen place-items-center px-4">
       <div className="text-center">
         <p className="font-display text-7xl text-accent-hi">404</p>
         <h1 className="mt-2 text-2xl font-semibold">This page wandered off</h1>

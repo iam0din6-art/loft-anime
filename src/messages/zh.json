@@ -1,9 +1,29 @@
 {
   "brand": "Anime Loft",
-  "nav": { "home": "首页", "browse": "浏览", "myList": "我的列表", "search": "搜索动漫", "signIn": "登录" },
-  "hero": { "featured": "精选", "watchNow": "立即观看", "details": "详情" },
-  "rows": { "trending": "正在热门", "season": "本季热门", "airing": "正在连载", "top": "历史最高评分" },
+  "nav": {
+    "home": "首页",
+    "browse": "浏览",
+    "myList": "我的列表",
+    "search": "搜索动漫",
+    "signIn": "登录"
+  },
+  "hero": {
+    "featured": "精选",
+    "watchNow": "立即观看",
+    "details": "详情"
+  },
+  "rows": {
+    "trending": "正在热门",
+    "season": "本季热门",
+    "airing": "正在连载",
+    "top": "历史最高评分",
+    "genres": "按类型浏览"
+  },
   "tagline": "每一季，每一个故事。一间安静的 Loft，尽情观看。",
   "footer": "Anime Loft 是开源且非营利的项目，不存储任何视频文件；视频来自第三方播放源，目录数据来自 AniList。",
-  "common": { "episodes": "{n} 集", "loading": "加载中", "retry": "重试" }
+  "common": {
+    "episodes": "{n} 集",
+    "loading": "加载中",
+    "retry": "重试"
+  }
 }

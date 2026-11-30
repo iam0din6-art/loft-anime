@@ -9,7 +9,7 @@ export default async function AboutPage({ params: { locale } }: { params: { loca
   return (
     <>
       <Header />
-      <main className="min-h-screen pt-24">
+      <main id="main" className="min-h-screen pt-24">
         <div className="wrap max-w-3xl">
           <h1 className="text-3xl font-semibold md:text-4xl">About Anime Loft 🌸</h1>
 

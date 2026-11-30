@@ -36,7 +36,7 @@ export default async function AnimePage({
   return (
     <>
       <Header />
-      <main className="min-h-screen pt-24">
+      <main id="main" className="min-h-screen pt-24">
         <div className="wrap">
           <div className="relative overflow-hidden rounded-3xl border border-line/15">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -44,7 +44,7 @@ export default async function AnimePage({
             <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
           </div>
 
-          <div className="-mt-24 flex flex-col gap-6 md:flex-row md:items-end">
+          <div className="relative z-10 -mt-16 flex flex-col gap-6 md:-mt-24 md:flex-row md:items-end">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={coverOf(m)}

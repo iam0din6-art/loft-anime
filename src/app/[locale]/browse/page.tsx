@@ -58,7 +58,7 @@ export default async function BrowsePage({
   return (
     <>
       <Header />
-      <main className="min-h-screen pt-24">
+      <main id="main" className="min-h-screen pt-24">
         <div className="wrap">
           <div className="mb-6 flex items-end justify-between gap-4">
             <h1 className="text-2xl font-semibold md:text-3xl">Browse</h1>

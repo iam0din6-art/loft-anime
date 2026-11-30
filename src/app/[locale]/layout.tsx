@@ -57,9 +57,25 @@ export default async function LocaleLayout({
   const dir = rtlLocales.includes(locale) ? 'rtl' : 'ltr';
   const messages = await getMessages();
 
+  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');if(t==='dark'||t==='oled'||t==='light'){document.documentElement.setAttribute('data-theme',t);}var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
+
   return (
-    <html lang={locale} dir={dir} className={`${manrope.variable} ${metal.variable}`}>
+    <html
+      lang={locale}
+      dir={dir}
+      suppressHydrationWarning
+      className={`${manrope.variable} ${metal.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-white"
+        >
+          Skip to content
+        </a>
         <AuthProvider>
           <NextIntlClientProvider messages={messages}>
             {children}
