@@ -1,11 +1,18 @@
 'use client';
 
-import { useTransition } from 'react';
-import { usePathname, useRouter } from '@/i18n/navigation';
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
 const FORMATS = ['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'];
 const SORTS = ['POPULARITY_DESC', 'TRENDING_DESC', 'SCORE_DESC', 'START_DATE_DESC', 'FAVOURITES_DESC'];
+const SORT_LABELS: Record<string, string> = {
+  POPULARITY_DESC: 'Popular',
+  TRENDING_DESC: 'Trending',
+  SCORE_DESC: 'Top rated',
+  START_DATE_DESC: 'Newest',
+  FAVOURITES_DESC: 'Most favorited'
+};
 
 export interface FilterState {
   year: string;
@@ -16,31 +23,30 @@ export interface FilterState {
 }
 
 export function FilterBar({ genres, value }: { genres: string[]; value: FilterState }) {
-  const router = useRouter();
   const pathname = usePathname();
-  const [pending, startTransition] = useTransition();
-  const now = new Date().getFullYear() + 1;
+  const [nsfw, setNsfw] = useState(false);
 
-  function update(patch: Partial<FilterState>) {
-    const next = { ...value, ...patch };
-    const params = new URLSearchParams();
-    (Object.keys(next) as (keyof FilterState)[]).forEach((k) => {
-      if (next[k]) params.set(k, next[k]);
-    });
-    const qs = params.toString();
-    startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname));
-  }
+  useEffect(() => {
+    setNsfw(document.cookie.includes('loft_nsfw=1'));
+  }, []);
 
   const field =
     'w-full rounded-lg border border-line/30 bg-surface px-3 py-2 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
+  const now = new Date().getFullYear() + 1;
+
+  function submitOnChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    e.currentTarget.form?.requestSubmit();
+  }
+
+  const genreOptions = nsfw ? [...genres, 'Hentai'] : genres;
 
   return (
-    <div
-      className={`grid grid-cols-2 gap-3 rounded-2xl border border-line/20 bg-surface/60 p-4 md:grid-cols-6 ${
-        pending ? 'opacity-60' : ''
-      }`}
+    <form
+      action={pathname}
+      method="get"
+      className="grid grid-cols-2 gap-3 rounded-2xl border border-line/20 bg-surface/60 p-4 md:grid-cols-6"
     >
-      <select className={field} value={value.year} onChange={(e) => update({ year: e.target.value })}>
+      <select name="year" defaultValue={value.year} onChange={submitOnChange} className={field}>
         <option value="">Any year</option>
         {Array.from({ length: now - 1960 }, (_, i) => now - i).map((y) => (
           <option key={y} value={String(y)}>
@@ -48,7 +54,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
           </option>
         ))}
       </select>
-      <select className={field} value={value.season} onChange={(e) => update({ season: e.target.value })}>
+      <select name="season" defaultValue={value.season} onChange={submitOnChange} className={field}>
         <option value="">Any season</option>
         {SEASONS.map((s) => (
           <option key={s} value={s}>
@@ -56,7 +62,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
           </option>
         ))}
       </select>
-      <select className={field} value={value.format} onChange={(e) => update({ format: e.target.value })}>
+      <select name="format" defaultValue={value.format} onChange={submitOnChange} className={field}>
         <option value="">Any format</option>
         {FORMATS.map((f) => (
           <option key={f} value={f}>
@@ -64,31 +70,27 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
           </option>
         ))}
       </select>
-      <select className={field} value={value.genre} onChange={(e) => update({ genre: e.target.value })}>
+      <select name="genre" defaultValue={value.genre} onChange={submitOnChange} className={field}>
         <option value="">Any genre</option>
-        {genres.map((g) => (
+        {genreOptions.map((g) => (
           <option key={g} value={g}>
             {g}
           </option>
         ))}
       </select>
-      <select className={field} value={value.sort} onChange={(e) => update({ sort: e.target.value })}>
+      <select name="sort" defaultValue={value.sort || 'POPULARITY_DESC'} onChange={submitOnChange} className={field}>
         {SORTS.map((s) => (
           <option key={s} value={s}>
-            {s
-              .toLowerCase()
-              .replace(/_desc$/, '')
-              .replace(/_/g, ' ')}
+            {SORT_LABELS[s]}
           </option>
         ))}
       </select>
       <button
-        type="button"
-        onClick={() => startTransition(() => router.push(pathname))}
-        className="rounded-lg bg-raised px-3 py-2 text-sm font-semibold text-text hover:bg-card"
+        type="submit"
+        className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
       >
-        Reset
+        Filter
       </button>
-    </div>
+    </form>
   );
 }

@@ -133,7 +133,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         format: vars.format || null,
         genre: vars.genre || null,
         sort: [vars.sort || 'POPULARITY_DESC'],
-        adult: adultVar()
+        adult: vars.genre === 'Hentai' ? true : adultVar()
       }
     }),
     next: { revalidate: 900 }
