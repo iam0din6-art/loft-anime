@@ -176,7 +176,7 @@ export function Settings() {
               type="button"
               onClick={() => {
                 if (clientInput) setClientId(clientInput);
-                login();
+                login(clientInput);
               }}
               className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
             >

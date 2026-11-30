@@ -20,7 +20,7 @@ export function AccountButton() {
     return (
       <button
         type="button"
-        onClick={login}
+        onClick={() => login()}
         className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
       >
         Sign in

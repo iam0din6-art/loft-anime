@@ -59,7 +59,7 @@ export async function getHomeData(): Promise<HomeData> {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ query: HOME_QUERY, variables: { season, year, adult: adultVar() } }),
-        next: { revalidate: 900 }
+        cache: 'no-store'
       });
     } catch {
       lastError = 'network';
@@ -136,7 +136,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         adult: vars.genre === 'Hentai' ? true : adultVar()
       }
     }),
-    next: { revalidate: 900 }
+    cache: 'no-store'
   });
   if (!res.ok) throw new Error(`AniList ${res.status}`);
   const json = await res.json();
@@ -169,7 +169,7 @@ export async function getSearch(q: string): Promise<Media[]> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ query: SEARCH_QUERY, variables: { q, adult: adultVar() } }),
-    next: { revalidate: 300 }
+    cache: 'no-store'
   });
   if (!res.ok) throw new Error(`AniList ${res.status}`);
   const json = await res.json();

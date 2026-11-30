@@ -4,11 +4,13 @@ export interface StreamServer {
   url: string;
 }
 
+// Providers that work inside an iframe and survive ad blockers.
+// MegaPlay (animeplay.cfd) is a domain wrapper that forwards the player
+// events (postMessage) and is meant to be embedded on your own site.
 export const DEFAULT_SERVERS: StreamServer[] = [
-  { id: 'vidsrcme', label: 'Vidsrc.me', url: 'https://vidsrc.me/embed/anime/ani{anilistId}/{ep}/{audio}' },
-  { id: 'vidlink', label: 'VidLink Pro', url: 'https://vidlink.pro/anime/{malId}/{ep}/{audio}' },
-  { id: 'vidsrcnet', label: 'Vidsrc.net', url: 'https://vidsrc.net/embed/anime/ani{anilistId}/{ep}/{audio}' },
-  { id: 'multiembed', label: 'MultiEmbed', url: 'https://multiembed.mov/directstream.php?video_id={anilistId}&s=1&e={ep}' }
+  { id: 'megaplay', label: 'MegaPlay', url: 'https://animeplay.cfd/stream/ani/{anilistId}/{ep}/{audio}' },
+  { id: 'megaplay-direct', label: 'MegaPlay (direct)', url: 'https://megaplay.buzz/stream/ani/{anilistId}/{ep}/{audio}' },
+  { id: 'vidnest', label: 'VidNest', url: 'https://vidnest.fun/animepahe/{anilistId}/{ep}/{audio}' }
 ];
 
 export function buildEmbedUrl(server: StreamServer, opts: { anilistId: number; malId?: number | null; ep: number; audio: string }): string | null {

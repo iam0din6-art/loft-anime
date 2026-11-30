@@ -13,7 +13,7 @@ interface AuthContextValue {
   token: string | null;
   viewer: Viewer | null;
   clientId: string;
-  login: () => void;
+  login: (id?: string) => void;
   logout: () => void;
   setClientId: (id: string) => void;
 }
@@ -88,17 +88,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setClientIdState(clean);
   }, []);
 
-  const login = useCallback(() => {
-    let id = clientId.trim();
-    if (!id) {
-      const entered = window.prompt('Cole o Client ID da sua API AniList (anilist.co/settings/developer):');
-      if (!entered) return;
-      id = entered.replace(/\D/g, '');
-      if (!id) return;
-      setClientId(id);
-    }
-    window.location.href = `https://anilist.co/api/v2/oauth/authorize?client_id=${encodeURIComponent(id)}&response_type=token`;
-  }, [clientId, setClientId]);
+  const login = useCallback(
+    (explicitId?: string) => {
+      let id = (explicitId || clientId).trim();
+      if (!id) {
+        const entered = window.prompt('Cole o Client ID da sua API AniList (anilist.co/settings/developer):');
+        if (!entered) return;
+        id = entered.replace(/\D/g, '');
+        if (!id) return;
+        setClientId(id);
+      }
+      window.location.href = `https://anilist.co/api/v2/oauth/authorize?client_id=${encodeURIComponent(id)}&response_type=token`;
+    },
+    [clientId, setClientId]
+  );
 
   const logout = useCallback(() => {
     localStorage.removeItem(LS_TOKEN);

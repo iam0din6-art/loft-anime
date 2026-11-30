@@ -30,6 +30,7 @@ export function Mascot() {
   const [min, setMin] = useState(false);
   const [idx, setIdx] = useState(2);
   const [loading, setLoading] = useState(false);
+  const [imgOk, setImgOk] = useState(true);
 
   useEffect(() => {
     setMin(window.innerWidth < 768);
@@ -134,15 +135,13 @@ export function Mascot() {
         aria-expanded={!min}
         className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-full border-2 border-accent-hi bg-accent text-2xl text-white shadow-[0_8px_24px_rgba(1,147,233,0.5)] transition-transform hover:scale-105"
       >
-        <span className="pointer-events-none absolute">📖</span>
+        {!imgOk && <span className="pointer-events-none absolute">📖</span>}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/yuki.png"
           alt="Yuki"
           className="h-full w-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none';
-          }}
+          onError={() => setImgOk(false)}
         />
       </button>
     </aside>
