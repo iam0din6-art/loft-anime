@@ -153,5 +153,8 @@
   "mascot": {
     "minimize": "Minimizar",
     "recommend": "Recomienda uno"
+  },
+  "a11y": {
+    "skip": "Saltar al contenido"
   }
 }

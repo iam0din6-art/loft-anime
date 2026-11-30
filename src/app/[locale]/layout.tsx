@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Manrope, Metal_Mania } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { isLocale, rtlLocales, locales } from '@/i18n/config';
@@ -73,6 +73,7 @@ export default async function LocaleLayout({
 
   const dir = rtlLocales.includes(locale) ? 'rtl' : 'ltr';
   const messages = await getMessages();
+  const ta = await getTranslations('a11y');
 
   const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');if(t==='dark'||t==='oled'||t==='light'){document.documentElement.setAttribute('data-theme',t);}var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
 
@@ -91,7 +92,7 @@ export default async function LocaleLayout({
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-white"
         >
-          Skip to content
+          {ta('skip')}
         </a>
         <AuthProvider>
           <NextIntlClientProvider messages={messages}>
