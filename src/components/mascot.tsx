@@ -8,14 +8,16 @@ const LINES: Record<string, string[]> = {
   en: [
     'Hi, I’m Yuki. Pick a card, press play, and I’ll remember where you stopped.',
     'Anime Loft is non-profit and open source — no ads, no paywall, just the community.',
-    'Stay safe: browse with Brave or keep an Adblock on. Streams come from third parties.',
+    'Streams come from third parties and may show ads. Use Brave and Adblock to stay safe.',
+    'I recommend Brave + Adblock: the players are third-party, so ads can appear. Stay protected.',
     'Press / to search from anywhere.',
     'If a video stays black, I auto-switch servers for you.'
   ],
   pt: [
     'Oi, eu sou a Yuki. Escolha um card, aperte play e eu lembro onde você parou.',
     'O Anime Loft é sem fins lucrativos e open source — sem anúncios, sem paywall, só a comunidade.',
-    'Navegue em segurança: use o Brave ou mantenha um Adblock. Os streams vêm de terceiros.',
+    'As transmissões vêm de terceiros e podem ter anúncios. Use Brave e Adblock para se proteger.',
+    'Eu recomendo Brave + Adblock: os players são de terceiros e podem exibir ads. Fique protegido.',
     'Aperte / para buscar de qualquer lugar.',
     'Se o vídeo ficar preto, eu troco de servidor automaticamente.'
   ]
@@ -36,7 +38,7 @@ export function Mascot() {
     const timer = setInterval(() => {
       if (!document.querySelector('.mascot-bubble')) return;
       setIdx((i) => i + 1);
-    }, 14000);
+    }, 18000);
     return () => clearInterval(timer);
   }, []);
 
@@ -135,7 +137,7 @@ export function Mascot() {
         <span className="pointer-events-none absolute">📖</span>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="https://img.anili.st/characters/2174"
+          src="/assets/yuki.png"
           alt="Yuki"
           className="h-full w-full object-cover"
           onError={(e) => {

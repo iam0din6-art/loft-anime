@@ -8,7 +8,7 @@ import { SearchBar } from './search-bar';
 export function Header() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 px-4 pt-3 md:px-8">
-      <nav className="mx-auto flex max-w-wrap items-center gap-3 rounded-2xl border border-line/20 bg-surface/90 px-4 py-2 text-text shadow-lg backdrop-blur-xl">
+      <nav className="mx-auto flex max-w-wrap flex-wrap items-center gap-2 rounded-2xl border border-line/20 bg-surface/90 px-4 py-2 text-text shadow-lg backdrop-blur-xl md:gap-3">
         <Link href="/" className="flex flex-none items-center gap-2" aria-label="Anime Loft">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-white">
             <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true">
