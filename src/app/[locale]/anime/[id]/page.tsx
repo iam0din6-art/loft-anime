@@ -38,10 +38,10 @@ export default async function AnimePage({
       <Header />
       <main className="min-h-screen pt-24">
         <div className="wrap">
-          <div className="relative overflow-hidden rounded-3xl">
+          <div className="relative overflow-hidden rounded-3xl border border-line/15">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={banner} alt="" className="h-[240px] w-full object-cover md:h-[320px]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent" />
+            <img src={banner} alt="" className="h-[220px] w-full object-cover md:h-[340px]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
           </div>
 
           <div className="-mt-24 flex flex-col gap-6 md:flex-row md:items-end">
@@ -49,13 +49,14 @@ export default async function AnimePage({
             <img
               src={coverOf(m)}
               alt={title}
-              className="h-auto w-32 rounded-xl border border-line/30 shadow-2xl md:w-44"
+              className="w-32 rounded-2xl border border-line/30 shadow-2xl md:w-44"
             />
             <div className="flex flex-1 flex-col gap-3 pb-2">
               <div className="flex flex-wrap gap-2">
                 {m.status && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">{m.status}</span>}
                 {m.format && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">{m.format}</span>}
                 {score && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">★ {score}</span>}
+                {m.isAdult && <span className="rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">18+</span>}
               </div>
               <h1 className="text-balance text-2xl font-semibold md:text-4xl">{title}</h1>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
@@ -65,7 +66,10 @@ export default async function AnimePage({
                 {studio && <span>{studio}</span>}
               </div>
               <div className="mt-1 flex flex-wrap gap-3">
-                <Link href={`/watch/${m.id}`} className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-hi">
+                <Link
+                  href={`/watch/${m.id}`}
+                  className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
+                >
                   ▶ {t('watchNow')}
                 </Link>
                 <FavoriteButton id={m.id} title={title} cover={coverOf(m)} />
@@ -74,16 +78,20 @@ export default async function AnimePage({
                     href={`https://www.youtube-nocookie.com/embed/${m.trailer.id}?autoplay=1`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-xl bg-raised px-5 py-2.5 font-semibold text-text hover:bg-card"
+                    className="rounded-xl bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card"
                   >
-                    {t('details')}
+                    Trailer
                   </a>
                 )}
               </div>
             </div>
           </div>
 
-          {desc && <p className="mt-8 max-w-3xl whitespace-pre-line text-pretty text-muted">{desc}</p>}
+          {desc && (
+            <div className="mt-8 rounded-2xl border border-line/15 bg-surface/50 p-5">
+              <p className="whitespace-pre-line text-pretty text-muted">{desc}</p>
+            </div>
+          )}
 
           {!!m.genres?.length && (
             <div className="mt-6 flex flex-wrap gap-2">
