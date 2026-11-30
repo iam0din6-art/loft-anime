@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { isLocale, rtlLocales, locales } from '@/i18n/config';
 import { AuthProvider } from '@/components/auth-provider';
 import { Mascot } from '@/components/mascot';
+import { DeviceOnboarding } from '@/components/device-onboarding';
 import '../globals.css';
 
 const manrope = Manrope({
@@ -61,6 +62,7 @@ export default async function LocaleLayout({
           <NextIntlClientProvider messages={messages}>
             {children}
             <Mascot />
+            <DeviceOnboarding />
           </NextIntlClientProvider>
         </AuthProvider>
       </body>

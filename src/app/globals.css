@@ -90,6 +90,21 @@
   border-radius: 0.75rem;
 }
 
+/* ---------- Device adaptation (set by Yuki onboarding) ---------- */
+[data-device='tv'] {
+  font-size: 125%;
+}
+[data-device='tv'] .grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+}
+[data-device='mobile'] .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+[data-device='tv'] .card-poster,
+[data-device='tv'] a.group > div:first-child {
+  box-shadow: 0 0 0 1px rgba(53, 200, 244, 0.15);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

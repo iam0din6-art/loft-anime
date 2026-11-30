@@ -28,6 +28,7 @@ export function Settings() {
   const { token, viewer, clientId, login, logout, setClientId } = useAuth();
 
   const [theme, setTheme] = useState<Theme>('dark');
+  const [device, setDevice] = useState<'pc' | 'tv' | 'mobile'>('pc');
   const [nsfw, setNsfw] = useState(false);
   const [defaultServer, setDefaultServer] = useState(DEFAULT_SERVERS[0].id);
   const [clientInput, setClientInput] = useState('');
@@ -35,6 +36,8 @@ export function Settings() {
 
   useEffect(() => {
     setTheme((localStorage.getItem('loft_theme') as Theme) || 'dark');
+    const dev = localStorage.getItem('loft_device');
+    setDevice(dev === 'tv' || dev === 'mobile' ? dev : 'pc');
     setNsfw(document.cookie.includes('loft_nsfw=1'));
     setDefaultServer(localStorage.getItem('loft_default_server') || DEFAULT_SERVERS[0].id);
     setClientInput(clientId);
@@ -94,6 +97,28 @@ export function Settings() {
             </option>
           ))}
         </select>
+      </Card>
+
+      <Card title="Device" icon="📺">
+        <div className="grid grid-cols-3 gap-2">
+          {(['pc', 'tv', 'mobile'] as const).map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => {
+                setDevice(d);
+                localStorage.setItem('loft_device', d);
+                localStorage.setItem('loft_onboarded', '1');
+                document.documentElement.setAttribute('data-device', d);
+              }}
+              className={`rounded-xl border p-3 text-sm font-medium capitalize ${
+                device === d ? 'border-accent-hi ring-1 ring-accent-hi' : 'border-line/25'
+              }`}
+            >
+              {d === 'pc' ? '🖥️ PC' : d === 'tv' ? '📺 TV' : '📱 Mobile'}
+            </button>
+          ))}
+        </div>
       </Card>
 
       <Card title="Content & privacy" icon="🔞">

@@ -44,6 +44,26 @@ export function Mascot() {
 
   const lines = LINES[locale] || LINES.en;
 
+  function renderLine(text: string) {
+    if (!/brave|adblock/i.test(text)) return text;
+    const parts = text.split(/(brave|adblock)/i);
+    return parts.map((p, i) => {
+      if (/^brave$/i.test(p))
+        return (
+          <a key={i} href="https://brave.com/download/" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent-hi underline underline-offset-2">
+            Brave
+          </a>
+        );
+      if (/^adblock$/i.test(p))
+        return (
+          <a key={i} href="https://getadblock.com/" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent-hi underline underline-offset-2">
+            Adblock
+          </a>
+        );
+      return p;
+    });
+  }
+
   function toggle() {
     const next = !min;
     setMin(next);
@@ -86,7 +106,7 @@ export function Mascot() {
             −
           </button>
           <strong className="text-sm">Yuki Nagato</strong>
-          <p className="text-sm text-muted">{lines[idx % lines.length]}</p>
+          <p className="text-sm text-muted">{renderLine(lines[idx % lines.length])}</p>
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
