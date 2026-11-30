@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { localeNames, locales } from '@/i18n/config';
 import { DEFAULT_SERVERS } from '@/lib/servers';
@@ -23,6 +23,8 @@ function Card({ title, icon, children }: { title: string; icon: string; children
 
 export function Settings() {
   const locale = useLocale();
+  const t = useTranslations('settings');
+  const tp = useTranslations('player');
   const router = useRouter();
   const pathname = usePathname();
   const { token, viewer, clientId, login, logout, setClientId } = useAuth();
@@ -62,7 +64,7 @@ export function Settings() {
 
   return (
     <div className="mx-auto grid max-w-2xl gap-4">
-      <Card title="Appearance" icon="🎨">
+      <Card title={t('appearance')} icon="🎨">
         <div className="grid grid-cols-3 gap-2">
           {(['dark', 'oled', 'light'] as Theme[]).map((th) => (
             <button
@@ -74,11 +76,10 @@ export function Settings() {
               }`}
             >
               <span
-              className="h-12 rounded-md border border-line/20"
-              style={{
-                background:
-                  th === 'dark' ? '#03080f' : th === 'oled' ? '#000' : '#EAF5FC'
-              }}
+                className="h-12 rounded-md border border-line/20"
+                style={{
+                  background: th === 'dark' ? '#03080f' : th === 'oled' ? '#000' : '#EAF5FC'
+                }}
               />
               <span className="capitalize">{th === 'oled' ? 'OLED' : th}</span>
             </button>
@@ -86,7 +87,7 @@ export function Settings() {
         </div>
       </Card>
 
-      <Card title="Language" icon="🌐">
+      <Card title={t('language')} icon="🌐">
         <select
           value={locale}
           onChange={(e) => router.push(pathname, { locale: e.target.value })}
@@ -100,7 +101,7 @@ export function Settings() {
         </select>
       </Card>
 
-      <Card title="Device" icon="📺">
+      <Card title={t('device')} icon="📺">
         <div className="grid grid-cols-3 gap-2">
           {(['pc', 'tv', 'mobile'] as const).map((d) => (
             <button
@@ -116,17 +117,17 @@ export function Settings() {
                 device === d ? 'border-accent-hi ring-1 ring-accent-hi' : 'border-line/25'
               }`}
             >
-              {d === 'pc' ? '🖥️ PC' : d === 'tv' ? '📺 TV' : '📱 Mobile'}
+              {d === 'pc' ? `🖥️ ${t('devicePc')}` : d === 'tv' ? `📺 ${t('deviceTv')}` : `📱 ${t('deviceMobile')}`}
             </button>
           ))}
         </div>
       </Card>
 
-      <Card title="Content & privacy" icon="🔞">
+      <Card title={t('content')} icon="🔞">
         <label className="flex items-center justify-between gap-3">
           <span className="text-sm">
-            Show 18+ titles
-            <span className="block text-xs text-muted">Adult titles stay hidden unless you turn this on.</span>
+            {t('show18')}
+            <span className="block text-xs text-muted">{t('show18Sub')}</span>
           </span>
           <input
             type="checkbox"
@@ -137,9 +138,9 @@ export function Settings() {
         </label>
       </Card>
 
-      <Card title="Stream providers" icon="🖥️">
+      <Card title={tp('servers')} icon="🖥️">
         <label className="flex flex-col gap-1 text-sm">
-          Default server
+          {t('defaultServer')}
           <select
             value={defaultServer}
             onChange={(e) => {
@@ -157,12 +158,12 @@ export function Settings() {
         </label>
       </Card>
 
-      <Card title="AniList" icon="☁️">
+      <Card title={t('anilist')} icon="☁️">
         {token && viewer ? (
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">Signed in as {viewer.name}</span>
+            <span className="text-sm">{t('signedInAs', { name: viewer.name })}</span>
             <button type="button" onClick={logout} className="rounded-lg bg-raised px-3 py-2 text-sm font-semibold hover:bg-card">
-              Sign out
+              {t('signOut')}
             </button>
           </div>
         ) : (
@@ -170,7 +171,7 @@ export function Settings() {
             <input
               value={clientInput}
               onChange={(e) => setClientInput(e.target.value.replace(/\D/g, ''))}
-              placeholder="Client ID (anilist.co/settings/developer)"
+              placeholder={t('clientId')}
               className={field}
             />
             <button
@@ -181,29 +182,29 @@ export function Settings() {
               }}
               className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
             >
-              Sign in with AniList
+              {t('signIn')}
             </button>
           </>
         )}
       </Card>
 
-      <Card title="Your data" icon="🗑️">
+      <Card title={t('yourData')} icon="🗑️">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => {
               localStorage.removeItem('loft_continue');
               localStorage.removeItem('loft_favs');
-              alert('History and favorites cleared.');
+              alert(t('cleared'));
             }}
             className="rounded-lg bg-raised px-3 py-2 text-sm font-semibold hover:bg-card"
           >
-            Clear history & favorites
+            {t('clearData')}
           </button>
         </div>
       </Card>
 
-      <Card title="Open source community" icon="💚">
+      <Card title={t('community')} icon="💚">
         <div className="flex flex-wrap gap-2">
           <a href="https://discord.gg/3qeKkseWSs" target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#5865F2] px-3 py-2 text-sm font-semibold text-white">
             Discord
@@ -212,7 +213,7 @@ export function Settings() {
             GitHub
           </a>
         </div>
-        <p className="text-xs text-muted">Anime Loft v{version} · non-profit · made with ♥ in Brazil</p>
+        <p className="text-xs text-muted">{t('version', { v: version })}</p>
       </Card>
     </div>
   );

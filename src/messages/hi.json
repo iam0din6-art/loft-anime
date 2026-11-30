@@ -52,5 +52,50 @@
   },
   "list": {
     "empty": "अभी कोई पसंदीदा नहीं। किसी anime पर दिल दबाएं और वह यहां आपका इंतज़ार करेगा।"
+  },
+  "settings": {
+    "appearance": "दिखावाट",
+    "language": "भाषा",
+    "device": "डिवाइस",
+    "devicePc": "पीसी",
+    "deviceTv": "टीवी",
+    "deviceMobile": "मोबाइल",
+    "content": "सामग्री और गोपनीयता",
+    "show18": "18+ शीर्षक दिखाएं",
+    "show18Sub": "तब तक वयस्कल शीर्षक छिपे रहते हैं।",
+    "defaultServer": "डिफ़ॉल्ट सर्वर",
+    "anilist": "AniList",
+    "signIn": "AniList से साइन इन करें",
+    "signOut": "साइन आउट",
+    "signedInAs": "{name} के रूप में साइन इन",
+    "clientId": "Client ID (anilist.co/settings/developer)",
+    "yourData": "आपका डेटा",
+    "clearData": "इतिहास और पसंदीदा साफ़ करें",
+    "cleared": "इतिहास और पसंदीदा साफ़ कर दिए गए।",
+    "community": "ओपन सोर्स समुदाय",
+    "version": "Anime Loft v{v} · गैर-लाभकारी · ब्राज़ील में ♥ के साथ बनाया गया"
+  },
+  "player": {
+    "prev": "पिछला",
+    "next": "अगला",
+    "episode": "एपिसोड",
+    "sub": "सब",
+    "dub": "डब",
+    "reload": "रीलोड",
+    "openDirect": "सीधे खोलें",
+    "loading": "प्लेयर लोड हो रहा है…",
+    "settings": "प्लेयर सेटिंग्स",
+    "autoSwitch": "सर्वर स्वतः बदलें",
+    "autoSwitchSub": "यदि स्क्रीन काली रहे तो अगले सर्वर पर जाएं।",
+    "servers": "सर्वर",
+    "back": "वापस",
+    "noSource": "इस शीर्षक के लिए कोई स्रोत नहीं।"
+  },
+  "sorts": {
+    "popular": "लोकप्रिय",
+    "trending": "ट्रेंडिंग",
+    "topRated": "सर्वोच्च रेटेड",
+    "newest": "नवीनतम",
+    "mostFavorited": "सर्वाधिक पसंदीदा"
   }
 }

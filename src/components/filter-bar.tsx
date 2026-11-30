@@ -6,12 +6,12 @@ import { usePathname, useRouter } from '@/i18n/navigation';
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
 const FORMATS = ['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'];
 const SORTS = ['POPULARITY_DESC', 'TRENDING_DESC', 'SCORE_DESC', 'START_DATE_DESC', 'FAVOURITES_DESC'];
-const SORT_LABELS: Record<string, string> = {
-  POPULARITY_DESC: 'Popular',
-  TRENDING_DESC: 'Trending',
-  SCORE_DESC: 'Top rated',
-  START_DATE_DESC: 'Newest',
-  FAVOURITES_DESC: 'Most favorited'
+const SORT_KEYS: Record<string, string> = {
+  POPULARITY_DESC: 'popular',
+  TRENDING_DESC: 'trending',
+  SCORE_DESC: 'topRated',
+  START_DATE_DESC: 'newest',
+  FAVOURITES_DESC: 'mostFavorited'
 };
 
 export interface FilterState {
@@ -24,6 +24,7 @@ export interface FilterState {
 
 export function FilterBar({ genres, value }: { genres: string[]; value: FilterState }) {
   const t = useTranslations('browse');
+  const ts = useTranslations('sorts');
   const router = useRouter();
   const pathname = usePathname();
 
@@ -86,7 +87,7 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
       >
         {SORTS.map((s) => (
           <option key={s} value={s}>
-            {SORT_LABELS[s]}
+            {ts(SORT_KEYS[s])}
           </option>
         ))}
       </select>

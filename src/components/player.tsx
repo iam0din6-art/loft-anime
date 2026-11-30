@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { DEFAULT_SERVERS, buildEmbedUrl } from '@/lib/servers';
 
@@ -14,6 +15,7 @@ export interface PlayerAnime {
 const LS_CONTINUE = 'loft_continue';
 
 export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime; episodes: number; initialEp?: number }) {
+  const t = useTranslations('player');
   const total = Math.max(1, episodes);
   const [ep, setEp] = useState(Math.min(initialEp, total));
   const [audio, setAudio] = useState<'sub' | 'dub'>('sub');
@@ -145,14 +147,14 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
         <Link
           href={`/anime/${anime.id}`}
           className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/8 text-lg hover:bg-white/15"
-          aria-label="Back"
+          aria-label={t('back')}
         >
           ←
         </Link>
         <div className="min-w-0 flex-1">
           <strong className="block truncate text-sm md:text-base">{anime.title}</strong>
           <span className="flex items-center gap-2 text-xs text-white/55">
-            Episode {ep}
+            {t('episode')} {ep}
             {total > 1 ? ` / ${total}` : ''}
             <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/70">
               {DEFAULT_SERVERS.find((s) => s.id === serverId)?.label}
@@ -163,7 +165,7 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
           type="button"
           onClick={() => setShowSettings((v) => !v)}
           className="grid h-10 w-10 place-items-center rounded-xl bg-white/8 hover:bg-white/15"
-          aria-label="Player settings"
+          aria-label={t('settings')}
           aria-expanded={showSettings}
         >
           ⚙
@@ -183,8 +185,8 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
         <div className="absolute end-4 top-16 z-20 w-[min(360px,calc(100vw-32px))] rounded-2xl border border-white/10 bg-[#0B2235] p-4 shadow-2xl md:end-6">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold">Auto-switch servers</p>
-              <p className="text-xs text-white/55">Pula pro próximo servidor se a tela ficar preta.</p>
+              <p className="text-sm font-semibold">{t('autoSwitch')}</p>
+              <p className="text-xs text-white/55">{t('autoSwitchSub')}</p>
             </div>
             <input
               type="checkbox"
@@ -193,7 +195,7 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
               className="h-5 w-9 appearance-none rounded-full bg-white/20 transition-colors checked:bg-[rgb(var(--c-accent))] relative before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
             />
           </div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/50">Servers</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/50">{t('servers')}</p>
           <div className="flex flex-wrap gap-2">
             {DEFAULT_SERVERS.map((s) => (
               <button
@@ -231,13 +233,13 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
               className="absolute inset-0 h-full w-full border-0"
             />
           ) : (
-            <div className="grid h-full place-items-center text-white/60">No source for this title.</div>
+            <div className="grid h-full place-items-center text-white/60">{t('noSource')}</div>
           )}
           {loading && (
             <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/70">
               <div className="flex flex-col items-center gap-3">
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-[rgb(var(--c-accent-hi))]" />
-                <span className="text-sm text-white/70">Loading player…</span>
+                <span className="text-sm text-white/70">{t('loading')}</span>
               </div>
             </div>
           )}
@@ -252,7 +254,7 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
           disabled={ep <= 1}
           className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15 disabled:opacity-40"
         >
-          ‹ Prev
+          ‹ {t('prev')}
         </button>
         <select
           value={ep}
@@ -271,7 +273,7 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
           disabled={ep >= total}
           className="rounded-xl bg-[rgb(var(--c-accent))] px-4 py-2 text-sm font-semibold text-white hover:bg-[rgb(var(--c-accent-hi))] disabled:opacity-40"
         >
-          Next ›
+          {t('next')} ›
         </button>
 
         <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
@@ -289,13 +291,13 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
                 audio === a ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/8 text-white/70 hover:bg-white/15'
               }`}
             >
-              {a}
+              {t(a)}
             </button>
           ))}
         </div>
 
         <button type="button" onClick={reload} className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15">
-          ⟳ Reload
+          ⟳ {t('reload')}
         </button>
         <a
           href={url}
@@ -303,7 +305,7 @@ export function Player({ anime, episodes, initialEp = 1 }: { anime: PlayerAnime;
           rel="noopener noreferrer"
           className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold hover:bg-white/15"
         >
-          Open direct ↗
+          {t('openDirect')} ↗
         </a>
       </div>
     </div>

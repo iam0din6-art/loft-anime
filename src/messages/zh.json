@@ -52,5 +52,50 @@
   },
   "list": {
     "empty": "还没有收藏。点击任意动漫的心形按钮，它会在这里等你。"
+  },
+  "settings": {
+    "appearance": "外观",
+    "language": "语言",
+    "device": "设备",
+    "devicePc": "电脑",
+    "deviceTv": "电视",
+    "deviceMobile": "手机",
+    "content": "内容与隐私",
+    "show18": "显示 18+ 标题",
+    "show18Sub": "除非开启，否则成人标题会被隐藏。",
+    "defaultServer": "默认服务器",
+    "anilist": "AniList",
+    "signIn": "使用 AniList 登录",
+    "signOut": "退出登录",
+    "signedInAs": "已登录为 {name}",
+    "clientId": "Client ID (anilist.co/settings/developer)",
+    "yourData": "你的数据",
+    "clearData": "清除历史和收藏",
+    "cleared": "历史和收藏已清除。",
+    "community": "开源社区",
+    "version": "Anime Loft v{v} · 非营利 · 用 ♥ 在巴西制作"
+  },
+  "player": {
+    "prev": "上一集",
+    "next": "下一集",
+    "episode": "第",
+    "sub": "字幕",
+    "dub": "配音",
+    "reload": "重新加载",
+    "openDirect": "直接打开",
+    "loading": "正在加载播放器…",
+    "settings": "播放器设置",
+    "autoSwitch": "自动切换服务器",
+    "autoSwitchSub": "如果画面一直黑屏，自动切换到下一个服务器。",
+    "servers": "服务器",
+    "back": "返回",
+    "noSource": "此标题没有可用来源。"
+  },
+  "sorts": {
+    "popular": "热门",
+    "trending": "趋势",
+    "topRated": "评分最高",
+    "newest": "最新",
+    "mostFavorited": "最多收藏"
   }
 }

@@ -52,5 +52,50 @@
   },
   "list": {
     "empty": "এখনো কোনো প্রিয় নেই। যেকোনো অ্যানিমের হার্টে ট্যাপ করুন, এটি এখানে আপনার অপেক্ষা করবে।"
+  },
+  "settings": {
+    "appearance": "চেহারা",
+    "language": "ভাষা",
+    "device": "ডিভাইস",
+    "devicePc": "পিসি",
+    "deviceTv": "টিভি",
+    "deviceMobile": "মোবাইল",
+    "content": "বিষয়বস্তু ও গোপনীয়তা",
+    "show18": "+18 শিরোনাম দেখান",
+    "show18Sub": "আপনি চালু না করলে প্রাপ্তবয়স্ক শিরোনাম লুকানো থাকে।",
+    "defaultServer": "ডিফল্ট সার্ভার",
+    "anilist": "AniList",
+    "signIn": "AniList দিয়ে সাইন ইন করুন",
+    "signOut": "সাইন আউট",
+    "signedInAs": "{name} হিসেবে সাইন ইন করা আছে",
+    "clientId": "Client ID (anilist.co/settings/developer)",
+    "yourData": "আপনার ডেটা",
+    "clearData": "ইতিহাস ও প্রিয় মুছুন",
+    "cleared": "ইতিহাস ও প্রিয় মুছে ফেলা হয়েছে।",
+    "community": "ওপেন সোর্স কম্পিউনিটি",
+    "version": "Anime Loft v{v} · অ-লাভজনক · ব্রাজিলে ♥ দিয়ে তৈরি"
+  },
+  "player": {
+    "prev": "পূর্ববর্তী",
+    "next": "পরবর্তী",
+    "episode": "পর্ব",
+    "sub": "সাব",
+    "dub": "ডাব",
+    "reload": "রিলোড",
+    "openDirect": "সরাসরি খুলুন",
+    "loading": "প্লেয়ার লোড হচ্ছে…",
+    "settings": "প্লেয়ার সেটিংস",
+    "autoSwitch": "সার্ভার স্বয়ংক্রিয় বদল",
+    "autoSwitchSub": "স্ক্রিন কালো থাকলে পরের সার্ভারে যায়।",
+    "servers": "সার্ভার",
+    "back": "ফিরে যান",
+    "noSource": "এই শিরোনামের জন্য কোনো সোর্স নেই।"
+  },
+  "sorts": {
+    "popular": "জনপ্রিয়",
+    "trending": "ট্রেন্ডিং",
+    "topRated": "সর্বোচ্চ রেটেড",
+    "newest": "নতুন",
+    "mostFavorited": "সর্বাধিक প্রিয়"
   }
 }

@@ -52,5 +52,50 @@
   },
   "list": {
     "empty": "لا توجد مفضلات بعد. اضغط على القلب في أي أنمي وسينتظرك هنا."
+  },
+  "settings": {
+    "appearance": "المظهر",
+    "language": "اللغة",
+    "device": "الجهاز",
+    "devicePc": "كمبيوتر",
+    "deviceTv": "تلفزيون",
+    "deviceMobile": "هاتف",
+    "content": "المحتوى والخصوصية",
+    "show18": "إظهار العناوين +18",
+    "show18Sub": "تبقى العناوين للبالغين مخفية ما لم تقم بتفعيل هذا.",
+    "defaultServer": "الخادم الافتراضي",
+    "anilist": "AniList",
+    "signIn": "تسجيل الدخول باستخدام AniList",
+    "signOut": "تسجيل الخروج",
+    "signedInAs": "مسجل الدخول باسم {name}",
+    "clientId": "Client ID (anilist.co/settings/developer)",
+    "yourData": "بياناتك",
+    "clearData": "مسح السجل والمفضلة",
+    "cleared": "تم مسح السجل والمفضلة.",
+    "community": "مجتمع مفتوح المصدر",
+    "version": "Anime Loft v{v} · غير ربحي · صُنع بـ ♥ في البرازيل"
+  },
+  "player": {
+    "prev": "السابق",
+    "next": "التالي",
+    "episode": "حلقة",
+    "sub": "ترجمة",
+    "dub": "دبلجة",
+    "reload": "إعادة التحميل",
+    "openDirect": "فتح مباشر",
+    "loading": "جارٍ تحميل المشغل…",
+    "settings": "إعدادات المشغل",
+    "autoSwitch": "تبديل الخادم تلقائيًا",
+    "autoSwitchSub": "ينتقل إلى الخادم التالي إذا بقيت الشاشة سوداء.",
+    "servers": "الخوادم",
+    "back": "رجوع",
+    "noSource": "لا يوجد مصدر لهذا العنوان."
+  },
+  "sorts": {
+    "popular": "شائع",
+    "trending": "رائج",
+    "topRated": "الأعلى تقييمًا",
+    "newest": "الأحدث",
+    "mostFavorited": "الأكثر مفضلة"
   }
 }

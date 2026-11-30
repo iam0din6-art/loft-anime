@@ -52,5 +52,50 @@
   },
   "list": {
     "empty": "Ainda sem favoritos. Toque no coração de um anime e ele espera por você aqui."
+  },
+  "settings": {
+    "appearance": "Aparência",
+    "language": "Idioma",
+    "device": "Dispositivo",
+    "devicePc": "PC",
+    "deviceTv": "TV",
+    "deviceMobile": "Celular",
+    "content": "Conteúdo e privacidade",
+    "show18": "Mostrar títulos +18",
+    "show18Sub": "Títulos adultos ficam ocultos a menos que você ative.",
+    "defaultServer": "Servidor padrão",
+    "anilist": "AniList",
+    "signIn": "Entrar com AniList",
+    "signOut": "Sair",
+    "signedInAs": "Conectado como {name}",
+    "clientId": "Client ID (anilist.co/settings/developer)",
+    "yourData": "Seus dados",
+    "clearData": "Limpar histórico e favoritos",
+    "cleared": "Histórico e favoritos limpos.",
+    "community": "Comunidade open source",
+    "version": "Anime Loft v{v} · sem fins lucrativos · feito com ♥ no Brasil"
+  },
+  "player": {
+    "prev": "Anterior",
+    "next": "Próximo",
+    "episode": "Episódio",
+    "sub": "Sub",
+    "dub": "Dub",
+    "reload": "Recarregar",
+    "openDirect": "Abrir direto",
+    "loading": "Carregando player…",
+    "settings": "Configurações do player",
+    "autoSwitch": "Trocar servidor automaticamente",
+    "autoSwitchSub": "Pula pro próximo servidor se a tela ficar preta.",
+    "servers": "Servidores",
+    "back": "Voltar",
+    "noSource": "Sem fonte para este título."
+  },
+  "sorts": {
+    "popular": "Popular",
+    "trending": "Em alta",
+    "topRated": "Mais bem avaliados",
+    "newest": "Mais recentes",
+    "mostFavorited": "Mais favoritados"
   }
 }
