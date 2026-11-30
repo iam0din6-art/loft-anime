@@ -1,0 +1,9 @@
+{
+  "brand": "Anime Loft",
+  "nav": { "home": "Inicio", "browse": "Explorar", "myList": "Mi lista", "search": "Buscar anime", "signIn": "Iniciar sesión" },
+  "hero": { "featured": "Destacados", "watchNow": "Ver ahora", "details": "Detalles" },
+  "rows": { "trending": "En tendencia", "season": "Populares esta temporada", "airing": "En emisión", "top": "Mejor valorados de la historia" },
+  "tagline": "Cada temporada, cada historia. Un Loft tranquilo para verlo todo.",
+  "footer": "Anime Loft es open source y sin ánimo de lucro. No aloja vídeos; los streams vienen de proveedores externos y los datos del catálogo de AniList.",
+  "common": { "episodes": "{n} episodios", "loading": "Cargando", "retry": "Reintentar" }
+}

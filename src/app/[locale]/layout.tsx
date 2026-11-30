@@ -1,0 +1,51 @@
+import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
+import { Manrope, Metal_Mania } from 'next/font/google';
+import { notFound } from 'next/navigation';
+import { isLocale, rtlLocales, locales } from '@/i18n/config';
+import '../globals.css';
+
+const manrope = Manrope({
+  subsets: ['latin'],
+  variable: '--font-manrope',
+  display: 'swap'
+});
+const metal = Metal_Mania({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-metal',
+  display: 'swap'
+});
+
+export const metadata: Metadata = {
+  title: 'Anime Loft',
+  description:
+    'Open source, non-profit, multilingual anime catalog and player. Browse, watch, keep your list on your own device.'
+};
+
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }));
+}
+
+export default async function LocaleLayout({
+  children,
+  params: { locale }
+}: {
+  children: React.ReactNode;
+  params: { locale: string };
+}) {
+  if (!isLocale(locale)) notFound();
+  unstable_setRequestLocale(locale);
+
+  const dir = rtlLocales.includes(locale) ? 'rtl' : 'ltr';
+  const messages = await getMessages();
+
+  return (
+    <html lang={locale} dir={dir} className={`${manrope.variable} ${metal.variable}`}>
+      <body>
+        <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}
