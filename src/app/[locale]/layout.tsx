@@ -4,6 +4,7 @@ import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 import { Manrope, Metal_Mania } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { isLocale, rtlLocales, locales } from '@/i18n/config';
+import { AuthProvider } from '@/components/auth-provider';
 import '../globals.css';
 
 const manrope = Manrope({
@@ -21,7 +22,17 @@ const metal = Metal_Mania({
 export const metadata: Metadata = {
   title: 'Anime Loft',
   description:
-    'Open source, non-profit, multilingual anime catalog and player. Browse, watch, keep your list on your own device.'
+    'Open source, non-profit, multilingual anime catalog and player. Browse, watch, keep your list on your own device.',
+  icons: {
+    icon: '/assets/favicon-48.png',
+    apple: '/assets/apple-touch-icon.png'
+  },
+  openGraph: {
+    title: 'Anime Loft',
+    description: 'Open source, non-profit, multilingual anime catalog and player.',
+    images: ['/assets/og.png'],
+    type: 'website'
+  }
 };
 
 export function generateStaticParams() {
@@ -44,7 +55,9 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={dir} className={`${manrope.variable} ${metal.variable}`}>
       <body>
-        <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+        <AuthProvider>
+          <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+        </AuthProvider>
       </body>
     </html>
   );

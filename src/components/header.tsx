@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { LanguageSwitcher } from './language-switcher';
+import { AccountButton } from './account-button';
 
 export async function Header() {
   const t = await getTranslations('nav');
@@ -35,12 +36,7 @@ export async function Header() {
 
         <div className="ms-auto flex items-center gap-2">
           <LanguageSwitcher />
-          <button
-            type="button"
-            className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
-          >
-            {t('signIn')}
-          </button>
+          <AccountButton />
         </div>
       </nav>
     </header>
