@@ -10,7 +10,9 @@
     "theme": "থিম পরিবর্তন",
     "mobile": "মোবাইল",
     "signOut": "সাইন আউট",
-    "aniListProfile": "AniList প্রোফাইল"
+    "aniListProfile": "AniList প্রোফাইল",
+    "about": "সম্পর্কে",
+    "schedule": "সময়সূচী"
   },
   "hero": {
     "featured": "নির্বাচিত",
@@ -24,7 +26,9 @@
     "top": "সর্বকালের সেরা রেটিং",
     "genres": "ধরন অনুযায়ী ব্রাউজ করুন",
     "continueWatching": "দেখা চালিয়ে যান",
-    "seeAll": "সব দেখুন"
+    "seeAll": "সব দেখুন",
+    "movies": "অ্যানিমে মুভি",
+    "top10": "সেরা ১০ রেটেড"
   },
   "tagline": "প্রতিটি সিজন, প্রতিটি গল্প। সব দেখার জন্য এক শান্ত Loft।",
   "footer": "Anime Loft ওপেন সোর্স এবং অলাভজনক। এটি কোনো ভিডিও ফাইল হোস্ট করে না; স্ট্রিম আসে তৃতীয় পক্ষের প্রোভাইডার থেকে, ক্যাটালগ ডেটা AniList থেকে।",
@@ -50,7 +54,10 @@
     "season": "ঋতু",
     "format": "ফরম্যাট",
     "genre": "ধরন",
-    "sort": "সাজান"
+    "sort": "সাজান",
+    "prevPage": "আগের",
+    "nextPage": "পরবর্তী",
+    "pageNum": "পৃষ্ঠা {page}"
   },
   "search": {
     "title": "অনুসন্ধান",
@@ -90,7 +97,14 @@
     "version": "Anime Loft v{v} · অ-লাভজনক · ব্রাজিলে ♥ দিয়ে তৈরি",
     "dark": "গাঢ়",
     "light": "হালকা",
-    "oled": "OLED"
+    "oled": "OLED",
+    "defaultAudio": "ডিফল্ট অডিও",
+    "clientIdRequired": "প্রথমে আপনার AniList Client ID দিন।",
+    "exportData": "ব্যাকআপ এক্সপোর্ট (.json)",
+    "importData": "ব্যাকআপ ইম্পোর্ট (.json)",
+    "exported": "ব্যাকআপ ডাউনলোড হয়েছে।",
+    "imported": "{n}টি টাইটেল ইম্পোর্ট হয়েছে।",
+    "importError": "অবৈধ ব্যাকআপ ফাইল।"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -108,7 +122,14 @@
     "back": "ফিরে যান",
     "noSource": "এই শিরোনামের জন্য কোনো সোর্স নেই।",
     "fullscreen": "পূর্ণ স্ক্রিন",
-    "videoPlayer": "ভিডিও প্লেয়ার"
+    "videoPlayer": "ভিডিও প্লেয়ার",
+    "adultTitle": "18+ বাহ্যিক প্লেয়ার",
+    "adultSub": "এম্বেড করা সার্ভারে এই 18+ শিরোনাম না থাকলে বিশ্বস্ত বাহ্যিক সাইটে খুলুন:",
+    "autoNext": "স্বয়ংক্রিয় পরবর্তী পর্ব",
+    "autoNextSub": "পর্ব শেষ হলে স্বয়ংক্রিয়ভাবে পরের পর্বে যায়।",
+    "shortcuts": "শর্টকাট: ←/→ পর্ব · F ফুলস্ক্রিন · R রিলোড · S সেটিংস",
+    "syncAnilist": "AniList-এ EP সিঙ্ক",
+    "syncedAnilist": "EP {ep} সিঙ্ক হয়েছে!"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -153,7 +174,8 @@
   },
   "detail": {
     "episodesLimit": "প্রথম 200 পর্ব দেখানো হচ্ছে।",
-    "trailer": "ট্রেইলার"
+    "trailer": "ট্রেইলার",
+    "nextEpisode": "পরবর্তী: EP {ep} · {date}"
   },
   "actions": {
     "surprise": "আমাকে অবাক করো"
@@ -167,5 +189,40 @@
   },
   "install": {
     "prompt": "অ্যাপ ইনস্টল করুন"
+  },
+  "github": {
+    "libraryTitle": "GitHub লাইব্রেরি সিঙ্ক",
+    "librarySub": "আমার তালিকা ও ইতিহাস প্রাইভেট Gist-এ সংরক্ষণ করতে GitHub অনুমোদন করুন।",
+    "connect": "GitHub সংযুক্ত করুন",
+    "disconnect": "GitHub বিচ্ছিন্ন করুন",
+    "connectedAs": "{user}-এর সাথে সিঙ্ক করা হয়েছে",
+    "syncing": "সিঙ্ক হচ্ছে...",
+    "synced": "প্রাইভেট GitHub Gist-এ সংরক্ষিত",
+    "syncError": "GitHub সিঙ্ক ব্যর্থ (স্থানীয়ভাবে সংরক্ষিত)",
+    "syncNow": "এখনই সিঙ্ক করুন",
+    "viewGist": "Gist দেখুন",
+    "notConfiguredTitle": "GitHub OAuth সেটআপ প্রয়োজন",
+    "notConfiguredBody": "GITHUB_CLIENT_ID এবং GITHUB_CLIENT_SECRET সেট করুন এবং GitHub-এ কলব্যাক URL {callback} যোগ করুন।"
+  },
+  "tabs": {
+    "all": "সব",
+    "trending": "ট্রেন্ডিং",
+    "airing": "চলমান",
+    "movies": "মুভি",
+    "top10": "সেরা ১০",
+    "overview": "সারসংক্ষেপ",
+    "episodes": "পর্বসমূহ",
+    "moreLikeThis": "অনুরূপ শিরোনাম",
+    "saved": "আমার তালিকা",
+    "history": "দেখা চালিয়ে যান",
+    "resumeEp": "EP {ep} চালিয়ে যান"
+  },
+  "schedule": {
+    "title": "সাপ্তাহিক সময়সূচী",
+    "subtitle": "আপনার স্থানীয় সময়ে আসন্ন সিমুলকাস্ট পর্বসমূহ।",
+    "empty": "এই দিনের জন্য কোনো পর্ব পাওয়া যায়নি।",
+    "aired": "প্রচারিত",
+    "epLabel": "EP {ep}",
+    "watchEp": "দেখুন"
   }
 }

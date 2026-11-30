@@ -1,4 +1,4 @@
-const CACHE = 'loft-v2';
+const CACHE = 'loft-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -15,33 +15,44 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // never touch streams, fonts or AniList
+  if (url.origin !== self.location.origin) return;
 
-  // Navigations: network-first so updates are never hidden by an old cache.
+  // Never cache Next.js build/dev chunks or API routes — prevents stale chunk hydration crashes
+  if (url.pathname.startsWith('/_next/') || url.pathname.startsWith('/api/')) {
+    return;
+  }
+
+  // Navigations: always network-first, only cache valid 200 HTML responses
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('/')))
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('/') || Response.error()))
     );
     return;
   }
 
-  // Static assets: cache-first.
-  event.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-          return res;
-        })
-        .catch(() => hit);
-    })
-  );
+  // Only cache static public assets (/assets/*, manifest icons) with stale-while-revalidate
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(req).then((hit) => {
+        const network = fetch(req)
+          .then((res) => {
+            if (res.ok && res.type === 'basic') {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, copy));
+            }
+            return res;
+          })
+          .catch(() => hit || Response.error());
+        return hit || network;
+      })
+    );
+  }
 });

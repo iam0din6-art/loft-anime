@@ -34,7 +34,7 @@ export default async function WatchPage({
 
   return (
     <Player
-      anime={{ id: m.id, idMal: m.idMal, title: titleOf(m, locale), cover: coverOf(m) }}
+      anime={{ id: m.id, idMal: m.idMal, title: titleOf(m, locale), cover: coverOf(m), isAdult: m.isAdult }}
       episodes={m.episodes || 1}
       initialEp={initialEp}
       unknownEpisodes={!m.episodes}

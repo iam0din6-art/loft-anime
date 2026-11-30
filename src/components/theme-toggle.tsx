@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Contrast, Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 type Theme = 'dark' | 'oled' | 'light';
@@ -27,11 +28,17 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-text hover:bg-accent/20"
+      className="grid h-10 w-10 place-items-center rounded-xl bg-raised text-text transition-colors hover:bg-accent/20"
       aria-label={t('theme')}
       title={`${t('theme')}: ${theme}`}
     >
-      {theme === 'light' ? '🌙' : theme === 'oled' ? '◐' : '☀'}
+      {theme === 'light' ? (
+        <Moon className="h-4 w-4" aria-hidden="true" />
+      ) : theme === 'oled' ? (
+        <Contrast className="h-4 w-4" aria-hidden="true" />
+      ) : (
+        <Sun className="h-4 w-4" aria-hidden="true" />
+      )}
     </button>
   );
 }

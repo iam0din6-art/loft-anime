@@ -10,7 +10,9 @@
     "theme": "Cambiar tema",
     "mobile": "Móvil",
     "signOut": "Cerrar sesión",
-    "aniListProfile": "Perfil de AniList"
+    "aniListProfile": "Perfil de AniList",
+    "about": "Acerca de",
+    "schedule": "Agenda"
   },
   "hero": {
     "featured": "Destacados",
@@ -24,7 +26,9 @@
     "top": "Mejor valorados de la historia",
     "genres": "Explorar por género",
     "continueWatching": "Continuar viendo",
-    "seeAll": "Ver todo"
+    "seeAll": "Ver todo",
+    "movies": "Películas de Anime",
+    "top10": "Top 10 Mejor Valorados"
   },
   "tagline": "Cada temporada, cada historia. Un Loft tranquilo para verlo todo.",
   "footer": "Anime Loft es open source y sin ánimo de lucro. No aloja vídeos; los streams vienen de proveedores externos y los datos del catálogo de AniList.",
@@ -50,7 +54,10 @@
     "season": "Temporada",
     "format": "Formato",
     "genre": "Género",
-    "sort": "Ordenar"
+    "sort": "Ordenar",
+    "prevPage": "Anterior",
+    "nextPage": "Siguiente",
+    "pageNum": "Página {page}"
   },
   "search": {
     "title": "Buscar",
@@ -90,7 +97,14 @@
     "version": "Anime Loft v{v} · sin fines de lucro · hecho con ♥ en Brasil",
     "dark": "Oscuro",
     "light": "Claro",
-    "oled": "OLED"
+    "oled": "OLED",
+    "defaultAudio": "Audio predeterminado",
+    "clientIdRequired": "Ingresa primero tu Client ID de AniList.",
+    "exportData": "Exportar copia (.json)",
+    "importData": "Importar copia (.json)",
+    "exported": "Copia descargada.",
+    "imported": "{n} títulos importados.",
+    "importError": "Archivo de copia inválido."
   },
   "player": {
     "prev": "Anterior",
@@ -108,7 +122,14 @@
     "back": "Volver",
     "noSource": "Sin fuente para este título.",
     "fullscreen": "Pantalla completa",
-    "videoPlayer": "Reproductor de vídeo"
+    "videoPlayer": "Reproductor de vídeo",
+    "adultTitle": "Reproductores externos +18",
+    "adultSub": "Si los servidores integrados no tienen este título +18, ábrelo en un sitio externo:",
+    "autoNext": "Siguiente episodio automático",
+    "autoNextSub": "Avanza automáticamente al terminar el episodio.",
+    "shortcuts": "Atajos: ←/→ Episodio · F Pantalla completa · R Recargar · S Ajustes",
+    "syncAnilist": "Guardar EP en AniList",
+    "syncedAnilist": "¡EP {ep} guardado!"
   },
   "sorts": {
     "popular": "Popular",
@@ -153,7 +174,8 @@
   },
   "detail": {
     "episodesLimit": "Mostrando los primeros 200 episodios.",
-    "trailer": "Tráiler"
+    "trailer": "Tráiler",
+    "nextEpisode": "Siguiente: EP {ep} · {date}"
   },
   "actions": {
     "surprise": "Sorpréndeme"
@@ -167,5 +189,40 @@
   },
   "install": {
     "prompt": "Instalar app"
+  },
+  "github": {
+    "libraryTitle": "Biblioteca sincronizada con GitHub",
+    "librarySub": "Autoriza tu cuenta de GitHub para guardar Mi lista e historial en un Gist privado.",
+    "connect": "Conectar GitHub",
+    "disconnect": "Desconectar GitHub",
+    "connectedAs": "Biblioteca sincronizada con {user}",
+    "syncing": "Sincronizando biblioteca...",
+    "synced": "Guardado en Gist privado de GitHub",
+    "syncError": "Error al sincronizar con GitHub (guardado local)",
+    "syncNow": "Sincronizar ahora",
+    "viewGist": "Ver Gist",
+    "notConfiguredTitle": "Falta configurar GitHub OAuth",
+    "notConfiguredBody": "Configura GITHUB_CLIENT_ID y GITHUB_CLIENT_SECRET y agrega {callback} como Callback URL en GitHub."
+  },
+  "tabs": {
+    "all": "Todo",
+    "trending": "Tendencias",
+    "airing": "En emisión",
+    "movies": "Películas",
+    "top10": "Top 10",
+    "overview": "Resumen",
+    "episodes": "Episodios",
+    "moreLikeThis": "Más como esto",
+    "saved": "Mi lista",
+    "history": "Seguir viendo",
+    "resumeEp": "Continuar EP {ep}"
+  },
+  "schedule": {
+    "title": "Agenda Semanal",
+    "subtitle": "Próximos estrenos en simulcast en tu zona horaria.",
+    "empty": "No hay estrenos para este día.",
+    "aired": "Emitido",
+    "epLabel": "EP {ep}",
+    "watchEp": "Ver"
   }
 }

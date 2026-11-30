@@ -1,5 +1,6 @@
 'use client';
 
+import { CalendarDays, Compass, Heart, Home, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 
@@ -10,32 +11,33 @@ export function MobileNav() {
   if (pathname.startsWith('/watch')) return null;
 
   const items = [
-    { href: '/', label: t('home'), icon: '⌂', match: (p: string) => p === '/' },
-    { href: '/browse', label: t('browse'), icon: '▦', match: (p: string) => p.startsWith('/browse') },
-    { href: '/list', label: t('myList'), icon: '♡', match: (p: string) => p.startsWith('/list') },
-    { href: '/settings', label: '⚙', match: (p: string) => p.startsWith('/settings') }
+    { href: '/', label: t('home'), Icon: Home, match: (p: string) => p === '/' },
+    { href: '/browse', label: t('browse'), Icon: Compass, match: (p: string) => p.startsWith('/browse') },
+    { href: '/schedule', label: t('schedule'), Icon: CalendarDays, match: (p: string) => p.startsWith('/schedule') },
+    { href: '/list', label: t('myList'), Icon: Heart, match: (p: string) => p.startsWith('/list') },
+    { href: '/settings', label: t('settings'), Icon: Settings, match: (p: string) => p.startsWith('/settings') }
   ];
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-line/20 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line/20 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
       aria-label={t('mobile')}
     >
       {items.map((it) => {
         const active = it.match(pathname);
+        const Icon = it.Icon;
         return (
           <Link
             key={it.href}
             href={it.href}
             aria-current={active ? 'page' : undefined}
-            aria-label={it.label === '⚙' ? t('settings') : undefined}
-            className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-semibold ${
-              active ? 'text-accent-hi' : 'text-text/55'
+            className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors ${
+              active ? 'text-accent-hi' : 'text-muted hover:text-text'
             }`}
           >
-            {active && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent-hi" />}
-            <span className="text-lg leading-none">{it.icon}</span>
-            {it.label !== '⚙' && <span>{it.label}</span>}
+            {active && <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-accent-hi" />}
+            <Icon className="h-5 w-5" aria-hidden="true" />
+            <span className="max-w-full truncate leading-none">{it.label}</span>
           </Link>
         );
       })}

@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { Monitor, Smartphone, Tv } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { usePathname } from '@/i18n/navigation';
 
 type Device = 'pc' | 'tv' | 'mobile';
 
-const OPTIONS: { id: Device; icon: string }[] = [
-  { id: 'pc', icon: '🖥️' },
-  { id: 'tv', icon: '📺' },
-  { id: 'mobile', icon: '📱' }
+const OPTIONS: { id: Device; Icon: typeof Monitor }[] = [
+  { id: 'pc', Icon: Monitor },
+  { id: 'tv', Icon: Tv },
+  { id: 'mobile', Icon: Smartphone }
 ];
 
 export function DeviceOnboarding() {
@@ -18,7 +19,10 @@ export function DeviceOnboarding() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (pathname.startsWith('/watch')) return;
+    if (pathname.startsWith('/watch')) {
+      setOpen(false);
+      return;
+    }
     const saved = localStorage.getItem('loft_device');
     if (saved === 'pc' || saved === 'tv' || saved === 'mobile') {
       document.documentElement.setAttribute('data-device', saved);
@@ -44,19 +48,22 @@ export function DeviceOnboarding() {
         </div>
         <h2 className="text-xl font-semibold">{t('title')}</h2>
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t('text')}</p>
-        <div className="mt-5 grid gap-2 sm:grid-cols-3">
-          {OPTIONS.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => choose(o.id)}
-              className="flex flex-col items-center gap-1 rounded-2xl border border-line/25 bg-card/70 p-4 transition-transform hover:-translate-y-1 hover:border-accent-hi"
-            >
-              <span className="text-3xl">{o.icon}</span>
-              <strong className="text-sm">{t(o.id === 'pc' ? 'pc' : o.id === 'tv' ? 'tv' : 'mobile')}</strong>
-              <span className="text-xs text-muted">{t(o.id === 'pc' ? 'pcSub' : o.id === 'tv' ? 'tvSub' : 'mobileSub')}</span>
-            </button>
-          ))}
+        <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+          {OPTIONS.map((o) => {
+            const Icon = o.Icon;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => choose(o.id)}
+                className="flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-line/25 bg-card/80 p-4 transition-transform hover:-translate-y-1 hover:border-accent-hi"
+              >
+                <Icon className="h-7 w-7 text-accent-hi" aria-hidden="true" />
+                <strong className="text-sm">{t(o.id === 'pc' ? 'pc' : o.id === 'tv' ? 'tv' : 'mobile')}</strong>
+                <span className="text-xs text-muted">{t(o.id === 'pc' ? 'pcSub' : o.id === 'tv' ? 'tvSub' : 'mobileSub')}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

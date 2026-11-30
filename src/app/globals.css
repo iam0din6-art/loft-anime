@@ -3,38 +3,38 @@
 @tailwind utilities;
 
 :root {
-  --c-bg: 3 8 15;
-  --c-surface: 8 15 24;
-  --c-card: 12 22 34;
-  --c-raised: 18 32 48;
-  --c-line: 53 200 244;
-  --c-text: 243 254 255;
-  --c-muted: 140 165 185;
+  --c-bg: 5 11 20;
+  --c-surface: 10 19 31;
+  --c-card: 14 25 40;
+  --c-raised: 21 36 56;
+  --c-line: 56 189 248;
+  --c-text: 241 248 255;
+  --c-muted: 148 172 196;
   --c-accent: 1 147 233;
-  --c-accent-hi: 53 200 244;
+  --c-accent-hi: 56 203 248;
 }
 
 [data-theme='oled'] {
   --c-bg: 0 0 0;
-  --c-surface: 4 6 10;
-  --c-card: 8 12 18;
-  --c-raised: 14 20 28;
-  --c-line: 53 200 244;
-  --c-text: 243 254 255;
-  --c-muted: 130 150 168;
+  --c-surface: 7 10 15;
+  --c-card: 11 16 24;
+  --c-raised: 18 26 38;
+  --c-line: 56 189 248;
+  --c-text: 243 250 255;
+  --c-muted: 138 158 178;
   --c-accent: 1 147 233;
-  --c-accent-hi: 53 200 244;
+  --c-accent-hi: 56 203 248;
 }
 
 [data-theme='light'] {
-  --c-bg: 234 245 252;
+  --c-bg: 240 247 252;
   --c-surface: 255 255 255;
   --c-card: 255 255 255;
-  --c-raised: 220 239 250;
-  --c-line: 11 56 87;
-  --c-text: 11 56 87;
-  --c-muted: 76 110 133;
-  --c-accent: 1 130 207;
+  --c-raised: 226 239 249;
+  --c-line: 14 58 92;
+  --c-text: 12 42 68;
+  --c-muted: 71 101 128;
+  --c-accent: 2 132 199;
   --c-accent-hi: 1 147 233;
 }
 
@@ -52,20 +52,20 @@
     min-height: 100vh;
     overflow-x: hidden;
     background-image:
-      radial-gradient(60% 40% at 50% -10%, color-mix(in srgb, rgb(var(--c-accent)) 18%, transparent), transparent),
-      radial-gradient(40% 30% at 100% 0%, color-mix(in srgb, rgb(var(--c-accent-hi)) 12%, transparent), transparent);
+      radial-gradient(60% 40% at 50% -10%, color-mix(in srgb, rgb(var(--c-accent)) 14%, transparent), transparent),
+      radial-gradient(40% 30% at 100% 0%, color-mix(in srgb, rgb(var(--c-accent-hi)) 10%, transparent), transparent);
     background-attachment: fixed;
     background-repeat: no-repeat;
   }
 
-  /* fixed header has two rows on mobile — keep content clear of it */
+  /* Header is sticky so main never gets overlapped at any font-size or device mode */
   main.min-h-screen {
-    padding-top: 8rem;
+    padding-top: 0.75rem;
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
   @media (min-width: 768px) {
     main.min-h-screen {
-      padding-top: 6rem;
+      padding-top: 1rem;
       padding-bottom: 0;
     }
   }
@@ -90,10 +90,10 @@
   :focus-visible {
     outline: 2px solid rgb(var(--c-accent-hi));
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 8px;
   }
   [id] {
-    scroll-margin-top: 7rem;
+    scroll-margin-top: 6rem;
   }
   img {
     max-width: 100%;
@@ -138,6 +138,18 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .rank-num {
+    -webkit-text-stroke: 2px rgb(var(--c-accent-hi) / 0.65);
+    color: rgb(var(--c-bg));
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  }
 }
 
 .skeleton {
@@ -152,22 +164,35 @@
   border-radius: 0.75rem;
 }
 
-/* ---------- Device adaptation (set by Yuki onboarding) ---------- */
+/* ---------- Device adaptation (set by Yuki onboarding / Settings) ---------- */
 [data-device='tv'] {
-  font-size: 125%;
+  font-size: 120%;
 }
-/* Only the card grids change column count per device. Never touch the
-   icon/placeholder grids (`grid place-items-center`) or form grids. */
 [data-device='tv'] .card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
+  gap: 1.25rem;
 }
-[data-device='mobile'] .card-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-}
-/* TVs are driven by a remote: make keyboard focus clearly visible. */
 [data-device='tv'] :focus-visible {
   outline: 3px solid rgb(var(--c-accent-hi));
   outline-offset: 3px;
+}
+[data-device='tv'] .wrap {
+  padding-left: 2.5rem;
+  padding-right: 2.5rem;
+}
+
+[data-device='mobile'] .card-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 640px) {
+  [data-device='mobile'] .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  [data-device='mobile'] .card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

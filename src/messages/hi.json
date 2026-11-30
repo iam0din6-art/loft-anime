@@ -10,7 +10,9 @@
     "theme": "थीम बदलें",
     "mobile": "मोबाइल",
     "signOut": "साइन आउट",
-    "aniListProfile": "AniList प्रोफ़ाइल"
+    "aniListProfile": "AniList प्रोफ़ाइल",
+    "about": "हमारे बारे में",
+    "schedule": "शेड्यूल"
   },
   "hero": {
     "featured": "विशेष",
@@ -24,7 +26,9 @@
     "top": "अब तक के सर्वोच्च रेटेड",
     "genres": "शैली के अनुसार ब्राउज़ करें",
     "continueWatching": "देखना जारी रखें",
-    "seeAll": "सभी देखें"
+    "seeAll": "सभी देखें",
+    "movies": "एनीमे फ़िल्में",
+    "top10": "शीर्ष 10 रेटेड"
   },
   "tagline": "हर सीज़न, हर कहानी। सब देखने के लिए एक शांत Loft।",
   "footer": "Anime Loft ओपन सोर्स और गैर-लाभकारी है। यह कोई वीडियो फ़ाइल होस्ट नहीं करता; स्ट्रीम तृतीय पक्ष प्रदाताओं से और कैटलॉग डेटा AniList से आता है।",
@@ -50,7 +54,10 @@
     "season": "ऋतु",
     "format": "प्रारूप",
     "genre": "शैली",
-    "sort": "क्रम"
+    "sort": "क्रम",
+    "prevPage": "पिछला",
+    "nextPage": "अगला",
+    "pageNum": "पृष्ठ {page}"
   },
   "search": {
     "title": "खोजें",
@@ -90,7 +97,14 @@
     "version": "Anime Loft v{v} · गैर-लाभकारी · ब्राज़ील में ♥ के साथ बनाया गया",
     "dark": "गहरा",
     "light": "हल्का",
-    "oled": "OLED"
+    "oled": "OLED",
+    "defaultAudio": "डिफ़ॉल्ट ऑडियो",
+    "clientIdRequired": "पहले अपना AniList Client ID दर्ज करें।",
+    "exportData": "बैकअप निर्यात (.json)",
+    "importData": "बैकअप आयात (.json)",
+    "exported": "बैकअप डाउनलोड हो गया।",
+    "imported": "{n} शीर्षक आयात किए गए।",
+    "importError": "अमान्य बैकअप फ़ाइल।"
   },
   "player": {
     "prev": "पिछला",
@@ -108,7 +122,14 @@
     "back": "वापस",
     "noSource": "इस शीर्षक के लिए कोई स्रोत नहीं।",
     "fullscreen": "पूर्ण स्क्रीन",
-    "videoPlayer": "वीडियो प्लेयर"
+    "videoPlayer": "वीडियो प्लेयर",
+    "adultTitle": "18+ बाहरी प्लेयर",
+    "adultSub": "यदि एम्बेडेड सर्वर पर यह 18+ शीर्षक उपलब्ध नहीं है, तो विश्वसनीय बाहरी साइट पर खोलें:",
+    "autoNext": "अगला एपिसोड ऑटो-प्ले",
+    "autoNextSub": "एपिसोड खत्म होने पर अपने आप आगे बढ़ता है।",
+    "shortcuts": "शॉर्टकट: ←/→ एपिसोड · F फुलस्क्रीन · R रीलोड · S सेटिंग्स",
+    "syncAnilist": "AniList पर EP सिंक करें",
+    "syncedAnilist": "EP {ep} सिंक हो गया!"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -153,7 +174,8 @@
   },
   "detail": {
     "episodesLimit": "पहले 200 एपिसोड दिखाए जा रहे हैं।",
-    "trailer": "ट्रेलर"
+    "trailer": "ट्रेलर",
+    "nextEpisode": "अगला: EP {ep} · {date}"
   },
   "actions": {
     "surprise": "मुझे चौंकाओ"
@@ -167,5 +189,40 @@
   },
   "install": {
     "prompt": "ऐप इंस्टॉल करें"
+  },
+  "github": {
+    "libraryTitle": "GitHub लाइब्रेरी सिंक",
+    "librarySub": "मेरी सूची और इतिहास को निजी Gist में सहेजने के लिए GitHub अधिकृत करें।",
+    "connect": "GitHub कनेक्ट करें",
+    "disconnect": "GitHub डिस्कनेक्ट करें",
+    "connectedAs": "{user} के साथ सिंक किया गया",
+    "syncing": "सिंक हो रहा है...",
+    "synced": "निजी GitHub Gist में सहेजा गया",
+    "syncError": "GitHub सिंक विफल (स्थानीय रूप से सहेजा गया)",
+    "syncNow": "अभी सिंक करें",
+    "viewGist": "Gist देखें",
+    "notConfiguredTitle": "GitHub OAuth सेटअप आवश्यक",
+    "notConfiguredBody": "GITHUB_CLIENT_ID और GITHUB_CLIENT_SECRET सेट करें और GitHub में कॉलबैक URL {callback} जोड़ें।"
+  },
+  "tabs": {
+    "all": "सभी",
+    "trending": "ट्रेंडिंग",
+    "airing": "अभी प्रसारित",
+    "movies": "फ़िल्में",
+    "top10": "टॉप 10",
+    "overview": "विवरण",
+    "episodes": "एपिसोड",
+    "moreLikeThis": "मिलते-जुलते",
+    "saved": "मेरी सूची",
+    "history": "देखना जारी रखें",
+    "resumeEp": "EP {ep} जारी रखें"
+  },
+  "schedule": {
+    "title": "साप्ताहिक शेड्यूल",
+    "subtitle": "आपके स्थानीय समय में आने वाले सिमुलकास्ट एपिसोड।",
+    "empty": "इस दिन के लिए कोई नया एपिसोड नहीं मिला।",
+    "aired": "प्रसारित",
+    "epLabel": "EP {ep}",
+    "watchEp": "देखें"
   }
 }

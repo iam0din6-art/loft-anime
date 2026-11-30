@@ -10,7 +10,9 @@
     "theme": "تبديل السمة",
     "mobile": "الهاتف",
     "signOut": "تسجيل الخروج",
-    "aniListProfile": "ملف AniList الشخصي"
+    "aniListProfile": "ملف AniList الشخصي",
+    "about": "حول",
+    "schedule": "الجدول"
   },
   "hero": {
     "featured": "مختارات",
@@ -24,7 +26,9 @@
     "top": "الأعلى تقييمًا على الإطلاق",
     "genres": "تصفح حسب النوع",
     "continueWatching": "متابعة المشاهدة",
-    "seeAll": "عرض الكل"
+    "seeAll": "عرض الكل",
+    "movies": "أفلام أنمي",
+    "top10": "أفضل 10 تقييمًا"
   },
   "tagline": "كل موسم، كل حكاية. Loft هادئ لتشاهد كل شيء.",
   "footer": "Anime Loft مفتوح المصدر وغير ربحي. لا يستضيف أي ملفات فيديو؛ البث من مزودين خارجيين وبيانات الكتالوج من AniList.",
@@ -50,7 +54,10 @@
     "season": "الموسم",
     "format": "الشكل",
     "genre": "النوع",
-    "sort": "ترتيب"
+    "sort": "ترتيب",
+    "prevPage": "السابق",
+    "nextPage": "التالي",
+    "pageNum": "صفحة {page}"
   },
   "search": {
     "title": "بحث",
@@ -90,7 +97,14 @@
     "version": "Anime Loft v{v} · غير ربحي · صُنع بـ ♥ في البرازيل",
     "dark": "داكن",
     "light": "فاتح",
-    "oled": "OLED"
+    "oled": "OLED",
+    "defaultAudio": "الصوت الافتراضي",
+    "clientIdRequired": "أدخل معرف AniList Client ID أولاً.",
+    "exportData": "تصدير نسخة (.json)",
+    "importData": "استيراد نسخة (.json)",
+    "exported": "تم تنزيل النسخة الاحتياطية.",
+    "imported": "تم استيراد {n} عنوانًا.",
+    "importError": "ملف النسخة الاحتياطية غير صالح."
   },
   "player": {
     "prev": "السابق",
@@ -108,7 +122,14 @@
     "back": "رجوع",
     "noSource": "لا يوجد مصدر لهذا العنوان.",
     "fullscreen": "ملء الشاشة",
-    "videoPlayer": "مشغّل الفيديو"
+    "videoPlayer": "مشغّل الفيديو",
+    "adultTitle": "مشغلات خارجية +18",
+    "adultSub": "إذا لم تتوفر هذه الحلقة +18 في الخوادم المدمجة، افتحها في موقع خارجي موثوق:",
+    "autoNext": "تشغيل الحلقة التالية تلقائيًا",
+    "autoNextSub": "ينتقل تلقائيًا عند انتهاء الحلقة.",
+    "shortcuts": "اختصارات: ←/→ الحلقة · F ملء الشاشة · R تحديث · S الإعدادات",
+    "syncAnilist": "مزامنة الحلقة مع AniList",
+    "syncedAnilist": "تمت مزامنة الحلقة {ep}!"
   },
   "sorts": {
     "popular": "شائع",
@@ -153,7 +174,8 @@
   },
   "detail": {
     "episodesLimit": "يتم عرض أول 200 حلقة.",
-    "trailer": "الإعلان"
+    "trailer": "الإعلان",
+    "nextEpisode": "التالي: الحلقة {ep} · {date}"
   },
   "actions": {
     "surprise": "فاجئني"
@@ -167,5 +189,40 @@
   },
   "install": {
     "prompt": "تثبيت التطبيق"
+  },
+  "github": {
+    "libraryTitle": "مزامنة مكتبة GitHub",
+    "librarySub": "اسمح لحساب GitHub بحفظ قائمتي وسجل المشاهدة في Gist خاص.",
+    "connect": "ربط GitHub",
+    "disconnect": "فصل GitHub",
+    "connectedAs": "المكتبة متزامنة مع {user}",
+    "syncing": "جاري المزامنة...",
+    "synced": "تم الحفظ في GitHub Gist خاص",
+    "syncError": "تعذرت المزامنة مع GitHub (محفوظ محليًا)",
+    "syncNow": "مزامنة الآن",
+    "viewGist": "عرض Gist",
+    "notConfiguredTitle": "يلزم إعداد GitHub OAuth",
+    "notConfiguredBody": "قم بتعيين GITHUB_CLIENT_ID و GITHUB_CLIENT_SECRET وأضف {callback} كعنوان استدعاء في GitHub."
+  },
+  "tabs": {
+    "all": "الكل",
+    "trending": "الرائج",
+    "airing": "يعرض الآن",
+    "movies": "أفلام",
+    "top10": "أفضل 10",
+    "overview": "نظرة عامة",
+    "episodes": "الحلقات",
+    "moreLikeThis": "أعمال مشابهة",
+    "saved": "قائمتي",
+    "history": "متابعة المشاهدة",
+    "resumeEp": "متابعة حلقة {ep}"
+  },
+  "schedule": {
+    "title": "الجدول الأسبوعي",
+    "subtitle": "حلقات البث المتزامن القادمة بتوقيتك المحلي.",
+    "empty": "لا توجد حلقات قادمة في هذا اليوم.",
+    "aired": "عُرضت",
+    "epLabel": "الحلقة {ep}",
+    "watchEp": "مشاهدة"
   }
 }

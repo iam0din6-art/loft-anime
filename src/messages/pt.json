@@ -10,7 +10,9 @@
     "theme": "Alternar tema",
     "mobile": "Celular",
     "signOut": "Sair",
-    "aniListProfile": "Perfil AniList"
+    "aniListProfile": "Perfil AniList",
+    "about": "Sobre",
+    "schedule": "Agenda"
   },
   "hero": {
     "featured": "Destaques",
@@ -24,7 +26,9 @@
     "top": "Mais bem avaliados de todos os tempos",
     "genres": "Explorar por gênero",
     "continueWatching": "Continuar assistindo",
-    "seeAll": "Ver tudo"
+    "seeAll": "Ver tudo",
+    "movies": "Filmes de Anime",
+    "top10": "Top 10 Avaliados"
   },
   "tagline": "Cada temporada, cada história. Um Loft tranquilo para ver tudo.",
   "footer": "O Anime Loft é open source e sem fins lucrativos. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
@@ -50,7 +54,10 @@
     "season": "Temporada",
     "format": "Formato",
     "genre": "Gênero",
-    "sort": "Ordenar"
+    "sort": "Ordenar",
+    "prevPage": "Anterior",
+    "nextPage": "Próxima",
+    "pageNum": "Página {page}"
   },
   "search": {
     "title": "Buscar",
@@ -90,7 +97,14 @@
     "version": "Anime Loft v{v} · sem fins lucrativos · feito com ♥ no Brasil",
     "dark": "Escuro",
     "light": "Claro",
-    "oled": "OLED"
+    "oled": "OLED",
+    "defaultAudio": "Áudio padrão",
+    "clientIdRequired": "Informe o Client ID da sua API AniList primeiro.",
+    "exportData": "Exportar backup (.json)",
+    "importData": "Importar backup (.json)",
+    "exported": "Backup baixado.",
+    "imported": "{n} títulos importados.",
+    "importError": "Arquivo de backup inválido."
   },
   "player": {
     "prev": "Anterior",
@@ -108,7 +122,14 @@
     "back": "Voltar",
     "noSource": "Sem fonte para este título.",
     "fullscreen": "Tela cheia",
-    "videoPlayer": "Reprodutor de vídeo"
+    "videoPlayer": "Reprodutor de vídeo",
+    "adultTitle": "Players externos +18",
+    "adultSub": "Se os servidores embutidos não tiverem este título +18, abra em um site externo confiável:",
+    "autoNext": "Próximo episódio automático",
+    "autoNextSub": "Avança automaticamente quando o episódio termina.",
+    "shortcuts": "Atalhos: ←/→ Episódio · F Tela cheia · R Recarregar · S Config.",
+    "syncAnilist": "Salvar EP no AniList",
+    "syncedAnilist": "EP {ep} salvo!"
   },
   "sorts": {
     "popular": "Popular",
@@ -153,7 +174,8 @@
   },
   "detail": {
     "episodesLimit": "Mostrando os primeiros 200 episódios.",
-    "trailer": "Trailer"
+    "trailer": "Trailer",
+    "nextEpisode": "Próximo: EP {ep} · {date}"
   },
   "actions": {
     "surprise": "Me surpreenda"
@@ -167,5 +189,40 @@
   },
   "install": {
     "prompt": "Instalar app"
+  },
+  "github": {
+    "libraryTitle": "Biblioteca sincronizada com GitHub",
+    "librarySub": "Autorize sua conta do GitHub para salvar Minha Lista e histórico em um Gist privado.",
+    "connect": "Conectar GitHub",
+    "disconnect": "Desconectar GitHub",
+    "connectedAs": "Biblioteca conectada a {user}",
+    "syncing": "Sincronizando biblioteca...",
+    "synced": "Salvo no Gist privado do GitHub",
+    "syncError": "Erro ao sincronizar com GitHub (salvo localmente)",
+    "syncNow": "Sincronizar agora",
+    "viewGist": "Ver Gist",
+    "notConfiguredTitle": "Configuração do GitHub OAuth pendente",
+    "notConfiguredBody": "Defina GITHUB_CLIENT_ID e GITHUB_CLIENT_SECRET nas variáveis de ambiente e adicione {callback} como Callback URL no GitHub."
+  },
+  "tabs": {
+    "all": "Tudo",
+    "trending": "Em alta",
+    "airing": "Lançamentos",
+    "movies": "Filmes",
+    "top10": "Top 10",
+    "overview": "Visão geral",
+    "episodes": "Episódios",
+    "moreLikeThis": "Títulos parecidos",
+    "saved": "Minha lista",
+    "history": "Continuar assistindo",
+    "resumeEp": "Continuar EP {ep}"
+  },
+  "schedule": {
+    "title": "Agenda Semanal",
+    "subtitle": "Próximos lançamentos em simulcast no seu fuso horário.",
+    "empty": "Nenhum lançamento encontrado para este dia.",
+    "aired": "Disponível",
+    "epLabel": "EP {ep}",
+    "watchEp": "Assistir"
   }
 }

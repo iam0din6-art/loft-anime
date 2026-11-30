@@ -1,11 +1,18 @@
 import type { Metadata } from 'next';
+import { AlertTriangle, ExternalLink, Play } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
-import { getMedia, coverOf, titleOf } from '@/lib/anilist';
+import { getMedia, coverOf, titleOf, Media } from '@/lib/anilist';
+import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { FavoriteButton } from '@/components/favorite-button';
+import { CoverImage } from '@/components/cover-image';
+import { TrailerButton } from '@/components/trailer-button';
+import { AnimeCard } from '@/components/anime-card';
+import { RailScroller } from '@/components/rail-scroller';
+import { AnimeDetailTabs } from '@/components/anime-detail-tabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,103 +57,165 @@ export default async function AnimePage({
   if (!m) notFound();
 
   const title = titleOf(m, locale);
+  const altTitle = m.title.romaji !== title ? m.title.romaji : m.title.native;
   const desc = strip(m.description);
   const studio = m.studios?.nodes?.[0]?.name;
   const score = m.averageScore ? (m.averageScore / 10).toFixed(1) : null;
   const banner = m.bannerImage || coverOf(m);
 
+  const recommendations = (m.recommendations?.nodes ?? [])
+    .map((n) => n.mediaRecommendation)
+    .filter((item): item is Media => Boolean(item && !item.isAdult));
+
+  const episodeMeta = (m.streamingEpisodes ?? []).map((ep) => ({
+    title: ep.title?.replace(/^Episode\s+\d+\s*[-–:]\s*/i, '').trim() || ep.title || null,
+    thumbnail: ep.thumbnail || null
+  }));
+
+  const nextEpLabel = m.nextAiringEpisode
+    ? tt('detail.nextEpisode', {
+        ep: m.nextAiringEpisode.episode,
+        date: new Intl.DateTimeFormat(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(
+          new Date(m.nextAiringEpisode.airingAt * 1000)
+        )
+      })
+    : null;
+
+  const hasOverview = Boolean(desc || m.genres?.length || studio || m.seasonYear);
+  const hasMoreLikeThis = recommendations.length > 0;
+
+  const overviewSection = (
+    <div className="space-y-6">
+      {desc && (
+        <div className="rounded-2xl border border-line/15 bg-surface/65 p-5 md:p-6">
+          <p className="whitespace-pre-line text-pretty text-sm leading-relaxed text-muted md:text-base">
+            {desc}
+          </p>
+        </div>
+      )}
+
+      {!!m.genres?.length && (
+        <div className="flex flex-wrap gap-2">
+          {m.genres.map((g) => (
+            <Link
+              key={g}
+              href={`/browse?genre=${encodeURIComponent(g)}`}
+              className="rounded-xl border border-line/20 bg-surface px-3.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi hover:text-text"
+            >
+              {g}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const moreLikeThisSection = hasMoreLikeThis ? (
+    <RailScroller>
+      {recommendations.map((rec) => (
+        <div key={rec.id} className="w-[146px] shrink-0 snap-start sm:w-[172px] md:w-[192px]">
+          <AnimeCard media={rec} locale={locale} />
+        </div>
+      ))}
+    </RailScroller>
+  ) : null;
+
   return (
     <>
       <Header />
       <main id="main" className="min-h-screen">
-        <div className="wrap">
-          <div className="relative overflow-hidden rounded-3xl border border-line/15">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={banner} alt="" className="h-[220px] w-full object-cover md:h-[340px]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
-          </div>
+        {/* Full-bleed Crunchyroll-style hero banner melting into page background */}
+        <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[360px]">
+          <CoverImage src={banner} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/65 to-black/25" />
+          <div className="absolute inset-0 bg-gradient-to-r from-bg/85 via-transparent to-transparent" />
+        </div>
 
-          <div className="relative z-10 -mt-16 flex flex-col gap-6 md:-mt-24 md:flex-row md:items-end">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={coverOf(m)}
-              alt={title}
-              className="aspect-[2/3] w-32 rounded-2xl border border-line/30 object-cover shadow-2xl md:w-44"
-            />
+        <div className="wrap relative z-10 -mt-20 md:-mt-28">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end">
+            <div className="aspect-[2/3] w-32 shrink-0 overflow-hidden rounded-2xl border border-line/30 bg-card shadow-2xl md:w-48">
+              <CoverImage src={coverOf(m)} alt={title} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
+            </div>
             <div className="flex flex-1 flex-col gap-3 pb-2">
-              <div className="flex flex-wrap gap-2">
-                {m.status && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">{m.status}</span>}
-                {m.format && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">{m.format}</span>}
-                {score && <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold">★ {score}</span>}
-                {m.isAdult && <span className="rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">18+</span>}
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
+                {m.status && <span className="rounded-md bg-raised px-2 py-0.5 text-text">{m.status}</span>}
+                {m.format && <span>{m.format}</span>}
+                {score && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums text-amber-400">★ {score}</span>
+                  </>
+                )}
+                {m.isAdult && (
+                  <span className="rounded-md bg-red-600 px-2 py-0.5 text-xs font-bold text-white">18+</span>
+                )}
               </div>
               <h1 className="text-balance text-2xl font-semibold md:text-4xl">{title}</h1>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+              {altTitle && <p className="text-sm text-muted">{altTitle}</p>}
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-muted">
                 {m.seasonYear && <span>{m.seasonYear}</span>}
                 {m.episodes && <span>{tt('common.episodes', { n: m.episodes })}</span>}
                 {m.duration && <span>{m.duration} min</span>}
                 {studio && <span>{studio}</span>}
+                {nextEpLabel && (
+                  <span className="rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent-hi">
+                    {nextEpLabel}
+                  </span>
+                )}
               </div>
               <div className="mt-1 flex flex-wrap gap-3">
                 <Link
                   href={`/watch/${m.id}`}
-                  className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
                 >
-                  ▶ {t('watchNow')}
+                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                  {t('watchNow')}
                 </Link>
                 <FavoriteButton id={m.id} title={title} cover={coverOf(m)} />
                 {m.trailer?.site === 'youtube' && m.trailer.id && (
-                  <a
-                    href={`https://www.youtube-nocookie.com/embed/${m.trailer.id}?autoplay=1`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-xl bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card"
-                  >
-                    {tt('detail.trailer')}
-                  </a>
+                  <TrailerButton youtubeId={m.trailer.id} label={tt('detail.trailer')} />
                 )}
               </div>
             </div>
           </div>
 
-          {desc && (
-            <div className="mt-8 rounded-2xl border border-line/15 bg-surface/50 p-5">
-              <p className="whitespace-pre-line text-pretty text-muted">{desc}</p>
-            </div>
-          )}
-
-          {!!m.genres?.length && (
-            <div className="mt-6 flex flex-wrap gap-2">
-              {m.genres.map((g) => (
-                <span key={g} className="rounded-full border border-line/25 bg-surface px-3 py-1 text-xs font-semibold text-muted">
-                  {g}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {!!m.episodes && m.episodes > 1 && (
-            <section className="mt-8">
-              <h2 className="mb-3 flex items-center gap-3 text-lg font-semibold md:text-xl">
-                <span className="inline-block h-5 w-1.5 rounded-full bg-accent" />
-                {tt('episodes')}
-              </h2>
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
-                {Array.from({ length: Math.min(m.episodes, 200) }, (_, i) => i + 1).map((n) => (
-                  <Link
-                    key={n}
-                    href={`/watch/${m.id}?ep=${n}`}
-                    className="rounded-lg border border-line/20 bg-surface py-2 text-center text-sm font-semibold text-muted transition-colors hover:border-accent-hi hover:text-text"
-                  >
-                    {n}
-                  </Link>
-                ))}
+          {m.isAdult && (
+            <div className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold text-text">{tt('player.adultTitle')}</p>
+                    <p className="text-xs text-muted">{tt('player.adultSub')}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {ADULT_EXTERNAL_SOURCES.map((src) => (
+                    <a
+                      key={src.id}
+                      href={src.buildUrl(title)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-red-500 hover:text-white"
+                    >
+                      <span>{src.label}</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
               </div>
-              {m.episodes > 200 && (
-                <p className="mt-2 text-xs text-muted">{tt('detail.episodesLimit')}</p>
-              )}
-            </section>
+            </div>
           )}
+
+          <AnimeDetailTabs
+            animeId={m.id}
+            totalEpisodes={m.episodes}
+            episodeMeta={episodeMeta}
+            hasOverview={hasOverview}
+            hasMoreLikeThis={hasMoreLikeThis}
+            overviewSection={overviewSection}
+            moreLikeThisSection={moreLikeThisSection}
+          />
         </div>
       </main>
       <Footer />

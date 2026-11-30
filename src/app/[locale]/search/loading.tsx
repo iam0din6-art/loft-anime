@@ -7,10 +7,10 @@ export default function Loading() {
       <Header />
       <main id="main" className="min-h-screen">
         <div className="wrap">
-          <div className="mb-6 h-8 w-48 animate-pulse rounded-lg bg-white/10" />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="mb-6 h-8 w-48 skeleton" />
+          <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] animate-pulse rounded-xl bg-white/5" />
+              <div key={i} className="aspect-[2/3] skeleton" />
             ))}
           </div>
         </div>

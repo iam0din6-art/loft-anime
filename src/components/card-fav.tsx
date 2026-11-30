@@ -1,44 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Heart } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useAuth } from './auth-provider';
 
 export function CardFav({ id, title, cover }: { id: number; title: string; cover: string }) {
   const t = useTranslations('list');
-  const [on, setOn] = useState(false);
+  const { isFav, toggleFav } = useAuth();
+  const on = isFav(id);
 
-  useEffect(() => {
-    try {
-      const favs = JSON.parse(localStorage.getItem('loft_favs') || '[]');
-      setOn(favs.some((f: { id: number }) => f.id === id));
-    } catch {
-      /* ignore */
-    }
-  }, [id]);
-
-  function toggle(e: React.MouseEvent) {
+  function handleToggle(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    try {
-      let favs = JSON.parse(localStorage.getItem('loft_favs') || '[]');
-      if (on) favs = favs.filter((f: { id: number }) => f.id !== id);
-      else favs.unshift({ id, title, cover, at: Date.now() });
-      localStorage.setItem('loft_favs', JSON.stringify(favs));
-      setOn(!on);
-    } catch {
-      /* ignore */
-    }
+    toggleFav({ id, title, cover });
   }
 
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={handleToggle}
       aria-label={on ? t('remove', { title }) : t('add')}
       aria-pressed={on}
-      className="absolute bottom-1.5 end-1.5 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-colors hover:bg-accent"
+      className={`absolute bottom-1.5 end-1.5 z-10 grid h-10 w-10 place-items-center rounded-full backdrop-blur transition-colors ${
+        on ? 'bg-accent text-white shadow-md' : 'bg-black/65 text-white hover:bg-accent'
+      }`}
     >
-      {on ? '♥' : '♡'}
+      <Heart className={`h-4 w-4 ${on ? 'fill-current' : ''}`} aria-hidden="true" />
     </button>
   );
 }

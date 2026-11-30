@@ -10,7 +10,9 @@
     "theme": "切换主题",
     "mobile": "手机",
     "signOut": "退出登录",
-    "aniListProfile": "AniList 个人资料"
+    "aniListProfile": "AniList 个人资料",
+    "about": "关于",
+    "schedule": "放送表"
   },
   "hero": {
     "featured": "精选",
@@ -24,7 +26,9 @@
     "top": "历史最高评分",
     "genres": "按类型浏览",
     "continueWatching": "继续观看",
-    "seeAll": "查看全部"
+    "seeAll": "查看全部",
+    "movies": "动画电影",
+    "top10": "评分前十"
   },
   "tagline": "每一季，每一个故事。一间安静的 Loft，尽情观看。",
   "footer": "Anime Loft 是开源且非营利的项目，不存储任何视频文件；视频来自第三方播放源，目录数据来自 AniList。",
@@ -50,7 +54,10 @@
     "season": "季度",
     "format": "格式",
     "genre": "类型",
-    "sort": "排序"
+    "sort": "排序",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "pageNum": "第 {page} 页"
   },
   "search": {
     "title": "搜索",
@@ -90,7 +97,14 @@
     "version": "Anime Loft v{v} · 非营利 · 用 ♥ 在巴西制作",
     "dark": "深色",
     "light": "浅色",
-    "oled": "OLED"
+    "oled": "OLED",
+    "defaultAudio": "默认音轨",
+    "clientIdRequired": "请先输入您的 AniList Client ID。",
+    "exportData": "导出备份 (.json)",
+    "importData": "导入备份 (.json)",
+    "exported": "备份已下载。",
+    "imported": "已导入 {n} 部作品。",
+    "importError": "备份文件无效。"
   },
   "player": {
     "prev": "上一集",
@@ -108,7 +122,14 @@
     "back": "返回",
     "noSource": "此标题没有可用来源。",
     "fullscreen": "全屏",
-    "videoPlayer": "视频播放器"
+    "videoPlayer": "视频播放器",
+    "adultTitle": "18+ 外部播放器",
+    "adultSub": "如果内置服务器没有该 18+ 作品，可通过以下可信外部站点观看：",
+    "autoNext": "自动播放下一集",
+    "autoNextSub": "当前集播放结束后自动跳转。",
+    "shortcuts": "快捷键：←/→ 选集 · F 全屏 · R 刷新 · S 设置",
+    "syncAnilist": "同步进度到 AniList",
+    "syncedAnilist": "已同步第 {ep} 集！"
   },
   "sorts": {
     "popular": "热门",
@@ -153,7 +174,8 @@
   },
   "detail": {
     "episodesLimit": "显示前 200 集。",
-    "trailer": "预告片"
+    "trailer": "预告片",
+    "nextEpisode": "下集：第 {ep} 集 · {date}"
   },
   "actions": {
     "surprise": "随机推荐"
@@ -167,5 +189,40 @@
   },
   "install": {
     "prompt": "安装应用"
+  },
+  "github": {
+    "libraryTitle": "GitHub 收藏库同步",
+    "librarySub": "授权 GitHub 账号，将我的列表和观看记录保存到私有 Gist。",
+    "connect": "连接 GitHub",
+    "disconnect": "断开 GitHub",
+    "connectedAs": "已同步至 {user}",
+    "syncing": "正在同步...",
+    "synced": "已保存至私有 GitHub Gist",
+    "syncError": "GitHub 同步失败（已本地保存）",
+    "syncNow": "立即同步",
+    "viewGist": "查看 Gist",
+    "notConfiguredTitle": "需要配置 GitHub OAuth",
+    "notConfiguredBody": "请设置 GITHUB_CLIENT_ID 和 GITHUB_CLIENT_SECRET，并在 GitHub 中添加回调地址 {callback}。"
+  },
+  "tabs": {
+    "all": "全部",
+    "trending": "热门",
+    "airing": "同步连载",
+    "movies": "电影",
+    "top10": "Top 10",
+    "overview": "简介",
+    "episodes": "剧集",
+    "moreLikeThis": "相似推荐",
+    "saved": "我的列表",
+    "history": "继续观看",
+    "resumeEp": "继续第 {ep} 集"
+  },
+  "schedule": {
+    "title": "每周放送表",
+    "subtitle": "按您的本地时间显示即将播出的新番集数。",
+    "empty": "当天暂无更新安排。",
+    "aired": "已播出",
+    "epLabel": "第 {ep} 集",
+    "watchEp": "观看"
   }
 }

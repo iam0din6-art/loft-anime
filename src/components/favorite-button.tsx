@@ -1,41 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Heart } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useAuth } from './auth-provider';
 
 export function FavoriteButton({ id, title, cover }: { id: number; title: string; cover: string }) {
   const t = useTranslations('list');
-  const [on, setOn] = useState(false);
-
-  useEffect(() => {
-    try {
-      const favs = JSON.parse(localStorage.getItem('loft_favs') || '[]');
-      setOn(favs.some((f: { id: number }) => f.id === id));
-    } catch {
-      /* ignore */
-    }
-  }, [id]);
-
-  function toggle() {
-    try {
-      let favs = JSON.parse(localStorage.getItem('loft_favs') || '[]');
-      if (on) favs = favs.filter((f: { id: number }) => f.id !== id);
-      else favs.unshift({ id, title, cover, at: Date.now() });
-      localStorage.setItem('loft_favs', JSON.stringify(favs));
-      setOn(!on);
-    } catch {
-      /* ignore */
-    }
-  }
+  const { isFav, toggleFav } = useAuth();
+  const on = isFav(id);
 
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={() => toggleFav({ id, title, cover })}
       aria-pressed={on}
-      className={`rounded-xl px-5 py-2.5 font-semibold ${on ? 'bg-raised text-text' : 'bg-raised text-text hover:bg-card'}`}
+      className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 font-semibold transition-colors ${
+        on ? 'bg-accent/20 text-accent-hi border border-accent-hi/40' : 'bg-raised text-text hover:bg-card'
+      }`}
     >
-      {on ? `♥ ${t('favorited')}` : `♡ ${t('favorite')}`}
+      <Heart className={`h-4 w-4 ${on ? 'fill-current' : ''}`} aria-hidden="true" />
+      {on ? t('favorited') : t('favorite')}
     </button>
   );
 }

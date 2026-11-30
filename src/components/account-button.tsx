@@ -1,12 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Github, LogOut, Settings, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 import { useAuth } from './auth-provider';
 
 export function AccountButton() {
   const t = useTranslations('nav');
-  const { token, viewer, login, logout } = useAuth();
+  const tGh = useTranslations('github');
+  const {
+    token,
+    viewer,
+    logout,
+    githubUser,
+    githubAuthLoading,
+    loginWithGitHub,
+    logoutGitHub
+  } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -18,55 +29,119 @@ export function AccountButton() {
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
 
-  if (!token || !viewer) {
-    return (
-      <button
-        type="button"
-        onClick={() => login()}
-        className="flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hi"
-      >
-        <span aria-hidden>👤</span>
-        <span className="hidden sm:inline">{t('signIn')}</span>
-      </button>
-    );
-  }
+  const signedInName = githubUser?.name || githubUser?.login || viewer?.name || null;
+  const avatarUrl = githubUser?.avatar_url || viewer?.avatar?.medium || null;
 
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 rounded-xl bg-accent/25 px-2 py-1.5 text-sm font-semibold text-white hover:bg-accent/40"
-      >
-        <span
-          className="grid h-7 w-7 place-items-center overflow-hidden rounded-lg bg-accent text-white"
-          style={viewer.avatar?.medium ? { backgroundImage: `url(${viewer.avatar.medium})`, backgroundSize: 'cover' } : undefined}
+      {signedInName ? (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="flex h-10 items-center gap-2 rounded-xl bg-raised px-2.5 text-sm font-semibold text-text transition-colors hover:bg-accent/20"
         >
-          {!viewer.avatar?.medium && viewer.name.charAt(0).toUpperCase()}
-        </span>
-        <span className="hidden md:inline">{viewer.name}</span>
-      </button>
+          <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent text-xs font-bold text-white">
+            {avatarUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={avatarUrl} alt={signedInName} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+            ) : (
+              signedInName.charAt(0).toUpperCase()
+            )}
+          </span>
+          <span className="hidden max-w-[110px] truncate md:inline">{signedInName}</span>
+          <ChevronDown className="hidden h-3.5 w-3.5 text-muted md:block" aria-hidden="true" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="flex h-10 items-center gap-1.5 rounded-xl bg-accent px-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hi whitespace-nowrap shrink-0"
+        >
+          <User className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">{t('signIn')}</span>
+        </button>
+      )}
+
       {open && (
-        <div className="absolute end-0 top-[calc(100%+8px)] z-50 min-w-[200px] rounded-xl border border-line/25 bg-surface p-1.5 text-text shadow-xl">
-          <strong className="block px-3 py-2 text-sm">{viewer.name}</strong>
-          <a
-            href={viewer.siteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block rounded-lg px-3 py-2 text-sm hover:bg-accent/15"
+        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-64 rounded-2xl border border-line/25 bg-surface p-2 text-text shadow-2xl">
+          {githubUser ? (
+            <div className="mb-1 border-b border-line/15 px-2.5 py-2">
+              <p className="truncate text-sm font-semibold">{githubUser.name || githubUser.login}</p>
+              <p className="truncate text-xs text-muted">@{githubUser.login} · GitHub</p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                loginWithGitHub();
+              }}
+              disabled={githubAuthLoading}
+              className="mb-1 flex w-full items-center gap-2.5 rounded-xl bg-accent px-3 py-2.5 text-start text-sm font-semibold text-white transition-colors hover:bg-accent-hi disabled:opacity-50"
+            >
+              <Github className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{githubAuthLoading ? '…' : tGh('connect')}</span>
+            </button>
+          )}
+
+          <Link
+            href="/list"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-text transition-colors hover:bg-raised"
           >
-            {t('aniListProfile')}
-          </a>
-          <button
-            type="button"
-            onClick={() => {
-              logout();
-              setOpen(false);
-            }}
-            className="block w-full rounded-lg px-3 py-2 text-start text-sm hover:bg-accent/15"
+            {t('myList')}
+          </Link>
+
+          {token && viewer && (
+            <a
+              href={viewer.siteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-text transition-colors hover:bg-raised"
+            >
+              {t('aniListProfile')}
+            </a>
+          )}
+
+          <Link
+            href="/settings"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-text transition-colors hover:bg-raised"
           >
-            {t('signOut')}
-          </button>
+            <Settings className="h-4 w-4 text-muted" aria-hidden="true" />
+            {t('settings')}
+          </Link>
+
+          {githubUser && (
+            <button
+              type="button"
+              onClick={() => {
+                logoutGitHub();
+                setOpen(false);
+              }}
+              className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-red-400 transition-colors hover:bg-raised"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              {tGh('disconnect')}
+            </button>
+          )}
+
+          {token && viewer && (
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                setOpen(false);
+              }}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-muted transition-colors hover:bg-raised hover:text-text"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              {t('signOut')} (AniList)
+            </button>
+          )}
         </div>
       )}
     </div>

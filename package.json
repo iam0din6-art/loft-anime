@@ -4,7 +4,7 @@
   "private": true,
   "description": "Loft Anime — open source, multilingual anime catalog and player.",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000 -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -25,7 +26,7 @@ export default async function BrowsePage({
     genre: searchParams.genre || '',
     sort: searchParams.sort || 'POPULARITY_DESC'
   };
-  const page = Number(searchParams.page) || 1;
+  const page = Math.max(1, Number(searchParams.page) || 1);
 
   let genres: string[] = [];
   let result = { media: [], hasNext: false, total: 0 } as Awaited<ReturnType<typeof getBrowse>>;
@@ -63,7 +64,9 @@ export default async function BrowsePage({
         <div className="wrap">
           <div className="mb-6 flex items-end justify-between gap-4">
             <h1 className="text-2xl font-semibold md:text-3xl">{t('title')}</h1>
-            {result.total > 0 && <span className="text-sm text-muted">{t('titles', { n: result.total.toLocaleString() })}</span>}
+            {result.total > 0 && (
+              <span className="text-sm tabular-nums text-muted">{t('titles', { n: result.total.toLocaleString() })}</span>
+            )}
           </div>
 
           <FilterBar genres={genres} value={value} />
@@ -71,7 +74,7 @@ export default async function BrowsePage({
           {failed ? (
             <div className="py-20 text-center text-muted">
               <p className="mb-4">{t('failed')}</p>
-              <Link href="/browse" className="rounded-xl bg-accent px-4 py-2 font-semibold text-white">
+              <Link href="/browse" className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white">
                 {t('retry')}
               </Link>
             </div>
@@ -82,14 +85,29 @@ export default async function BrowsePage({
                   <AnimeCard key={m.id} media={m} locale={locale} />
                 ))}
               </div>
-              {result.hasNext && (
-                <div className="mt-10 flex justify-center">
-                  <Link
-                    href={pageHref(page + 1)}
-                    className="rounded-xl bg-raised px-5 py-2.5 font-semibold text-text hover:bg-card"
-                  >
-                    {t('loadMore')}
-                  </Link>
+              {(page > 1 || result.hasNext) && (
+                <div className="mt-10 flex items-center justify-center gap-3">
+                  {page > 1 && (
+                    <Link
+                      href={pageHref(page - 1)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      {t('prevPage')}
+                    </Link>
+                  )}
+                  <span className="px-3 text-sm font-semibold tabular-nums text-muted">
+                    {t('pageNum', { page })}
+                  </span>
+                  {result.hasNext && (
+                    <Link
+                      href={pageHref(page + 1)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card"
+                    >
+                      {t('nextPage')}
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  )}
                 </div>
               )}
             </>

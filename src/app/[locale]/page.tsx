@@ -1,10 +1,12 @@
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Hero } from '@/components/hero';
 import { Row } from '@/components/row';
 import { ContinueWatching } from '@/components/continue-watching';
 import { GenreRow } from '@/components/genre-row';
+import { HomeTabs } from '@/components/home-tabs';
 import { getHomeData, HomeData } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +19,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
   unstable_setRequestLocale(locale);
   const t = await getTranslations('rows');
   const tt = await getTranslations();
+  const tTabs = await getTranslations('tabs');
 
   let data: HomeData | null = null;
   try {
@@ -33,24 +36,34 @@ export default async function HomePage({ params: { locale } }: { params: { local
         {data ? (
           <>
             <Hero items={data.trending} locale={locale} />
-            <ContinueWatching />
-            <Row title={t('trending')} items={data.trending} locale={locale} />
-            <Row title={t('season')} items={data.season} locale={locale} />
-            <Row title={t('airing')} items={data.airing} locale={locale} />
-            <Row title={t('top')} items={data.top} locale={locale} />
-            <GenreRow title={tt('rows.genres')} />
+            <HomeTabs
+              labels={{
+                all: tTabs('all'),
+                trending: tTabs('trending'),
+                airing: tTabs('airing'),
+                movies: tTabs('movies'),
+                top10: tTabs('top10')
+              }}
+              continueSection={<ContinueWatching />}
+              trendingSection={<Row title={t('trending')} items={data.trending} locale={locale} href="/browse?sort=TRENDING_DESC" />}
+              seasonSection={<Row title={t('season')} items={data.season} locale={locale} href="/browse?sort=POPULARITY_DESC" />}
+              airingSection={<Row title={t('airing')} items={data.airing} locale={locale} href="/browse?sort=TRENDING_DESC" />}
+              top10Section={<Row title={t('top10')} items={data.top} locale={locale} href="/browse?sort=SCORE_DESC" ranked />}
+              moviesSection={<Row title={t('movies')} items={data.movies} locale={locale} href="/browse?format=MOVIE" />}
+              genreSection={<GenreRow title={t('genres')} />}
+            />
           </>
         ) : (
           <div className="wrap py-20 text-center text-muted">
             <p className="mb-4">{tt('browse.failed')}</p>
-            <a href="/" className="rounded-xl bg-accent px-4 py-2 font-semibold text-white">
+            <Link href="/" className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white">
               {tt('browse.retry')}
-            </a>
+            </Link>
           </div>
         )}
 
-        <section className="wrap py-24">
-          <p className="mx-auto max-w-2xl text-balance text-center text-3xl font-semibold leading-tight md:text-4xl">
+        <section className="wrap py-20">
+          <p className="mx-auto max-w-2xl text-balance text-center text-2xl font-semibold leading-tight text-muted md:text-3xl">
             {tt('tagline')}
           </p>
         </section>

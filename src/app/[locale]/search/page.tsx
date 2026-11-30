@@ -16,6 +16,7 @@ export default async function SearchPage({
 }) {
   unstable_setRequestLocale(locale);
   const t = await getTranslations('search');
+  const tb = await getTranslations('browse');
   const q = (searchParams.q || '').trim();
 
   let media: Awaited<ReturnType<typeof getSearch>> = [];
@@ -33,14 +34,19 @@ export default async function SearchPage({
       <Header />
       <main id="main" className="min-h-screen">
         <div className="wrap">
-          <h1 className="mb-6 text-2xl font-semibold md:text-3xl">{q ? t('results', { q }) : t('title')}</h1>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <h1 className="text-2xl font-semibold md:text-3xl">{q ? t('results', { q }) : t('title')}</h1>
+            {q && media.length > 0 && (
+              <span className="text-sm tabular-nums text-muted">{tb('titles', { n: media.length })}</span>
+            )}
+          </div>
 
           {!q ? (
             <div className="py-20 text-center text-muted">{t('empty')}</div>
           ) : failed ? (
             <div className="py-20 text-center text-muted">
               <p className="mb-4">{t('failed')}</p>
-              <Link href="/search" className="rounded-xl bg-accent px-4 py-2 font-semibold text-white">
+              <Link href="/search" className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white">
                 {t('retry')}
               </Link>
             </div>

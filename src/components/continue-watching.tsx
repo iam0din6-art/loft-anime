@@ -1,70 +1,75 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Play, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-
-interface Cont {
-  id: number;
-  title: string;
-  cover: string;
-  ep: number;
-  time?: number;
-  duration?: number;
-  updated: number;
-}
+import { useAuth } from './auth-provider';
+import { CoverImage } from './cover-image';
+import { RailScroller } from './rail-scroller';
 
 export function ContinueWatching() {
   const t = useTranslations('rows');
-  const [items, setItems] = useState<Cont[]>([]);
+  const tList = useTranslations('list');
+  const { continueMap, removeContinue } = useAuth();
 
-  useEffect(() => {
-    try {
-      const all = JSON.parse(localStorage.getItem('loft_continue') || '{}');
-      const list = (Object.values(all) as Cont[]).sort((a, b) => b.updated - a.updated).slice(0, 12);
-      setItems(list);
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  const items = Object.values(continueMap)
+    .sort((a, b) => b.updated - a.updated)
+    .slice(0, 14);
 
   if (!items.length) return null;
 
   return (
-    <section className="wrap mt-10">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold md:text-2xl">{t('continueWatching')}</h2>
+    <section className="wrap mt-8 md:mt-10">
+      <div className="mb-3.5 flex items-baseline justify-between gap-4">
+        <h2 className="text-lg font-semibold tracking-tight text-text md:text-2xl">{t('continueWatching')}</h2>
+        <Link href="/list" className="text-xs font-semibold text-accent-hi transition-colors hover:text-accent md:text-sm">
+          {t('seeAll')}
+        </Link>
       </div>
-      <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <RailScroller>
         {items.map((c) => {
-          const pct = c.duration && c.time ? Math.min(100, Math.round((c.time / c.duration) * 100)) : 0;
+          const pct = c.duration && c.time ? Math.min(100, Math.round((c.time / c.duration) * 100)) : 20;
           return (
-            <Link key={c.id} href={`/watch/${c.id}?ep=${c.ep}`} className="group flex min-w-0 flex-col gap-1.5">
-              <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={c.cover}
-                  alt=""
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                  <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white">▶</span>
-                </div>
-                <span className="absolute bottom-1.5 end-1.5 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                  EP {c.ep}
-                </span>
-                {pct > 0 && (
-                  <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
-                    <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+            <div key={c.id} className="group relative flex w-[148px] shrink-0 snap-start flex-col gap-1.5 sm:w-[172px] md:w-[188px]">
+              <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                <Link
+                  href={`/watch/${c.id}?ep=${c.ep}`}
+                  aria-label={`${c.title} EP ${c.ep}`}
+                  className="block h-full w-full focus-visible:outline-none"
+                >
+                  <CoverImage
+                    src={c.cover}
+                    fallbackTitle={c.title}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                    <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white shadow-lg">
+                      <Play className="h-5 w-5 fill-current ps-0.5" aria-hidden="true" />
+                    </span>
                   </div>
-                )}
+                  <span className="absolute bottom-2 start-2 rounded-md bg-black/80 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
+                    EP {c.ep}
+                  </span>
+                  <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
+                    <div className="h-full bg-accent-hi" style={{ width: `${pct}%` }} />
+                  </div>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => removeContinue(c.id)}
+                  aria-label={tList('remove', { title: c.title })}
+                  className="absolute end-1.5 top-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white opacity-90 backdrop-blur transition-all hover:bg-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
-              <span className="clamp-2 text-sm font-medium leading-snug">{c.title}</span>
-            </Link>
+              <Link href={`/watch/${c.id}?ep=${c.ep}`} className="clamp-2 text-sm font-medium leading-snug text-text">
+                {c.title}
+              </Link>
+            </div>
           );
         })}
-      </div>
+      </RailScroller>
     </section>
   );
 }
