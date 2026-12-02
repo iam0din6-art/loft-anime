@@ -21,6 +21,7 @@ import {
 export interface HlsSubtitleTrack {
   url: string;
   label: string;
+  lang?: string;
   kind?: string;
 }
 
@@ -54,10 +55,11 @@ export function HlsVideoPlayer({
   tracks = [],
   skipIntervals = [],
   aniSkipMode = 'button',
-  defaultQuality = 'auto',
+  defaultQuality = 'highest',
   defaultSpeed = 1,
   initialTime = 0,
   preferredLang = 'en',
+  autoSyncSubs = true,
   autoNext = true,
   labels,
   onProgress,
@@ -72,6 +74,7 @@ export function HlsVideoPlayer({
   defaultSpeed?: number;
   initialTime?: number;
   preferredLang?: string;
+  autoSyncSubs?: boolean;
   autoNext?: boolean;
   labels: {
     quality: string;
@@ -150,13 +153,21 @@ export function HlsVideoPlayer({
             height: lv.height || 0,
             label: lv.height ? `${lv.height}p` : `${Math.round((lv.bitrate || 0) / 1000)}k`
           }))
-          .sort((a, b) => b.height - a.height);
+          .sort((a, b) => b.height - a.height || (data.levels[b.index]?.bitrate || 0) - (data.levels[a.index]?.bitrate || 0));
         setLevels(parsedLevels);
 
-        if (defaultQuality !== 'auto') {
+        if (defaultQuality === 'highest' && parsedLevels.length > 0) {
+          const top = parsedLevels[0];
+          hls.startLevel = top.index;
+          hls.nextLevel = top.index;
+          hls.currentLevel = top.index;
+          setActiveLevel(top.index);
+        } else if (defaultQuality !== 'auto') {
           const targetHeight = Number(defaultQuality.replace(/\D/g, ''));
-          const match = parsedLevels.find((l) => l.height === targetHeight);
+          const match = parsedLevels.find((l) => l.height === targetHeight) || parsedLevels[0];
           if (match) {
+            hls.startLevel = match.index;
+            hls.nextLevel = match.index;
             hls.currentLevel = match.index;
             setActiveLevel(match.index);
           }
@@ -203,34 +214,49 @@ export function HlsVideoPlayer({
   }, [speed]);
 
   useEffect(() => {
-    if (!tracks.length) {
+    if (!tracks.length || !autoSyncSubs) {
       setActiveTrack(-1);
       return;
     }
     const langMatchMap: Record<string, RegExp> = {
-      pt: /portugu|pt-br|brazil/i,
-      bn: /bengali|bangla/i,
-      hi: /hindi/i,
-      es: /spanish|espa/i,
-      fr: /french|fran/i,
-      de: /german|deutsch/i,
-      ar: /arabic/i,
-      ru: /russian/i,
-      en: /english/i
+      pt: /^pt\b|pt-br|por|portugu|brasil|brazil/i,
+      en: /^en\b|eng|english/i,
+      bn: /^bn\b|ben|bengali|bangla/i,
+      hi: /^hi\b|hin|hindi/i,
+      es: /^es\b|spa|spanish|espa[nñ]ol/i,
+      fr: /^fr\b|fre|fra|french|fran[cç]ais/i,
+      de: /^de\b|ger|deu|german|deutsch/i,
+      ja: /^ja\b|jpn|japanese|日本語/i,
+      ko: /^ko\b|kor|korean|한국어/i,
+      ru: /^ru\b|rus|russian|русский/i,
+      zh: /^zh\b|chi|zho|chinese|mandarin|中文/i,
+      ar: /^ar\b|ara|arabic|العربية/i
     };
-    const rx = langMatchMap[preferredLang] || /english/i;
-    const preferredIdx = tracks.findIndex((tr) => rx.test(tr.label));
-    const fallbackIdx = tracks.findIndex((tr) => /english/i.test(tr.label));
-    setActiveTrack(preferredIdx >= 0 ? preferredIdx : fallbackIdx >= 0 ? fallbackIdx : 0);
-  }, [tracks, preferredLang]);
+    const rx = langMatchMap[preferredLang] || langMatchMap.en;
+    const matchTrack = (tr: HlsSubtitleTrack, pattern: RegExp) =>
+      pattern.test(tr.label) || (tr.lang ? pattern.test(tr.lang) : false);
 
-  useEffect(() => {
+    const preferredIdx = tracks.findIndex((tr) => matchTrack(tr, rx));
+    const fallbackIdx = tracks.findIndex((tr) => matchTrack(tr, langMatchMap.en));
+    setActiveTrack(preferredIdx >= 0 ? preferredIdx : fallbackIdx >= 0 ? fallbackIdx : 0);
+  }, [tracks, preferredLang, autoSyncSubs]);
+
+  const applyActiveTextTrack = useCallback(() => {
     const v = videoRef.current;
     if (!v || !v.textTracks) return;
     for (let i = 0; i < v.textTracks.length; i++) {
       v.textTracks[i].mode = i === activeTrack ? 'showing' : 'disabled';
     }
-  }, [activeTrack, tracks]);
+  }, [activeTrack]);
+
+  useEffect(() => {
+    applyActiveTextTrack();
+    const v = videoRef.current;
+    const list = v?.textTracks;
+    if (!list) return;
+    list.addEventListener('addtrack', applyActiveTextTrack);
+    return () => list.removeEventListener('addtrack', applyActiveTextTrack);
+  }, [applyActiveTextTrack, tracks]);
 
   useEffect(() => {
     function onFsChange() {
@@ -367,6 +393,7 @@ export function HlsVideoPlayer({
           if (initialTime > 5 && v.duration && initialTime < v.duration - 15) {
             v.currentTime = initialTime;
           }
+          applyActiveTextTrack();
         }}
         onEnded={() => {
           setPlaying(false);
@@ -374,11 +401,13 @@ export function HlsVideoPlayer({
         }}
         className="h-full w-full bg-black object-contain"
       >
-        {tracks.map((tr) => (
+        {tracks.map((tr, idx) => (
           <track
             key={tr.url}
             src={tr.url}
             label={tr.label}
+            srcLang={tr.lang || undefined}
+            default={idx === activeTrack}
             kind={(tr.kind as 'captions' | 'subtitles') || 'captions'}
           />
         ))}

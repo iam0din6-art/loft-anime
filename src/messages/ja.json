@@ -132,6 +132,9 @@
     "engineHls": "HLS シアター",
     "engineHlsSub": "画質変更・倍速・AniSkip対応のネイティブプレイヤー",
     "defaultQuality": "デフォルト HLS 画質",
+    "highestQuality": "最高画質 (Max)",
+    "autoSyncSubs": "字幕をサイト言語と同期",
+    "autoSyncSubsSub": "HLSプレイヤーでサイトの表示言語に合う字幕を自動選択します。",
     "defaultSpeed": "デフォルト再生速度",
     "aniSkipLabel": "AniSkip（OP・EDスキップ）",
     "aniSkipModes": {

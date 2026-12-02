@@ -132,6 +132,9 @@
     "engineHls": "HLS Theater",
     "engineHlsSub": "Reproductor nativo con calidad real, velocidad y AniSkip",
     "defaultQuality": "Calidad HLS predeterminada",
+    "highestQuality": "Máxima disponible (Max)",
+    "autoSyncSubs": "Sincronizar subtítulos con el idioma",
+    "autoSyncSubsSub": "Selecciona automáticamente en el reproductor HLS los subtítulos del idioma activo en el sitio.",
     "defaultSpeed": "Velocidad predeterminada",
     "aniSkipLabel": "AniSkip (Opening y Ending)",
     "aniSkipModes": {

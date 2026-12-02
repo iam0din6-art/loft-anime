@@ -107,9 +107,10 @@ export function Player({
   const [customStreamInput, setCustomStreamInput] = useState('');
   const [hlsTracks, setHlsTracks] = useState<HlsSubtitleTrack[]>([]);
   const [hlsResolving, setHlsResolving] = useState(false);
-  const [hlsQuality, setHlsQuality] = useState('auto');
+  const [hlsQuality, setHlsQuality] = useState('highest');
   const [hlsSpeed, setHlsSpeed] = useState(1);
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
+  const [autoSyncSubs, setAutoSyncSubs] = useState(true);
 
   const { currentAniListStatus, watchedUpTo } = useMemo(() => {
     let foundStatus: AniListStatus = 'CURRENT';
@@ -201,6 +202,7 @@ export function Player({
     if (savedSpd >= 0.5 && savedSpd <= 2) setHlsSpeed(savedSpd);
     const savedSkip = localStorage.getItem('loft_aniskip');
     if (savedSkip === 'off' || savedSkip === 'button' || savedSkip === 'auto') setAniSkipMode(savedSkip);
+    setAutoSyncSubs(localStorage.getItem('loft_auto_sync_subs') !== '0');
   }, []);
 
   const availableServers = useMemo(() => {
@@ -666,6 +668,7 @@ export function Player({
                 defaultSpeed={hlsSpeed}
                 initialTime={savedContinueTime}
                 preferredLang={locale}
+                autoSyncSubs={autoSyncSubs}
                 autoNext={autoNext}
                 labels={{
                   quality: t('quality'),

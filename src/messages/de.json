@@ -132,6 +132,9 @@
     "engineHls": "HLS Theater",
     "engineHlsSub": "Nativer Player mit echter Qualität, Tempo & AniSkip",
     "defaultQuality": "Standard-HLS-Qualität",
+    "highestQuality": "Höchste verfügbare (Max)",
+    "autoSyncSubs": "Untertitel mit Seitensprache abgleichen",
+    "autoSyncSubsSub": "Wählt im HLS-Player automatisch Untertitel passend zur aktiven Seitensprache.",
     "defaultSpeed": "Standard-Geschwindigkeit",
     "aniSkipLabel": "AniSkip (Intro & Outro)",
     "aniSkipModes": {

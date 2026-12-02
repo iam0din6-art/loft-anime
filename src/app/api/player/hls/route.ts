@@ -113,6 +113,7 @@ export async function GET(req: NextRequest) {
       .map((tr) => ({
         url: tr.url || tr.file || '',
         label: tr.label || tr.lang || 'Subtitles',
+        lang: tr.lang || '',
         kind: tr.kind || 'captions'
       }))
       .filter((tr) => tr.url.startsWith('https://'));

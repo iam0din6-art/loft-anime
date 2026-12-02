@@ -132,6 +132,9 @@
     "engineHls": "مسرح HLS",
     "engineHlsSub": "مشغل أصلي بجودة حقيقية وسرعة و AniSkip",
     "defaultQuality": "جودة HLS الافتراضية",
+    "highestQuality": "أعلى جودة متاحة (Max)",
+    "autoSyncSubs": "مزامنة الترجمة مع لغة الموقع",
+    "autoSyncSubsSub": "يختار تلقائيًا في مشغل HLS الترجمة المطابقة للغة الموقع الحالية.",
     "defaultSpeed": "سرعة التشغيل الافتراضية",
     "aniSkipLabel": "AniSkip (المقدمة والنهاية)",
     "aniSkipModes": {

@@ -132,6 +132,9 @@
     "engineHls": "HLS 시어터",
     "engineHlsSub": "실제 화질·배속·AniSkip을 지원하는 네이티브 플레이어",
     "defaultQuality": "기본 HLS 화질",
+    "highestQuality": "최고 화질 (Max)",
+    "autoSyncSubs": "사이트 언어와 자막 동기화",
+    "autoSyncSubsSub": "HLS 플레이어에서 현재 사이트 언어에 맞는 자막을 자동으로 선택합니다.",
     "defaultSpeed": "기본 재생 속도",
     "aniSkipLabel": "AniSkip (오프닝/엔딩 건너뛰기)",
     "aniSkipModes": {

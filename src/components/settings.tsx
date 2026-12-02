@@ -55,7 +55,7 @@ const THEME_OPTIONS: { id: Theme; bg: string; accent: string }[] = [
   { id: 'light', bg: '#f5f7fb', accent: '#4f46e5' }
 ];
 
-const QUALITY_OPTIONS = ['auto', '1080p', '720p', '480p', '360p'];
+const QUALITY_OPTIONS = ['highest', 'auto', '1080p', '720p', '480p', '360p'];
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
 export function Settings() {
@@ -104,12 +104,13 @@ export function Settings() {
   const [playerEngine, setPlayerEngine] = useState<'embed' | 'hls'>('embed');
   const [defaultServer, setDefaultServer] = useState(DEFAULT_SERVERS[0].id);
   const [defaultAudio, setDefaultAudio] = useState<'sub' | 'dub'>('sub');
-  const [hlsQuality, setHlsQuality] = useState('auto');
+  const [hlsQuality, setHlsQuality] = useState('highest');
   const [hlsSpeed, setHlsSpeed] = useState(1);
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
   const [hlsEndpoint, setHlsEndpoint] = useState('');
   const [autoSwitch, setAutoSwitch] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
+  const [autoSyncSubs, setAutoSyncSubs] = useState(true);
 
   const [clientInput, setClientInput] = useState('');
   const [anilistError, setAnilistError] = useState(false);
@@ -137,7 +138,7 @@ export function Settings() {
     const srv = localStorage.getItem('loft_default_server');
     setDefaultServer(srv && DEFAULT_SERVERS.some((s) => s.id === srv) ? srv : DEFAULT_SERVERS[0].id);
     setDefaultAudio(localStorage.getItem('loft_audio') === 'dub' ? 'dub' : 'sub');
-    setHlsQuality(localStorage.getItem('loft_hls_quality') || 'auto');
+    setHlsQuality(localStorage.getItem('loft_hls_quality') || 'highest');
     const spd = Number(localStorage.getItem('loft_hls_speed'));
     setHlsSpeed(spd >= 0.5 && spd <= 2 ? spd : 1);
     const skip = localStorage.getItem('loft_aniskip');
@@ -145,6 +146,7 @@ export function Settings() {
     setHlsEndpoint(localStorage.getItem('loft_hls_api') || '');
     setAutoSwitch(localStorage.getItem('loft_auto_switch') !== '0');
     setAutoNext(localStorage.getItem('loft_autonext') !== '0');
+    setAutoSyncSubs(localStorage.getItem('loft_auto_sync_subs') !== '0');
 
     setClientInput(clientId);
     setVersion('0.5.0');
@@ -465,7 +467,7 @@ export function Settings() {
                 >
                   {QUALITY_OPTIONS.map((q) => (
                     <option key={q} value={q}>
-                      {q === 'auto' ? tp('auto') : q}
+                      {q === 'highest' ? t('highestQuality') : q === 'auto' ? tp('auto') : q}
                     </option>
                   ))}
                 </select>
@@ -602,6 +604,23 @@ export function Settings() {
                   const next = e.target.checked;
                   setAutoNext(next);
                   localStorage.setItem('loft_autonext', next ? '1' : '0');
+                }}
+                className={switchCls}
+              />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
+              <span className="text-sm">
+                {t('autoSyncSubs')}
+                <span className="block text-xs text-muted">{t('autoSyncSubsSub')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={autoSyncSubs}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setAutoSyncSubs(next);
+                  localStorage.setItem('loft_auto_sync_subs', next ? '1' : '0');
                 }}
                 className={switchCls}
               />

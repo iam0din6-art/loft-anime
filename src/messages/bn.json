@@ -132,6 +132,9 @@
     "engineHls": "HLS থিয়েটার",
     "engineHlsSub": "আসল মান, গতি ও AniSkip সহ নেটিভ প্লেয়ার",
     "defaultQuality": "ডিফল্ট HLS মান",
+    "highestQuality": "সর্বোচ্চ উপলব্ধ (Max)",
+    "autoSyncSubs": "সাইটের ভাষার সাথে সাবটাইটেল সিঙ্ক",
+    "autoSyncSubsSub": "HLS প্লেয়ারে সাইটের বর্তমান ভাষার সাথে মিলিয়ে স্বয়ংক্রিয়ভাবে সাবটাইটেল বেছে নেয়।",
     "defaultSpeed": "ডিফল্ট গতি",
     "aniSkipLabel": "AniSkip (ইন্ট্রো ও আউট্রো)",
     "aniSkipModes": {

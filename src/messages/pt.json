@@ -132,6 +132,9 @@
     "engineHls": "HLS Theater",
     "engineHlsSub": "Player nativo com qualidade real, velocidade e AniSkip",
     "defaultQuality": "Qualidade HLS padrão",
+    "highestQuality": "Maior possível (Máx.)",
+    "autoSyncSubs": "Sincronizar legendas com o idioma",
+    "autoSyncSubsSub": "Seleciona automaticamente no player HLS as legendas no idioma em que você usa o site.",
     "defaultSpeed": "Velocidade padrão",
     "aniSkipLabel": "AniSkip (Abertura e Encerramento)",
     "aniSkipModes": {

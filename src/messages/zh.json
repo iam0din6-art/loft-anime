@@ -132,6 +132,9 @@
     "engineHls": "HLS 影院",
     "engineHlsSub": "原生播放器，支持真画质、倍速与 AniSkip",
     "defaultQuality": "默认 HLS 画质",
+    "highestQuality": "最高画质 (Max)",
+    "autoSyncSubs": "字幕自动匹配网站语言",
+    "autoSyncSubsSub": "在 HLS 播放器中自动选择与当前网站语言一致的字幕。",
     "defaultSpeed": "默认播放速度",
     "aniSkipLabel": "AniSkip（跳过片头/片尾）",
     "aniSkipModes": {
