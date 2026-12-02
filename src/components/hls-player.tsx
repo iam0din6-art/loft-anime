@@ -13,7 +13,10 @@ import {
   Play,
   RotateCcw,
   RotateCw,
+  SkipBack,
+  SkipForward,
   SlidersHorizontal,
+  Volume1,
   Volume2,
   VolumeX
 } from 'lucide-react';
@@ -51,6 +54,7 @@ function formatTime(sec: number): string {
 
 export function HlsVideoPlayer({
   src,
+  forceHls = false,
   poster,
   tracks = [],
   skipIntervals = [],
@@ -61,11 +65,19 @@ export function HlsVideoPlayer({
   preferredLang = 'en',
   autoSyncSubs = true,
   autoNext = true,
+  hasPrevEp = false,
+  hasNextEp = false,
+  nextEpNumber,
+  onPrevEp,
+  onNextEp,
+  onSelectSubLang,
   labels,
   onProgress,
+  onNearEnd,
   onEnded
 }: {
   src: string;
+  forceHls?: boolean;
   poster?: string;
   tracks?: HlsSubtitleTrack[];
   skipIntervals?: HlsSkipInterval[];
@@ -76,6 +88,12 @@ export function HlsVideoPlayer({
   preferredLang?: string;
   autoSyncSubs?: boolean;
   autoNext?: boolean;
+  hasPrevEp?: boolean;
+  hasNextEp?: boolean;
+  nextEpNumber?: number;
+  onPrevEp?: () => void;
+  onNextEp?: () => void;
+  onSelectSubLang?: (lang: string) => void;
   labels: {
     quality: string;
     speed: string;
@@ -84,17 +102,26 @@ export function HlsVideoPlayer({
     subtitlesOff: string;
     skipIntro: string;
     skipOutro: string;
+    skippedIntro?: string;
+    prevEp?: string;
+    nextEp?: string;
+    upNext?: string;
+    watchNow?: string;
+    cancel?: string;
+    volume?: string;
     pip: string;
     fullscreen: string;
     streamError: string;
   };
   onProgress?: (time: number, duration: number) => void;
+  onNearEnd?: () => void;
   onEnded?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const autoSkippedRef = useRef<Set<string>>(new Set());
+  const nearEndFiredRef = useRef(false);
 
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -110,8 +137,24 @@ export function HlsVideoPlayer({
   const [errorText, setErrorText] = useState<string | null>(null);
   const [showControls, setShowControls] = useState(true);
   const [seekFeedback, setSeekFeedback] = useState<{ dir: 'back' | 'fwd'; key: number } | null>(null);
+  const [autoSkipToast, setAutoSkipToast] = useState<string | null>(null);
+  const [upNextDismissed, setUpNextDismissed] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTapRef = useRef<{ time: number; zone: 'left' | 'right' } | null>(null);
+
+  // Restore saved volume & mute state
+  useEffect(() => {
+    const savedVol = Number(localStorage.getItem('loft_hls_volume'));
+    const savedMute = localStorage.getItem('loft_hls_muted') === '1';
+    if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1 && localStorage.getItem('loft_hls_volume') !== null) {
+      setVolume(savedVol);
+      if (videoRef.current) videoRef.current.volume = savedVol;
+    }
+    if (savedMute) {
+      setMuted(true);
+      if (videoRef.current) videoRef.current.muted = true;
+    }
+  }, []);
 
   const scheduleHide = useCallback(() => {
     setShowControls(true);
@@ -127,6 +170,8 @@ export function HlsVideoPlayer({
     setErrorText(null);
     setLevels([]);
     setActiveLevel(-1);
+    setUpNextDismissed(false);
+    nearEndFiredRef.current = false;
     autoSkippedRef.current.clear();
 
     if (hlsRef.current) {
@@ -134,7 +179,7 @@ export function HlsVideoPlayer({
       hlsRef.current = null;
     }
 
-    const isM3u8 = src.toLowerCase().includes('.m3u8');
+    const isM3u8 = forceHls || src.toLowerCase().includes('.m3u8');
 
     if (isM3u8 && Hls.isSupported()) {
       const hls = new Hls({
@@ -198,14 +243,13 @@ export function HlsVideoPlayer({
       };
     }
 
-    // Native HLS (Safari/iOS) or direct MP4/WebM
     video.src = src;
     video.playbackRate = speed;
     return () => {
       video.removeAttribute('src');
       video.load();
     };
-  }, [src, defaultQuality, initialTime, labels.streamError, speed]);
+  }, [src, forceHls, defaultQuality, initialTime, labels.streamError, speed]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -214,12 +258,23 @@ export function HlsVideoPlayer({
   }, [speed]);
 
   useEffect(() => {
+    function onExternalSeek(e: Event) {
+      const target = (e as CustomEvent<number>).detail;
+      if (typeof target === 'number' && Number.isFinite(target) && videoRef.current) {
+        videoRef.current.currentTime = Math.max(0, target);
+      }
+    }
+    window.addEventListener('loft:hls-seek', onExternalSeek);
+    return () => window.removeEventListener('loft:hls-seek', onExternalSeek);
+  }, []);
+
+  useEffect(() => {
     if (!tracks.length || !autoSyncSubs) {
       setActiveTrack(-1);
       return;
     }
     const langMatchMap: Record<string, RegExp> = {
-      pt: /^pt\b|pt-br|por|portugu|brasil|brazil/i,
+      pt: /^pt\b|pt-br|pob|por|portugu|brasil|brazil/i,
       en: /^en\b|eng|english/i,
       bn: /^bn\b|ben|bengali|bangla/i,
       hi: /^hi\b|hin|hindi/i,
@@ -229,7 +284,7 @@ export function HlsVideoPlayer({
       ja: /^ja\b|jpn|japanese|日本語/i,
       ko: /^ko\b|kor|korean|한국어/i,
       ru: /^ru\b|rus|russian|русский/i,
-      zh: /^zh\b|chi|zho|chinese|mandarin|中文/i,
+      zh: /^zh\b|chi|zho|zht|chinese|mandarin|中文/i,
       ar: /^ar\b|ara|arabic|العربية/i
     };
     const rx = langMatchMap[preferredLang] || langMatchMap.en;
@@ -279,7 +334,20 @@ export function HlsVideoPlayer({
     if (autoSkippedRef.current.has(key)) return;
     autoSkippedRef.current.add(key);
     videoRef.current.currentTime = activeSkip.endTime;
-  }, [aniSkipMode, activeSkip]);
+    setAutoSkipToast(activeSkip.type === 'op' ? labels.skipIntro : labels.skipOutro);
+    const id = setTimeout(() => setAutoSkipToast(null), 2600);
+    return () => clearTimeout(id);
+  }, [aniSkipMode, activeSkip, labels.skipIntro, labels.skipOutro]);
+
+  const remainingSec = duration > 0 ? Math.max(0, duration - currentTime) : 0;
+  const showUpNext =
+    hasNextEp &&
+    autoNext &&
+    !upNextDismissed &&
+    !activeSkip &&
+    duration >= 45 &&
+    remainingSec <= 15 &&
+    remainingSec > 0.15;
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -357,6 +425,25 @@ export function HlsVideoPlayer({
     }
   }
 
+  function changeVolume(nextVol: number) {
+    const clamped = Math.max(0, Math.min(1, nextVol));
+    setVolume(clamped);
+    localStorage.setItem('loft_hls_volume', String(clamped));
+    const v = videoRef.current;
+    if (v) {
+      v.volume = clamped;
+      if (clamped > 0 && muted) {
+        v.muted = false;
+        setMuted(false);
+        localStorage.setItem('loft_hls_muted', '0');
+      } else if (clamped === 0 && !muted) {
+        v.muted = true;
+        setMuted(true);
+        localStorage.setItem('loft_hls_muted', '1');
+      }
+    }
+  }
+
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
@@ -364,7 +451,7 @@ export function HlsVideoPlayer({
       ref={containerRef}
       onMouseMove={scheduleHide}
       onTouchStart={scheduleHide}
-      className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)] select-none"
+      className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-white/15 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)] select-none"
     >
       <video
         ref={videoRef}
@@ -382,6 +469,10 @@ export function HlsVideoPlayer({
           if (v.buffered.length > 0 && v.duration > 0) {
             setBufferedPct(Math.min(100, (v.buffered.end(v.buffered.length - 1) / v.duration) * 100));
           }
+          if (!nearEndFiredRef.current && v.duration >= 45 && v.currentTime / v.duration >= 0.85) {
+            nearEndFiredRef.current = true;
+            onNearEnd?.();
+          }
           if (Math.floor(v.currentTime) % 5 === 0) {
             onProgress?.(v.currentTime, v.duration || 0);
           }
@@ -390,6 +481,8 @@ export function HlsVideoPlayer({
           const v = videoRef.current;
           if (!v) return;
           setDuration(v.duration || 0);
+          v.volume = volume;
+          v.muted = muted;
           if (initialTime > 5 && v.duration && initialTime < v.duration - 15) {
             v.currentTime = initialTime;
           }
@@ -397,13 +490,13 @@ export function HlsVideoPlayer({
         }}
         onEnded={() => {
           setPlaying(false);
-          if (autoNext) onEnded?.();
+          if (autoNext && !upNextDismissed) onEnded?.();
         }}
         className="h-full w-full bg-black object-contain"
       >
         {tracks.map((tr, idx) => (
           <track
-            key={tr.url}
+            key={`${tr.url}-${idx}`}
             src={tr.url}
             label={tr.label}
             srcLang={tr.lang || undefined}
@@ -416,7 +509,7 @@ export function HlsVideoPlayer({
       {seekFeedback && (
         <div
           key={seekFeedback.key}
-          className={`pointer-events-none absolute top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/75 px-3.5 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-sm ${
+          className={`pointer-events-none absolute top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/80 px-3.5 py-2 text-xs font-bold text-white shadow-lg ${
             seekFeedback.dir === 'back' ? 'start-6' : 'end-6'
           }`}
         >
@@ -424,36 +517,81 @@ export function HlsVideoPlayer({
         </div>
       )}
 
+      {autoSkipToast && (
+        <div className="pointer-events-none absolute bottom-20 end-4 z-20 inline-flex items-center gap-2 rounded-xl border border-accent-hi/50 bg-[#0d101c]/95 px-3.5 py-2 text-xs font-semibold text-white shadow-xl">
+          <FastForward className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+          <span>{autoSkipToast}</span>
+        </div>
+      )}
+
       {errorText && (
-        <div className="absolute inset-0 grid place-items-center bg-black/80 p-6 text-center text-sm text-white/85">
+        <div className="absolute inset-0 grid place-items-center bg-black/85 p-6 text-center text-sm text-white/85">
           {errorText}
         </div>
       )}
 
-      {/* Floating AniSkip Skip Intro / Outro button */}
+      {/* Prominent Floating Skip Intro / Skip Outro Button when OP/ED starts */}
       {activeSkip && aniSkipMode === 'button' && (
         <button
           type="button"
           onClick={() => {
             if (videoRef.current) videoRef.current.currentTime = activeSkip.endTime;
           }}
-          className="absolute bottom-20 end-4 z-20 inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/25 bg-black/80 px-4 py-2 text-xs font-bold text-white shadow-xl backdrop-blur-md transition-transform hover:scale-105 hover:bg-accent"
+          className="animate-viewIn absolute bottom-20 end-4 z-20 inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-[rgb(var(--c-accent-hi))] bg-[#0d101c] px-4 py-2 text-xs font-bold text-white shadow-[0_12px_32px_rgba(0,0,0,0.75)] transition-transform hover:scale-105 hover:bg-[rgb(var(--c-accent))]"
         >
-          <FastForward className="h-4 w-4" aria-hidden="true" />
+          <FastForward className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
           <span>{activeSkip.type === 'op' ? labels.skipIntro : labels.skipOutro}</span>
         </button>
       )}
 
+      {/* Interactive Up Next Countdown Overlay */}
+      {showUpNext && (
+        <div className="animate-viewIn absolute bottom-20 end-4 z-20 w-[min(280px,calc(100%-32px))] overflow-hidden rounded-2xl border border-white/20 bg-[#0d101c]/95 p-3.5 text-white shadow-[0_18px_48px_rgba(0,0,0,0.8)]">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[rgb(var(--c-accent-hi))]">
+              {labels.upNext || 'Up Next'}
+              {typeof nextEpNumber === 'number' ? ` · EP ${nextEpNumber}` : ''}
+            </span>
+            <span className="tabular-nums font-bold text-white/75">{Math.ceil(remainingSec)}s</span>
+          </div>
+          <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/15">
+            <div
+              className="h-full bg-[rgb(var(--c-accent-hi))] transition-all duration-300"
+              style={{ width: `${Math.min(100, Math.max(5, ((15 - remainingSec) / 15) * 100))}%` }}
+            />
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            {onNextEp && (
+              <button
+                type="button"
+                onClick={onNextEp}
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[rgb(var(--c-accent))] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[rgb(var(--c-accent-hi))]"
+              >
+                <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{labels.watchNow || labels.nextEp || 'Next'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setUpNextDismissed(true)}
+              className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            >
+              {labels.cancel || 'Cancel'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Theater Controls Overlay */}
       <div
-        className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3 pb-3 pt-10 transition-opacity duration-200 ${
-          showControls || !playing ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-12 transition-opacity duration-200 ${
+          showControls || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
         {/* Seek Bar */}
         <div className="relative mb-2.5 flex items-center">
-          <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-            <div className="absolute inset-y-0 start-0 bg-white/30" style={{ width: `${bufferedPct}%` }} />
+          <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/25 transition-all group-hover:h-2">
+            <div className="absolute inset-y-0 start-0 bg-white/35" style={{ width: `${bufferedPct}%` }} />
             <div className="absolute inset-y-0 start-0 bg-[rgb(var(--c-accent-hi))]" style={{ width: `${progressPct}%` }} />
           </div>
           <input
@@ -468,25 +606,53 @@ export function HlsVideoPlayer({
               if (videoRef.current) videoRef.current.currentTime = next;
             }}
             aria-label="Seek"
-            className="absolute inset-0 h-4 w-full cursor-pointer opacity-0"
+            className="absolute inset-0 h-5 w-full cursor-pointer opacity-0"
           />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-white">
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            {onPrevEp && (
+              <button
+                type="button"
+                onClick={onPrevEp}
+                disabled={!hasPrevEp}
+                aria-label={labels.prevEp || 'Previous Episode'}
+                title={labels.prevEp || 'Previous Episode'}
+                className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35"
+              >
+                <SkipBack className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={togglePlay}
               aria-label={playing ? 'Pause' : 'Play'}
-              className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 hover:bg-[rgb(var(--c-accent))]"
+              className="grid h-9 w-9 place-items-center rounded-lg bg-[rgb(var(--c-accent))] text-white transition-colors hover:bg-[rgb(var(--c-accent-hi))]"
             >
               {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current ps-0.5" />}
             </button>
+
+            {onNextEp && (
+              <button
+                type="button"
+                onClick={onNextEp}
+                disabled={!hasNextEp}
+                aria-label={labels.nextEp || 'Next Episode'}
+                title={labels.nextEp || 'Next Episode'}
+                className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35"
+              >
+                <SkipForward className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => seekBy(-10)}
               aria-label="-10s"
-              className="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/15"
+              title="-10s"
+              className="hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 sm:grid"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -494,24 +660,45 @@ export function HlsVideoPlayer({
               type="button"
               onClick={() => seekBy(10)}
               aria-label="+10s"
-              className="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/15"
+              title="+10s"
+              className="hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 sm:grid"
             >
               <RotateCw className="h-4 w-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                const v = videoRef.current;
-                if (!v) return;
-                v.muted = !muted;
-                setMuted(!muted);
-              }}
-              aria-label="Mute"
-              className="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/15"
-            >
-              {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            </button>
+            {/* Mute + Interactive Volume Slider */}
+            <div className="flex items-center gap-1.5 rounded-lg px-1 py-0.5 hover:bg-white/10">
+              <button
+                type="button"
+                onClick={() => {
+                  const v = videoRef.current;
+                  const next = !muted;
+                  setMuted(next);
+                  localStorage.setItem('loft_hls_muted', next ? '1' : '0');
+                  if (v) v.muted = next;
+                }}
+                aria-label={labels.volume || 'Volume'}
+                className="grid h-8 w-8 place-items-center rounded-lg hover:bg-white/15"
+              >
+                {muted || volume === 0 ? (
+                  <VolumeX className="h-4 w-4" />
+                ) : volume < 0.5 ? (
+                  <Volume1 className="h-4 w-4" />
+                ) : (
+                  <Volume2 className="h-4 w-4" />
+                )}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={muted ? 0 : volume}
+                aria-label={labels.volume || 'Volume'}
+                onChange={(e) => changeVolume(Number(e.target.value))}
+                className="h-1.5 w-16 cursor-pointer accent-[rgb(var(--c-accent-hi))] sm:w-20"
+              />
+            </div>
 
             <span className="px-1 text-xs font-medium tabular-nums text-white/85">
               {formatTime(currentTime)} / {formatTime(duration)}
@@ -520,7 +707,7 @@ export function HlsVideoPlayer({
 
           <div className="flex items-center gap-1.5">
             {/* Playback Speed */}
-            <label className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
+            <label className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
               <Gauge className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
               <select
                 value={speed}
@@ -538,7 +725,7 @@ export function HlsVideoPlayer({
 
             {/* Real HLS Quality Level */}
             {levels.length > 0 && (
-              <label className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
+              <label className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                 <select
                   value={activeLevel}
@@ -560,19 +747,24 @@ export function HlsVideoPlayer({
 
             {/* Subtitle / CC Track Selector */}
             {tracks.length > 0 && (
-              <label className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
+              <label className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
                 <Captions className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                 <select
                   value={activeTrack}
                   aria-label={labels.subtitles}
-                  onChange={(e) => setActiveTrack(Number(e.target.value))}
-                  className="max-w-[110px] bg-transparent text-xs font-semibold text-white outline-none"
+                  onChange={(e) => {
+                    const nextIdx = Number(e.target.value);
+                    setActiveTrack(nextIdx);
+                    const picked = tracks[nextIdx];
+                    if (picked?.lang) onSelectSubLang?.(picked.lang);
+                  }}
+                  className="max-w-[125px] bg-transparent text-xs font-semibold text-white outline-none"
                 >
                   <option value={-1} className="bg-[#0d101c] text-white">
                     {labels.subtitlesOff}
                   </option>
                   {tracks.map((tr, idx) => (
-                    <option key={tr.url} value={idx} className="bg-[#0d101c] text-white">
+                    <option key={`${tr.url}-${idx}`} value={idx} className="bg-[#0d101c] text-white">
                       {tr.label}
                     </option>
                   ))}

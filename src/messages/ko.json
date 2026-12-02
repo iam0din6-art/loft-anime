@@ -113,12 +113,15 @@
     "sakura": "사쿠라",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "치비 Yuki 액세서리",
+    "yukiStyleLabel": "쿠보 나기사 액세서리",
     "yukiStyles": {
-      "classic": "기본",
-      "visor": "사이버 바이저",
+      "classic": "클래식",
+      "scarf": "목도리",
       "cat": "고양이 귀",
-      "scarf": "목도리"
+      "visor": "사이버 안경",
+      "headphones": "헤드폰",
+      "beret": "베레모",
+      "crown": "미니 왕관"
     },
     "tabs": {
       "appearance": "테마",
@@ -155,7 +158,12 @@
     "installBtn": "Anime Loft 설치",
     "installedBadge": "설치된 앱으로 실행 중",
     "iosGuide": "iPhone/iPad: Safari 공유 버튼 → 홈 화면에 추가를 누르세요.",
-    "desktopGuide": "Chrome 또는 Edge 주소창의 설치 아이콘을 클릭하세요."
+    "desktopGuide": "Chrome 또는 Edge 주소창의 설치 아이콘을 클릭하세요.",
+    "apiTitle": "내장 서버리스 API (v1)",
+    "apiSub": "별도 미디어 서버 없이 무료로 동작하는 REST API — 카탈로그, 에피소드, 다국어 VTT 자막, 오프닝 구간 및 HLS 소스 제공.",
+    "apiCopy": "URL 복사",
+    "apiCopied": "복사됨",
+    "apiOpen": "JSON 열기"
   },
   "player": {
     "prev": "이전화",
@@ -196,7 +204,15 @@
     "useEmbed": "임베드 서버 사용하기",
     "cinemaMode": "시네마 모드 (L)",
     "subtitles": "자막",
-    "subtitlesOff": "끄기"
+    "subtitlesOff": "끄기",
+    "volume": "볼륨",
+    "uploadSub": ".srt/.vtt 불러오기",
+    "searchingSubs": "자막 찾는 중…",
+    "openInHls": "HLS에서 열기",
+    "viewAnimePage": "애니 상세 페이지",
+    "jumpToEp": "화 이동",
+    "upNext": "다음 에피소드",
+    "watchNowBtn": "바로 보기"
   },
   "sorts": {
     "popular": "인기순",
@@ -230,7 +246,7 @@
     "retry": "다시 시도"
   },
   "onboarding": {
-    "title": "안녕, 나는 Yuki야!",
+    "title": "안녕, 나는 쿠보 나기사야!",
     "text": "어떤 기기를 사용 중인가요? 기기에 맞게 레이아웃과 카드 크기를 맞춰드릴게요.",
     "pc": "컴퓨터",
     "pcSub": "데스크톱 / 노트북",
@@ -262,10 +278,10 @@
     "minimize": "최소화",
     "recommend": "하나 추천해 줘",
     "thinking": "목록 탐색 중…",
-    "shortcuts": "S / 검색 · 방향키 카드 · Y Yuki · Esc 닫기",
+    "shortcuts": "S / 검색 · 방향키 카드 · K 쿠보 · Esc 닫기",
     "nextTip": "다음 팁",
-    "hideYuki": "Yuki 숨기기",
-    "showYuki": "Yuki 보이기",
+    "hideYuki": "쿠보 숨기기",
+    "showYuki": "쿠보 보이기",
     "backToTop": "맨 위로"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "{ep}화",
     "aired": "방영됨",
     "empty": "시청 중 또는 즐겨찾기 목록에 향후 24시간 내 새 에피소드가 없습니다."
+  },
+  "offline": {
+    "tabLabel": "오프라인 저장",
+    "modalTitle": "오프라인 시청을 위해 다운로드",
+    "close": "닫기",
+    "singleTab": "{ep}화",
+    "batchTab": "일괄 다운로드 (여러 편)",
+    "downloadBtn": "오프라인 저장",
+    "offlineReady": "오프라인 준비됨",
+    "videoSavedBadge": "기기에 저장됨",
+    "subsSavedBadge": "자막 {count}개 저장됨",
+    "watchOffline": "오프라인 재생",
+    "exportFile": "파일 저장",
+    "deleteOffline": "삭제",
+    "streamUrlLabel": "스트림 URL (.m3u8 또는 .mp4)",
+    "streamUrlHint": "HLS 링크를 사용하거나 .m3u8/.mp4 URL을 붙여넣으세요.",
+    "downloadEpisode": "EP {ep} 다운로드",
+    "cancelDownload": "취소",
+    "saveSubsOnly": "자막 {count}개 저장",
+    "importLocalVideo": "로컬 동영상 추가",
+    "noStreamFound": "스트림 또는 자막을 찾을 수 없습니다.",
+    "downloadFailed": "다운로드에 실패했습니다.",
+    "batchDesc": "여러 에피소드를 순차적으로 저장해 오프라인으로 감상하세요.",
+    "fromEp": "시작 화",
+    "toEp": "끝 화",
+    "allSeason": "전체 시즌",
+    "startBatch": "{count}화 다운로드",
+    "stopQueue": "대기열 중지",
+    "queueProgress": "진행: {done} / {total} 완료",
+    "emptyVault": "저장된 오프라인 에피소드가 없습니다.",
+    "storageUsed": "{count}개 저장 · {size} 사용 중",
+    "subsOnlyTag": "자막만",
+    "phase": {
+      "resolving": "소스 확인 중…",
+      "manifest": "최고 화질 확인 중…",
+      "segments": "동영상 저장 중…",
+      "video": "동영상 저장 중…",
+      "subtitles": "자막 저장 중…",
+      "saving": "저장 중…"
+    },
+    "queueStatus": {
+      "queued": "대기",
+      "running": "다운로드 중…",
+      "done": "완료",
+      "subs-only": "자막 저장",
+      "error": "오류"
+    }
   }
 }

@@ -113,12 +113,15 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Acessório da Yuki Chibi",
+    "yukiStyleLabel": "Acessório da Nagisa Kubo",
     "yukiStyles": {
       "classic": "Clássica",
-      "visor": "Visor Cyber",
+      "scarf": "Cachecol",
       "cat": "Orelhas de Gato",
-      "scarf": "Cachecol"
+      "visor": "Óculos Cyber",
+      "headphones": "Headphone",
+      "beret": "Boina",
+      "crown": "Coroa"
     },
     "tabs": {
       "appearance": "Aparência",
@@ -155,7 +158,12 @@
     "installBtn": "Instalar Anime Loft",
     "installedBadge": "Rodando como aplicativo instalado",
     "iosGuide": "No iPhone/iPad: toque em Compartilhar no Safari → Adicionar à Tela de Início.",
-    "desktopGuide": "No Chrome ou Edge, clique no ícone Instalar na barra de endereço (ou Menu → Instalar Anime Loft)."
+    "desktopGuide": "No Chrome ou Edge, clique no ícone Instalar na barra de endereço (ou Menu → Instalar Anime Loft).",
+    "apiTitle": "API Própria Sem Servidor (v1)",
+    "apiSub": "API REST gratuita rodando direto nas rotas serverless do site — catálogo, episódios, legendas VTT multi-idiomas, abertura/encerramento e fontes HLS.",
+    "apiCopy": "Copiar URL",
+    "apiCopied": "Copiada",
+    "apiOpen": "Abrir JSON"
   },
   "player": {
     "prev": "Anterior",
@@ -196,7 +204,15 @@
     "useEmbed": "Voltar para Servidores Embed",
     "cinemaMode": "Modo Cinema (L)",
     "subtitles": "Legendas",
-    "subtitlesOff": "Desligadas"
+    "subtitlesOff": "Desligadas",
+    "volume": "Volume",
+    "uploadSub": "Carregar .srt/.vtt",
+    "searchingSubs": "Buscando legendas…",
+    "openInHls": "Abrir no Player HLS",
+    "viewAnimePage": "Página do Anime",
+    "jumpToEp": "Ir para EP",
+    "upNext": "A seguir",
+    "watchNowBtn": "Assistir agora"
   },
   "sorts": {
     "popular": "Popular",
@@ -230,7 +246,7 @@
     "retry": "Tentar de novo"
   },
   "onboarding": {
-    "title": "Oi, eu sou a Yuki!",
+    "title": "Oi, eu sou a Nagisa Kubo!",
     "text": "Qual dispositivo você está usando? Eu ajusto o layout, o tamanho dos cards e o foco para ele. Você pode mudar isso depois nas Configurações.",
     "pc": "Computador",
     "pcSub": "Desktop / notebook",
@@ -262,10 +278,10 @@
     "minimize": "Minimizar",
     "recommend": "Recomende um",
     "thinking": "Analisando catálogo…",
-    "shortcuts": "S / Buscar · Setas Cards · Y Yuki · Esc Fechar",
+    "shortcuts": "S / Buscar · Setas Cards · K Kubo · Esc Fechar",
     "nextTip": "Próxima dica",
-    "hideYuki": "Esconder Yuki",
-    "showYuki": "Mostrar Yuki",
+    "hideYuki": "Esconder Kubo",
+    "showYuki": "Mostrar Kubo",
     "backToTop": "Voltar ao topo"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "EP {ep}",
     "aired": "Disponível",
     "empty": "Nenhum episódio novo nas próximas 24h na sua lista de Assistindo ou Favoritos."
+  },
+  "offline": {
+    "tabLabel": "Downloads Offline",
+    "modalTitle": "Baixar para Assistir Offline",
+    "close": "Fechar",
+    "singleTab": "Episódio {ep}",
+    "batchTab": "Vários Episódios (Lote)",
+    "downloadBtn": "Offline / Baixar",
+    "offlineReady": "Offline Pronto",
+    "videoSavedBadge": "Episódio salvo no aparelho",
+    "subsSavedBadge": "{count} legendas salvas offline",
+    "watchOffline": "Assistir Offline",
+    "exportFile": "Salvar arquivo",
+    "deleteOffline": "Remover",
+    "streamUrlLabel": "Link do stream (.m3u8 ou .mp4)",
+    "streamUrlHint": "Usa o link HLS resolvido pela API ou cole uma URL .m3u8/.mp4. Para embeds, você também pode salvar as legendas offline ou importar um vídeo do seu aparelho.",
+    "downloadEpisode": "Baixar EP {ep}",
+    "cancelDownload": "Cancelar",
+    "saveSubsOnly": "Salvar {count} legendas",
+    "importLocalVideo": "Importar vídeo local",
+    "noStreamFound": "Nenhum link .m3u8/.mp4 ou legenda encontrado para este episódio.",
+    "downloadFailed": "Não foi possível baixar o stream. Verifique a URL ou importe um vídeo local.",
+    "batchDesc": "Baixe vários episódios em sequência para assistir sem internet no celular, PC ou Smart TV.",
+    "fromEp": "Do episódio",
+    "toEp": "Até o episódio",
+    "allSeason": "Temporada inteira",
+    "startBatch": "Baixar {count} episódios",
+    "stopQueue": "Parar fila",
+    "queueProgress": "Fila: {done} de {total} concluídos",
+    "emptyVault": "Nenhum episódio salvo offline ainda. Abra qualquer anime no player e toque em “Offline / Baixar” para salvar um ou vários episódios.",
+    "storageUsed": "{count} itens salvos · {size} usados neste navegador",
+    "subsOnlyTag": "Somente legendas",
+    "phase": {
+      "resolving": "Resolvendo fonte…",
+      "manifest": "Lendo qualidade máx.…",
+      "segments": "Baixando vídeo…",
+      "video": "Baixando vídeo…",
+      "subtitles": "Baixando legendas…",
+      "saving": "Salvando no aparelho…"
+    },
+    "queueStatus": {
+      "queued": "Na fila",
+      "running": "Baixando…",
+      "done": "Salvo",
+      "subs-only": "Legendas salvas",
+      "error": "Indisponível"
+    }
   }
 }

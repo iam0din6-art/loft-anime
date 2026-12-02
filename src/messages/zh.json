@@ -113,12 +113,15 @@
     "sakura": "樱花",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Q版 Yuki 装饰",
+    "yukiStyleLabel": "久保渚咲配饰",
     "yukiStyles": {
       "classic": "经典",
-      "visor": "赛博护目镜",
+      "scarf": "围巾",
       "cat": "猫耳",
-      "scarf": "围巾"
+      "visor": "赛博眼镜",
+      "headphones": "耳机",
+      "beret": "贝雷帽",
+      "crown": "小皇冠"
     },
     "tabs": {
       "appearance": "外观",
@@ -155,7 +158,12 @@
     "installBtn": "安装 Anime Loft",
     "installedBadge": "正在以已安装应用运行",
     "iosGuide": "在 iPhone/iPad 上：轻点 Safari 分享按钮 → 添加到主屏幕。",
-    "desktopGuide": "在 Chrome 或 Edge 中，点击地址栏的安装图标（或菜单 → 安装 Anime Loft）。"
+    "desktopGuide": "在 Chrome 或 Edge 中，点击地址栏的安装图标（或菜单 → 安装 Anime Loft）。",
+    "apiTitle": "内置无服务器 API (v1)",
+    "apiSub": "无需额外服务器即可免费运行的 REST API — 提供目录、分集、多语言 VTT 字幕、片头跳过及 HLS 源。",
+    "apiCopy": "复制 URL",
+    "apiCopied": "已复制",
+    "apiOpen": "打开 JSON"
   },
   "player": {
     "prev": "上一集",
@@ -196,7 +204,15 @@
     "useEmbed": "切换回内置线路",
     "cinemaMode": "影院模式 (L)",
     "subtitles": "字幕",
-    "subtitlesOff": "关闭"
+    "subtitlesOff": "关闭",
+    "volume": "音量",
+    "uploadSub": "加载 .srt/.vtt",
+    "searchingSubs": "正在查找字幕…",
+    "openInHls": "在 HLS 中使用",
+    "viewAnimePage": "动漫详情页",
+    "jumpToEp": "跳转到集",
+    "upNext": "即将播放",
+    "watchNowBtn": "立即观看"
   },
   "sorts": {
     "popular": "热门",
@@ -230,7 +246,7 @@
     "retry": "重试"
   },
   "onboarding": {
-    "title": "嗨，我是 Yuki！",
+    "title": "嗨，我是久保渚咲！",
     "text": "你在使用什么设备？我会为它调整布局、卡片大小和焦点。你可以稍后在设置中更改。",
     "pc": "电脑",
     "pcSub": "桌面 / 笔记本",
@@ -262,10 +278,10 @@
     "minimize": "最小化",
     "recommend": "推荐一个",
     "thinking": "正在检索片库…",
-    "shortcuts": "S / 搜索 · 方向键 选卡 · Y Yuki · Esc 关闭",
+    "shortcuts": "S / 搜索 · 方向键 选卡 · K 渚咲 · Esc 关闭",
     "nextTip": "下一条提示",
-    "hideYuki": "隐藏 Yuki",
-    "showYuki": "显示 Yuki",
+    "hideYuki": "隐藏渚咲",
+    "showYuki": "显示渚咲",
     "backToTop": "返回顶部"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "第 {ep} 集",
     "aired": "已更新",
     "empty": "你的在看或收藏列表中未来24小时内暂无新集数。"
+  },
+  "offline": {
+    "tabLabel": "离线缓存",
+    "modalTitle": "下载以离线观看",
+    "close": "关闭",
+    "singleTab": "第 {ep} 集",
+    "batchTab": "批量下载（多集）",
+    "downloadBtn": "离线 / 下载",
+    "offlineReady": "离线就绪",
+    "videoSavedBadge": "已保存至设备",
+    "subsSavedBadge": "已离线保存 {count} 条字幕",
+    "watchOffline": "离线观看",
+    "exportFile": "保存文件",
+    "deleteOffline": "删除",
+    "streamUrlLabel": "视频流链接 (.m3u8 或 .mp4)",
+    "streamUrlHint": "自动使用解析的 HLS 链接或粘贴 .m3u8/.mp4 地址。",
+    "downloadEpisode": "下载第 {ep} 集",
+    "cancelDownload": "取消",
+    "saveSubsOnly": "仅保存字幕 ({count})",
+    "importLocalVideo": "导入本地视频",
+    "noStreamFound": "未找到可用的视频流或字幕。",
+    "downloadFailed": "下载视频流失败。",
+    "batchDesc": "批量排队下载多集，无网环境也能随时观看。",
+    "fromEp": "起始集数",
+    "toEp": "结束集数",
+    "allSeason": "整季全部",
+    "startBatch": "下载 {count} 集",
+    "stopQueue": "停止队列",
+    "queueProgress": "进度：{done} / {total}",
+    "emptyVault": "暂无离线剧集。请在播放器中点击“离线 / 下载”。",
+    "storageUsed": "已存 {count} 项 · 占用 {size}",
+    "subsOnlyTag": "仅字幕",
+    "phase": {
+      "resolving": "解析地址…",
+      "manifest": "读取最高画质…",
+      "segments": "下载视频…",
+      "video": "下载视频…",
+      "subtitles": "下载字幕…",
+      "saving": "写入缓存…"
+    },
+    "queueStatus": {
+      "queued": "排队中",
+      "running": "下载中…",
+      "done": "已保存",
+      "subs-only": "已存字幕",
+      "error": "不可用"
+    }
   }
 }

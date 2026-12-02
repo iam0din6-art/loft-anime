@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Monitor, Smartphone, Tv } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
+import { NagisaChibi } from './nagisa-chibi';
 
 type Device = 'pc' | 'tv' | 'mobile';
 
@@ -56,16 +57,11 @@ export function DeviceOnboarding() {
       role="dialog"
       aria-modal="true"
       aria-label={t('title')}
-      className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4"
     >
-      <div className="w-full max-w-lg rounded-3xl border border-line/25 bg-surface/95 p-6 text-center text-text shadow-2xl">
-        <div className="mx-auto mb-3 flex h-24 w-20 items-center justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/assets/yuki-chibi.png"
-            alt="Yuki"
-            className="h-full w-auto object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]"
-          />
+      <div className="w-full max-w-lg rounded-3xl border border-line/35 bg-surface p-6 text-center text-text shadow-2xl">
+        <div className="mx-auto mb-2 flex h-24 w-24 items-center justify-center">
+          <NagisaChibi className="h-24 w-auto drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]" />
         </div>
         <h2 className="text-xl font-semibold">{t('title')}</h2>
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t('text')}</p>

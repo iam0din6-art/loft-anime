@@ -113,12 +113,15 @@
     "sakura": "サクラ",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "ちび Yuki アクセサリー",
+    "yukiStyleLabel": "久保渚咲 アクセサリー",
     "yukiStyles": {
       "classic": "クラシック",
-      "visor": "サイバーバイザー",
+      "scarf": "マフラー",
       "cat": "猫耳",
-      "scarf": "マフラー"
+      "visor": "サイバー眼鏡",
+      "headphones": "ヘッドホン",
+      "beret": "ベレー帽",
+      "crown": "ミニ王冠"
     },
     "tabs": {
       "appearance": "外観",
@@ -155,7 +158,12 @@
     "installBtn": "Anime Loft をインストール",
     "installedBadge": "インストール済みアプリとして起動中",
     "iosGuide": "iPhone/iPad：Safari の共有ボタン →「ホーム画面に追加」をタップしてください。",
-    "desktopGuide": "Chrome または Edge のアドレスバー右端にあるインストールアイコンをクリックしてください。"
+    "desktopGuide": "Chrome または Edge のアドレスバー右端にあるインストールアイコンをクリックしてください。",
+    "apiTitle": "内蔵サーバーレス API (v1)",
+    "apiSub": "追加サーバー不要の無料REST API。カタログ・話数・多言語VTT字幕・OP/ED時間・HLSソースを統合返却します。",
+    "apiCopy": "URLをコピー",
+    "apiCopied": "コピー済み",
+    "apiOpen": "JSONを開く"
   },
   "player": {
     "prev": "前の話",
@@ -196,7 +204,15 @@
     "useEmbed": "埋め込みサーバーを使う",
     "cinemaMode": "シネマモード (L)",
     "subtitles": "字幕",
-    "subtitlesOff": "オフ"
+    "subtitlesOff": "オフ",
+    "volume": "音量",
+    "uploadSub": ".srt/.vtt 読込",
+    "searchingSubs": "字幕を検索中…",
+    "openInHls": "HLSで再生",
+    "viewAnimePage": "作品ページへ",
+    "jumpToEp": "話数指定",
+    "upNext": "次のエピソード",
+    "watchNowBtn": "今すぐ再生"
   },
   "sorts": {
     "popular": "人気順",
@@ -230,7 +246,7 @@
     "retry": "再試行"
   },
   "onboarding": {
-    "title": "こんにちは、Yuki です！",
+    "title": "やっほー、久保渚咲だよ！",
     "text": "お使いのデバイスを教えてください。画面サイズや操作に合わせてレイアウトを最適化します（後で変更できます）。",
     "pc": "パソコン",
     "pcSub": "デスクトップ / ノート",
@@ -262,10 +278,10 @@
     "minimize": "折りたたむ",
     "recommend": "おすすめを教えて",
     "thinking": "カタログを検索中…",
-    "shortcuts": "S / 検索 · 矢印 カード · Y Yuki · Esc 閉じる",
+    "shortcuts": "S / 検索 · 矢印 カード · K 渚咲 · Esc 閉じる",
     "nextTip": "次のヒント",
-    "hideYuki": "Yuki を隠す",
-    "showYuki": "Yuki を表示",
+    "hideYuki": "渚咲を隠す",
+    "showYuki": "渚咲を表示",
     "backToTop": "一番上へ"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "第{ep}話",
     "aired": "配信済み",
     "empty": "視聴中・お気に入り作品の今後24時間の新着エピソードはありません。"
+  },
+  "offline": {
+    "tabLabel": "オフライン保存",
+    "modalTitle": "オフライン再生用にダウンロード",
+    "close": "閉じる",
+    "singleTab": "第{ep}話",
+    "batchTab": "一括ダウンロード",
+    "downloadBtn": "オフライン保存",
+    "offlineReady": "オフライン再生可",
+    "videoSavedBadge": "端末に保存済み",
+    "subsSavedBadge": "{count}件の字幕を保存",
+    "watchOffline": "オフラインで見る",
+    "exportFile": "ファイル保存",
+    "deleteOffline": "削除",
+    "streamUrlLabel": "ストリームURL (.m3u8 / .mp4)",
+    "streamUrlHint": "自動検出されたHLSリンクまたは .m3u8/.mp4 URL を入力します。",
+    "downloadEpisode": "第{ep}話を保存",
+    "cancelDownload": "キャンセル",
+    "saveSubsOnly": "字幕のみ保存 ({count})",
+    "importLocalVideo": "ローカル動画を追加",
+    "noStreamFound": "ストリームまたは字幕が見つかりません。",
+    "downloadFailed": "ダウンロードに失敗しました。",
+    "batchDesc": "複数のエピソードを順番に保存して、通信環境なしで視聴できます。",
+    "fromEp": "開始話数",
+    "toEp": "終了話数",
+    "allSeason": "全話",
+    "startBatch": "{count}話をダウンロード",
+    "stopQueue": "停止",
+    "queueProgress": "完了: {done} / {total}",
+    "emptyVault": "オフライン保存されたエピソードはまだありません。",
+    "storageUsed": "{count}件保存 · {size} 使用中",
+    "subsOnlyTag": "字幕のみ",
+    "phase": {
+      "resolving": "ソース解析中…",
+      "manifest": "最高画質を取得中…",
+      "segments": "動画保存中…",
+      "video": "動画保存中…",
+      "subtitles": "字幕保存中…",
+      "saving": "書き込み中…"
+    },
+    "queueStatus": {
+      "queued": "待機中",
+      "running": "保存中…",
+      "done": "完了",
+      "subs-only": "字幕のみ",
+      "error": "エラー"
+    }
   }
 }

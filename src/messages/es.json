@@ -113,12 +113,15 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Accesorio de Yuki Chibi",
+    "yukiStyleLabel": "Accesorio de Nagisa Kubo",
     "yukiStyles": {
-      "classic": "Clásico",
-      "visor": "Visor Cyber",
+      "classic": "Clásica",
+      "scarf": "Bufanda",
       "cat": "Orejas de Gato",
-      "scarf": "Bufanda"
+      "visor": "Gafas Cyber",
+      "headphones": "Auriculares",
+      "beret": "Boina",
+      "crown": "Corona"
     },
     "tabs": {
       "appearance": "Apariencia",
@@ -155,7 +158,12 @@
     "installBtn": "Instalar Anime Loft",
     "installedBadge": "Ejecutándose como aplicación instalada",
     "iosGuide": "En iPhone/iPad: toca Compartir en Safari → Añadir a pantalla de inicio.",
-    "desktopGuide": "En Chrome o Edge, pulsa el icono Instalar en la barra de direcciones (o Menú → Instalar Anime Loft)."
+    "desktopGuide": "En Chrome o Edge, pulsa el icono Instalar en la barra de direcciones (o Menú → Instalar Anime Loft).",
+    "apiTitle": "API Propia Sin Servidor (v1)",
+    "apiSub": "API REST gratuita integrada en el sitio — catálogo, episodios, subtítulos VTT multilingües, intros y fuentes HLS.",
+    "apiCopy": "Copiar URL",
+    "apiCopied": "Copiado",
+    "apiOpen": "Abrir JSON"
   },
   "player": {
     "prev": "Anterior",
@@ -196,7 +204,15 @@
     "useEmbed": "Usar Servidores Embed",
     "cinemaMode": "Modo Cine (L)",
     "subtitles": "Subtítulos",
-    "subtitlesOff": "Desactivados"
+    "subtitlesOff": "Desactivados",
+    "volume": "Volumen",
+    "uploadSub": "Cargar .srt/.vtt",
+    "searchingSubs": "Buscando subtítulos…",
+    "openInHls": "Abrir en HLS",
+    "viewAnimePage": "Página del Anime",
+    "jumpToEp": "Ir al EP",
+    "upNext": "A continuación",
+    "watchNowBtn": "Ver ahora"
   },
   "sorts": {
     "popular": "Popular",
@@ -230,7 +246,7 @@
     "retry": "Intentar de nuevo"
   },
   "onboarding": {
-    "title": "¡Hola, soy Yuki!",
+    "title": "¡Hola, soy Nagisa Kubo!",
     "text": "¿Qué dispositivo usas? Ajustaré el diseño, el tamaño de las tarjetas y el foco para él. Puedes cambiarlo luego en Configuración.",
     "pc": "Ordenador",
     "pcSub": "Escritorio / portátil",
@@ -262,10 +278,10 @@
     "minimize": "Minimizar",
     "recommend": "Recomienda uno",
     "thinking": "Analizando catálogo…",
-    "shortcuts": "S / Buscar · Flechas Tarjetas · Y Yuki · Esc Cerrar",
+    "shortcuts": "S / Buscar · Flechas Tarjetas · K Kubo · Esc Cerrar",
     "nextTip": "Siguiente consejo",
-    "hideYuki": "Ocultar a Yuki",
-    "showYuki": "Mostrar a Yuki",
+    "hideYuki": "Ocultar a Kubo",
+    "showYuki": "Mostrar a Kubo",
     "backToTop": "Volver arriba"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "EP {ep}",
     "aired": "Disponible",
     "empty": "No hay episodios nuevos en las próximas 24h en tu lista de Viendo o Favoritos."
+  },
+  "offline": {
+    "tabLabel": "Descargas Offline",
+    "modalTitle": "Descargar para ver sin conexión",
+    "close": "Cerrar",
+    "singleTab": "Episodio {ep}",
+    "batchTab": "Varios Episodios (Lote)",
+    "downloadBtn": "Offline / Bajar",
+    "offlineReady": "Listo Offline",
+    "videoSavedBadge": "Episodio guardado en el dispositivo",
+    "subsSavedBadge": "{count} subtítulos guardados",
+    "watchOffline": "Ver sin conexión",
+    "exportFile": "Guardar archivo",
+    "deleteOffline": "Eliminar",
+    "streamUrlLabel": "Enlace del stream (.m3u8 o .mp4)",
+    "streamUrlHint": "Usa el enlace HLS detectado o pega una URL .m3u8/.mp4. También puedes guardar subtítulos offline o importar un video local.",
+    "downloadEpisode": "Descargar EP {ep}",
+    "cancelDownload": "Cancelar",
+    "saveSubsOnly": "Guardar {count} subtítulos",
+    "importLocalVideo": "Importar video local",
+    "noStreamFound": "No se encontró stream .m3u8/.mp4 ni subtítulos.",
+    "downloadFailed": "No se pudo descargar el stream.",
+    "batchDesc": "Descarga varios episodios en secuencia para verlos sin internet.",
+    "fromEp": "Desde el episodio",
+    "toEp": "Hasta el episodio",
+    "allSeason": "Temporada completa",
+    "startBatch": "Descargar {count} episodios",
+    "stopQueue": "Detener cola",
+    "queueProgress": "Cola: {done} de {total} completados",
+    "emptyVault": "Aún no tienes episodios offline. Abre cualquier anime en el reproductor y pulsa “Offline / Bajar”.",
+    "storageUsed": "{count} elementos · {size} usados",
+    "subsOnlyTag": "Solo subtítulos",
+    "phase": {
+      "resolving": "Resolviendo fuente…",
+      "manifest": "Leyendo calidad máx.…",
+      "segments": "Descargando video…",
+      "video": "Descargando video…",
+      "subtitles": "Descargando subtítulos…",
+      "saving": "Guardando offline…"
+    },
+    "queueStatus": {
+      "queued": "En cola",
+      "running": "Descargando…",
+      "done": "Guardado",
+      "subs-only": "Subs guardados",
+      "error": "No disponible"
+    }
   }
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { unstable_setRequestLocale } from 'next-intl/server';
-import { Player } from '@/components/player';
+import { Player, type PlayerEpisodeMeta } from '@/components/player';
 import { getMedia, titleOf, coverOf } from '@/lib/anilist';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 
@@ -32,19 +32,35 @@ export default async function WatchPage({
   if (!m) notFound();
 
   const initialEp = Number(searchParams.ep) || 1;
-  const episodeMetaMap = await getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes);
-  const episodeTitles: Record<number, string> = {};
+  const episodeMetaMap = await getEpisodeMetadataMap(
+    m.id,
+    locale,
+    m.streamingEpisodes,
+    m.title.romaji || m.title.english || undefined
+  );
+  const episodeMeta: Record<number, PlayerEpisodeMeta> = {};
   for (const [num, info] of Object.entries(episodeMetaMap)) {
-    if (info.title) episodeTitles[Number(num)] = info.title;
+    episodeMeta[Number(num)] = {
+      title: info.title,
+      thumbnail: info.thumbnail,
+      length: info.length
+    };
   }
 
   return (
     <Player
-      anime={{ id: m.id, idMal: m.idMal, title: titleOf(m, locale), cover: coverOf(m), isAdult: m.isAdult }}
+      anime={{
+        id: m.id,
+        idMal: m.idMal,
+        title: titleOf(m, locale),
+        cover: coverOf(m),
+        format: m.format,
+        isAdult: m.isAdult
+      }}
       episodes={m.episodes || 1}
       initialEp={initialEp}
       unknownEpisodes={!m.episodes}
-      episodeTitles={episodeTitles}
+      episodeMeta={episodeMeta}
     />
   );
 }

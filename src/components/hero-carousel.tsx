@@ -40,6 +40,13 @@ export function HeroCarousel({
 
   if (!slides.length) return null;
   const m = slides[idx] || slides[0];
+  const titleLen = m.title.length;
+  const titleSizeClass =
+    titleLen > 44
+      ? 'text-lg leading-snug sm:text-2xl md:text-3xl md:leading-tight'
+      : titleLen > 24
+        ? 'text-xl leading-snug sm:text-3xl md:text-4xl md:leading-[1.15]'
+        : 'text-2xl leading-[1.12] sm:text-4xl md:text-5xl md:leading-[1.1]';
 
   return (
     <section
@@ -49,7 +56,7 @@ export function HeroCarousel({
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="group relative h-[clamp(320px,48vh,610px)] overflow-hidden bg-card md:rounded-3xl md:border md:border-line/15 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(320px,48svh,610px)]">
+      <div className="group relative min-h-[350px] h-[clamp(350px,52vh,610px)] overflow-hidden bg-card md:rounded-3xl md:border md:border-line/15 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(350px,52svh,610px)]">
         <AnimatePresence mode="wait">
           <motion.div
             key={m.id}
@@ -69,12 +76,12 @@ export function HeroCarousel({
         </AnimatePresence>
 
         {/* Cinematic Animeflix/Anilili gradient scrims */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/35 to-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/50 to-black/20" />
 
         {/* Slide switcher */}
         {slides.length > 1 && (
-          <div className="absolute end-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-white/10 bg-black/45 p-1 backdrop-blur-md md:end-6 md:top-6">
+          <div className="absolute end-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-white/10 bg-black/55 p-1 backdrop-blur-md md:end-6 md:top-6">
             <button
               type="button"
               onClick={() => setIdx((i) => (i - 1 + slides.length) % slides.length)}
@@ -97,9 +104,9 @@ export function HeroCarousel({
           </div>
         )}
 
-        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-4 p-4 md:flex-row md:items-end md:justify-between md:p-10">
-          <div className="flex max-w-2xl flex-col gap-2.5 text-white">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-white/85 md:text-xs">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-4 p-4 pt-14 md:flex-row md:items-end md:justify-between md:p-10">
+          <div className="flex max-w-2xl flex-col gap-2 text-white">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-white/85 md:text-xs">
               <span className="uppercase tracking-wider text-accent-hi">{labels.featured}</span>
               {m.format && (
                 <>
@@ -127,12 +134,12 @@ export function HeroCarousel({
               )}
             </div>
 
-            <h1 className="clamp-2 text-balance font-display text-2xl font-bold leading-tight drop-shadow sm:text-4xl md:text-5xl">
+            <h1 className={`line-clamp-3 text-balance font-display font-bold drop-shadow-md ${titleSizeClass}`}>
               {m.title}
             </h1>
 
             {m.synopsis && (
-              <p className="hidden max-w-xl clamp-2 text-sm leading-relaxed text-white/80 sm:block md:text-base">
+              <p className="max-w-xl clamp-2 text-xs leading-relaxed text-white/85 sm:text-sm md:text-[15px]">
                 {m.synopsis}
               </p>
             )}

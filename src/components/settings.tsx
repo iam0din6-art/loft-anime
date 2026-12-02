@@ -6,6 +6,7 @@ import {
   Cloud,
   Copy,
   Download,
+  ExternalLink,
   FastForward,
   Gamepad2,
   Globe,
@@ -30,6 +31,7 @@ import { FEATURED_LOCALES, localeNames, locales } from '@/i18n/config';
 import { DEFAULT_SERVERS } from '@/lib/servers';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { useAuth } from './auth-provider';
+import { KUBO_STYLES, type KuboStyle, NagisaChibi, isValidKuboStyle } from './nagisa-chibi';
 import type { Theme } from './theme-toggle';
 
 type SettingsTab = 'appearance' | 'player' | 'accounts' | 'apps';
@@ -97,7 +99,7 @@ export function Settings() {
   const [tab, setTab] = useState<SettingsTab>('appearance');
   const [theme, setTheme] = useState<Theme>('anilili');
   const [device, setDevice] = useState<'pc' | 'tv' | 'mobile'>('pc');
-  const [yukiStyle, setYukiStyle] = useState<'classic' | 'visor' | 'cat' | 'scarf'>('classic');
+  const [kuboStyle, setKuboStyle] = useState<KuboStyle>('classic');
   const [nsfw, setNsfw] = useState(false);
 
   // Player & HLS preferences (Anilili style)
@@ -118,6 +120,7 @@ export function Settings() {
   const [copiedRpc, setCopiedRpc] = useState(false);
   const [syncCodeInput, setSyncCodeInput] = useState('');
   const [copiedSync, setCopiedSync] = useState(false);
+  const [copiedApi, setCopiedApi] = useState(false);
   const [backupNotice, setBackupNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [version, setVersion] = useState('');
   const [originUrl, setOriginUrl] = useState('');
@@ -129,8 +132,8 @@ export function Settings() {
     );
     const dev = localStorage.getItem('loft_device');
     setDevice(dev === 'tv' || dev === 'mobile' ? dev : 'pc');
-    const ys = localStorage.getItem('loft_yuki_style');
-    if (ys === 'visor' || ys === 'cat' || ys === 'scarf') setYukiStyle(ys);
+    const ys = localStorage.getItem('loft_kubo_style') || localStorage.getItem('loft_yuki_style');
+    if (isValidKuboStyle(ys)) setKuboStyle(ys);
     setNsfw(document.cookie.includes('loft_nsfw=1'));
 
     const eng = localStorage.getItem('loft_player_engine');
@@ -391,25 +394,32 @@ export function Settings() {
           </Card>
 
           <Card title={t('yukiStyleLabel')} Icon={Sparkles}>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {(['classic', 'visor', 'cat', 'scarf'] as const).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => {
-                    setYukiStyle(st);
-                    localStorage.setItem('loft_yuki_style', st);
-                    window.dispatchEvent(new CustomEvent('loft:yuki-style', { detail: st }));
-                  }}
-                  className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                    yukiStyle === st
-                      ? 'border-accent-hi bg-raised/50 text-text ring-1 ring-accent-hi'
-                      : 'border-line/20 text-muted hover:bg-raised/30 hover:text-text'
-                  }`}
-                >
-                  {t(`yukiStyles.${st}`)}
-                </button>
-              ))}
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+              <div className="flex shrink-0 flex-col items-center rounded-2xl border border-line/20 bg-raised/50 px-6 pb-3 pt-5">
+                <NagisaChibi accessory={kuboStyle} className="h-28 w-auto drop-shadow" />
+                <span className="mt-1.5 text-[11px] font-semibold text-accent-hi">Nagisa Kubo</span>
+              </div>
+              <div className="grid w-full flex-1 grid-cols-2 gap-2 sm:grid-cols-3">
+                {KUBO_STYLES.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => {
+                      setKuboStyle(st);
+                      localStorage.setItem('loft_kubo_style', st);
+                      localStorage.setItem('loft_yuki_style', st);
+                      window.dispatchEvent(new CustomEvent('loft:kubo-style', { detail: st }));
+                    }}
+                    className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                      kuboStyle === st
+                        ? 'border-accent-hi bg-raised/60 text-text ring-1 ring-accent-hi'
+                        : 'border-line/20 text-muted hover:bg-raised/30 hover:text-text'
+                    }`}
+                  >
+                    {t(`yukiStyles.${st}`)}
+                  </button>
+                ))}
+              </div>
             </div>
           </Card>
 
@@ -933,6 +943,47 @@ export function Settings() {
             ) : (
               <p className="text-xs text-text/85">{isIOS ? t('iosGuide') : t('desktopGuide')}</p>
             )}
+          </Card>
+
+          <Card title={t('apiTitle')} Icon={Server}>
+            <p className="text-xs leading-relaxed text-muted">{t('apiSub')}</p>
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line/15 bg-raised/50 p-3">
+              <code className="min-w-0 flex-1 truncate font-mono text-xs text-accent-hi">
+                {originUrl ? `${originUrl}/api/v1` : '/api/v1'}
+              </code>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = originUrl ? `${originUrl}/api/v1` : '/api/v1';
+                  try {
+                    await navigator.clipboard.writeText(target);
+                    setCopiedApi(true);
+                    setTimeout(() => setCopiedApi(false), 2500);
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-surface px-2.5 py-1 text-xs font-semibold text-text transition-colors hover:bg-card"
+              >
+                {copiedApi ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                <span>{copiedApi ? t('apiCopied') : t('apiCopy')}</span>
+              </button>
+              <a
+                href="/api/v1"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+              >
+                <span>{t('apiOpen')}</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
+            <div className="grid gap-1.5 text-[11px] font-mono text-muted sm:grid-cols-2">
+              <span className="truncate">/api/v1/search?q=Frieren</span>
+              <span className="truncate">/api/v1/anime/154587/episodes</span>
+              <span className="truncate">/api/v1/stream/154587/1?audio=sub</span>
+              <span className="truncate">/api/v1/schedule</span>
+            </div>
           </Card>
 
           <Card title={t('community')} Icon={Heart}>

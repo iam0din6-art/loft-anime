@@ -113,12 +113,15 @@
     "sakura": "সাকুরা",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Yuki চিবি অ্যাক্সেসরি",
+    "yukiStyleLabel": "নাগিসা কুবো অ্যাক্সেসরি",
     "yukiStyles": {
       "classic": "ক্লাসিক",
-      "visor": "সাইবার ভাইজর",
+      "scarf": "উইন্টার স্কার্ফ",
       "cat": "বিড়ালের কান",
-      "scarf": "স্কার্ফ"
+      "visor": "সাইবার গ্লাস",
+      "headphones": "হেডফোন",
+      "beret": "বেরেট টুপি",
+      "crown": "মিনি মুকুট"
     },
     "tabs": {
       "appearance": "চেহারা",
@@ -155,7 +158,12 @@
     "installBtn": "Anime Loft ইনস্টল করুন",
     "installedBadge": "ইনস্টল করা অ্যাপ হিসেবে চলছে",
     "iosGuide": "iPhone/iPad-এ: Safari-তে Share ট্যাপ করুন → Add to Home Screen।",
-    "desktopGuide": "Chrome বা Edge-এ অ্যাড্রেস বারের Install আইকনে ক্লিক করুন।"
+    "desktopGuide": "Chrome বা Edge-এ অ্যাড্রেস বারের Install আইকনে ক্লিক করুন।",
+    "apiTitle": "বিল্ট-ইন সার্ভারলেস API (v1)",
+    "apiSub": "আলাদা সার্ভার ছাড়াই ফ্রি REST API — ক্যাটালগ, পর্ব, বহুভাষিক VTT সাবটাইটেল, স্কিপ টাইম ও HLS সোর্স।",
+    "apiCopy": "URL কপি করুন",
+    "apiCopied": "কপি হয়েছে",
+    "apiOpen": "JSON খুলুন"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -196,7 +204,15 @@
     "useEmbed": "এম্বেড সার্ভার ব্যবহার করুন",
     "cinemaMode": "সিনেমা মোড (L)",
     "subtitles": "সাবটাইটেল",
-    "subtitlesOff": "বন্ধ"
+    "subtitlesOff": "বন্ধ",
+    "volume": "ভলিউম",
+    "uploadSub": ".srt/.vtt লোড করুন",
+    "searchingSubs": "সাবটাইটেল খোঁজা হচ্ছে…",
+    "openInHls": "HLS প্লেয়ারে খুলুন",
+    "viewAnimePage": "অ্যানিমে পেজ",
+    "jumpToEp": "পর্বে যান",
+    "upNext": "পরবর্তী পর্ব",
+    "watchNowBtn": "এখনই দেখুন"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -230,7 +246,7 @@
     "retry": "আবার চেষ্টা করুন"
   },
   "onboarding": {
-    "title": "হাই, আমি Yuki!",
+    "title": "হাই, আমি নাগিসা কুবো!",
     "text": "আপনি কোন ডিভাইস ব্যবহার করছেন? আমি এর জন্য লেআউট, কার্ডের আকার এবং ফোকাস সমন্বয় করব। আপনি পরে সেটিংসে এটি পরিবর্তন করতে পারেন।",
     "pc": "কম্পিউটার",
     "pcSub": "ডেস্কটপ / ল্যাপটপ",
@@ -262,10 +278,10 @@
     "minimize": "ছোট করুন",
     "recommend": "একটি সুপারিশ করো",
     "thinking": "তালিকা খুঁজছি…",
-    "shortcuts": "S / খুঁজুন · তীর কার্ড · Y ইউকি · Esc বন্ধ",
+    "shortcuts": "S / খুঁজুন · তীর কার্ড · K কুবো · Esc বন্ধ",
     "nextTip": "পরবর্তী টিপ",
-    "hideYuki": "Yuki লুকান",
-    "showYuki": "Yuki দেখান",
+    "hideYuki": "কুবো লুকান",
+    "showYuki": "কুবো দেখান",
     "backToTop": "উপরে যান"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "EP {ep}",
     "aired": "প্রচারিত",
     "empty": "আপনার দেখার তালিকা বা পছন্দের তালিকায় আগামী ২৪ ঘণ্টায় কোনো নতুন পর্ব নেই।"
+  },
+  "offline": {
+    "tabLabel": "অফলাইন ডাউনলোড",
+    "modalTitle": "অফলাইনে দেখার জন্য ডাউনলোড",
+    "close": "বন্ধ করুন",
+    "singleTab": "পর্ব {ep}",
+    "batchTab": "একাধিক পর্ব (ব্যাচ)",
+    "downloadBtn": "অফলাইন / সেভ",
+    "offlineReady": "অফলাইন প্রস্তুত",
+    "videoSavedBadge": "ডিভাইসে পর্ব সংরক্ষিত",
+    "subsSavedBadge": "{count}টি সাবটাইটেল সংরক্ষিত",
+    "watchOffline": "অফলাইনে দেখুন",
+    "exportFile": "ফাইল সেভ করুন",
+    "deleteOffline": "মুছুন",
+    "streamUrlLabel": "স্ট্রিম লিঙ্ক (.m3u8 বা .mp4)",
+    "streamUrlHint": "স্বয়ংক্রিয়ভাবে HLS লিঙ্ক ব্যবহার করে অথবা একটি .m3u8/.mp4 URL পেস্ট করুন।",
+    "downloadEpisode": "EP {ep} ডাউনলোড",
+    "cancelDownload": "বাতিল",
+    "saveSubsOnly": "{count}টি সাবটাইটেল সেভ করুন",
+    "importLocalVideo": "লোকাল ভিডিও যোগ করুন",
+    "noStreamFound": "কোনো .m3u8/.mp4 স্ট্রিম বা সাবটাইটেল পাওয়া যায়নি।",
+    "downloadFailed": "ডাউনলোড ব্যর্থ হয়েছে।",
+    "batchDesc": "ইন্টারনেট ছাড়াই দেখতে একসাথে একাধিক পর্ব ডাউনলোড করুন।",
+    "fromEp": "শুরুর পর্ব",
+    "toEp": "শেষ পর্ব",
+    "allSeason": "পুরো সিজন",
+    "startBatch": "{count}টি পর্ব ডাউনলোড করুন",
+    "stopQueue": "কিউ থামান",
+    "queueProgress": "সম্পন্ন: {done} / {total}",
+    "emptyVault": "এখনো কোনো অফলাইন পর্ব নেই। প্লেয়ার থেকে “অফলাইন / সেভ” চাপুন।",
+    "storageUsed": "{count}টি আইটেম · {size} ব্যবহৃত",
+    "subsOnlyTag": "শুধু সাবটাইটেল",
+    "phase": {
+      "resolving": "উৎস খোঁজা হচ্ছে…",
+      "manifest": "সর্বোচ্চ মান পড়া হচ্ছে…",
+      "segments": "ভিডিও ডাউনলোড হচ্ছে…",
+      "video": "ভিডিও ডাউনলোড হচ্ছে…",
+      "subtitles": "সাবটাইটেল ডাউনলোড হচ্ছে…",
+      "saving": "অফলাইনে সংরক্ষণ হচ্ছে…"
+    },
+    "queueStatus": {
+      "queued": "অপেক্ষমান",
+      "running": "ডাউনলোড হচ্ছে…",
+      "done": "সংরক্ষিত",
+      "subs-only": "সাবটাইটেল সেভড",
+      "error": "ব্যর্থ"
+    }
   }
 }

@@ -9,7 +9,7 @@ export function ServiceWorkerRegister() {
     if ('caches' in window) {
       caches
         .keys()
-        .then((keys) => Promise.all(keys.filter((k) => k !== 'loft-v5').map((k) => caches.delete(k))))
+        .then((keys) => Promise.all(keys.filter((k) => k !== 'loft-v7').map((k) => caches.delete(k))))
         .catch(() => {});
     }
 

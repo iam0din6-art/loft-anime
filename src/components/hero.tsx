@@ -4,7 +4,11 @@ import { HeroCarousel, HeroSlide } from './hero-carousel';
 
 function stripText(html?: string | null): string {
   if (!html) return '';
-  return html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const clean = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= 140) return clean;
+  const cut = clean.slice(0, 140);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}…`;
 }
 
 export async function Hero({ items, locale }: { items: Media[]; locale: string }) {

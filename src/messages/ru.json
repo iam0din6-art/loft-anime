@@ -113,12 +113,15 @@
     "sakura": "Сакура",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Аксессуар чиби Юки",
+    "yukiStyleLabel": "Аксессуар Нагисы Кубо",
     "yukiStyles": {
       "classic": "Классика",
-      "visor": "Кибер-визор",
+      "scarf": "Уютный шарф",
       "cat": "Кошачьи ушки",
-      "scarf": "Шарф"
+      "visor": "Кибер-очки",
+      "headphones": "Наушники",
+      "beret": "Берет",
+      "crown": "Корона"
     },
     "tabs": {
       "appearance": "Вид",
@@ -155,7 +158,12 @@
     "installBtn": "Установить Anime Loft",
     "installedBadge": "Запущено как установленное приложение",
     "iosGuide": "На iPhone/iPad: нажмите «Поделиться» в Safari → «На экран Домой».",
-    "desktopGuide": "В Chrome или Edge нажмите значок установки в адресной строке."
+    "desktopGuide": "В Chrome или Edge нажмите значок установки в адресной строке.",
+    "apiTitle": "Встроенный Serverless API (v1)",
+    "apiSub": "Бесплатный REST API без отдельного сервера — каталог, серии, мультиязычные VTT-субтитры, таймкоды опенингов и HLS.",
+    "apiCopy": "Копировать URL",
+    "apiCopied": "Скопировано",
+    "apiOpen": "Открыть JSON"
   },
   "player": {
     "prev": "Пред.",
@@ -196,7 +204,15 @@
     "useEmbed": "Использовать Embed-серверы",
     "cinemaMode": "Режим кино (L)",
     "subtitles": "Субтитры",
-    "subtitlesOff": "Выкл"
+    "subtitlesOff": "Выкл",
+    "volume": "Громкость",
+    "uploadSub": "Загрузить .srt/.vtt",
+    "searchingSubs": "Поиск субтитров…",
+    "openInHls": "Открыть в HLS",
+    "viewAnimePage": "Страница аниме",
+    "jumpToEp": "К серии",
+    "upNext": "Далее",
+    "watchNowBtn": "Смотреть"
   },
   "sorts": {
     "popular": "Популярные",
@@ -230,7 +246,7 @@
     "retry": "Повторить"
   },
   "onboarding": {
-    "title": "Привет, я Yuki!",
+    "title": "Привет, я Нагиса Кубо!",
     "text": "Какое устройство вы используете? Я настрою интерфейс и размер карточек под него.",
     "pc": "Компьютер",
     "pcSub": "ПК / Ноутбук",
@@ -262,10 +278,10 @@
     "minimize": "Свернуть",
     "recommend": "Порекомендуй",
     "thinking": "Ищу в каталоге…",
-    "shortcuts": "S / Поиск · Стрелки Карточки · Y Yuki · Esc Закрыть",
+    "shortcuts": "S / Поиск · Стрелки Карточки · K Кубо · Esc Закрыть",
     "nextTip": "Следующий совет",
-    "hideYuki": "Скрыть Yuki",
-    "showYuki": "Показать Yuki",
+    "hideYuki": "Скрыть Кубо",
+    "showYuki": "Показать Кубо",
     "backToTop": "Наверх"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "Сер. {ep}",
     "aired": "Вышла",
     "empty": "Нет новых серий в ближайшие 24 часа для ваших списков Смотрю и Избранное."
+  },
+  "offline": {
+    "tabLabel": "Офлайн-загрузки",
+    "modalTitle": "Скачать для просмотра офлайн",
+    "close": "Закрыть",
+    "singleTab": "Серия {ep}",
+    "batchTab": "Пакетная загрузка",
+    "downloadBtn": "Офлайн / Скачать",
+    "offlineReady": "Готово офлайн",
+    "videoSavedBadge": "Серия сохранена на устройстве",
+    "subsSavedBadge": "Сохранено субтитров: {count}",
+    "watchOffline": "Смотреть офлайн",
+    "exportFile": "Сохранить файл",
+    "deleteOffline": "Удалить",
+    "streamUrlLabel": "Ссылка на поток (.m3u8 или .mp4)",
+    "streamUrlHint": "Использует найденный HLS-поток или вставьте ссылку .m3u8/.mp4.",
+    "downloadEpisode": "Скачать EP {ep}",
+    "cancelDownload": "Отмена",
+    "saveSubsOnly": "Сохранить субтитры ({count})",
+    "importLocalVideo": "Импорт локального видео",
+    "noStreamFound": "Поток или субтитры не найдены.",
+    "downloadFailed": "Не удалось скачать поток.",
+    "batchDesc": "Скачивайте несколько серий подряд для просмотра без интернета.",
+    "fromEp": "С серии",
+    "toEp": "По серию",
+    "allSeason": "Весь сезон",
+    "startBatch": "Скачать {count} серий",
+    "stopQueue": "Остановить",
+    "queueProgress": "Готово: {done} из {total}",
+    "emptyVault": "Нет сохраненных офлайн-серий.",
+    "storageUsed": "{count} сохранено · {size} занято",
+    "subsOnlyTag": "Только субтитры",
+    "phase": {
+      "resolving": "Поиск потока…",
+      "manifest": "Макс. качество…",
+      "segments": "Загрузка видео…",
+      "video": "Загрузка видео…",
+      "subtitles": "Загрузка субтитров…",
+      "saving": "Сохранение…"
+    },
+    "queueStatus": {
+      "queued": "В очереди",
+      "running": "Скачивание…",
+      "done": "Сохранено",
+      "subs-only": "Субтитры ОК",
+      "error": "Недоступно"
+    }
   }
 }

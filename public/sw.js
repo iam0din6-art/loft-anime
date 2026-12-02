@@ -1,6 +1,6 @@
-const CACHE = 'loft-v5';
+const CACHE = 'loft-v7';
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/assets/icon-192.png', '/assets/icon-512.png', '/assets/yuki-chibi.png'];
+const PRECACHE = [OFFLINE_URL, '/assets/icon-192.png', '/assets/icon-512.png', '/assets/nagisa-kubo.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -27,20 +27,50 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache Next.js chunks or dynamic API responses
-  if (url.pathname.startsWith('/_next/') || url.pathname.startsWith('/api/')) {
+  // Never cache dynamic API routes or dev HMR websocket endpoints
+  if (url.pathname.startsWith('/api/') || url.pathname.includes('webpack-hmr')) {
     return;
   }
 
-  // Network-first for HTML navigations with clean offline.html fallback
+  // Network-first for static Next.js build chunks with offline cache fallback
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match(req)) || Response.error())
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith('/_next/')) {
+    return;
+  }
+
+  // Network-first for HTML navigations so visited /list & /watch pages work offline with IndexedDB
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(async () => {
-        const cachedPage = await caches.match(req);
-        if (cachedPage) return cachedPage;
-        const offline = await caches.match(OFFLINE_URL);
-        return offline || Response.error();
-      })
+      fetch(req)
+        .then((res) => {
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(async () => {
+          const exact = await caches.match(req);
+          if (exact) return exact;
+          const anyEpisodeMatch = await caches.match(req, { ignoreSearch: true });
+          if (anyEpisodeMatch) return anyEpisodeMatch;
+          const offline = await caches.match(OFFLINE_URL);
+          return offline || Response.error();
+        })
     );
     return;
   }

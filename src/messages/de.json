@@ -113,12 +113,15 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Yuki Chibi-Accessoire",
+    "yukiStyleLabel": "Nagisa Kubo Accessoire",
     "yukiStyles": {
       "classic": "Klassisch",
-      "visor": "Cyber-Visier",
+      "scarf": "Schal",
       "cat": "Katzenohren",
-      "scarf": "Schal"
+      "visor": "Cyber-Brille",
+      "headphones": "Kopfhörer",
+      "beret": "Barett",
+      "crown": "Krone"
     },
     "tabs": {
       "appearance": "Design",
@@ -155,7 +158,12 @@
     "installBtn": "Anime Loft installieren",
     "installedBadge": "Läuft bereits als installierte App",
     "iosGuide": "Auf iPhone/iPad: In Safari auf Teilen tippen → Zum Home-Bildschirm.",
-    "desktopGuide": "In Chrome oder Edge auf das Installieren-Symbol in der Adressleiste klicken."
+    "desktopGuide": "In Chrome oder Edge auf das Installieren-Symbol in der Adressleiste klicken.",
+    "apiTitle": "Integrierte Serverless-API (v1)",
+    "apiSub": "Kostenlose REST-API ohne eigenen Medienserver — Katalog, Episoden, mehrsprachige VTT-Untertitel, Skip-Zeiten und HLS-Quellen.",
+    "apiCopy": "URL kopieren",
+    "apiCopied": "Kopiert",
+    "apiOpen": "JSON öffnen"
   },
   "player": {
     "prev": "Zurück",
@@ -196,7 +204,15 @@
     "useEmbed": "Stattdessen Embed-Server nutzen",
     "cinemaMode": "Kinomodus (L)",
     "subtitles": "Untertitel",
-    "subtitlesOff": "Aus"
+    "subtitlesOff": "Aus",
+    "volume": "Lautstärke",
+    "uploadSub": ".srt/.vtt laden",
+    "searchingSubs": "Untertitel werden gesucht…",
+    "openInHls": "Im HLS-Player öffnen",
+    "viewAnimePage": "Anime-Seite",
+    "jumpToEp": "Zu EP",
+    "upNext": "Als Nächstes",
+    "watchNowBtn": "Jetzt ansehen"
   },
   "sorts": {
     "popular": "Beliebt",
@@ -230,7 +246,7 @@
     "retry": "Erneut versuchen"
   },
   "onboarding": {
-    "title": "Hi, ich bin Yuki!",
+    "title": "Hi, ich bin Nagisa Kubo!",
     "text": "Welches Gerät benutzt du? Ich passe Layout, Kartengröße und Fokus darauf an. Du kannst das später in den Einstellungen ändern.",
     "pc": "Computer",
     "pcSub": "Desktop / Laptop",
@@ -262,10 +278,10 @@
     "minimize": "Minimieren",
     "recommend": "Empfiehl mir einen",
     "thinking": "Durchsuche Katalog…",
-    "shortcuts": "S / Suche · Pfeile Karten · Y Yuki · Esc Schließen",
+    "shortcuts": "S / Suche · Pfeile Karten · K Kubo · Esc Schließen",
     "nextTip": "Nächster Tipp",
-    "hideYuki": "Yuki ausblenden",
-    "showYuki": "Yuki einblenden",
+    "hideYuki": "Kubo ausblenden",
+    "showYuki": "Kubo einblenden",
     "backToTop": "Nach oben"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "EP {ep}",
     "aired": "Erschienen",
     "empty": "Keine neuen Episoden in den nächsten 24h für deine Listen."
+  },
+  "offline": {
+    "tabLabel": "Offline-Downloads",
+    "modalTitle": "Für Offline-Wiedergabe herunterladen",
+    "close": "Schließen",
+    "singleTab": "Folge {ep}",
+    "batchTab": "Stapel-Download (Mehrere)",
+    "downloadBtn": "Offline / Laden",
+    "offlineReady": "Offline bereit",
+    "videoSavedBadge": "Folge lokal gespeichert",
+    "subsSavedBadge": "{count} Untertitel gespeichert",
+    "watchOffline": "Offline ansehen",
+    "exportFile": "Datei speichern",
+    "deleteOffline": "Entfernen",
+    "streamUrlLabel": "Stream-URL (.m3u8 oder .mp4)",
+    "streamUrlHint": "Nutzt den erkannten HLS-Link oder eine eigene .m3u8/.mp4-URL.",
+    "downloadEpisode": "EP {ep} laden",
+    "cancelDownload": "Abbrechen",
+    "saveSubsOnly": "{count} Untertitel speichern",
+    "importLocalVideo": "Lokales Video importieren",
+    "noStreamFound": "Kein .m3u8/.mp4-Stream oder Untertitel gefunden.",
+    "downloadFailed": "Download fehlgeschlagen.",
+    "batchDesc": "Mehrere Folgen nacheinander herunterladen und ohne Internet ansehen.",
+    "fromEp": "Ab Folge",
+    "toEp": "Bis Folge",
+    "allSeason": "Ganze Staffel",
+    "startBatch": "{count} Folgen laden",
+    "stopQueue": "Warteschlange stoppen",
+    "queueProgress": "Fortschritt: {done} von {total}",
+    "emptyVault": "Noch keine Offline-Folgen gespeichert.",
+    "storageUsed": "{count} Einträge · {size} belegt",
+    "subsOnlyTag": "Nur Untertitel",
+    "phase": {
+      "resolving": "Quelle wird geladen…",
+      "manifest": "Beste Qualität…",
+      "segments": "Video wird geladen…",
+      "video": "Video wird geladen…",
+      "subtitles": "Untertitel laden…",
+      "saving": "Speichern…"
+    },
+    "queueStatus": {
+      "queued": "Wartend",
+      "running": "Lädt…",
+      "done": "Gespeichert",
+      "subs-only": "Untertitel OK",
+      "error": "Nicht verfügbar"
+    }
   }
 }

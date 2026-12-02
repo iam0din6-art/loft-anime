@@ -124,9 +124,9 @@ export function KeyboardNavigation() {
         return;
       }
 
-      if (lower === 'y') {
+      if (lower === 'k' || lower === 'y') {
         e.preventDefault();
-        window.dispatchEvent(new CustomEvent('loft:toggle-yuki'));
+        window.dispatchEvent(new CustomEvent('loft:toggle-mascot'));
         return;
       }
 

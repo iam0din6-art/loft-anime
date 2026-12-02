@@ -113,12 +113,15 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Accessoire de Yuki Chibi",
+    "yukiStyleLabel": "Accessoire de Nagisa Kubo",
     "yukiStyles": {
       "classic": "Classique",
-      "visor": "Visière Cyber",
+      "scarf": "Écharpe",
       "cat": "Oreilles de Chat",
-      "scarf": "Écharpe"
+      "visor": "Lunettes Cyber",
+      "headphones": "Casque Audio",
+      "beret": "Béret",
+      "crown": "Couronne"
     },
     "tabs": {
       "appearance": "Apparence",
@@ -155,7 +158,12 @@
     "installBtn": "Installer Anime Loft",
     "installedBadge": "Exécuté comme application installée",
     "iosGuide": "Sur iPhone/iPad : touchez Partager dans Safari → Sur l’écran d’accueil.",
-    "desktopGuide": "Dans Chrome ou Edge, cliquez sur Installer dans la barre d’adresse."
+    "desktopGuide": "Dans Chrome ou Edge, cliquez sur Installer dans la barre d’adresse.",
+    "apiTitle": "API Serverless Intégrée (v1)",
+    "apiSub": "API REST gratuite sans serveur dédié — catalogue, épisodes, sous-titres VTT multilingues, intros et flux HLS.",
+    "apiCopy": "Copier l’URL",
+    "apiCopied": "Copié",
+    "apiOpen": "Ouvrir JSON"
   },
   "player": {
     "prev": "Préc.",
@@ -196,7 +204,15 @@
     "useEmbed": "Utiliser les Serveurs Embed",
     "cinemaMode": "Mode Cinéma (L)",
     "subtitles": "Sous-titres",
-    "subtitlesOff": "Désactivés"
+    "subtitlesOff": "Désactivés",
+    "volume": "Volume",
+    "uploadSub": "Charger .srt/.vtt",
+    "searchingSubs": "Recherche de sous-titres…",
+    "openInHls": "Ouvrir en HLS",
+    "viewAnimePage": "Page de l'Anime",
+    "jumpToEp": "Aller à EP",
+    "upNext": "À suivre",
+    "watchNowBtn": "Regarder"
   },
   "sorts": {
     "popular": "Populaires",
@@ -230,7 +246,7 @@
     "retry": "Réessayer"
   },
   "onboarding": {
-    "title": "Salut, moi c'est Yuki !",
+    "title": "Salut, moi c'est Nagisa Kubo !",
     "text": "Quel appareil utilisez-vous ? J'ajusterai la mise en page, la taille des cartes et le focus pour lui. Vous pourrez changer plus tard dans les Paramètres.",
     "pc": "Ordinateur",
     "pcSub": "Bureau / portable",
@@ -262,10 +278,10 @@
     "minimize": "Réduire",
     "recommend": "Recommander",
     "thinking": "Analyse du catalogue…",
-    "shortcuts": "S / Chercher · Flèches Cartes · Y Yuki · Esc Fermer",
+    "shortcuts": "S / Chercher · Flèches Cartes · K Kubo · Esc Fermer",
     "nextTip": "Conseil suivant",
-    "hideYuki": "Masquer Yuki",
-    "showYuki": "Afficher Yuki",
+    "hideYuki": "Masquer Kubo",
+    "showYuki": "Afficher Kubo",
     "backToTop": "Haut de page"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "EP {ep}",
     "aired": "Disponible",
     "empty": "Aucun nouvel épisode dans les prochaines 24h pour vos listes En cours ou Favoris."
+  },
+  "offline": {
+    "tabLabel": "Hors ligne",
+    "modalTitle": "Télécharger pour regarder hors ligne",
+    "close": "Fermer",
+    "singleTab": "Épisode {ep}",
+    "batchTab": "Plusieurs épisodes (Lot)",
+    "downloadBtn": "Hors ligne",
+    "offlineReady": "Prêt hors ligne",
+    "videoSavedBadge": "Épisode enregistré localement",
+    "subsSavedBadge": "{count} sous-titres enregistrés",
+    "watchOffline": "Lire hors ligne",
+    "exportFile": "Exporter le fichier",
+    "deleteOffline": "Supprimer",
+    "streamUrlLabel": "URL du flux (.m3u8 ou .mp4)",
+    "streamUrlHint": "Utilise le lien HLS résolu ou collez une URL .m3u8/.mp4. Importez aussi vos vidéos locales ou sous-titres.",
+    "downloadEpisode": "Télécharger EP {ep}",
+    "cancelDownload": "Annuler",
+    "saveSubsOnly": "Sauver {count} sous-titres",
+    "importLocalVideo": "Importer une vidéo locale",
+    "noStreamFound": "Aucun flux .m3u8/.mp4 ou sous-titre trouvé.",
+    "downloadFailed": "Échec du téléchargement du flux.",
+    "batchDesc": "Téléchargez plusieurs épisodes en file d’attente pour regarder sans internet.",
+    "fromEp": "De l’épisode",
+    "toEp": "À l’épisode",
+    "allSeason": "Toute la saison",
+    "startBatch": "Télécharger {count} épisodes",
+    "stopQueue": "Arrêter la file",
+    "queueProgress": "File : {done} sur {total} terminés",
+    "emptyVault": "Aucun épisode hors ligne. Utilisez le bouton “Hors ligne” dans le lecteur.",
+    "storageUsed": "{count} éléments · {size} utilisés",
+    "subsOnlyTag": "Sous-titres seuls",
+    "phase": {
+      "resolving": "Résolution…",
+      "manifest": "Lecture qualité max…",
+      "segments": "Téléchargement vidéo…",
+      "video": "Téléchargement vidéo…",
+      "subtitles": "Téléchargement sous-titres…",
+      "saving": "Enregistrement…"
+    },
+    "queueStatus": {
+      "queued": "En attente",
+      "running": "En cours…",
+      "done": "Enregistré",
+      "subs-only": "Sous-titres OK",
+      "error": "Indisponible"
+    }
   }
 }

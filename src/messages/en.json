@@ -113,12 +113,15 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Yuki Chibi Accessory",
+    "yukiStyleLabel": "Nagisa Kubo Accessory",
     "yukiStyles": {
       "classic": "Classic",
-      "visor": "Cyber Visor",
+      "scarf": "Cozy Scarf",
       "cat": "Cat Ears",
-      "scarf": "Cozy Scarf"
+      "visor": "Cyber Visor",
+      "headphones": "Headphones",
+      "beret": "Artist Beret",
+      "crown": "Mini Crown"
     },
     "tabs": {
       "appearance": "Appearance",
@@ -155,7 +158,12 @@
     "installBtn": "Install Anime Loft",
     "installedBadge": "Already running as an installed app",
     "iosGuide": "On iPhone/iPad: tap Share in Safari → Add to Home Screen.",
-    "desktopGuide": "In Chrome or Edge, click the Install icon in the address bar (or Menu → Install Anime Loft)."
+    "desktopGuide": "In Chrome or Edge, click the Install icon in the address bar (or Menu → Install Anime Loft).",
+    "apiTitle": "Built-in Serverless API (v1)",
+    "apiSub": "Free zero-server REST API running inside your deployment — catalog, episodes, multi-language VTT subtitles, skip intervals, and HLS sources.",
+    "apiCopy": "Copy URL",
+    "apiCopied": "Copied",
+    "apiOpen": "Open JSON"
   },
   "player": {
     "prev": "Prev",
@@ -196,7 +204,15 @@
     "useEmbed": "Use Embed Servers instead",
     "cinemaMode": "Cinema Mode (L)",
     "subtitles": "Subtitles",
-    "subtitlesOff": "Off"
+    "subtitlesOff": "Off",
+    "volume": "Volume",
+    "uploadSub": "Load .srt/.vtt",
+    "searchingSubs": "Checking subtitles…",
+    "openInHls": "Use in HLS Player",
+    "viewAnimePage": "Anime Page",
+    "jumpToEp": "Go to EP",
+    "upNext": "Up Next",
+    "watchNowBtn": "Watch now"
   },
   "sorts": {
     "popular": "Popular",
@@ -230,7 +246,7 @@
     "retry": "Try again"
   },
   "onboarding": {
-    "title": "Hi, I'm Yuki!",
+    "title": "Hi, I'm Nagisa Kubo!",
     "text": "Which device are you using? I'll tune the layout, card size and focus for it. You can change this later in Settings.",
     "pc": "Computer",
     "pcSub": "Desktop / notebook",
@@ -262,10 +278,10 @@
     "minimize": "Minimize",
     "recommend": "Recommend one",
     "thinking": "Scanning archive…",
-    "shortcuts": "S / Search · Arrows Cards · Y Yuki · Esc Close",
+    "shortcuts": "S / Search · Arrows Cards · K Kubo · Esc Close",
     "nextTip": "Next tip",
-    "hideYuki": "Hide Yuki",
-    "showYuki": "Show Yuki",
+    "hideYuki": "Hide Kubo",
+    "showYuki": "Show Kubo",
     "backToTop": "Back to top"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "EP {ep}",
     "aired": "Aired",
     "empty": "No new episodes in the next 24h for your Watching or Favorites list."
+  },
+  "offline": {
+    "tabLabel": "Offline Downloads",
+    "modalTitle": "Download for Offline Viewing",
+    "close": "Close",
+    "singleTab": "Episode {ep}",
+    "batchTab": "Batch Queue (Multiple)",
+    "downloadBtn": "Offline / Save",
+    "offlineReady": "Offline Ready",
+    "videoSavedBadge": "Episode saved on device",
+    "subsSavedBadge": "{count} subtitle tracks saved",
+    "watchOffline": "Watch Offline",
+    "exportFile": "Save File",
+    "deleteOffline": "Remove",
+    "streamUrlLabel": "Stream URL (.m3u8 or .mp4)",
+    "streamUrlHint": "Uses the resolved HLS link automatically or paste a .m3u8/.mp4 URL. For embed mirrors, you can still save offline subtitles or attach a local video file.",
+    "downloadEpisode": "Download EP {ep}",
+    "cancelDownload": "Cancel",
+    "saveSubsOnly": "Save {count} Subtitles",
+    "importLocalVideo": "Import Local Video",
+    "noStreamFound": "No .m3u8/.mp4 stream or subtitles found for this episode.",
+    "downloadFailed": "Could not download this stream. Check the URL or import a local video.",
+    "batchDesc": "Queue multiple episodes sequentially to watch anywhere without internet on mobile, PC, or Smart TV.",
+    "fromEp": "From episode",
+    "toEp": "To episode",
+    "allSeason": "Full Season",
+    "startBatch": "Download {count} Episodes",
+    "stopQueue": "Stop Queue",
+    "queueProgress": "Queue: {done} of {total} completed",
+    "emptyVault": "No offline episodes saved yet. Open any episode in the player and tap “Offline / Save” to store one or multiple episodes locally.",
+    "storageUsed": "{count} saved items · {size} used in browser storage",
+    "subsOnlyTag": "Subtitles only",
+    "phase": {
+      "resolving": "Resolving stream…",
+      "manifest": "Reading highest quality…",
+      "segments": "Downloading video…",
+      "video": "Downloading video…",
+      "subtitles": "Downloading subtitles…",
+      "saving": "Saving offline…"
+    },
+    "queueStatus": {
+      "queued": "Queued",
+      "running": "Downloading…",
+      "done": "Saved",
+      "subs-only": "Subs Saved",
+      "error": "Unavailable"
+    }
   }
 }

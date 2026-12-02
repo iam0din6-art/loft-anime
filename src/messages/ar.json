@@ -113,12 +113,15 @@
     "sakura": "ساكورا",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "إكسسوار تشيبي Yuki",
+    "yukiStyleLabel": "إكسسوار ناجيسا كوبو",
     "yukiStyles": {
       "classic": "كلاسيكي",
+      "scarf": "وشاح دافئ",
+      "cat": "أذنا قطة",
       "visor": "نظارة سايبر",
-      "cat": "آذان قطط",
-      "scarf": "وشاح دافئ"
+      "headphones": "سماعات رأس",
+      "beret": "قبعة بيريه",
+      "crown": "تاج صغير"
     },
     "tabs": {
       "appearance": "المظهر",
@@ -155,7 +158,12 @@
     "installBtn": "تثبيت Anime Loft",
     "installedBadge": "يعمل كتطبيق مثبّت",
     "iosGuide": "على iPhone/iPad: اضغط مشاركة في Safari ← إضافة إلى الشاشة الرئيسية.",
-    "desktopGuide": "في Chrome أو Edge، انقر أيقونة التثبيت في شريط العنوان."
+    "desktopGuide": "في Chrome أو Edge، انقر أيقونة التثبيت في شريط العنوان.",
+    "apiTitle": "واجهة API مدمجة بدون خادم (v1)",
+    "apiSub": "واجهة REST مجانية تعمل بدون خادم فيديو — الفهرس والحلقات والترجمات متعددة اللغات وأوقات التخطي ومصادر HLS.",
+    "apiCopy": "نسخ الرابط",
+    "apiCopied": "تم النسخ",
+    "apiOpen": "فتح JSON"
   },
   "player": {
     "prev": "السابق",
@@ -196,7 +204,15 @@
     "useEmbed": "استخدام الخوادم المدمجة",
     "cinemaMode": "وضع السينما (L)",
     "subtitles": "الترجمة",
-    "subtitlesOff": "إيقاف"
+    "subtitlesOff": "إيقاف",
+    "volume": "مستوى الصوت",
+    "uploadSub": "تحميل .srt/.vtt",
+    "searchingSubs": "جارٍ البحث عن الترجمات…",
+    "openInHls": "فتح في HLS",
+    "viewAnimePage": "صفحة الأنمي",
+    "jumpToEp": "انتقل لحلقة",
+    "upNext": "الحلقة التالية",
+    "watchNowBtn": "شاهد الآن"
   },
   "sorts": {
     "popular": "شائع",
@@ -230,7 +246,7 @@
     "retry": "حاول مرة أخرى"
   },
   "onboarding": {
-    "title": "مرحبًا، أنا Yuki!",
+    "title": "مرحبًا، أنا ناجيسا كوبو!",
     "text": "ما الجهاز الذي تستخدمه؟ سأضبط التخطيط وحجم البطاقات والتركيز له. يمكنك تغيير ذلك لاحقًا في الإعدادات.",
     "pc": "كمبيوتر",
     "pcSub": "مكتبي / محمول",
@@ -262,10 +278,10 @@
     "minimize": "تصغير",
     "recommend": "أوصِ بواحد",
     "thinking": "جارٍ البحث في الأرشيف…",
-    "shortcuts": "S / بحث · الأسهم البطاقات · Y يوكي · Esc إغلاق",
+    "shortcuts": "S / بحث · الأسهم للبطاقات · K كوبو · Esc إغلاق",
     "nextTip": "النصيحة التالية",
-    "hideYuki": "إخفاء Yuki",
-    "showYuki": "إظهار Yuki",
+    "hideYuki": "إخفاء كوبو",
+    "showYuki": "إظهار كوبو",
     "backToTop": "العودة للأعلى"
   },
   "a11y": {
@@ -353,5 +369,52 @@
     "ep": "ح {ep}",
     "aired": "عُرضت",
     "empty": "لا توجد حلقات جديدة خلال الـ 24 ساعة القادمة في قائمة المشاهدة أو المفضلة."
+  },
+  "offline": {
+    "tabLabel": "التنزيلات",
+    "modalTitle": "تنزيل للمشاهدة بدون إنترنت",
+    "close": "إغلاق",
+    "singleTab": "الحلقة {ep}",
+    "batchTab": "تنزيل متعدد (قائمة)",
+    "downloadBtn": "تنزيل / أوفلاين",
+    "offlineReady": "جاهز أوفلاين",
+    "videoSavedBadge": "الحلقة محفوظة على الجهاز",
+    "subsSavedBadge": "تم حفظ {count} ترجمات",
+    "watchOffline": "مشاهدة أوفلاين",
+    "exportFile": "حفظ الملف",
+    "deleteOffline": "حذف",
+    "streamUrlLabel": "رابط البث (.m3u8 أو .mp4)",
+    "streamUrlHint": "يستخدم رابط HLS تلقائيًا أو الصق رابط .m3u8/.mp4.",
+    "downloadEpisode": "تنزيل الحلقة {ep}",
+    "cancelDownload": "إلغاء",
+    "saveSubsOnly": "حفظ {count} ترجمات",
+    "importLocalVideo": "استيراد فيديو محلي",
+    "noStreamFound": "لم يتم العثور على رابط بث أو ترجمة.",
+    "downloadFailed": "تعذر تنزيل البث.",
+    "batchDesc": "نزّل عدة حلقات بالتتابع للمشاهدة لاحقًا بدون إنترنت.",
+    "fromEp": "من الحلقة",
+    "toEp": "إلى الحلقة",
+    "allSeason": "الموسم كاملًا",
+    "startBatch": "تنزيل {count} حلقات",
+    "stopQueue": "إيقاف القائمة",
+    "queueProgress": "تم تنزيل {done} من {total}",
+    "emptyVault": "لا توجد حلقات محفوظة بعد.",
+    "storageUsed": "{count} عناصر · {size} مستخدمة",
+    "subsOnlyTag": "ترجمة فقط",
+    "phase": {
+      "resolving": "جاري التحقق…",
+      "manifest": "أعلى جودة…",
+      "segments": "تنزيل الفيديو…",
+      "video": "تنزيل الفيديو…",
+      "subtitles": "تنزيل الترجمة…",
+      "saving": "جاري الحفظ…"
+    },
+    "queueStatus": {
+      "queued": "في الانتظار",
+      "running": "جاري التنزيل…",
+      "done": "محفوظ",
+      "subs-only": "ترجمة فقط",
+      "error": "غير متاح"
+    }
   }
 }

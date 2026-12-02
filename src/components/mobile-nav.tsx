@@ -20,7 +20,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line/15 bg-bg/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line/25 bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.45)] md:hidden"
       aria-label={t('mobile')}
     >
       {items.map((it) => {
@@ -31,11 +31,11 @@ export function MobileNav() {
             key={it.href}
             href={it.href}
             aria-current={active ? 'page' : undefined}
-            className={`relative flex min-h-[50px] flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] font-semibold transition-colors ${
-              active ? 'text-accent-hi' : 'text-muted hover:text-text'
+            className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors ${
+              active ? 'text-accent-hi' : 'text-text/75 hover:text-text'
             }`}
           >
-            {active && <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-accent-hi" />}
+            {active && <span className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-accent-hi" />}
             <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
             <span className="max-w-full truncate leading-none">{it.label}</span>
           </Link>

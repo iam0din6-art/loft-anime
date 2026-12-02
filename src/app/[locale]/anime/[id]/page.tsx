@@ -98,7 +98,7 @@ export default async function AnimePage({
       return (a.node.seasonYear || 9999) - (b.node.seasonYear || 9999);
     });
 
-  const episodeMetaMap = await getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes);
+  const episodeMetaMap = await getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title);
 
   const nextEpLabel = m.nextAiringEpisode
     ? tt('detail.nextEpisode', {

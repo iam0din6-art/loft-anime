@@ -1,4 +1,5 @@
 import type { StreamingEpisodeInfo } from './anilist';
+import { fetchKitsuEpisodesFallback } from './anime-api';
 
 export interface EpisodeMetaItem {
   episode: number;
@@ -19,6 +20,9 @@ interface AniZipEpisode {
 }
 
 interface AniZipResponse {
+  mappings?: {
+    kitsu_id?: number | null;
+  };
   episodes?: Record<string, AniZipEpisode>;
 }
 
@@ -40,7 +44,8 @@ function pickTitle(titles: Record<string, string> | undefined, locale: string): 
 export async function getEpisodeMetadataMap(
   anilistId: number,
   locale: string,
-  fallbackStreaming?: StreamingEpisodeInfo[] | null
+  fallbackStreaming?: StreamingEpisodeInfo[] | null,
+  fallbackTitle?: string
 ): Promise<Record<number, EpisodeMetaItem>> {
   const cacheKey = `${anilistId}:${locale}`;
   const hit = epCache.get(cacheKey);
@@ -64,6 +69,7 @@ export async function getEpisodeMetadataMap(
     });
   }
 
+  let kitsuId: number | null = null;
   try {
     const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${anilistId}`, {
       headers: { Accept: 'application/json' },
@@ -72,6 +78,7 @@ export async function getEpisodeMetadataMap(
     });
     if (res.ok) {
       const json = (await res.json()) as AniZipResponse;
+      kitsuId = typeof json.mappings?.kitsu_id === 'number' ? json.mappings.kitsu_id : null;
       if (json?.episodes && typeof json.episodes === 'object') {
         for (const [k, raw] of Object.entries(json.episodes)) {
           const num = Number(raw.episodeNumber ?? raw.episode ?? k);
@@ -89,6 +96,20 @@ export async function getEpisodeMetadataMap(
     }
   } catch {
     /* keep fallback */
+  }
+
+  // Fallback to Kitsu open API if AniZip + AniList yielded no episode metadata
+  if (Object.keys(result).length === 0 && (kitsuId || fallbackTitle)) {
+    const kitsuEps = await fetchKitsuEpisodesFallback(kitsuId, fallbackTitle);
+    for (const item of kitsuEps) {
+      result[item.episode] = {
+        episode: item.episode,
+        title: item.title,
+        thumbnail: item.thumbnail,
+        overview: item.overview,
+        length: item.durationMinutes
+      };
+    }
   }
 
   if (epCache.size > 150) {
