@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import {
+  Captions,
   FastForward,
   Gauge,
   Maximize,
@@ -56,6 +57,7 @@ export function HlsVideoPlayer({
   defaultQuality = 'auto',
   defaultSpeed = 1,
   initialTime = 0,
+  preferredLang = 'en',
   autoNext = true,
   labels,
   onProgress,
@@ -69,11 +71,14 @@ export function HlsVideoPlayer({
   defaultQuality?: string;
   defaultSpeed?: number;
   initialTime?: number;
+  preferredLang?: string;
   autoNext?: boolean;
   labels: {
     quality: string;
     speed: string;
     auto: string;
+    subtitles: string;
+    subtitlesOff: string;
     skipIntro: string;
     skipOutro: string;
     pip: string;
@@ -96,6 +101,7 @@ export function HlsVideoPlayer({
   const [bufferedPct, setBufferedPct] = useState(0);
   const [levels, setLevels] = useState<QualityLevel[]>([]);
   const [activeLevel, setActiveLevel] = useState<number>(-1);
+  const [activeTrack, setActiveTrack] = useState<number>(-1);
   const [speed, setSpeed] = useState<number>(defaultSpeed);
   const [isFs, setIsFs] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -195,6 +201,36 @@ export function HlsVideoPlayer({
       videoRef.current.playbackRate = speed;
     }
   }, [speed]);
+
+  useEffect(() => {
+    if (!tracks.length) {
+      setActiveTrack(-1);
+      return;
+    }
+    const langMatchMap: Record<string, RegExp> = {
+      pt: /portugu|pt-br|brazil/i,
+      bn: /bengali|bangla/i,
+      hi: /hindi/i,
+      es: /spanish|espa/i,
+      fr: /french|fran/i,
+      de: /german|deutsch/i,
+      ar: /arabic/i,
+      ru: /russian/i,
+      en: /english/i
+    };
+    const rx = langMatchMap[preferredLang] || /english/i;
+    const preferredIdx = tracks.findIndex((tr) => rx.test(tr.label));
+    const fallbackIdx = tracks.findIndex((tr) => /english/i.test(tr.label));
+    setActiveTrack(preferredIdx >= 0 ? preferredIdx : fallbackIdx >= 0 ? fallbackIdx : 0);
+  }, [tracks, preferredLang]);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || !v.textTracks) return;
+    for (let i = 0; i < v.textTracks.length; i++) {
+      v.textTracks[i].mode = i === activeTrack ? 'showing' : 'disabled';
+    }
+  }, [activeTrack, tracks]);
 
   useEffect(() => {
     function onFsChange() {
@@ -487,6 +523,28 @@ export function HlsVideoPlayer({
                   {levels.map((lv) => (
                     <option key={lv.index} value={lv.index} className="bg-[#0d101c] text-white">
                       {lv.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {/* Subtitle / CC Track Selector */}
+            {tracks.length > 0 && (
+              <label className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
+                <Captions className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                <select
+                  value={activeTrack}
+                  aria-label={labels.subtitles}
+                  onChange={(e) => setActiveTrack(Number(e.target.value))}
+                  className="max-w-[110px] bg-transparent text-xs font-semibold text-white outline-none"
+                >
+                  <option value={-1} className="bg-[#0d101c] text-white">
+                    {labels.subtitlesOff}
+                  </option>
+                  {tracks.map((tr, idx) => (
+                    <option key={tr.url} value={idx} className="bg-[#0d101c] text-white">
+                      {tr.label}
                     </option>
                   ))}
                 </select>

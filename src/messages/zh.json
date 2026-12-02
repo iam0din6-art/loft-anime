@@ -191,7 +191,9 @@
     "hlsSub": "粘贴 .m3u8 / .mp4 直链，或在 设置 → 播放器与 HLS 中配置 AniWatch API。",
     "hlsLoad": "播放视频流",
     "useEmbed": "切换回内置线路",
-    "cinemaMode": "影院模式 (L)"
+    "cinemaMode": "影院模式 (L)",
+    "subtitles": "字幕",
+    "subtitlesOff": "关闭"
   },
   "sorts": {
     "popular": "热门",
@@ -210,7 +212,7 @@
     "madeTitle": "在巴西制作，与 Discord 的朋友一起",
     "madeBody": "项目由一位巴西开发者与在 Discord 结识的几位朋友共同维护——从粉丝到粉丝。🌙",
     "langsTitle": "多种语言",
-    "langsBody": "界面提供 12 种语言（English、Português、Español、Français、Deutsch、日本語、한국어、Русский、中文、हिन्दी、العربية 支持 RTL、বাংলা），并随社区成长。",
+    "langsBody": "专为多语言社区打造，重点覆盖 Português (BR)、English、বাংলা（孟加拉语）与 हिन्दी（印地语），同时完整支持其他 8 种语言（Español、Français、Deutsch、日本語、한국어、Русский、中文、العربية RTL）。",
     "join": "加入 Discord"
   },
   "notfound": {

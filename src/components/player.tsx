@@ -20,7 +20,7 @@ import {
   Settings2,
   TvMinimalPlay
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ADULT_EXTERNAL_SOURCES, DEFAULT_SERVERS, buildEmbedUrl } from '@/lib/servers';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
@@ -68,6 +68,7 @@ export function Player({
   unknownEpisodes?: boolean;
   episodeTitles?: Record<number, string>;
 }) {
+  const locale = useLocale();
   const t = useTranslations('player');
   const tt = useTranslations('tabs');
   const tAl = useTranslations('anilistSync');
@@ -664,11 +665,14 @@ export function Player({
                 defaultQuality={hlsQuality}
                 defaultSpeed={hlsSpeed}
                 initialTime={savedContinueTime}
+                preferredLang={locale}
                 autoNext={autoNext}
                 labels={{
                   quality: t('quality'),
                   speed: t('speed'),
                   auto: t('auto'),
+                  subtitles: t('subtitles'),
+                  subtitlesOff: t('subtitlesOff'),
                   skipIntro: t('skipIntro'),
                   skipOutro: t('skipOutro'),
                   pip: t('pip'),

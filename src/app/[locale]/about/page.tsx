@@ -2,6 +2,8 @@ import { unstable_setRequestLocale, getTranslations } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { AdblockTip } from '@/components/adblock-tip';
+import { Link } from '@/i18n/navigation';
+import { FEATURED_LOCALES } from '@/i18n/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +42,26 @@ export default async function AboutPage({ params: { locale } }: { params: { loca
           <section className="mt-10 space-y-4">
             <h2 className="text-xl font-semibold">{t('langsTitle')}</h2>
             <p className="text-muted">{t('langsBody')}</p>
+            <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-4">
+              {FEATURED_LOCALES.map((loc) => {
+                const active = locale === loc.code;
+                return (
+                  <Link
+                    key={loc.code}
+                    href="/about"
+                    locale={loc.code}
+                    className={`flex flex-col rounded-xl border px-3.5 py-2.5 transition-colors ${
+                      active
+                        ? 'border-accent-hi bg-raised/70 text-text ring-1 ring-accent-hi'
+                        : 'border-line/20 bg-surface/70 text-text hover:border-accent-hi/60 hover:bg-raised/40'
+                    }`}
+                  >
+                    <span className="text-sm font-semibold">{loc.label}</span>
+                    <span className="text-xs text-muted">{loc.region}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </section>
 
           <div className="mt-12 flex flex-wrap gap-3">

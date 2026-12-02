@@ -7,6 +7,14 @@ import { useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
 import { RailScroller } from './rail-scroller';
 
+function fmtTimestamp(sec?: number): string | null {
+  if (!sec || !Number.isFinite(sec) || sec < 10) return null;
+  const total = Math.floor(sec);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 export function ContinueWatching() {
   const t = useTranslations('rows');
   const tList = useTranslations('list');
@@ -29,6 +37,7 @@ export function ContinueWatching() {
       <RailScroller>
         {items.map((c) => {
           const pct = c.duration && c.time ? Math.min(100, Math.round((c.time / c.duration) * 100)) : 20;
+          const timeStamp = fmtTimestamp(c.time);
           return (
             <div key={c.id} className="group relative flex w-[148px] shrink-0 snap-start flex-col gap-1.5 sm:w-[172px] md:w-[188px]">
               <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
@@ -49,7 +58,7 @@ export function ContinueWatching() {
                     </span>
                   </div>
                   <span className="absolute bottom-2 start-2 rounded-md bg-black/80 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
-                    EP {c.ep}
+                    EP {c.ep}{timeStamp ? ` · ${timeStamp}` : ''}
                   </span>
                   <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
                     <div className="h-full bg-accent-hi" style={{ width: `${pct}%` }} />

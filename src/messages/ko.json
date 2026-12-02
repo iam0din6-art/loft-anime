@@ -191,7 +191,9 @@
     "hlsSub": "직접 .m3u8 / .mp4 링크를 입력하거나 설정 → 플레이어 및 HLS에서 AniWatch API를 지정하세요.",
     "hlsLoad": "재생",
     "useEmbed": "임베드 서버 사용하기",
-    "cinemaMode": "시네마 모드 (L)"
+    "cinemaMode": "시네마 모드 (L)",
+    "subtitles": "자막",
+    "subtitlesOff": "끄기"
   },
   "sorts": {
     "popular": "인기순",
@@ -210,7 +212,7 @@
     "madeTitle": "브라질에서 Discord 친구들과 제작",
     "madeBody": "브라질 개발자와 Discord에서 만난 친구들이 팬의 마음으로 운영합니다. 🌙",
     "langsTitle": "다국어 지원",
-    "langsBody": "현재 12개 언어를 지원합니다 (English, Português, Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, हिन्दी, العربية RTL 지원, বাংলা).",
+    "langsBody": "Português (BR), English, বাংলা(벵골어), हिन्दी(힌디어) 커뮤니티를 중심으로 총 12개 언어(Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية RTL 포함)를 지원합니다.",
     "join": "Discord 참여"
   },
   "notfound": {

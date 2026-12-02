@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
-import { localeNames, locales } from '@/i18n/config';
+import { FEATURED_LOCALES, localeNames, locales } from '@/i18n/config';
 import { DEFAULT_SERVERS } from '@/lib/servers';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { useAuth } from './auth-provider';
@@ -323,6 +323,26 @@ export function Settings() {
           </Card>
 
           <Card title={t('language')} Icon={Globe}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {FEATURED_LOCALES.map((loc) => {
+                const active = locale === loc.code;
+                return (
+                  <button
+                    key={loc.code}
+                    type="button"
+                    onClick={() => router.push(pathname, { locale: loc.code })}
+                    className={`flex flex-col items-start rounded-xl border px-3 py-2 text-start transition-colors ${
+                      active
+                        ? 'border-accent-hi bg-raised/60 text-text ring-1 ring-accent-hi'
+                        : 'border-line/20 bg-surface/60 text-text hover:bg-raised/35'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">{loc.label}</span>
+                    <span className="text-[11px] text-muted">{loc.region}</span>
+                  </button>
+                );
+              })}
+            </div>
             <select
               value={locale}
               aria-label={t('language')}

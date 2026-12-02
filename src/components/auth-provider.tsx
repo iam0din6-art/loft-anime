@@ -779,7 +779,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const saveContinue = useCallback((item: ContinueItem) => {
-    const next = { ...continueRef.current, [String(item.id)]: item };
+    const prev = continueRef.current[String(item.id)];
+    const sameEpisode = prev && prev.ep === item.ep;
+    const merged: ContinueItem = {
+      ...item,
+      time: typeof item.time === 'number' ? item.time : sameEpisode ? prev.time : undefined,
+      duration: typeof item.duration === 'number' ? item.duration : sameEpisode ? prev.duration : undefined
+    };
+    const next = { ...continueRef.current, [String(item.id)]: merged };
     continueRef.current = next;
     setContinueMap(next);
     writeLocalContinue(next);

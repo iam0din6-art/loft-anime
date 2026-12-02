@@ -31,9 +31,9 @@
 **Anime Loft** was born from a simple idea: a place where you get home, open the site and **just watch anime**, easygoing, without worrying about anything.
 
 - 🚫 **Non-profit.** No ads, no paywall, no catch.
-- 🔒 **Private codebase.** Maintained exclusively for the Anime Loft community.
-- 🌍 **Truly multilingual.** Interface in **12 languages** (`en`, `pt`, `es`, `fr`, `de`, `ja`, `ko`, `ru`, `zh`, `hi`, `ar` RTL, `bn`).
-- 🇧🇷 **Created by a Brazilian** together with friends from Discord — fan to fan.
+- 🔒 **Private codebase.** Maintained exclusively for the Anime Loft community *(set repository visibility to Private in GitHub Settings)*.
+- 🌍 **Truly multilingual.** Interface in **12 languages** with core community focus on **Português (BR)**, **English**, **বাংলা (Bengali)**, and **हिन्दी (Hindi)**, plus `es`, `fr`, `de`, `ja`, `ko`, `ru`, `zh`, and `ar` (RTL).
+- 🇧🇷 **Created in Brazil** together with friends from Discord — built for fans worldwide.
 
 > Anime Loft does not host any video files. Streams come from third-party providers or optional self-hosted HLS endpoints, and catalog data comes from AniList.
 

@@ -191,7 +191,9 @@
     "hlsSub": "直接 .m3u8 / .mp4 のURLを貼り付けるか、設定 → 再生と HLS で AniWatch API を設定してください。",
     "hlsLoad": "再生する",
     "useEmbed": "埋め込みサーバーを使う",
-    "cinemaMode": "シネマモード (L)"
+    "cinemaMode": "シネマモード (L)",
+    "subtitles": "字幕",
+    "subtitlesOff": "オフ"
   },
   "sorts": {
     "popular": "人気順",
@@ -210,7 +212,7 @@
     "madeTitle": "ブラジル発、Discord の仲間とともに",
     "madeBody": "ブラジルの開発者と Discord の仲間たちによって、ファンからファンへ届けられています。🌙",
     "langsTitle": "多言語対応",
-    "langsBody": "現在 12 言語に対応しています (English, Português, Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, हिन्दी, العربية RTL対応, বাংলা)。",
+    "langsBody": "Português (BR)・English・বাংলা（ベンガル語）・हिन्दी（ヒンディー語）を中心に、合計12言語（Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية RTL対応）に対応しています。",
     "join": "Discord に参加"
   },
   "notfound": {

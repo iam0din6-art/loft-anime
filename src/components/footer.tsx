@@ -1,6 +1,7 @@
-import { ShieldCheck } from 'lucide-react';
+import { Globe, ShieldCheck } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { FEATURED_LOCALES } from '@/i18n/config';
 
 export async function Footer() {
   const t = await getTranslations();
@@ -33,6 +34,17 @@ export async function Footer() {
             uBlock Origin
           </a>
         </p>
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
+          <Globe className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+          {FEATURED_LOCALES.map((loc, idx) => (
+            <span key={loc.code} className="inline-flex items-center gap-3">
+              <Link href="/" locale={loc.code} className="font-medium transition-colors hover:text-accent-hi">
+                {loc.label}
+              </Link>
+              {idx < FEATURED_LOCALES.length - 1 && <span aria-hidden="true">·</span>}
+            </span>
+          ))}
+        </div>
         <div className="flex flex-wrap justify-center gap-4">
           <a className="transition-colors hover:text-text" href="https://discord.gg/3qeKkseWSs" target="_blank" rel="noopener noreferrer">
             Discord

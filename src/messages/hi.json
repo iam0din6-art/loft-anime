@@ -191,7 +191,9 @@
     "hlsSub": "सीधा .m3u8 / .mp4 लिंक पेस्ट करें या सेटिंग्स → प्लेयर और HLS में AniWatch API सेट करें।",
     "hlsLoad": "स्ट्रीम चलाएँ",
     "useEmbed": "एम्बेड सर्वर उपयोग करें",
-    "cinemaMode": "सिनेमा मोड (L)"
+    "cinemaMode": "सिनेमा मोड (L)",
+    "subtitles": "सबटाइटल",
+    "subtitlesOff": "बंद"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -210,7 +212,7 @@
     "madeTitle": "ब्राज़ील में बनाया गया, Discord के दोस्तों के साथ",
     "madeBody": "प्रोजेक्ट को एक ब्राज़ीली डेवलपर कुछ दोस्तों के साथ Discord पर मिले — फैन से फैन तक। 🌙",
     "langsTitle": "कई भाषाएं",
-    "langsBody": "इंटरफ़ेस 12 भाषाओं में उपलब्ध है (English, Português, Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, हिन्दी, العربية RTL के साथ, বাংলা) और समुदाय के साथ बढ़ता है।",
+    "langsBody": "बहुभाषी अनुभव के लिए निर्मित — विशेष रूप से हिन्दी (Hindi), বাংলা (Bengali), English और Português (BR) समुदायों पर केंद्रित, साथ में 8 अन्य भाषाएँ (Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية RTL सहित)।",
     "join": "Discord से जुड़ें"
   },
   "notfound": {

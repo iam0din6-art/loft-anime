@@ -191,7 +191,9 @@
     "hlsSub": "Pega un enlace directo .m3u8 / .mp4 o configura una API AniWatch en Ajustes → Reproductor y HLS.",
     "hlsLoad": "Reproducir",
     "useEmbed": "Usar Servidores Embed",
-    "cinemaMode": "Modo Cine (L)"
+    "cinemaMode": "Modo Cine (L)",
+    "subtitles": "Subtítulos",
+    "subtitlesOff": "Desactivados"
   },
   "sorts": {
     "popular": "Popular",
@@ -210,7 +212,7 @@
     "madeTitle": "Hecho en Brasil, con amigos de Discord",
     "madeBody": "El proyecto es mantenido por un desarrollador brasileño junto con unos amigos conocidos en Discord — de fan a fan. 🌙",
     "langsTitle": "Muchos idiomas",
-    "langsBody": "La interfaz está disponible en 12 idiomas (English, Português, Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, हिन्दी, العربية con RTL, বাংলা) y crece con la comunidad.",
+    "langsBody": "Diseñado para ser multilingüe con enfoque principal en Português (BR), English, বাংলা (Bengalí) e हिन्दी (Hindi), además de otros 8 idiomas (Español, Français, Deutsch, 日本語, 한국어, Русский, 中文 y العربية con RTL).",
     "join": "Únete al Discord"
   },
   "notfound": {
