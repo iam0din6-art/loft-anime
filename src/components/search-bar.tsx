@@ -35,15 +35,12 @@ export function SearchBar() {
   }, [urlQuery]);
 
   useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const tag = document.activeElement?.tagName;
-      if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
+    function onEscape() {
+      setOpen(false);
+      inputRef.current?.blur();
     }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('loft:escape', onEscape);
+    return () => window.removeEventListener('loft:escape', onEscape);
   }, []);
 
   useEffect(() => {
@@ -101,6 +98,12 @@ export function SearchBar() {
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setOpen(false);
+      inputRef.current?.blur();
+      return;
+    }
     if (!open || !results.length) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -108,9 +111,6 @@ export function SearchBar() {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIdx((i) => Math.max(-1, i - 1));
-    } else if (e.key === 'Escape') {
-      setOpen(false);
-      inputRef.current?.blur();
     }
   }
 
@@ -123,6 +123,7 @@ export function SearchBar() {
         <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         <input
           ref={inputRef}
+          data-loft-search="true"
           value={q}
           onFocus={() => setOpen(true)}
           onChange={(e) => {
@@ -149,7 +150,7 @@ export function SearchBar() {
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
-        <kbd className="hidden rounded border border-line/25 px-1.5 text-[10px] text-muted sm:block">/</kbd>
+        <kbd className="hidden rounded border border-line/25 px-1.5 text-[10px] text-muted sm:block">S</kbd>
       </form>
 
       {open && q.trim().length >= 2 && (results.length > 0 || loading) && (

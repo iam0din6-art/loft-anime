@@ -1,14 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Cloud, Gamepad2, Github, LogOut, Settings, User } from 'lucide-react';
+import { ChevronDown, Cloud, Gamepad2, LogOut, Radio, Settings, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { useAuth } from './auth-provider';
 
 export function AccountButton() {
   const t = useTranslations('nav');
-  const tGh = useTranslations('github');
   const tDc = useTranslations('discord');
   const tAl = useTranslations('anilistSync');
   const {
@@ -17,14 +16,13 @@ export function AccountButton() {
     clientId,
     login,
     logout,
-    githubUser,
-    githubAuthLoading,
-    loginWithGitHub,
-    logoutGitHub,
     discordUser,
     discordAuthLoading,
     loginWithDiscord,
-    logoutDiscord
+    logoutDiscord,
+    rpcEnabled,
+    setRpcEnabled,
+    presence
   } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -33,19 +31,24 @@ export function AccountButton() {
     function onClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
+    function onEscape() {
+      setOpen(false);
+    }
     document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    window.addEventListener('loft:escape', onEscape);
+    return () => {
+      document.removeEventListener('mousedown', onClick);
+      window.removeEventListener('loft:escape', onEscape);
+    };
   }, []);
 
   const signedInName =
-    githubUser?.name ||
-    githubUser?.login ||
     discordUser?.global_name ||
     discordUser?.username ||
     viewer?.name ||
     null;
   const avatarUrl =
-    githubUser?.avatar_url || discordUser?.avatar_url || viewer?.avatar?.medium || null;
+    discordUser?.avatar_url || viewer?.avatar?.medium || null;
 
   return (
     <div ref={ref} className="relative">
@@ -56,7 +59,7 @@ export function AccountButton() {
           aria-expanded={open}
           className="flex h-10 items-center gap-2 rounded-xl bg-raised px-2.5 text-sm font-semibold text-text transition-colors hover:bg-accent/20"
         >
-          <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent text-xs font-bold text-white">
+          <span className="relative grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent text-xs font-bold text-white">
             {avatarUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={avatarUrl} alt={signedInName} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
@@ -80,15 +83,9 @@ export function AccountButton() {
       )}
 
       {open && (
-        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-64 rounded-2xl border border-line/25 bg-surface p-2 text-text shadow-2xl">
-          {(githubUser || discordUser || viewer) && (
+        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-line/25 bg-surface p-2 text-text shadow-2xl">
+          {(discordUser || viewer) && (
             <div className="mb-1.5 space-y-1 border-b border-line/15 px-2.5 py-2">
-              {githubUser && (
-                <div>
-                  <p className="truncate text-sm font-semibold">{githubUser.name || githubUser.login}</p>
-                  <p className="truncate text-xs text-muted">@{githubUser.login} · GitHub</p>
-                </div>
-              )}
               {discordUser && (
                 <div>
                   <p className="truncate text-sm font-semibold">{discordUser.global_name || discordUser.username}</p>
@@ -119,21 +116,6 @@ export function AccountButton() {
             </button>
           )}
 
-          {!githubUser && (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                loginWithGitHub();
-              }}
-              disabled={githubAuthLoading}
-              className="mb-1.5 flex w-full items-center gap-2.5 rounded-xl bg-accent px-3 py-2.5 text-start text-sm font-semibold text-white transition-colors hover:bg-accent-hi disabled:opacity-50"
-            >
-              <Github className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{githubAuthLoading ? '…' : tGh('connect')}</span>
-            </button>
-          )}
-
           {!token && (
             clientId ? (
               <button
@@ -158,6 +140,27 @@ export function AccountButton() {
               </Link>
             )
           )}
+
+          {/* Quick Discord Rich Presence toggle */}
+          <div className="mb-1.5 rounded-xl border border-line/15 bg-raised/50 px-3 py-2">
+            <label className="flex cursor-pointer items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-xs font-semibold text-text">
+                <Radio className={`h-3.5 w-3.5 ${rpcEnabled ? 'text-emerald-400' : 'text-muted'}`} aria-hidden="true" />
+                <span>{tDc('rpcTitle')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={rpcEnabled}
+                onChange={(e) => setRpcEnabled(e.target.checked)}
+                className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-[#5865F2] checked:bg-[#5865F2] before:absolute before:left-0.5 before:top-0.5 before:h-3.5 before:w-3.5 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+              />
+            </label>
+            {rpcEnabled && presence.mode !== 'idle' && (
+              <p className="mt-1.5 truncate text-[11px] text-muted">
+                {presence.details} · {presence.state}
+              </p>
+            )}
+          </div>
 
           <Link
             href="/list"
@@ -199,20 +202,6 @@ export function AccountButton() {
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               {tDc('disconnect')}
-            </button>
-          )}
-
-          {githubUser && (
-            <button
-              type="button"
-              onClick={() => {
-                logoutGitHub();
-                setOpen(false);
-              }}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-red-400 transition-colors hover:bg-raised"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              {tGh('disconnect')}
             </button>
           )}
 

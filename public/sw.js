@@ -1,6 +1,16 @@
-const CACHE = 'loft-v4';
+const CACHE = 'loft-v5';
+const OFFLINE_URL = '/offline.html';
+const PRECACHE = [OFFLINE_URL, '/assets/icon-192.png', '/assets/icon-512.png', '/assets/yuki-chibi.png'];
 
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(PRECACHE))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
+  );
+});
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -17,16 +27,25 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept Next.js chunks, API calls, or HTML navigations so fresh deploys appear immediately
-  if (
-    req.mode === 'navigate' ||
-    url.pathname.startsWith('/_next/') ||
-    url.pathname.startsWith('/api/')
-  ) {
+  // Never cache Next.js chunks or dynamic API responses
+  if (url.pathname.startsWith('/_next/') || url.pathname.startsWith('/api/')) {
     return;
   }
 
-  // Only cache static public icons/images (/assets/*)
+  // Network-first for HTML navigations with clean offline.html fallback
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(async () => {
+        const cachedPage = await caches.match(req);
+        if (cachedPage) return cachedPage;
+        const offline = await caches.match(OFFLINE_URL);
+        return offline || Response.error();
+      })
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for static public assets (/assets/*)
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
       caches.match(req).then((hit) => {

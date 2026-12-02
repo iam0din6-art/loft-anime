@@ -14,6 +14,7 @@ import { TrailerButton } from '@/components/trailer-button';
 import { AnimeCard } from '@/components/anime-card';
 import { RailScroller } from '@/components/rail-scroller';
 import { AnimeDetailTabs } from '@/components/anime-detail-tabs';
+import { AnimePresenceBridge } from '@/components/discord-presence-tracker';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,13 +61,42 @@ export default async function AnimePage({
   const title = titleOf(m, locale);
   const altTitle = m.title.romaji !== title ? m.title.romaji : m.title.native;
   const desc = strip(m.description);
-  const studio = m.studios?.nodes?.[0]?.name;
+  const studioNode = m.studios?.nodes?.[0];
+  const studio = studioNode?.name;
+  const studioId = studioNode?.id;
   const score = m.averageScore ? (m.averageScore / 10).toFixed(1) : null;
   const banner = m.bannerImage || coverOf(m);
 
   const recommendations = (m.recommendations?.nodes ?? [])
     .map((n) => n.mediaRecommendation)
     .filter((item): item is Media => Boolean(item && !item.isAdult));
+
+  const RELATION_ORDER: Record<string, number> = {
+    PREQUEL: 1,
+    PARENT: 2,
+    SEQUEL: 3,
+    SIDE_STORY: 4,
+    ALTERNATIVE: 5,
+    SPIN_OFF: 6,
+    SUMMARY: 7
+  };
+
+  const franchiseRelations = (m.relations?.edges ?? [])
+    .filter(
+      (edge): edge is { relationType: string; node: Media & { type?: string | null } } =>
+        Boolean(
+          edge.relationType &&
+            edge.node &&
+            edge.node.type === 'ANIME' &&
+            !edge.node.isAdult &&
+            RELATION_ORDER[edge.relationType] !== undefined
+        )
+    )
+    .sort((a, b) => {
+      const rankDiff = (RELATION_ORDER[a.relationType] || 99) - (RELATION_ORDER[b.relationType] || 99);
+      if (rankDiff !== 0) return rankDiff;
+      return (a.node.seasonYear || 9999) - (b.node.seasonYear || 9999);
+    });
 
   const episodeMetaMap = await getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes);
 
@@ -80,6 +110,7 @@ export default async function AnimePage({
     : null;
 
   const hasOverview = Boolean(desc || m.genres?.length || studio || m.seasonYear);
+  const hasFranchise = franchiseRelations.length > 0;
   const hasMoreLikeThis = recommendations.length > 0;
 
   const overviewSection = (
@@ -108,6 +139,48 @@ export default async function AnimePage({
     </div>
   );
 
+  const franchiseSection = hasFranchise ? (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {franchiseRelations.map((edge) => {
+        const rel = edge.node;
+        const relTitle = titleOf(rel, locale);
+        return (
+          <Link
+            key={`${edge.relationType}-${rel.id}`}
+            href={`/anime/${rel.id}`}
+            className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-surface/80 p-2.5 transition-colors hover:border-accent-hi hover:bg-raised"
+          >
+            <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-card">
+              <CoverImage
+                src={coverOf(rel)}
+                alt={relTitle}
+                fallbackTitle={relTitle}
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-hi">
+                {tt(`detail.relations.${edge.relationType}`)}
+              </span>
+              <p className="mt-0.5 line-clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
+                {relTitle}
+              </p>
+              <span className="mt-1 flex items-center gap-1.5 text-[11px] tabular-nums text-muted">
+                {rel.format && <span>{rel.format}</span>}
+                {rel.seasonYear && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{rel.seasonYear}</span>
+                  </>
+                )}
+              </span>
+            </div>
+          </Link>
+        );
+      })}
+    </div>
+  ) : null;
+
   const moreLikeThisSection = hasMoreLikeThis ? (
     <RailScroller>
       {recommendations.map((rec) => (
@@ -120,6 +193,7 @@ export default async function AnimePage({
 
   return (
     <>
+      <AnimePresenceBridge animeId={m.id} title={title} cover={coverOf(m)} genres={m.genres} />
       <Header />
       <main id="main" className="min-h-screen">
         {/* Full-bleed Crunchyroll-style hero banner melting into page background */}
@@ -154,7 +228,14 @@ export default async function AnimePage({
                 {m.seasonYear && <span>{m.seasonYear}</span>}
                 {m.episodes && <span>{tt('common.episodes', { n: m.episodes })}</span>}
                 {m.duration && <span>{m.duration} min</span>}
-                {studio && <span>{studio}</span>}
+                {studio &&
+                  (studioId ? (
+                    <Link href={`/browse?studio=${studioId}`} className="font-medium text-accent-hi hover:underline">
+                      {studio}
+                    </Link>
+                  ) : (
+                    <span>{studio}</span>
+                  ))}
                 {nextEpLabel && (
                   <span className="rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent-hi">
                     {nextEpLabel}
@@ -210,8 +291,10 @@ export default async function AnimePage({
             totalEpisodes={m.episodes}
             episodeMetaMap={episodeMetaMap}
             hasOverview={hasOverview}
+            hasFranchise={hasFranchise}
             hasMoreLikeThis={hasMoreLikeThis}
             overviewSection={overviewSection}
+            franchiseSection={franchiseSection}
             moreLikeThisSection={moreLikeThisSection}
           />
         </div>

@@ -4,18 +4,22 @@ import { useEffect, useState } from 'react';
 import {
   Check,
   Cloud,
+  Copy,
   Download,
-  ExternalLink,
+  FastForward,
   Gamepad2,
-  Github,
   Globe,
   Heart,
+  Link2,
   Monitor,
   Palette,
+  PlaySquare,
+  Radio,
   RefreshCw,
   Server,
   ShieldAlert,
   Smartphone,
+  Sparkles,
   Trash2,
   Tv,
   Upload
@@ -28,9 +32,11 @@ import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { useAuth } from './auth-provider';
 import type { Theme } from './theme-toggle';
 
+type SettingsTab = 'appearance' | 'player' | 'accounts' | 'apps';
+
 function Card({ title, Icon, children }: { title: string; Icon: typeof Palette; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line/20 bg-surface/75 p-5 backdrop-blur-md">
+    <section className="rounded-2xl border border-line/15 bg-surface/80 p-5 backdrop-blur-md">
       <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
         <Icon className="h-4 w-4 text-accent-hi" aria-hidden="true" />
         {title}
@@ -41,17 +47,21 @@ function Card({ title, Icon, children }: { title: string; Icon: typeof Palette; 
 }
 
 const THEME_OPTIONS: { id: Theme; bg: string; accent: string }[] = [
+  { id: 'anilili', bg: '#07080f', accent: '#6366f1' },
+  { id: 'animeflix', bg: '#09090c', accent: '#e50914' },
   { id: 'dark', bg: '#050b14', accent: '#0193e9' },
   { id: 'oled', bg: '#000000', accent: '#38cbf8' },
   { id: 'sakura', bg: '#0d0914', accent: '#e11d74' },
-  { id: 'light', bg: '#f0f7fc', accent: '#0284c7' }
+  { id: 'light', bg: '#f5f7fb', accent: '#4f46e5' }
 ];
+
+const QUALITY_OPTIONS = ['auto', '1080p', '720p', '480p', '360p'];
+const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
 export function Settings() {
   const locale = useLocale();
   const t = useTranslations('settings');
   const tp = useTranslations('player');
-  const tGh = useTranslations('github');
   const tDc = useTranslations('discord');
   const tAl = useTranslations('anilistSync');
   const router = useRouter();
@@ -67,37 +77,46 @@ export function Settings() {
     anilistLoading,
     anilistAuthError,
     refreshAniListLibrary,
-    githubUser,
-    githubCallbackUrl,
-    githubAuthLoading,
-    githubAuthError,
-    loginWithGitHub,
-    logoutGitHub,
     discordUser,
     discordCallbackUrl,
     discordAuthLoading,
     discordAuthError,
     loginWithDiscord,
     logoutDiscord,
-    syncNow,
-    syncStatus,
-    gistUrl,
+    rpcEnabled,
+    rpcShowBrowsing,
+    presence,
+    setRpcEnabled,
+    setRpcShowBrowsing,
     favs,
     continueMap,
     importLibrary,
     clearLibrary
   } = useAuth();
 
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [tab, setTab] = useState<SettingsTab>('appearance');
+  const [theme, setTheme] = useState<Theme>('anilili');
   const [device, setDevice] = useState<'pc' | 'tv' | 'mobile'>('pc');
+  const [yukiStyle, setYukiStyle] = useState<'classic' | 'visor' | 'cat' | 'scarf'>('classic');
   const [nsfw, setNsfw] = useState(false);
+
+  // Player & HLS preferences (Anilili style)
+  const [playerEngine, setPlayerEngine] = useState<'embed' | 'hls'>('embed');
   const [defaultServer, setDefaultServer] = useState(DEFAULT_SERVERS[0].id);
   const [defaultAudio, setDefaultAudio] = useState<'sub' | 'dub'>('sub');
+  const [hlsQuality, setHlsQuality] = useState('auto');
+  const [hlsSpeed, setHlsSpeed] = useState(1);
+  const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
+  const [hlsEndpoint, setHlsEndpoint] = useState('');
   const [autoSwitch, setAutoSwitch] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
+
   const [clientInput, setClientInput] = useState('');
   const [anilistError, setAnilistError] = useState(false);
   const [cleared, setCleared] = useState(false);
+  const [copiedRpc, setCopiedRpc] = useState(false);
+  const [syncCodeInput, setSyncCodeInput] = useState('');
+  const [copiedSync, setCopiedSync] = useState(false);
   const [backupNotice, setBackupNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [version, setVersion] = useState('');
   const [originUrl, setOriginUrl] = useState('');
@@ -105,18 +124,30 @@ export function Settings() {
   useEffect(() => {
     const savedTheme = localStorage.getItem('loft_theme') as Theme | null;
     setTheme(
-      savedTheme === 'oled' || savedTheme === 'sakura' || savedTheme === 'light' ? savedTheme : 'dark'
+      savedTheme && THEME_OPTIONS.some((x) => x.id === savedTheme) ? savedTheme : 'anilili'
     );
     const dev = localStorage.getItem('loft_device');
     setDevice(dev === 'tv' || dev === 'mobile' ? dev : 'pc');
+    const ys = localStorage.getItem('loft_yuki_style');
+    if (ys === 'visor' || ys === 'cat' || ys === 'scarf') setYukiStyle(ys);
     setNsfw(document.cookie.includes('loft_nsfw=1'));
+
+    const eng = localStorage.getItem('loft_player_engine');
+    setPlayerEngine(eng === 'hls' ? 'hls' : 'embed');
     const srv = localStorage.getItem('loft_default_server');
     setDefaultServer(srv && DEFAULT_SERVERS.some((s) => s.id === srv) ? srv : DEFAULT_SERVERS[0].id);
     setDefaultAudio(localStorage.getItem('loft_audio') === 'dub' ? 'dub' : 'sub');
+    setHlsQuality(localStorage.getItem('loft_hls_quality') || 'auto');
+    const spd = Number(localStorage.getItem('loft_hls_speed'));
+    setHlsSpeed(spd >= 0.5 && spd <= 2 ? spd : 1);
+    const skip = localStorage.getItem('loft_aniskip');
+    setAniSkipMode(skip === 'off' || skip === 'auto' ? skip : 'button');
+    setHlsEndpoint(localStorage.getItem('loft_hls_api') || '');
     setAutoSwitch(localStorage.getItem('loft_auto_switch') !== '0');
     setAutoNext(localStorage.getItem('loft_autonext') !== '0');
+
     setClientInput(clientId);
-    setVersion('0.4.0');
+    setVersion('0.5.0');
     setOriginUrl(window.location.origin);
   }, [clientId]);
 
@@ -159,6 +190,39 @@ export function Settings() {
     reader.readAsText(file);
   }
 
+  async function copySyncCode() {
+    try {
+      const payload = JSON.stringify({
+        favs: favs.slice(0, 100),
+        continueWatching: continueMap
+      });
+      const code = btoa(unescape(encodeURIComponent(payload)));
+      await navigator.clipboard.writeText(code);
+      setCopiedSync(true);
+      setTimeout(() => setCopiedSync(false), 2500);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function applySyncCode() {
+    const raw = syncCodeInput.trim();
+    if (!raw) return;
+    try {
+      const decoded = decodeURIComponent(escape(atob(raw)));
+      const parsed = JSON.parse(decoded);
+      if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.favs) && !parsed.continueWatching)) {
+        throw new Error('Invalid');
+      }
+      const count = importLibrary(parsed);
+      setSyncCodeInput('');
+      setBackupNotice({ kind: 'ok', text: t('imported', { n: count }) });
+    } catch {
+      setBackupNotice({ kind: 'err', text: t('importError') });
+    }
+    setTimeout(() => setBackupNotice(null), 4000);
+  }
+
   function applyTheme(next: Theme) {
     setTheme(next);
     localStorage.setItem('loft_theme', next);
@@ -172,460 +236,681 @@ export function Settings() {
     router.refresh();
   }
 
+  async function copyPresenceText() {
+    const text =
+      presence.mode === 'watching'
+        ? `Anime Loft — ${presence.details} (${presence.state})`
+        : `${presence.details} — ${presence.state || tDc('presence.browsingHome')}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedRpc(true);
+      setTimeout(() => setCopiedRpc(false), 2500);
+    } catch {
+      /* ignore */
+    }
+  }
+
   const field =
-    'min-h-[42px] w-full rounded-xl border border-line/25 bg-surface px-3 py-2 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
+    'min-h-[42px] w-full rounded-xl border border-line/20 bg-surface px-3 py-2 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
 
   const switchCls =
     'relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-accent checked:bg-accent before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:shadow before:transition-transform checked:before:translate-x-4';
 
+  const TABS: { id: SettingsTab; label: string; Icon: typeof Palette }[] = [
+    { id: 'appearance', label: t('tabs.appearance'), Icon: Palette },
+    { id: 'player', label: t('tabs.player'), Icon: PlaySquare },
+    { id: 'accounts', label: t('tabs.accounts'), Icon: Cloud },
+    { id: 'apps', label: t('tabs.apps'), Icon: Download }
+  ];
+
   return (
-    <div className="mx-auto grid max-w-2xl gap-4">
-      <Card title={t('appearance')} Icon={Palette}>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {THEME_OPTIONS.map((th) => (
-            <button
-              key={th.id}
-              type="button"
-              onClick={() => applyTheme(th.id)}
-              className={`flex flex-col gap-2 rounded-xl border p-2.5 text-sm font-medium transition-colors ${
-                theme === th.id ? 'border-accent-hi bg-raised/50 ring-1 ring-accent-hi' : 'border-line/20 hover:bg-raised/30'
-              }`}
-            >
-              <span
-                className="relative h-12 w-full overflow-hidden rounded-lg border border-line/20"
-                style={{ background: th.bg }}
-              >
-                <span
-                  className="absolute bottom-1.5 end-1.5 h-3 w-8 rounded-full"
-                  style={{ background: th.accent }}
-                />
-              </span>
-              <span>{t(th.id)}</span>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <Card title={t('language')} Icon={Globe}>
-        <select
-          value={locale}
-          aria-label={t('language')}
-          onChange={(e) => router.push(pathname, { locale: e.target.value })}
-          className={field}
-        >
-          {locales.map((l) => (
-            <option key={l} value={l}>
-              {localeNames[l]}
-            </option>
-          ))}
-        </select>
-      </Card>
-
-      <Card title={t('device')} Icon={Tv}>
-        <div className="grid grid-cols-3 gap-2.5">
-          {(
-            [
-              { id: 'pc', label: t('devicePc'), Icon: Monitor },
-              { id: 'tv', label: t('deviceTv'), Icon: Tv },
-              { id: 'mobile', label: t('deviceMobile'), Icon: Smartphone }
-            ] as const
-          ).map(({ id, label, Icon }) => (
+    <div className="mx-auto max-w-3xl space-y-5">
+      {/* Anilili-style Settings Category Tabs */}
+      <div
+        role="tablist"
+        aria-label={t('appearance')}
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-line/15 pb-1"
+      >
+        {TABS.map(({ id, label, Icon }) => {
+          const active = tab === id;
+          return (
             <button
               key={id}
               type="button"
-              onClick={() => {
-                setDevice(id);
-                localStorage.setItem('loft_device', id);
-                localStorage.setItem('loft_onboarded', '1');
-                document.documentElement.setAttribute('data-device', id);
-              }}
-              className={`flex min-h-[56px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-sm font-medium transition-colors ${
-                device === id ? 'border-accent-hi bg-raised/50 ring-1 ring-accent-hi' : 'border-line/20 hover:bg-raised/30'
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(id)}
+              className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                active ? 'text-text' : 'text-muted hover:text-text'
               }`}
             >
-              <Icon className="h-5 w-5 text-accent-hi" aria-hidden="true" />
+              <Icon className={`h-4 w-4 ${active ? 'text-accent-hi' : ''}`} aria-hidden="true" />
               <span>{label}</span>
+              {active && <span className="absolute inset-x-2 -bottom-1 h-0.5 rounded-full bg-accent-hi" />}
             </button>
-          ))}
-        </div>
-      </Card>
+          );
+        })}
+      </div>
 
-      {/* Install App / PWA Card */}
-      <Card title={t('installApp')} Icon={Download}>
-        <p className="text-xs text-muted">{t('installAppSub')}</p>
-        {isInstalled ? (
-          <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-400">
-            <Check className="h-4 w-4" aria-hidden="true" />
-            <span>{t('installedBadge')}</span>
-          </div>
-        ) : isInstallable ? (
-          <button
-            type="button"
-            onClick={install}
-            className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            {t('installBtn')}
-          </button>
-        ) : (
-          <p className="text-xs text-text/85">{isIOS ? t('iosGuide') : t('desktopGuide')}</p>
-        )}
-      </Card>
-
-      <Card title={t('content')} Icon={ShieldAlert}>
-        <label className="flex cursor-pointer items-center justify-between gap-3">
-          <span className="text-sm">
-            {t('show18')}
-            <span className="block text-xs text-muted">{t('show18Sub')}</span>
-          </span>
-          <input type="checkbox" checked={nsfw} onChange={toggleNsfw} className={switchCls} />
-        </label>
-      </Card>
-
-      <Card title={tp('servers')} Icon={Server}>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span>{t('defaultServer')}</span>
-          <select
-            value={defaultServer}
-            onChange={(e) => {
-              setDefaultServer(e.target.value);
-              localStorage.setItem('loft_default_server', e.target.value);
-            }}
-            className={field}
-          >
-            {DEFAULT_SERVERS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label} {s.note ? `(${s.note})` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <span className="text-sm">{t('defaultAudio')}</span>
-          <div className="inline-flex overflow-hidden rounded-xl border border-line/25">
-            {(['sub', 'dub'] as const).map((a) => (
-              <button
-                key={a}
-                type="button"
-                onClick={() => {
-                  setDefaultAudio(a);
-                  localStorage.setItem('loft_audio', a);
-                }}
-                className={`min-h-[38px] px-4 py-1.5 text-xs font-bold uppercase transition-colors ${
-                  defaultAudio === a ? 'bg-accent text-white' : 'bg-raised text-muted hover:text-text'
-                }`}
-              >
-                {tp(a)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
-          <span className="text-sm">
-            {tp('autoSwitch')}
-            <span className="block text-xs text-muted">{tp('autoSwitchSub')}</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={autoSwitch}
-            onChange={(e) => {
-              const next = e.target.checked;
-              setAutoSwitch(next);
-              localStorage.setItem('loft_auto_switch', next ? '1' : '0');
-            }}
-            className={switchCls}
-          />
-        </label>
-
-        <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
-          <span className="text-sm">
-            {tp('autoNext')}
-            <span className="block text-xs text-muted">{tp('autoNextSub')}</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={autoNext}
-            onChange={(e) => {
-              const next = e.target.checked;
-              setAutoNext(next);
-              localStorage.setItem('loft_autonext', next ? '1' : '0');
-            }}
-            className={switchCls}
-          />
-        </label>
-      </Card>
-
-      {/* Discord Account OAuth */}
-      <Card title={tDc('title')} Icon={Gamepad2}>
-        <p className="text-xs text-muted">{tDc('sub')}</p>
-        {discordUser ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-raised/60 p-3">
-            <div className="flex min-w-0 items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={discordUser.avatar_url}
-                alt={discordUser.username}
-                referrerPolicy="no-referrer"
-                className="h-9 w-9 rounded-lg object-cover"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{discordUser.global_name || discordUser.username}</p>
-                <p className="truncate text-xs text-muted">@{discordUser.username}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={logoutDiscord}
-              className="min-h-[38px] rounded-xl bg-surface px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-card"
-            >
-              {tDc('disconnect')}
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={loginWithDiscord}
-              disabled={discordAuthLoading}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] disabled:opacity-50"
-            >
-              <Gamepad2 className="h-4 w-4" aria-hidden="true" />
-              {discordAuthLoading ? '…' : tDc('connect')}
-            </button>
-            {discordAuthError === 'NOT_CONFIGURED' && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text">
-                <p className="font-semibold">{tDc('notConfiguredTitle')}</p>
-                <p className="mt-1 break-all text-muted">
-                  {tDc('notConfiguredBody', {
-                    callback:
-                      discordCallbackUrl ||
-                      (originUrl ? `${originUrl}/api/auth/discord/callback` : '/api/auth/discord/callback')
-                  })}
-                </p>
-              </div>
-            )}
-            {discordAuthError && discordAuthError !== 'NOT_CONFIGURED' && (
-              <p className="text-xs text-amber-400">{discordAuthError}</p>
-            )}
-          </div>
-        )}
-      </Card>
-
-      {/* GitHub Account Library Sync */}
-      <Card title={tGh('libraryTitle')} Icon={Github}>
-        <p className="text-xs text-muted">{tGh('librarySub')}</p>
-        {githubUser ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-raised/60 p-3">
-              <div className="flex min-w-0 items-center gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={githubUser.avatar_url}
-                  alt={githubUser.login}
-                  referrerPolicy="no-referrer"
-                  className="h-9 w-9 rounded-lg object-cover"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{githubUser.name || githubUser.login}</p>
-                  <p className="truncate text-xs text-muted">@{githubUser.login}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={logoutGitHub}
-                className="min-h-[38px] rounded-xl bg-surface px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-card"
-              >
-                {tGh('disconnect')}
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={syncNow}
-                disabled={syncStatus === 'syncing'}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hi disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} aria-hidden="true" />
-                {syncStatus === 'syncing' ? tGh('syncing') : tGh('syncNow')}
-              </button>
-              {gistUrl && (
-                <a
-                  href={gistUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-raised px-4 py-2 text-xs font-semibold text-text hover:bg-card"
+      {tab === 'appearance' && (
+        <div className="grid gap-4">
+          <Card title={t('appearance')} Icon={Palette}>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {THEME_OPTIONS.map((th) => (
+                <button
+                  key={th.id}
+                  type="button"
+                  onClick={() => applyTheme(th.id)}
+                  className={`flex flex-col gap-2 rounded-xl border p-2.5 text-sm font-medium transition-colors ${
+                    theme === th.id
+                      ? 'border-accent-hi bg-raised/50 ring-1 ring-accent-hi'
+                      : 'border-line/20 hover:bg-raised/30'
+                  }`}
                 >
-                  {tGh('viewGist')}
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              )}
+                  <span
+                    className="relative h-12 w-full overflow-hidden rounded-lg border border-line/20"
+                    style={{ background: th.bg }}
+                  >
+                    <span
+                      className="absolute bottom-1.5 end-1.5 h-3 w-8 rounded-full"
+                      style={{ background: th.accent }}
+                    />
+                  </span>
+                  <span>{t(th.id)}</span>
+                </button>
+              ))}
             </div>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={loginWithGitHub}
-              disabled={githubAuthLoading}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi disabled:opacity-50"
-            >
-              <Github className="h-4 w-4" aria-hidden="true" />
-              {githubAuthLoading ? '…' : tGh('connect')}
-            </button>
-            {githubAuthError === 'NOT_CONFIGURED' && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text">
-                <p className="font-semibold">{tGh('notConfiguredTitle')}</p>
-                <p className="mt-1 break-all text-muted">
-                  {tGh('notConfiguredBody', {
-                    callback:
-                      githubCallbackUrl ||
-                      (originUrl ? `${originUrl}/api/auth/github/callback` : '/api/auth/github/callback')
-                  })}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
+          </Card>
 
-      <Card title={t('anilist')} Icon={Cloud}>
-        <p className="text-xs text-muted">{tAl('syncSub')}</p>
-        {token && viewer ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-raised/60 p-3">
-              <div className="flex min-w-0 items-center gap-3">
-                {viewer.avatar?.medium && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
+          <Card title={t('language')} Icon={Globe}>
+            <select
+              value={locale}
+              aria-label={t('language')}
+              onChange={(e) => router.push(pathname, { locale: e.target.value })}
+              className={field}
+            >
+              {locales.map((l) => (
+                <option key={l} value={l}>
+                  {localeNames[l]}
+                </option>
+              ))}
+            </select>
+          </Card>
+
+          <Card title={t('device')} Icon={Tv}>
+            <div className="grid grid-cols-3 gap-2.5">
+              {(
+                [
+                  { id: 'pc', label: t('devicePc'), Icon: Monitor },
+                  { id: 'tv', label: t('deviceTv'), Icon: Tv },
+                  { id: 'mobile', label: t('deviceMobile'), Icon: Smartphone }
+                ] as const
+              ).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setDevice(id);
+                    localStorage.setItem('loft_device', id);
+                    localStorage.setItem('loft_onboarded', '1');
+                    document.documentElement.setAttribute('data-device', id);
+                  }}
+                  className={`flex min-h-[56px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-sm font-medium transition-colors ${
+                    device === id
+                      ? 'border-accent-hi bg-raised/50 ring-1 ring-accent-hi'
+                      : 'border-line/20 hover:bg-raised/30'
+                  }`}
+                >
+                  <Icon className="h-5 w-5 text-accent-hi" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          <Card title={t('yukiStyleLabel')} Icon={Sparkles}>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {(['classic', 'visor', 'cat', 'scarf'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    setYukiStyle(st);
+                    localStorage.setItem('loft_yuki_style', st);
+                    window.dispatchEvent(new CustomEvent('loft:yuki-style', { detail: st }));
+                  }}
+                  className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                    yukiStyle === st
+                      ? 'border-accent-hi bg-raised/50 text-text ring-1 ring-accent-hi'
+                      : 'border-line/20 text-muted hover:bg-raised/30 hover:text-text'
+                  }`}
+                >
+                  {t(`yukiStyles.${st}`)}
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          <Card title={t('content')} Icon={ShieldAlert}>
+            <label className="flex cursor-pointer items-center justify-between gap-3">
+              <span className="text-sm">
+                {t('show18')}
+                <span className="block text-xs text-muted">{t('show18Sub')}</span>
+              </span>
+              <input type="checkbox" checked={nsfw} onChange={toggleNsfw} className={switchCls} />
+            </label>
+          </Card>
+        </div>
+      )}
+
+      {tab === 'player' && (
+        <div className="grid gap-4">
+          <Card title={t('playerEngine')} Icon={PlaySquare}>
+            <div className="grid grid-cols-2 gap-2.5">
+              {(
+                [
+                  { id: 'embed', label: t('engineEmbed'), sub: t('engineEmbedSub') },
+                  { id: 'hls', label: t('engineHls'), sub: t('engineHlsSub') }
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setPlayerEngine(opt.id);
+                    localStorage.setItem('loft_player_engine', opt.id);
+                  }}
+                  className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-start transition-colors ${
+                    playerEngine === opt.id
+                      ? 'border-accent-hi bg-raised/50 ring-1 ring-accent-hi'
+                      : 'border-line/20 hover:bg-raised/30'
+                  }`}
+                >
+                  <span className="text-sm font-semibold">{opt.label}</span>
+                  <span className="text-xs text-muted">{opt.sub}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="grid gap-3 pt-1 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span>{t('defaultQuality')}</span>
+                <select
+                  value={hlsQuality}
+                  onChange={(e) => {
+                    setHlsQuality(e.target.value);
+                    localStorage.setItem('loft_hls_quality', e.target.value);
+                  }}
+                  className={field}
+                >
+                  {QUALITY_OPTIONS.map((q) => (
+                    <option key={q} value={q}>
+                      {q === 'auto' ? tp('auto') : q}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span>{t('defaultSpeed')}</span>
+                <select
+                  value={hlsSpeed}
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    setHlsSpeed(next);
+                    localStorage.setItem('loft_hls_speed', String(next));
+                  }}
+                  className={field}
+                >
+                  {SPEED_OPTIONS.map((sp) => (
+                    <option key={sp} value={sp}>
+                      {sp}x
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-1.5 pt-1 text-sm">
+              <span className="inline-flex items-center gap-1.5">
+                <FastForward className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                {t('aniSkipLabel')}
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {(['off', 'button', 'auto'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      setAniSkipMode(mode);
+                      localStorage.setItem('loft_aniskip', mode);
+                    }}
+                    className={`min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      aniSkipMode === mode
+                        ? 'border-accent-hi bg-accent text-white'
+                        : 'border-line/20 bg-raised/60 text-muted hover:text-text'
+                    }`}
+                  >
+                    {t(`aniSkipModes.${mode}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="flex flex-col gap-1.5 pt-1 text-sm">
+              <span>{t('hlsEndpoint')}</span>
+              <input
+                value={hlsEndpoint}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setHlsEndpoint(val);
+                  localStorage.setItem('loft_hls_api', val.trim());
+                }}
+                placeholder="https://your-aniwatch-api.vercel.app"
+                className={field}
+              />
+              <span className="text-xs text-muted">{t('hlsEndpointSub')}</span>
+            </label>
+          </Card>
+
+          <Card title={tp('servers')} Icon={Server}>
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span>{t('defaultServer')}</span>
+              <select
+                value={defaultServer}
+                onChange={(e) => {
+                  setDefaultServer(e.target.value);
+                  localStorage.setItem('loft_default_server', e.target.value);
+                }}
+                className={field}
+              >
+                {DEFAULT_SERVERS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label} {s.note ? `(${s.note})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span className="text-sm">{t('defaultAudio')}</span>
+              <div className="inline-flex overflow-hidden rounded-xl border border-line/25">
+                {(['sub', 'dub'] as const).map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    onClick={() => {
+                      setDefaultAudio(a);
+                      localStorage.setItem('loft_audio', a);
+                    }}
+                    className={`min-h-[38px] px-4 py-1.5 text-xs font-bold uppercase transition-colors ${
+                      defaultAudio === a ? 'bg-accent text-white' : 'bg-raised text-muted hover:text-text'
+                    }`}
+                  >
+                    {tp(a)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
+              <span className="text-sm">
+                {tp('autoSwitch')}
+                <span className="block text-xs text-muted">{tp('autoSwitchSub')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={autoSwitch}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setAutoSwitch(next);
+                  localStorage.setItem('loft_auto_switch', next ? '1' : '0');
+                }}
+                className={switchCls}
+              />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
+              <span className="text-sm">
+                {tp('autoNext')}
+                <span className="block text-xs text-muted">{tp('autoNextSub')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={autoNext}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setAutoNext(next);
+                  localStorage.setItem('loft_autonext', next ? '1' : '0');
+                }}
+                className={switchCls}
+              />
+            </label>
+          </Card>
+        </div>
+      )}
+
+      {tab === 'accounts' && (
+        <div className="grid gap-4">
+          <Card title={t('anilist')} Icon={Cloud}>
+            <p className="text-xs text-muted">{tAl('syncSub')}</p>
+            {token && viewer ? (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-raised/60 p-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {viewer.avatar?.medium && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={viewer.avatar.medium}
+                        alt={viewer.name}
+                        referrerPolicy="no-referrer"
+                        className="h-9 w-9 rounded-lg object-cover"
+                      />
+                    )}
+                    <span className="truncate text-sm font-semibold">{t('signedInAs', { name: viewer.name })}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="min-h-[38px] rounded-xl bg-surface px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-card"
+                  >
+                    {t('signOut')}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={refreshAniListLibrary}
+                  disabled={anilistLoading}
+                  className="inline-flex min-h-[40px] w-fit items-center gap-2 rounded-xl bg-raised px-4 py-2 text-xs font-semibold text-text hover:bg-card disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${anilistLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  {tAl('refresh')}
+                </button>
+              </div>
+            ) : (
+              <>
+                <input
+                  value={clientInput}
+                  onChange={(e) => {
+                    setClientInput(e.target.value.replace(/\D/g, ''));
+                    setAnilistError(false);
+                  }}
+                  placeholder={t('clientId')}
+                  className={field}
+                />
+                {anilistError && <p className="text-xs text-amber-400">{t('clientIdRequired')}</p>}
+                {anilistAuthError === 'POPUP_BLOCKED' && (
+                  <p className="text-xs text-amber-400">Popup bloqueado — permita pop-ups para entrar no AniList.</p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (clientInput) setClientId(clientInput);
+                    const ok = login(clientInput);
+                    if (!ok) setAnilistError(true);
+                  }}
+                  className="min-h-[44px] rounded-xl bg-raised px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-card"
+                >
+                  {t('signIn')}
+                </button>
+                {originUrl && (
+                  <p className="break-all text-xs text-muted">{tAl('redirectHint', { url: originUrl })}</p>
+                )}
+              </>
+            )}
+          </Card>
+
+          <Card title={tDc('title')} Icon={Gamepad2}>
+            <p className="text-xs text-muted">{tDc('sub')}</p>
+            {discordUser ? (
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-raised/60 p-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={viewer.avatar.medium}
-                    alt={viewer.name}
+                    src={discordUser.avatar_url}
+                    alt={discordUser.username}
                     referrerPolicy="no-referrer"
                     className="h-9 w-9 rounded-lg object-cover"
                   />
-                )}
-                <span className="truncate text-sm font-semibold">{t('signedInAs', { name: viewer.name })}</span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{discordUser.global_name || discordUser.username}</p>
+                    <p className="truncate text-xs text-muted">@{discordUser.username}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={logoutDiscord}
+                  className="min-h-[38px] rounded-xl bg-surface px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-card"
+                >
+                  {tDc('disconnect')}
+                </button>
               </div>
+            ) : (
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={loginWithDiscord}
+                  disabled={discordAuthLoading}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] disabled:opacity-50"
+                >
+                  <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                  {discordAuthLoading ? '…' : tDc('connect')}
+                </button>
+                {discordAuthError === 'NOT_CONFIGURED' && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text">
+                    <p className="font-semibold">{tDc('notConfiguredTitle')}</p>
+                    <p className="mt-1 break-all text-muted">
+                      {tDc('notConfiguredBody', {
+                        callback:
+                          discordCallbackUrl ||
+                          (originUrl ? `${originUrl}/api/auth/discord/callback` : '/api/auth/discord/callback')
+                      })}
+                    </p>
+                  </div>
+                )}
+                {discordAuthError && discordAuthError !== 'NOT_CONFIGURED' && (
+                  <p className="text-xs text-amber-400">{discordAuthError}</p>
+                )}
+              </div>
+            )}
+
+            <div className="mt-1 space-y-3 border-t border-line/15 pt-3">
+              <label className="flex cursor-pointer items-center justify-between gap-3">
+                <span className="text-sm">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <Radio className={`h-3.5 w-3.5 ${rpcEnabled ? 'text-emerald-400' : 'text-muted'}`} aria-hidden="true" />
+                    {tDc('rpcTitle')}
+                  </span>
+                  <span className="block text-xs text-muted">{tDc('rpcSub')}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={rpcEnabled}
+                  onChange={(e) => setRpcEnabled(e.target.checked)}
+                  className={switchCls}
+                />
+              </label>
+
+              {rpcEnabled && (
+                <>
+                  <label className="flex cursor-pointer items-center justify-between gap-3">
+                    <span className="text-sm">
+                      {tDc('rpcBrowsing')}
+                      <span className="block text-xs text-muted">{tDc('rpcBrowsingSub')}</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={rpcShowBrowsing}
+                      onChange={(e) => setRpcShowBrowsing(e.target.checked)}
+                      className={switchCls}
+                    />
+                  </label>
+
+                  <div className="rounded-xl border border-[#5865F2]/35 bg-[#111214]/95 p-3 text-white">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#949ba4]">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                        {tDc('rpcPreview')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={copyPresenceText}
+                        className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/20"
+                      >
+                        {copiedRpc ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                            <span>{tDc('rpcCopied')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            <span>{tDc('rpcCopy')}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={presence.cover || '/assets/icon-192.png'}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="h-12 w-12 shrink-0 rounded-lg bg-black/40 object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-white">{presence.details || 'Anime Loft'}</p>
+                        <p className="truncate text-xs text-[#b5bac1]">
+                          {presence.state || tDc('presence.browsingHome')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-2.5 text-[11px] leading-relaxed text-[#949ba4]">{tDc('rpcNote')}</p>
+                  </div>
+                </>
+              )}
+            </div>
+          </Card>
+
+          <Card title={t('yourData')} Icon={Link2}>
+            <p className="text-xs text-muted">{t('syncCodeSub')}</p>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={logout}
-                className="min-h-[38px] rounded-xl bg-surface px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-card"
+                onClick={copySyncCode}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
               >
-                {t('signOut')}
+                {copiedSync ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                <span>{copiedSync ? t('syncCodeCopied') : t('copySyncCode')}</span>
               </button>
             </div>
-            <button
-              type="button"
-              onClick={refreshAniListLibrary}
-              disabled={anilistLoading}
-              className="inline-flex min-h-[40px] w-fit items-center gap-2 rounded-xl bg-raised px-4 py-2 text-xs font-semibold text-text hover:bg-card disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${anilistLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {tAl('refresh')}
-            </button>
-          </div>
-        ) : (
-          <>
-            <input
-              value={clientInput}
-              onChange={(e) => {
-                setClientInput(e.target.value.replace(/\D/g, ''));
-                setAnilistError(false);
-              }}
-              placeholder={t('clientId')}
-              className={field}
-            />
-            {anilistError && <p className="text-xs text-amber-400">{t('clientIdRequired')}</p>}
-            {anilistAuthError === 'POPUP_BLOCKED' && (
-              <p className="text-xs text-amber-400">Popup bloqueado — permita pop-ups para entrar no AniList.</p>
+            <div className="flex gap-2">
+              <input
+                value={syncCodeInput}
+                onChange={(e) => setSyncCodeInput(e.target.value)}
+                placeholder={t('pasteSyncCode')}
+                className={field}
+              />
+              <button
+                type="button"
+                onClick={applySyncCode}
+                className="min-h-[42px] shrink-0 rounded-xl bg-raised px-4 text-xs font-semibold text-text hover:bg-card"
+              >
+                {t('applySyncCode')}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 border-t border-line/15 pt-3">
+              <button
+                type="button"
+                onClick={exportBackup}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card"
+              >
+                <Download className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                <span>{t('exportData')}</span>
+              </button>
+
+              <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card">
+                <Upload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                <span>{t('importData')}</span>
+                <input type="file" accept="application/json,.json" onChange={handleImportFile} className="sr-only" />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  clearLibrary();
+                  setCleared(true);
+                  setTimeout(() => setCleared(false), 3500);
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-red-500/20 hover:text-red-400"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('clearData')}</span>
+              </button>
+            </div>
+
+            {cleared && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                <Check className="h-4 w-4" aria-hidden="true" />
+                {t('cleared')}
+              </span>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                if (clientInput) setClientId(clientInput);
-                const ok = login(clientInput);
-                if (!ok) setAnilistError(true);
-              }}
-              className="min-h-[44px] rounded-xl bg-raised px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-card"
-            >
-              {t('signIn')}
-            </button>
-            {originUrl && (
-              <p className="break-all text-xs text-muted">{tAl('redirectHint', { url: originUrl })}</p>
+            {backupNotice && (
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  backupNotice.kind === 'ok' ? 'text-emerald-400' : 'text-amber-400'
+                }`}
+              >
+                <Check className="h-4 w-4" aria-hidden="true" />
+                {backupNotice.text}
+              </span>
             )}
-          </>
-        )}
-      </Card>
-
-      <Card title={t('yourData')} Icon={Trash2}>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={exportBackup}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-raised px-4 py-2 text-sm font-semibold text-text transition-colors hover:bg-card"
-          >
-            <Download className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-            <span>{t('exportData')}</span>
-          </button>
-
-          <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl bg-raised px-4 py-2 text-sm font-semibold text-text transition-colors hover:bg-card">
-            <Upload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-            <span>{t('importData')}</span>
-            <input type="file" accept="application/json,.json" onChange={handleImportFile} className="sr-only" />
-          </label>
-
-          <button
-            type="button"
-            onClick={() => {
-              clearLibrary();
-              setCleared(true);
-              setTimeout(() => setCleared(false), 3500);
-            }}
-            className="min-h-[42px] rounded-xl bg-raised px-4 py-2 text-sm font-semibold transition-colors hover:bg-red-500/20 hover:text-red-400"
-          >
-            {t('clearData')}
-          </button>
+          </Card>
         </div>
-        {cleared && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-            <Check className="h-4 w-4" aria-hidden="true" />
-            {t('cleared')}
-          </span>
-        )}
-        {backupNotice && (
-          <span
-            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-              backupNotice.kind === 'ok' ? 'text-emerald-400' : 'text-amber-400'
-            }`}
-          >
-            <Check className="h-4 w-4" aria-hidden="true" />
-            {backupNotice.text}
-          </span>
-        )}
-      </Card>
+      )}
 
-      <Card title={t('community')} Icon={Heart}>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href="https://discord.gg/3qeKkseWSs"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[40px] items-center rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white"
-          >
-            Discord
-          </a>
-          <a
-            href="https://github.com/iam0din6-art/AnimeLoft"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[40px] items-center rounded-xl bg-raised px-4 py-2 text-sm font-semibold hover:bg-card"
-          >
-            GitHub
-          </a>
+      {tab === 'apps' && (
+        <div className="grid gap-4">
+          <Card title={t('installApp')} Icon={Download}>
+            <p className="text-xs leading-relaxed text-muted">{t('installAppSub')}</p>
+            <p className="text-xs leading-relaxed text-text/90">{t('appParityNote')}</p>
+            {isInstalled ? (
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-400">
+                <Check className="h-4 w-4" aria-hidden="true" />
+                <span>{t('installedBadge')}</span>
+              </div>
+            ) : isInstallable ? (
+              <button
+                type="button"
+                onClick={install}
+                className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {t('installBtn')}
+              </button>
+            ) : (
+              <p className="text-xs text-text/85">{isIOS ? t('iosGuide') : t('desktopGuide')}</p>
+            )}
+          </Card>
+
+          <Card title={t('community')} Icon={Heart}>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="https://discord.gg/3qeKkseWSs"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[40px] items-center rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white"
+              >
+                Discord
+              </a>
+            </div>
+            <p className="text-xs text-muted">{t('version', { v: version })}</p>
+          </Card>
         </div>
-        <p className="text-xs text-muted">{t('version', { v: version })}</p>
-      </Card>
+      )}
     </div>
   );
 }

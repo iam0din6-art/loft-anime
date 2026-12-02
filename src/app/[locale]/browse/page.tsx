@@ -4,7 +4,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { FilterBar, FilterState } from '@/components/filter-bar';
 import { AnimeCard } from '@/components/anime-card';
-import { getBrowse, getGenres } from '@/lib/anilist';
+import { getBrowse, getGenres, POPULAR_STUDIOS } from '@/lib/anilist';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +24,7 @@ export default async function BrowsePage({
     season: searchParams.season || '',
     format: searchParams.format || '',
     genre: searchParams.genre || '',
+    studio: searchParams.studio || '',
     sort: searchParams.sort || 'POPULARITY_DESC'
   };
   const page = Math.max(1, Number(searchParams.page) || 1);
@@ -40,6 +41,7 @@ export default async function BrowsePage({
         year: value.year ? Number(value.year) : null,
         format: value.format || null,
         genre: value.genre || null,
+        studio: value.studio ? Number(value.studio) : null,
         sort: value.sort
       })
     ]);
@@ -69,7 +71,7 @@ export default async function BrowsePage({
             )}
           </div>
 
-          <FilterBar genres={genres} value={value} />
+          <FilterBar genres={genres} studios={POPULAR_STUDIOS} value={value} />
 
           {failed ? (
             <div className="py-20 text-center text-muted">

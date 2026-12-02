@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Film } from 'lucide-react';
 
 export function CoverImage({
@@ -17,6 +17,10 @@ export function CoverImage({
   loading?: 'lazy' | 'eager';
 }) {
   const [failed, setFailed] = useState(!src);
+
+  useEffect(() => {
+    setFailed(!src);
+  }, [src]);
 
   if (failed || !src) {
     return (

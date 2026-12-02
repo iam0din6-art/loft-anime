@@ -35,7 +35,8 @@ export function ContinueWatching() {
                 <Link
                   href={`/watch/${c.id}?ep=${c.ep}`}
                   aria-label={`${c.title} EP ${c.ep}`}
-                  className="block h-full w-full focus-visible:outline-none"
+                  data-nav-card="true"
+                  className="block h-full w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <CoverImage
                     src={c.cover}
@@ -63,7 +64,7 @@ export function ContinueWatching() {
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
-              <Link href={`/watch/${c.id}?ep=${c.ep}`} className="clamp-2 text-sm font-medium leading-snug text-text">
+              <Link href={`/watch/${c.id}?ep=${c.ep}`} tabIndex={-1} className="clamp-2 text-sm font-medium leading-snug text-text">
                 {c.title}
               </Link>
             </div>

@@ -29,14 +29,16 @@
     "seeAll": "查看全部",
     "movies": "动画电影",
     "top10": "评分前十",
-    "upcoming": "即将开播"
+    "upcoming": "即将开播",
+    "classics": "经典神作"
   },
   "tagline": "每一季，每一个故事。一间安静的 Loft，尽情观看。",
-  "footer": "Anime Loft 是开源且非营利的项目，不存储任何视频文件；视频来自第三方播放源，目录数据来自 AniList。",
+  "footer": "Anime Loft 为私人非营利项目，不存储任何视频文件；视频来自第三方播放源，目录数据来自 AniList。",
   "common": {
     "episodes": "{n} 集",
     "loading": "加载中",
-    "retry": "重试"
+    "retry": "重试",
+    "offline": "离线模式 — 仅显示缓存数据"
   },
   "episodes": "剧集",
   "browse": {
@@ -45,6 +47,7 @@
     "anySeason": "所有季度",
     "anyFormat": "所有格式",
     "anyGenre": "所有类型",
+    "anyStudio": "所有制作公司",
     "clear": "清除",
     "loadMore": "加载更多",
     "noMatch": "没有符合这些筛选的标题。",
@@ -55,6 +58,7 @@
     "season": "季度",
     "format": "格式",
     "genre": "类型",
+    "studio": "制作公司",
     "sort": "排序",
     "prevPage": "上一页",
     "nextPage": "下一页",
@@ -94,7 +98,7 @@
     "yourData": "你的数据",
     "clearData": "清除历史和收藏",
     "cleared": "历史和收藏已清除。",
-    "community": "开源社区",
+    "community": "社区",
     "version": "Anime Loft v{v} · 非营利 · 用 ♥ 在巴西制作",
     "dark": "深色",
     "light": "浅色",
@@ -107,6 +111,42 @@
     "imported": "已导入 {n} 部作品。",
     "importError": "备份文件无效。",
     "sakura": "樱花",
+    "anilili": "Anilili",
+    "animeflix": "Animeflix",
+    "yukiStyleLabel": "Q版 Yuki 装饰",
+    "yukiStyles": {
+      "classic": "经典",
+      "visor": "赛博护目镜",
+      "cat": "猫耳",
+      "scarf": "围巾"
+    },
+    "tabs": {
+      "appearance": "外观",
+      "player": "播放器与 HLS",
+      "accounts": "账号与同步",
+      "apps": "应用与设备"
+    },
+    "playerEngine": "播放引擎",
+    "engineEmbed": "内置线路",
+    "engineEmbedSub": "即开即播云端镜像 (VidNest / VidLink)",
+    "engineHls": "HLS 影院",
+    "engineHlsSub": "原生播放器，支持真画质、倍速与 AniSkip",
+    "defaultQuality": "默认 HLS 画质",
+    "defaultSpeed": "默认播放速度",
+    "aniSkipLabel": "AniSkip（跳过片头/片尾）",
+    "aniSkipModes": {
+      "off": "关闭",
+      "button": "跳过按钮",
+      "auto": "自动跳过"
+    },
+    "hlsEndpoint": "可选 AniWatch / Consumet API 地址",
+    "hlsEndpointSub": "填入自定义 API 地址自动解析 .m3u8，或在播放器中直接粘贴 .m3u8 链接。",
+    "syncCodeSub": "复制同步代码即可在数秒内把收藏和观看进度传输到其他手机、电脑或电视。",
+    "copySyncCode": "复制同步代码",
+    "syncCodeCopied": "已复制同步代码",
+    "pasteSyncCode": "粘贴来自其他设备的同步代码…",
+    "applySyncCode": "应用",
+    "appParityNote": "安装为应用后 100% 保留全部功能：AniList 同步、Discord 登录与 Rich Presence、HLS 播放器、收藏和离线支持。",
     "installApp": "安装应用与原生端口",
     "installAppSub": "将 Anime Loft 作为独立应用安装到 Android、iPhone、Windows、macOS、Linux 或智能电视。",
     "installBtn": "安装 Anime Loft",
@@ -139,7 +179,19 @@
     "syncAnilist": "同步进度到 AniList",
     "syncedAnilist": "已同步第 {ep} 集！",
     "introAt": "片头 {start}–{end}",
-    "outroAt": "片尾 {start}–{end}"
+    "outroAt": "片尾 {start}–{end}",
+    "quality": "画质",
+    "speed": "倍速",
+    "auto": "自动",
+    "skipIntro": "跳过片头",
+    "skipOutro": "跳过片尾",
+    "pip": "画中画",
+    "hlsError": "无法加载此 HLS 流。请尝试其他链接或切换为内置线路。",
+    "hlsTitle": "HLS 影院播放器",
+    "hlsSub": "粘贴 .m3u8 / .mp4 直链，或在 设置 → 播放器与 HLS 中配置 AniWatch API。",
+    "hlsLoad": "播放视频流",
+    "useEmbed": "切换回内置线路",
+    "cinemaMode": "影院模式 (L)"
   },
   "sorts": {
     "popular": "热门",
@@ -153,12 +205,12 @@
     "intro": "Anime Loft 是互联网上一个安静的角落，只为看动漫——没有广告、没有付费墙、没有麻烦。",
     "whyTitle": "为什么存在",
     "whyBody": "它始于一个简单的想法：回家、打开网站、按下播放。没有噪音、没有弹窗、没有订阅。一个为社区而建的地方，帮助和壮大每一个只想安心观看的人。",
-    "npTitle": "非营利且开源",
-    "npBody": "Anime Loft 是非营利的。没有广告，也没有付费墙。代码是开源的——学习它、改进它、让它属于你。它不托管任何视频文件：流来自第三方提供商，目录数据来自 AniList。",
+    "npTitle": "非营利与社区共建",
+    "npBody": "Anime Loft 为私人非营利项目。没有广告，也没有付费墙。它不托管任何视频文件：视频流来自第三方提供商，目录数据来自 AniList。",
     "madeTitle": "在巴西制作，与 Discord 的朋友一起",
     "madeBody": "项目由一位巴西开发者与在 Discord 结识的几位朋友共同维护——从粉丝到粉丝。🌙",
     "langsTitle": "多种语言",
-    "langsBody": "界面提供 8 种语言（English、Português、Español、Français、中文、हिन्दी、العربية 支持 RTL、বাংলা），并随社区成长。",
+    "langsBody": "界面提供 12 种语言（English、Português、Español、Français、Deutsch、日本語、한국어、Русский、中文、हिन्दी、العربية 支持 RTL、বাংলা），并随社区成长。",
     "join": "加入 Discord"
   },
   "notfound": {
@@ -185,7 +237,18 @@
   "detail": {
     "episodesLimit": "显示前 200 集。",
     "trailer": "预告片",
-    "nextEpisode": "下集：第 {ep} 集 · {date}"
+    "nextEpisode": "下集：第 {ep} 集 · {date}",
+    "watchOrder": "观看顺序",
+    "watched": "已看",
+    "relations": {
+      "PREQUEL": "前传",
+      "PARENT": "正传",
+      "SEQUEL": "续集",
+      "SIDE_STORY": "外传",
+      "ALTERNATIVE": "平行版本",
+      "SPIN_OFF": "衍生作",
+      "SUMMARY": "总集篇"
+    }
   },
   "actions": {
     "surprise": "随机推荐"
@@ -193,6 +256,8 @@
   "mascot": {
     "minimize": "最小化",
     "recommend": "推荐一个",
+    "thinking": "正在检索片库…",
+    "shortcuts": "S / 搜索 · 方向键 选卡 · Y Yuki · Esc 关闭",
     "nextTip": "下一条提示",
     "hideYuki": "隐藏 Yuki",
     "showYuki": "显示 Yuki",
@@ -203,20 +268,6 @@
   },
   "install": {
     "prompt": "安装应用"
-  },
-  "github": {
-    "libraryTitle": "GitHub 收藏库同步",
-    "librarySub": "授权 GitHub 账号，将我的列表和观看记录保存到私有 Gist。",
-    "connect": "连接 GitHub",
-    "disconnect": "断开 GitHub",
-    "connectedAs": "已同步至 {user}",
-    "syncing": "正在同步...",
-    "synced": "已保存至私有 GitHub Gist",
-    "syncError": "GitHub 同步失败（已本地保存）",
-    "syncNow": "立即同步",
-    "viewGist": "查看 Gist",
-    "notConfiguredTitle": "需要配置 GitHub OAuth",
-    "notConfiguredBody": "请设置 GITHUB_CLIENT_ID 和 GITHUB_CLIENT_SECRET，并在 GitHub 中添加回调地址 {callback}。"
   },
   "tabs": {
     "all": "全部",
@@ -230,7 +281,8 @@
     "saved": "我的列表",
     "history": "继续观看",
     "resumeEp": "继续第 {ep} 集",
-    "upcoming": "即将开播"
+    "upcoming": "即将开播",
+    "classics": "经典"
   },
   "schedule": {
     "title": "每周放送表",
@@ -257,11 +309,44 @@
     "emptyStatus": "此 AniList 分类暂无番剧。"
   },
   "discord": {
-    "title": "Discord 账号",
-    "sub": "在 Anime Loft 使用您的 Discord 账号登录。",
+    "title": "Discord 账号与 Rich Presence",
+    "sub": "使用 Discord 登录，并自由选择是否展示正在观看或浏览的内容。",
     "connect": "连接 Discord",
     "disconnect": "断开 Discord",
     "notConfiguredTitle": "需要配置 Discord OAuth",
-    "notConfiguredBody": "请设置 DISCORD_CLIENT_ID 和 DISCORD_CLIENT_SECRET，并在 Discord 开发者后台添加回调地址 {callback}。"
+    "notConfiguredBody": "请设置 DISCORD_CLIENT_ID 和 DISCORD_CLIENT_SECRET，并在 Discord 开发者后台添加回调地址 {callback}。",
+    "rpcTitle": "Discord Rich Presence",
+    "rpcSub": "展示你正在观看的番剧或正在浏览的页面。",
+    "rpcBrowsing": "显示浏览状态",
+    "rpcBrowsingSub": "不在播放器内时也显示当前浏览的页面。",
+    "rpcPreview": "Discord 实时动态",
+    "rpcCopy": "复制状态",
+    "rpcCopied": "已复制",
+    "rpcNote": "会向桌面端封装器、PreMiD 和 Discord RPC 桥接器发送实时 Rich Presence 元数据——也可以直接复制上方实时状态。",
+    "presence": {
+      "hidden": "状态已隐藏",
+      "browsingHidden": "仅在观看时显示",
+      "browsingHome": "正在浏览首页",
+      "browsingCatalog": "正在探索片库",
+      "browsingSearch": "正在搜索番剧",
+      "browsingList": "正在查看我的列表",
+      "browsingSchedule": "正在查看每周放送表",
+      "browsingSettings": "正在调整设置",
+      "browsingAbout": "正在阅读关于 Anime Loft",
+      "viewingAnime": "正在查看番剧详情"
+    }
+  },
+  "adblock": {
+    "title": "想要无广告的纯净观影体验吗？",
+    "body": "第三方内嵌线路可能包含弹窗广告。建议使用 Brave 浏览器或 uBlock Origin 插件。",
+    "shortTip": "推荐无广告方案:",
+    "dismiss": "关闭"
+  },
+  "releases": {
+    "title": "新番提醒",
+    "seeSchedule": "放送表",
+    "ep": "第 {ep} 集",
+    "aired": "已更新",
+    "empty": "你的在看或收藏列表中未来24小时内暂无新集数。"
   }
 }

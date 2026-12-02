@@ -6,11 +6,10 @@ export function ServiceWorkerRegister() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
 
-    // Purge any stale caches left by earlier SW versions before updating
     if ('caches' in window) {
       caches
         .keys()
-        .then((keys) => Promise.all(keys.filter((k) => k !== 'loft-v4').map((k) => caches.delete(k))))
+        .then((keys) => Promise.all(keys.filter((k) => k !== 'loft-v5').map((k) => caches.delete(k))))
         .catch(() => {});
     }
 

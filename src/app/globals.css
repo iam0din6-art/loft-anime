@@ -3,6 +3,18 @@
 @tailwind utilities;
 
 :root {
+  --c-bg: 7 8 15;
+  --c-surface: 13 16 28;
+  --c-card: 18 22 37;
+  --c-raised: 26 31 52;
+  --c-line: 129 140 248;
+  --c-text: 244 246 255;
+  --c-muted: 156 164 196;
+  --c-accent: 99 102 241;
+  --c-accent-hi: 129 140 248;
+}
+
+[data-theme='dark'] {
   --c-bg: 5 11 20;
   --c-surface: 10 19 31;
   --c-card: 14 25 40;
@@ -12,6 +24,30 @@
   --c-muted: 148 172 196;
   --c-accent: 1 147 233;
   --c-accent-hi: 56 203 248;
+}
+
+[data-theme='anilili'] {
+  --c-bg: 7 8 15;
+  --c-surface: 13 16 28;
+  --c-card: 18 22 37;
+  --c-raised: 26 31 52;
+  --c-line: 129 140 248;
+  --c-text: 244 246 255;
+  --c-muted: 156 164 196;
+  --c-accent: 99 102 241;
+  --c-accent-hi: 129 140 248;
+}
+
+[data-theme='animeflix'] {
+  --c-bg: 9 9 12;
+  --c-surface: 16 16 22;
+  --c-card: 22 22 30;
+  --c-raised: 34 34 44;
+  --c-line: 248 113 113;
+  --c-text: 250 250 252;
+  --c-muted: 161 161 175;
+  --c-accent: 229 9 20;
+  --c-accent-hi: 255 69 58;
 }
 
 [data-theme='oled'] {
@@ -39,15 +75,15 @@
 }
 
 [data-theme='light'] {
-  --c-bg: 240 247 252;
+  --c-bg: 245 247 251;
   --c-surface: 255 255 255;
   --c-card: 255 255 255;
-  --c-raised: 226 239 249;
-  --c-line: 14 58 92;
-  --c-text: 12 42 68;
-  --c-muted: 71 101 128;
-  --c-accent: 2 132 199;
-  --c-accent-hi: 1 147 233;
+  --c-raised: 235 240 248;
+  --c-line: 79 70 229;
+  --c-text: 15 23 42;
+  --c-muted: 71 85 105;
+  --c-accent: 79 70 229;
+  --c-accent-hi: 99 102 241;
 }
 
 @layer base {
@@ -64,28 +100,25 @@
     min-height: 100vh;
     overflow-x: hidden;
     background-image:
-      radial-gradient(65% 45% at 50% -12%, color-mix(in srgb, rgb(var(--c-accent)) 18%, transparent), transparent),
-      radial-gradient(45% 32% at 100% 0%, color-mix(in srgb, rgb(var(--c-accent-hi)) 12%, transparent), transparent),
-      radial-gradient(40% 35% at 0% 45%, color-mix(in srgb, rgb(var(--c-accent)) 7%, transparent), transparent);
+      radial-gradient(60% 42% at 50% -10%, color-mix(in srgb, rgb(var(--c-accent)) 14%, transparent), transparent),
+      radial-gradient(40% 30% at 100% 0%, color-mix(in srgb, rgb(var(--c-accent-hi)) 9%, transparent), transparent);
     background-attachment: fixed;
     background-repeat: no-repeat;
   }
 
-  /* Header is sticky so main never gets overlapped at any font-size or device mode */
   main.min-h-screen {
-    padding-top: 0.75rem;
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-top: 0.5rem;
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
   }
   @media (min-width: 768px) {
     main.min-h-screen {
-      padding-top: 1rem;
+      padding-top: 0.75rem;
       padding-bottom: 0;
     }
   }
 
-  /* mobile bottom tab bar height, used by floating widgets */
   :root {
-    --tab-h: 4.5rem;
+    --tab-h: 4.25rem;
   }
   @media (min-width: 768px) {
     :root {
@@ -106,7 +139,7 @@
     border-radius: 8px;
   }
   [id] {
-    scroll-margin-top: 6rem;
+    scroll-margin-top: 5.5rem;
   }
   img {
     max-width: 100%;
@@ -116,8 +149,8 @@
     scrollbar-color: rgb(var(--c-raised)) transparent;
   }
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
   }
   ::-webkit-scrollbar-thumb {
     background: rgb(var(--c-raised));
@@ -177,7 +210,7 @@
   border-radius: 0.75rem;
 }
 
-/* ---------- Device adaptation (set by Yuki onboarding / Settings) ---------- */
+/* ---------- Device adaptation (PC / TV / Mobile) ---------- */
 [data-device='tv'] {
   font-size: 120%;
 }
@@ -196,6 +229,7 @@
 
 [data-device='mobile'] .card-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
 }
 @media (min-width: 640px) {
   [data-device='mobile'] .card-grid {

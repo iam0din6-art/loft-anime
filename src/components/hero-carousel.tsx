@@ -49,7 +49,7 @@ export function HeroCarousel({
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="group relative h-[clamp(410px,65vh,650px)] overflow-hidden bg-card md:rounded-3xl md:border md:border-line/20 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(410px,65svh,650px)]">
+      <div className="group relative h-[clamp(320px,48vh,610px)] overflow-hidden bg-card md:rounded-3xl md:border md:border-line/15 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(320px,48svh,610px)]">
         <AnimatePresence mode="wait">
           <motion.div
             key={m.id}
@@ -68,39 +68,39 @@ export function HeroCarousel({
           </motion.div>
         </AnimatePresence>
 
-        {/* Multi-layer cinematic vignette melting into background */}
+        {/* Cinematic Animeflix/Anilili gradient scrims */}
         <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/35 to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/35 to-black/15" />
 
-        {/* Floating slide navigation controls */}
+        {/* Slide switcher */}
         {slides.length > 1 && (
-          <div className="absolute end-4 top-4 z-10 flex items-center gap-1.5 rounded-2xl border border-white/10 bg-black/40 p-1 backdrop-blur-xl md:end-6 md:top-6">
+          <div className="absolute end-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-white/10 bg-black/45 p-1 backdrop-blur-md md:end-6 md:top-6">
             <button
               type="button"
               onClick={() => setIdx((i) => (i - 1 + slides.length) % slides.length)}
               aria-label="Previous slide"
-              className="grid h-9 w-9 place-items-center rounded-xl text-white transition-colors hover:bg-accent"
+              className="grid h-8 w-8 place-items-center rounded-lg text-white transition-colors hover:bg-accent"
             >
-              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <span className="px-1.5 text-xs font-semibold tabular-nums text-white/80">
-              {idx + 1} / {slides.length}
+              {idx + 1}/{slides.length}
             </span>
             <button
               type="button"
               onClick={() => setIdx((i) => (i + 1) % slides.length)}
               aria-label="Next slide"
-              className="grid h-9 w-9 place-items-center rounded-xl text-white transition-colors hover:bg-accent"
+              className="grid h-8 w-8 place-items-center rounded-lg text-white transition-colors hover:bg-accent"
             >
-              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}
 
-        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-5 p-5 md:flex-row md:items-end md:justify-between md:p-10">
-          <div className="flex max-w-2xl flex-col gap-3 text-white">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-white/90">
-              <span className="text-accent-hi uppercase tracking-wider">{labels.featured}</span>
+        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-4 p-4 md:flex-row md:items-end md:justify-between md:p-10">
+          <div className="flex max-w-2xl flex-col gap-2.5 text-white">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-white/85 md:text-xs">
+              <span className="uppercase tracking-wider text-accent-hi">{labels.featured}</span>
               {m.format && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -127,12 +127,12 @@ export function HeroCarousel({
               )}
             </div>
 
-            <h1 className="clamp-2 text-balance text-2xl font-semibold leading-tight drop-shadow sm:text-4xl md:text-5xl">
+            <h1 className="clamp-2 text-balance font-display text-2xl font-bold leading-tight drop-shadow sm:text-4xl md:text-5xl">
               {m.title}
             </h1>
 
             {m.synopsis && (
-              <p className="clamp-2 max-w-xl text-sm leading-relaxed text-white/80 md:text-base">
+              <p className="hidden max-w-xl clamp-2 text-sm leading-relaxed text-white/80 sm:block md:text-base">
                 {m.synopsis}
               </p>
             )}
@@ -140,65 +140,50 @@ export function HeroCarousel({
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <Link
                 href={`/watch/${m.id}`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
               >
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                 {labels.watchNow}
               </Link>
-              <FavoriteButton id={m.id} title={m.title} cover={m.cover} />
               <Link
                 href={`/anime/${m.id}`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-black/45 px-4 py-2.5 font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-black/50 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
               >
                 <Info className="h-4 w-4" aria-hidden="true" />
                 {labels.details}
               </Link>
+              <div className="hidden sm:block">
+                <FavoriteButton id={m.id} title={m.title} cover={m.cover} />
+              </div>
             </div>
           </div>
 
-          {/* Floating mini-poster dock on desktop + compact dots on mobile */}
           {slides.length > 1 && (
-            <>
-              <div className="hidden items-center gap-2 rounded-2xl border border-white/15 bg-black/50 p-1.5 backdrop-blur-xl lg:flex">
-                {slides.map((s, i) => {
-                  const active = i === idx;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setIdx(i)}
-                      aria-label={s.title}
-                      title={s.title}
-                      className={`relative h-14 w-10 overflow-hidden rounded-xl transition-all ${
-                        active
-                          ? 'scale-105 ring-2 ring-accent-hi shadow-lg'
-                          : 'opacity-55 hover:opacity-90'
-                      }`}
-                    >
-                      <CoverImage
-                        src={s.cover}
-                        fallbackTitle={s.title}
-                        className="h-full w-full object-cover"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2 self-start lg:hidden">
-                {slides.map((s, i) => (
+            <div className="hidden items-center gap-2 rounded-2xl border border-white/15 bg-black/50 p-1.5 backdrop-blur-xl lg:flex">
+              {slides.map((s, i) => {
+                const active = i === idx;
+                return (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => setIdx(i)}
                     aria-label={s.title}
-                    className={`h-2 rounded-full transition-all ${
-                      i === idx ? 'w-8 bg-accent-hi' : 'w-2.5 bg-white/35 hover:bg-white/65'
+                    title={s.title}
+                    className={`relative h-14 w-10 overflow-hidden rounded-xl transition-all ${
+                      active
+                        ? 'scale-105 ring-2 ring-accent-hi shadow-lg'
+                        : 'opacity-55 hover:opacity-90'
                     }`}
-                  />
-                ))}
-              </div>
-            </>
+                  >
+                    <CoverImage
+                      src={s.cover}
+                      fallbackTitle={s.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

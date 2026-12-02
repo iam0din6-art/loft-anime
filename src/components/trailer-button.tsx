@@ -1,10 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Play, X } from 'lucide-react';
 
 export function TrailerButton({ youtubeId, label }: { youtubeId: string; label: string }) {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    function onEscape() {
+      setOpen(false);
+    }
+    window.addEventListener('loft:escape', onEscape);
+    return () => window.removeEventListener('loft:escape', onEscape);
+  }, [open]);
 
   return (
     <>
@@ -19,6 +28,10 @@ export function TrailerButton({ youtubeId, label }: { youtubeId: string; label: 
 
       {open && (
         <div
+          data-loft-modal="true"
+          role="dialog"
+          aria-modal="true"
+          aria-label={label}
           className="fixed inset-0 z-[95] grid place-items-center bg-black/85 p-4 backdrop-blur-sm"
           onClick={() => setOpen(false)}
         >

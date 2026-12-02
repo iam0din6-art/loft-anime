@@ -12,7 +12,6 @@ export interface AdultExternalSource {
 }
 
 // Verified live embed providers mapped by AniList ID or MyAnimeList ID.
-// Note: animeplay.cfd (suspended) was removed and megaplay.buzz is kept only as a final fallback.
 export const DEFAULT_SERVERS: StreamServer[] = [
   {
     id: 'vidnest',
@@ -37,12 +36,6 @@ export const DEFAULT_SERVERS: StreamServer[] = [
     label: 'VidNest Lambda',
     url: 'https://vidnest.fun/anime/{anilistId}/{ep}/{audio}?server=lamda',
     note: 'Alt node'
-  },
-  {
-    id: 'megaplay',
-    label: 'MegaPlay',
-    url: 'https://megaplay.buzz/stream/ani/{anilistId}/{ep}/{audio}',
-    note: 'Legacy fallback'
   }
 ];
 

@@ -2,7 +2,7 @@
   "name": "loft-anime",
   "version": "0.1.0",
   "private": true,
-  "description": "Loft Anime — open source, multilingual anime catalog and player.",
+  "description": "Anime Loft — private, non-profit multilingual anime catalog and player.",
   "scripts": {
     "dev": "next dev -p 3000 -H 0.0.0.0",
     "build": "next build",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "clsx": "2.1.1",
+    "hls.js": "^1.7.4",
     "lucide-react": "0.454.0",
     "motion": "^14.14.0",
     "next": "14.2.35",

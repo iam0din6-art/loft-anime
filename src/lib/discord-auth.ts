@@ -20,8 +20,7 @@ export const DISCORD_COOKIE_NAME = 'loft_discord_session';
 const globalForDiscord = globalThis as typeof globalThis & { __loftDiscordSessionKey?: Buffer };
 
 function getSigningKey(): Buffer {
-  const envSecret =
-    process.env.SESSION_SECRET || process.env.DISCORD_CLIENT_SECRET || process.env.GITHUB_CLIENT_SECRET;
+  const envSecret = process.env.SESSION_SECRET || process.env.DISCORD_CLIENT_SECRET;
   if (envSecret && envSecret.length >= 16) {
     return crypto.createHash('sha256').update(`discord:${envSecret}`).digest();
   }

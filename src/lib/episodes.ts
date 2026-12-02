@@ -68,7 +68,7 @@ export async function getEpisodeMetadataMap(
     const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${anilistId}`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
-      signal: AbortSignal.timeout(3500)
+      signal: AbortSignal.timeout(5000)
     });
     if (res.ok) {
       const json = (await res.json()) as AniZipResponse;

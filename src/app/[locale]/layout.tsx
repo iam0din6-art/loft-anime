@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, unstable_setRequestLocale } from 'next-intl/server';
-import { Manrope, Metal_Mania } from 'next/font/google';
+import { Outfit, Plus_Jakarta_Sans } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { isLocale, rtlLocales, locales } from '@/i18n/config';
 import { AuthProvider } from '@/components/auth-provider';
@@ -10,17 +10,20 @@ import { DeviceOnboarding } from '@/components/device-onboarding';
 import { ServiceWorkerRegister } from '@/components/service-worker-register';
 import { MobileNav } from '@/components/mobile-nav';
 import { InstallPrompt } from '@/components/install-prompt';
+import { KeyboardNavigation } from '@/components/keyboard-navigation';
+import { DiscordPresenceTracker } from '@/components/discord-presence-tracker';
+import { OfflineIndicator } from '@/components/offline-indicator';
 import '../globals.css';
 
-const manrope = Manrope({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-manrope',
+  variable: '--font-jakarta',
   display: 'swap'
 });
-const metal = Metal_Mania({
-  weight: '400',
+const outfit = Outfit({
   subsets: ['latin'],
-  variable: '--font-metal',
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-outfit',
   display: 'swap'
 });
 
@@ -28,7 +31,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: 'Anime Loft',
   description:
-    'Open source, non-profit, multilingual anime catalog and player. Browse, watch, keep your list on your own device.',
+    'Private, non-profit, multilingual anime catalog and player. Browse, watch, keep your list on your own device.',
   applicationName: 'Anime Loft',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Anime Loft' },
   icons: {
@@ -37,21 +40,21 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Anime Loft',
-    description: 'Open source, non-profit, multilingual anime catalog and player.',
+    description: 'Non-profit, multilingual anime catalog and player.',
     images: ['/assets/og.png'],
     type: 'website'
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Anime Loft',
-    description: 'Open source, non-profit, multilingual anime catalog and player.',
+    description: 'Non-profit, multilingual anime catalog and player.',
     images: ['/assets/og.png']
   },
-  keywords: ['anime', 'streaming', 'AniList', 'open source', 'non-profit', 'player']
+  keywords: ['anime', 'streaming', 'AniList', 'Discord', 'HLS', 'player']
 };
 
 export const viewport: Viewport = {
-  themeColor: '#061521',
+  themeColor: '#07080f',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover'
@@ -75,14 +78,14 @@ export default async function LocaleLayout({
   const messages = await getMessages();
   const ta = await getTranslations('a11y');
 
-  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');if(t==='dark'||t==='oled'||t==='sakura'||t==='light'){document.documentElement.setAttribute('data-theme',t);}var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
+  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');if(t==='dark'||t==='oled'||t==='sakura'||t==='light'||t==='anilili'||t==='animeflix'){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.setAttribute('data-theme','anilili');}var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
 
   return (
     <html
       lang={locale}
       dir={dir}
       suppressHydrationWarning
-      className={`${manrope.variable} ${metal.variable}`}
+      className={`${jakarta.variable} ${outfit.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
@@ -97,7 +100,10 @@ export default async function LocaleLayout({
         <AuthProvider>
           <NextIntlClientProvider messages={messages}>
             {children}
+            <KeyboardNavigation />
+            <DiscordPresenceTracker />
             <MobileNav />
+            <OfflineIndicator />
             <InstallPrompt />
             <Mascot />
             <DeviceOnboarding />

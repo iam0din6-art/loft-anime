@@ -43,6 +43,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
                 airing: tTabs('airing'),
                 movies: tTabs('movies'),
                 top10: tTabs('top10'),
+                classics: tTabs('classics'),
                 upcoming: tTabs('upcoming')
               }}
               continueSection={<ContinueWatching />}
@@ -51,6 +52,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
               airingSection={<Row title={t('airing')} items={data.airing} locale={locale} href="/browse?sort=TRENDING_DESC" />}
               top10Section={<Row title={t('top10')} items={data.top} locale={locale} href="/browse?sort=SCORE_DESC" ranked />}
               moviesSection={<Row title={t('movies')} items={data.movies} locale={locale} href="/browse?format=MOVIE" />}
+              classicsSection={<Row title={t('classics')} items={data.classics} locale={locale} href="/browse?sort=SCORE_DESC" />}
               upcomingSection={<Row title={t('upcoming')} items={data.upcoming} locale={locale} href="/schedule" />}
               genreSection={<GenreRow title={t('genres')} />}
             />

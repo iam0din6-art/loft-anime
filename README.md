@@ -2,17 +2,27 @@
 
 # 🌸 Anime Loft
 
-### A quiet little corner of the internet to watch anime — no ads, non-profit, no hassle.
+### A quiet little corner of the internet to watch anime — non-profit, multi-language, no paywall.
 
 <img src="https://img.shields.io/badge/Next.js-14-000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js" />
 <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
 <img src="https://img.shields.io/badge/Tailwind_CSS-3-38BDF8?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind" />
-<img src="https://img.shields.io/badge/i18n-8_languages-0193E9?style=for-the-badge&logo=googletranslate&logoColor=white" alt="i18n" />
-<img src="https://img.shields.io/badge/status-MVP-F6C85F?style=for-the-badge&logo=github&logoColor=white" alt="status" />
+<img src="https://img.shields.io/badge/i18n-12_languages-6366F1?style=for-the-badge&logo=googletranslate&logoColor=white" alt="i18n" />
+<img src="https://img.shields.io/badge/HLS-Theater_%2B_AniSkip-E50914?style=for-the-badge" alt="HLS" />
 
 **Made with ❤️ by a Brazilian and a few friends I met on Discord.**
 
 </div>
+
+---
+
+> [!IMPORTANT]
+> ### 🛡️ Best Viewing Experience: Use Brave Browser or Adblock (uBlock Origin)
+> **Anime Loft itself has zero ads and zero trackers**, however **third-party embed video players** (`VidNest`, `VidLink`) may display pop-ups or redirects outside our control.
+>
+> For a **100% clean, pop-up-free experience** on PC, Android, or iOS:
+> - 🦁 **Recommended Browser:** [**Brave Browser**](https://brave.com/download/) *(built-in Shields block pop-ups & redirects natively — works great on Android, iOS, Windows, macOS & Linux)*
+> - 🛡️ **Recommended Extension (Desktop / Android Firefox):** [**uBlock Origin**](https://ublockorigin.com/)
 
 ---
 
@@ -21,106 +31,32 @@
 **Anime Loft** was born from a simple idea: a place where you get home, open the site and **just watch anime**, easygoing, without worrying about anything.
 
 - 🚫 **Non-profit.** No ads, no paywall, no catch.
-- 🤝 **Built for the community.** The goal is to strengthen and help anyone who just wants to watch in peace.
-- 🌍 **Truly multilingual.** Interface in several languages, with right-to-left support (Arabic).
-- 🇧🇷 **Created by a Brazilian** together with a few friends I met on Discord — fan to fan.
-- 💚 **Open source.** The code is open; study it, improve it, contribute.
+- 🔒 **Private codebase.** Maintained exclusively for the Anime Loft community.
+- 🌍 **Truly multilingual.** Interface in **12 languages** (`en`, `pt`, `es`, `fr`, `de`, `ja`, `ko`, `ru`, `zh`, `hi`, `ar` RTL, `bn`).
+- 🇧🇷 **Created by a Brazilian** together with friends from Discord — fan to fan.
 
-> Anime Loft does not host any video files. Streams come from third-party providers and catalog data comes from AniList. It is a fan project, with no affiliation to studios or distributors.
-
----
-
-## ✨ What you can do today
-
-- 🏠 **Home** with highlights, trending, this season, airing and top rated
-- 🔎 **Browse** with filters for year, season, format, genre and sorting
-- 📄 **Detail page** with synopsis, score, genres, studio and trailer
-- ▶️ **Player** with sub/dub, episode switching, server selection and auto-switch
-- ❤️ **My List** with favorites saved on your own device
-- 🌐 **8 languages** with automatic detection and RTL
-- 📱 **Responsive** (PC, TV, mobile) and light/dark theme
-
-## 🗺️ Roadmap
-
-- [x] AniList login (OAuth)
-- [x] Search, filters, detail, player with auto-switch, favorites and continue watching
-- [x] Settings (theme, language, 18+, default server, AniList)
-- [x] Yuki mascot + PWA (manifest/icons) + dark theme
-- [ ] Account with favorites and history synced across devices
-- [ ] HLS support (real quality and speed)
-- [ ] Service worker (offline) and more languages
+> Anime Loft does not host any video files. Streams come from third-party providers or optional self-hosted HLS endpoints, and catalog data comes from AniList.
 
 ---
 
-## 🌐 Supported languages
+## ✨ Features
 
-| | Language | | Language |
-|---|---|---|---|
-| 🇬🇧 | English | 🇪🇸 | Español |
-| 🇧🇷 | Português | 🇫🇷 | Français |
-| 🇨🇳 | 中文 | 🇮🇳 | हिन्दी |
-| 🇸🇦 | العربية (RTL) | 🇧🇩 | বাংলা |
-
-Want to add yours? Just create `src/messages/<code>.json` and list the code in `src/i18n/config.ts`. 💪
-
----
-
-## 🧱 Tech stack
-
-- **Next.js 14** (App Router) + **TypeScript** — the site is rendered as real HTML
-- **Tailwind CSS** — the CSS is generated automatically from the components
-- **next-intl** — translations and locale-based routing
-- **AniList GraphQL** — catalog (with cache and retry)
-
-> 💡 "Where are the HTML and CSS?" — they exist! Next.js turns the components into **HTML** and Tailwind generates the **CSS** on every build. You don't see loose `.html`/`.css` files because they are compiled, but the result is a normal website.
+- 🏠 **Home & Discovery:** Highlights, Trending, This Season, Airing, Top 10, Movies, Upcoming & Acclaimed Classics
+- 🔎 **Advanced Browse:** Filter by **Studio** (MAPPA, ufotable, Kyoto Animation, MADHOUSE, Wit Studio, etc.), Year, Season, Format, Genre & Sorting
+- 🧭 **Watch Order & Watched Progress:** Full Anime Franchise relations (`Prequel → Sequel → Movie → OVA`) and automatic watched episode badges
+- 🔔 **Release Bell:** Alerts in the header when an anime in your *Watching* or *Favorites* airs a new episode today
+- ▶️ **Dual Engine Player (Embed + HLS Theater):** Built-in embed mirrors + native `hls.js` player with quality selector, speed (`0.5x–2x`), PiP, **AniSkip** (auto/button OP & ED skip), **Cinema Lights-Off Mode**, and mobile **double-tap ±10s** gestures
+- ❤️ **Two-Way AniList Sync & Cross-Device Sync Code:** Sync *Watching, Rewatching, Paused, Dropped, Completed* & Favorites, plus portable Sync Code and `.json` backup
+- 🎮 **Discord OAuth & Rich Presence:** Optional Discord sign-in with toggleable live Watching / Browsing Rich Presence
+- 🎀 **Interactive Chibi Yuki:** Context & genre-aware corner companion with customizable accessories (`Classic`, `Cyber Visor`, `Cozy Scarf`, `Cat Ears`) and TV/Keyboard shortcuts (`S`, Arrows, `Y`, `Esc`)
+- 📱 **Offline-Ready PWA:** Installable as a standalone app on Android, iPhone, Windows, macOS, Linux, and Smart TVs with 100% feature parity
 
 ---
-
-## 🚀 Running locally
-
-```bash
-npm install
-npm run dev
-```
-
-Open http://localhost:3000 (it takes you to your language).
-
-```bash
-npm run build     # production build
-npm run start     # serve the build
-npm run typecheck # type checking
-```
-
-## 📁 Structure
-
-```
-src/
-  app/[locale]/      # pages (home, browse, anime, watch, list)
-  components/        # header, hero, cards, player, etc.
-  i18n/              # language config and navigation
-  lib/               # AniList client and stream servers
-  messages/*.json    # text for each language
-```
 
 ## ☁️ Deploy
 
-Import the repository into **Vercel** — it detects the framework on its own. Free to start.
-
----
+Import the private repository into **Vercel** — it detects Next.js automatically and supports private GitHub repositories out of the box.
 
 ## 💬 Community
 
 - 💬 **Discord:** https://discord.gg/3qeKkseWSs
-- 🐙 **GitHub:** https://github.com/iam0din6-art/AnimeLoft
-
-Drop ideas, report a broken server, request a feature. The Loft is ours. 🌸
-
----
-
-<div align="center">
-
-**If you like anime and enjoy the idea, give the repo a star ⭐ and join the community.**
-
-<sub>Made slowly, late at night, by a Brazilian and friends from Discord. 🌙</sub>
-
-</div>

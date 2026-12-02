@@ -134,7 +134,8 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
               >
                 <Link
                   href={`/anime/${it.mediaId}`}
-                  className="relative aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-xl border border-line/20 bg-card"
+                  data-nav-card="true"
+                  className="relative aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-xl border border-line/20 bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <CoverImage
                     src={it.cover}

@@ -21,10 +21,19 @@ export interface FilterState {
   season: string;
   format: string;
   genre: string;
+  studio: string;
   sort: string;
 }
 
-export function FilterBar({ genres, value }: { genres: string[]; value: FilterState }) {
+export function FilterBar({
+  genres,
+  studios,
+  value
+}: {
+  genres: string[];
+  studios: { id: number; name: string }[];
+  value: FilterState;
+}) {
   const t = useTranslations('browse');
   const ts = useTranslations('sorts');
   const tt = useTranslations('tabs');
@@ -36,7 +45,14 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
     'min-h-[40px] w-full rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
   const now = new Date().getFullYear() + 1;
   const currentSort = value.sort || 'POPULARITY_DESC';
-  const hasFilters = Boolean(value.year || value.season || value.format || value.genre || (value.sort && value.sort !== 'POPULARITY_DESC'));
+  const hasFilters = Boolean(
+    value.year ||
+      value.season ||
+      value.format ||
+      value.genre ||
+      value.studio ||
+      (value.sort && value.sort !== 'POPULARITY_DESC')
+  );
 
   function update(patch: Partial<FilterState>) {
     const next: FilterState = { ...value, ...patch };
@@ -90,7 +106,31 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
         })}
       </div>
 
-      {/* Sort Tabs + Year/Season/Genre selectors */}
+      {/* Quick Studio Chips */}
+      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted pe-1">
+          {t('studio')}:
+        </span>
+        {studios.slice(0, 8).map((st) => {
+          const active = value.studio === String(st.id);
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => update({ studio: active ? '' : String(st.id) })}
+              className={`min-h-[30px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                active
+                  ? 'border-accent-hi bg-accent text-white'
+                  : 'border-line/20 bg-raised/50 text-muted hover:border-line/40 hover:text-text'
+              }`}
+            >
+              {st.name}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Sort Tabs + Genre/Studio/Year/Season selectors */}
       <div className="flex flex-col gap-3 border-t border-line/15 pt-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label={t('sort')} className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
           {SORTS.map((s) => {
@@ -123,7 +163,16 @@ export function FilterBar({ genres, value }: { genres: string[]; value: FilterSt
           })}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:items-center">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:flex lg:items-center">
+          <select value={value.studio} onChange={(e) => update({ studio: e.target.value })} className={field} aria-label={t('studio')}>
+            <option value="">{t('anyStudio')}</option>
+            {studios.map((st) => (
+              <option key={st.id} value={String(st.id)}>
+                {st.name}
+              </option>
+            ))}
+          </select>
+
           <select value={value.genre} onChange={(e) => update({ genre: e.target.value })} className={field} aria-label={t('genre')}>
             <option value="">{t('anyGenre')}</option>
             {genres.map((g) => (

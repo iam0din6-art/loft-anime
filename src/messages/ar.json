@@ -29,14 +29,16 @@
     "seeAll": "عرض الكل",
     "movies": "أفلام أنمي",
     "top10": "أفضل 10 تقييمًا",
-    "upcoming": "الموسم القادم"
+    "upcoming": "الموسم القادم",
+    "classics": "كلاسيكيات خالدة"
   },
   "tagline": "كل موسم، كل حكاية. Loft هادئ لتشاهد كل شيء.",
-  "footer": "Anime Loft مفتوح المصدر وغير ربحي. لا يستضيف أي ملفات فيديو؛ البث من مزودين خارجيين وبيانات الكتالوج من AniList.",
+  "footer": "Anime Loft مشروع خاص وغير ربحي. لا يستضيف أي ملفات فيديو؛ البث من مزودين خارجيين وبيانات الكتالوج من AniList.",
   "common": {
     "episodes": "{n} حلقة",
     "loading": "جارٍ التحميل",
-    "retry": "أعد المحاولة"
+    "retry": "أعد المحاولة",
+    "offline": "وضع عدم الاتصال — بيانات مخبأة فقط"
   },
   "episodes": "الحلقات",
   "browse": {
@@ -45,6 +47,7 @@
     "anySeason": "أي موسم",
     "anyFormat": "أي صيغة",
     "anyGenre": "أي نوع",
+    "anyStudio": "أي استوديو",
     "clear": "مسح",
     "loadMore": "تحميل المزيد",
     "noMatch": "لا توجد عناوين تطابق هذه المرشحات。",
@@ -55,6 +58,7 @@
     "season": "الموسم",
     "format": "الشكل",
     "genre": "النوع",
+    "studio": "الاستوديو",
     "sort": "ترتيب",
     "prevPage": "السابق",
     "nextPage": "التالي",
@@ -94,7 +98,7 @@
     "yourData": "بياناتك",
     "clearData": "مسح السجل والمفضلة",
     "cleared": "تم مسح السجل والمفضلة.",
-    "community": "مجتمع مفتوح المصدر",
+    "community": "المجتمع",
     "version": "Anime Loft v{v} · غير ربحي · صُنع بـ ♥ في البرازيل",
     "dark": "داكن",
     "light": "فاتح",
@@ -107,6 +111,42 @@
     "imported": "تم استيراد {n} عنوانًا.",
     "importError": "ملف النسخة الاحتياطية غير صالح.",
     "sakura": "ساكورا",
+    "anilili": "Anilili",
+    "animeflix": "Animeflix",
+    "yukiStyleLabel": "إكسسوار تشيبي Yuki",
+    "yukiStyles": {
+      "classic": "كلاسيكي",
+      "visor": "نظارة سايبر",
+      "cat": "آذان قطط",
+      "scarf": "وشاح دافئ"
+    },
+    "tabs": {
+      "appearance": "المظهر",
+      "player": "المشغّل و HLS",
+      "accounts": "الحسابات والمزامنة",
+      "apps": "التطبيق والأجهزة"
+    },
+    "playerEngine": "محرك التشغيل",
+    "engineEmbed": "خوادم مدمجة",
+    "engineEmbedSub": "مرايا سحابية جاهزة (VidNest / VidLink)",
+    "engineHls": "مسرح HLS",
+    "engineHlsSub": "مشغل أصلي بجودة حقيقية وسرعة و AniSkip",
+    "defaultQuality": "جودة HLS الافتراضية",
+    "defaultSpeed": "سرعة التشغيل الافتراضية",
+    "aniSkipLabel": "AniSkip (المقدمة والنهاية)",
+    "aniSkipModes": {
+      "off": "إيقاف",
+      "button": "زر التخطي",
+      "auto": "تخطي تلقائي"
+    },
+    "hlsEndpoint": "رابط API AniWatch / Consumet اختياري",
+    "hlsEndpointSub": "الصق رابط API مخصصًا لجلب روابط .m3u8 تلقائيًا، أو الصق رابط .m3u8 مباشرًا في المشغل.",
+    "syncCodeSub": "انسخ رمز المزامنة لنقل المفضلة وسجل المشاهدة إلى أي هاتف أو كمبيوتر أو تلفاز.",
+    "copySyncCode": "نسخ رمز المزامنة",
+    "syncCodeCopied": "تم نسخ الرمز",
+    "pasteSyncCode": "الصق رمز المزامنة من جهاز آخر…",
+    "applySyncCode": "تطبيق",
+    "appParityNote": "التثبيت كتطبيق يحافظ على 100% من المزايا: مزامنة AniList و Discord OAuth و Rich Presence ومشغل HLS والمفضلة والوضع دون اتصال.",
     "installApp": "تثبيت التطبيق",
     "installAppSub": "ثبّت Anime Loft كتطبيق مستقل على Android وiPhone وWindows وmacOS وLinux والتلفاز الذكي.",
     "installBtn": "تثبيت Anime Loft",
@@ -139,7 +179,19 @@
     "syncAnilist": "مزامنة الحلقة مع AniList",
     "syncedAnilist": "تمت مزامنة الحلقة {ep}!",
     "introAt": "المقدمة {start}–{end}",
-    "outroAt": "النهاية {start}–{end}"
+    "outroAt": "النهاية {start}–{end}",
+    "quality": "الجودة",
+    "speed": "السرعة",
+    "auto": "تلقائي",
+    "skipIntro": "تخطي المقدمة",
+    "skipOutro": "تخطي النهاية",
+    "pip": "صورة داخل صورة",
+    "hlsError": "تعذر تحميل بث HLS هذا. جرب رابطًا آخر أو عد إلى الخوادم المدمجة.",
+    "hlsTitle": "مشغل مسرح HLS",
+    "hlsSub": "الصق رابط .m3u8 / .mp4 مباشرًا أو أضف رابط AniWatch API في الإعدادات ← المشغّل و HLS.",
+    "hlsLoad": "تشغيل البث",
+    "useEmbed": "استخدام الخوادم المدمجة",
+    "cinemaMode": "وضع السينما (L)"
   },
   "sorts": {
     "popular": "شائع",
@@ -153,12 +205,12 @@
     "intro": "Anime Loft زاوية هادئة في الإنترنت لمجرد مشاهدة الأنمي — بلا إعلانات، بلا paywall، بلا متاعب.",
     "whyTitle": "لماذا يوجد",
     "whyBody": "بدأ بفكرة بسيطة: عد إلى المنزل، افتح الموقع، واضغط تشغيل. لا ضجيج، لا نوافذ منبثقة، لا اشتراكات. مكان بُني للمجتمع، لمساعدة وتقوية كل من يريد المشاهدة بسلام.",
-    "npTitle": "غير ربحي ومفتوح المصدر",
-    "npBody": "Anime Loft غير ربحي. لا إعلانات ولا paywall. الشيفرة مفتوحة المصدر — ادرسها، حسّنها، اجعلها لك. لا يستضيف أي ملفات فيديو: البثوث من مزودين خارجيين وبيانات الكتالوج من AniList.",
+    "npTitle": "غير ربحي ومبني للمجتمع",
+    "npBody": "Anime Loft مشروع خاص وغير ربحي. لا إعلانات ولا paywall. لا يستضيف أي ملفات فيديو: البثوث من مزودين خارجيين وبيانات الكتالوج من AniList.",
     "madeTitle": "صُنع في البرازيل مع أصدقاء من ديسكورد",
     "madeBody": "المشروع يديره مطور برازيلي مع عدد قليل من الأصدقاء التقوا على ديسكورد — من معجب إلى معجب. 🌙",
     "langsTitle": "لغات عديدة",
-    "langsBody": "الواجهة متاحة بـ 8 لغات (English, Português, Español, Français, 中文, हिन्दी, العربية مع RTL, বাংলা) وتنمو مع المجتمع.",
+    "langsBody": "الواجهة متاحة بـ 12 لغة (English, Português, Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, हिन्दी, العربية مع RTL, বাংলা) وتنمو مع المجتمع.",
     "join": "انضم إلى ديسكورد"
   },
   "notfound": {
@@ -185,7 +237,18 @@
   "detail": {
     "episodesLimit": "يتم عرض أول 200 حلقة.",
     "trailer": "الإعلان",
-    "nextEpisode": "التالي: الحلقة {ep} · {date}"
+    "nextEpisode": "التالي: الحلقة {ep} · {date}",
+    "watchOrder": "ترتيب المشاهدة",
+    "watched": "تمت المشاهدة",
+    "relations": {
+      "PREQUEL": "جزء سابق",
+      "PARENT": "القصة الرئيسية",
+      "SEQUEL": "تتمة",
+      "SIDE_STORY": "قصة جانبية",
+      "ALTERNATIVE": "نسخة بديلة",
+      "SPIN_OFF": "عمل فرعي",
+      "SUMMARY": "ملخص"
+    }
   },
   "actions": {
     "surprise": "فاجئني"
@@ -193,6 +256,8 @@
   "mascot": {
     "minimize": "تصغير",
     "recommend": "أوصِ بواحد",
+    "thinking": "جارٍ البحث في الأرشيف…",
+    "shortcuts": "S / بحث · الأسهم البطاقات · Y يوكي · Esc إغلاق",
     "nextTip": "النصيحة التالية",
     "hideYuki": "إخفاء Yuki",
     "showYuki": "إظهار Yuki",
@@ -203,20 +268,6 @@
   },
   "install": {
     "prompt": "تثبيت التطبيق"
-  },
-  "github": {
-    "libraryTitle": "مزامنة مكتبة GitHub",
-    "librarySub": "اسمح لحساب GitHub بحفظ قائمتي وسجل المشاهدة في Gist خاص.",
-    "connect": "ربط GitHub",
-    "disconnect": "فصل GitHub",
-    "connectedAs": "المكتبة متزامنة مع {user}",
-    "syncing": "جاري المزامنة...",
-    "synced": "تم الحفظ في GitHub Gist خاص",
-    "syncError": "تعذرت المزامنة مع GitHub (محفوظ محليًا)",
-    "syncNow": "مزامنة الآن",
-    "viewGist": "عرض Gist",
-    "notConfiguredTitle": "يلزم إعداد GitHub OAuth",
-    "notConfiguredBody": "قم بتعيين GITHUB_CLIENT_ID و GITHUB_CLIENT_SECRET وأضف {callback} كعنوان استدعاء في GitHub."
   },
   "tabs": {
     "all": "الكل",
@@ -230,7 +281,8 @@
     "saved": "قائمتي",
     "history": "متابعة المشاهدة",
     "resumeEp": "متابعة حلقة {ep}",
-    "upcoming": "قريبًا"
+    "upcoming": "قريبًا",
+    "classics": "كلاسيكيات"
   },
   "schedule": {
     "title": "الجدول الأسبوعي",
@@ -257,11 +309,44 @@
     "emptyStatus": "لا توجد أنميات في هذا التصنيف على AniList."
   },
   "discord": {
-    "title": "حساب Discord",
-    "sub": "سجل الدخول بحساب Discord الخاص بك في Anime Loft.",
+    "title": "حساب Discord و Rich Presence",
+    "sub": "سجل الدخول باستخدام Discord واختر ما إذا كنت تريد مشاركة ما تشاهده أو تتصفحه.",
     "connect": "ربط Discord",
     "disconnect": "فصل Discord",
     "notConfiguredTitle": "مطلوب إعداد Discord OAuth",
-    "notConfiguredBody": "أضف DISCORD_CLIENT_ID و DISCORD_CLIENT_SECRET وأضف {callback} في بوابة مطوري Discord."
+    "notConfiguredBody": "أضف DISCORD_CLIENT_ID و DISCORD_CLIENT_SECRET وأضف {callback} في بوابة مطوري Discord.",
+    "rpcTitle": "Discord Rich Presence",
+    "rpcSub": "اعرض الأنمي الذي تشاهده أو الصفحة التي تتصفحها.",
+    "rpcBrowsing": "إظهار نشاط التصفح",
+    "rpcBrowsingSub": "عرض الصفحة الحالية عندما لا تكون داخل مشغل الفيديو.",
+    "rpcPreview": "نشاط Discord المباشر",
+    "rpcCopy": "نسخ الحالة",
+    "rpcCopied": "تم النسخ",
+    "rpcNote": "يرسل بيانات Rich Presence المباشرة لتطبيقات سطح المكتب و PreMiD وجسور Discord RPC — أو انسخ حالتك المباشرة أعلاه.",
+    "presence": {
+      "hidden": "النشاط مخفي",
+      "browsingHidden": "أثناء المشاهدة فقط",
+      "browsingHome": "يتصفح الرئيسية",
+      "browsingCatalog": "يستكشف الكتالوج",
+      "browsingSearch": "يبحث عن أنمي",
+      "browsingList": "يعرض قائمتي",
+      "browsingSchedule": "يتفقد الجدول الأسبوعي",
+      "browsingSettings": "يضبط الإعدادات",
+      "browsingAbout": "يقرأ حول Anime Loft",
+      "viewingAnime": "يتصفح تفاصيل الأنمي"
+    }
+  },
+  "adblock": {
+    "title": "هل تريد تجربة خالية من الإعلانات؟",
+    "body": "قد تعرض خوادم التضمين الخارجية نوافذ منبثقة. استخدم متصفح Brave أو uBlock Origin لمشاهدة نظيفة.",
+    "shortTip": "موصى به بلا إعلانات:",
+    "dismiss": "إغلاق"
+  },
+  "releases": {
+    "title": "إصدارات جديدة",
+    "seeSchedule": "الجدول",
+    "ep": "ح {ep}",
+    "aired": "عُرضت",
+    "empty": "لا توجد حلقات جديدة خلال الـ 24 ساعة القادمة في قائمة المشاهدة أو المفضلة."
   }
 }

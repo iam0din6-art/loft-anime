@@ -29,14 +29,16 @@
     "seeAll": "সব দেখুন",
     "movies": "অ্যানিমে মুভি",
     "top10": "সেরা ১০ রেটেড",
-    "upcoming": "আসন্ন মৌসুম"
+    "upcoming": "আসন্ন মৌসুম",
+    "classics": "প্রশংসিত ক্লাসিকস"
   },
   "tagline": "প্রতিটি সিজন, প্রতিটি গল্প। সব দেখার জন্য এক শান্ত Loft।",
-  "footer": "Anime Loft ওপেন সোর্স এবং অলাভজনক। এটি কোনো ভিডিও ফাইল হোস্ট করে না; স্ট্রিম আসে তৃতীয় পক্ষের প্রোভাইডার থেকে, ক্যাটালগ ডেটা AniList থেকে।",
+  "footer": "Anime Loft একটি প্রাইভেট ও অলাভজনক প্রকল্প। এটি কোনো ভিডিও ফাইল হোস্ট করে না; স্ট্রিম আসে তৃতীয় পক্ষের প্রোভাইডার থেকে, ক্যাটালগ ডেটা AniList থেকে।",
   "common": {
     "episodes": "{n}টি পর্ব",
     "loading": "লোড হচ্ছে",
-    "retry": "আবার চেষ্টা করুন"
+    "retry": "আবার চেষ্টা করুন",
+    "offline": "অফলাইন মোড — ক্যাশ করা ডেটা"
   },
   "episodes": "পর্ব",
   "browse": {
@@ -45,6 +47,7 @@
     "anySeason": "যেকোনো মৌসুম",
     "anyFormat": "যেকোনো ফরম্যাট",
     "anyGenre": "যেকোনো ধরন",
+    "anyStudio": "যেকোনো স্টুডিও",
     "clear": "মুছুন",
     "loadMore": "আরো লোড করুন",
     "noMatch": "এই ফিল্টারগুলির সাথে কোনো শিরোনাম মেলে না।",
@@ -55,6 +58,7 @@
     "season": "ঋতু",
     "format": "ফরম্যাট",
     "genre": "ধরন",
+    "studio": "স্টুডিও",
     "sort": "সাজান",
     "prevPage": "আগের",
     "nextPage": "পরবর্তী",
@@ -94,7 +98,7 @@
     "yourData": "আপনার ডেটা",
     "clearData": "ইতিহাস ও প্রিয় মুছুন",
     "cleared": "ইতিহাস ও প্রিয় মুছে ফেলা হয়েছে।",
-    "community": "ওপেন সোর্স কম্পিউনিটি",
+    "community": "কমিউনিটি",
     "version": "Anime Loft v{v} · অ-লাভজনক · ব্রাজিলে ♥ দিয়ে তৈরি",
     "dark": "গাঢ়",
     "light": "হালকা",
@@ -107,6 +111,42 @@
     "imported": "{n}টি টাইটেল ইম্পোর্ট হয়েছে।",
     "importError": "অবৈধ ব্যাকআপ ফাইল।",
     "sakura": "সাকুরা",
+    "anilili": "Anilili",
+    "animeflix": "Animeflix",
+    "yukiStyleLabel": "Yuki চিবি অ্যাক্সেসরি",
+    "yukiStyles": {
+      "classic": "ক্লাসিক",
+      "visor": "সাইবার ভাইজর",
+      "cat": "বিড়ালের কান",
+      "scarf": "স্কার্ফ"
+    },
+    "tabs": {
+      "appearance": "চেহারা",
+      "player": "প্লেয়ার ও HLS",
+      "accounts": "অ্যাকাউন্ট ও সিঙ্ক",
+      "apps": "অ্যাপ ও ডিভাইস"
+    },
+    "playerEngine": "প্লেব্যাক ইঞ্জিন",
+    "engineEmbed": "এম্বেড সার্ভার",
+    "engineEmbedSub": "প্রস্তুত ক্লাউড মিরর (VidNest / VidLink)",
+    "engineHls": "HLS থিয়েটার",
+    "engineHlsSub": "আসল মান, গতি ও AniSkip সহ নেটিভ প্লেয়ার",
+    "defaultQuality": "ডিফল্ট HLS মান",
+    "defaultSpeed": "ডিফল্ট গতি",
+    "aniSkipLabel": "AniSkip (ইন্ট্রো ও আউট্রো)",
+    "aniSkipModes": {
+      "off": "বন্ধ",
+      "button": "স্কিপ বাটন",
+      "auto": "অটো-স্কিপ"
+    },
+    "hlsEndpoint": "ঐচ্ছিক AniWatch / Consumet API URL",
+    "hlsEndpointSub": "স্বয়ংক্রিয় .m3u8 পেতে কাস্টম API URL দিন, অথবা সরাসরি প্লেয়ারে .m3u8 লিংক বসান।",
+    "syncCodeSub": "অন্য ফোন, পিসি বা টিভিতে প্রিয় ও ইতিহাস নিতে আপনার সিঙ্ক কোড কপি করুন।",
+    "copySyncCode": "সিঙ্ক কোড কপি করুন",
+    "syncCodeCopied": "কোড কপি হয়েছে",
+    "pasteSyncCode": "অন্য ডিভাইসের সিঙ্ক কোড পেস্ট করুন…",
+    "applySyncCode": "প্রয়োগ করুন",
+    "appParityNote": "অ্যাপ হিসেবে ইনস্টল করলে 100% ফিচার অক্ষুণ্ণ থাকে: AniList সিঙ্ক, Discord OAuth ও Rich Presence, HLS প্লেয়ার, প্রিয় ও অফলাইন মোড।",
     "installApp": "অ্যাপ ইনস্টল ও নেটিভ পোর্ট",
     "installAppSub": "Android, iPhone, Windows, macOS, Linux বা Smart TV-তে সরাসরি অ্যাপ হিসেবে Anime Loft ইনস্টল করুন।",
     "installBtn": "Anime Loft ইনস্টল করুন",
@@ -139,7 +179,19 @@
     "syncAnilist": "AniList-এ EP সিঙ্ক",
     "syncedAnilist": "EP {ep} সিঙ্ক হয়েছে!",
     "introAt": "ইন্ট্রো {start}–{end}",
-    "outroAt": "আউট্রো {start}–{end}"
+    "outroAt": "আউট্রো {start}–{end}",
+    "quality": "মান",
+    "speed": "গতি",
+    "auto": "অটো",
+    "skipIntro": "ইন্ট্রো এড়িয়ে যান",
+    "skipOutro": "আউট্রো এড়িয়ে যান",
+    "pip": "Picture-in-Picture",
+    "hlsError": "এই HLS স্ট্রিম লোড করা যায়নি। অন্য লিংক চেষ্টা করুন বা এম্বেড সার্ভারে ফিরে যান।",
+    "hlsTitle": "HLS থিয়েটার প্লেয়ার",
+    "hlsSub": "সরাসরি .m3u8 / .mp4 লিংক দিন অথবা সেটিংস → প্লেয়ার ও HLS-এ AniWatch API সেট করুন।",
+    "hlsLoad": "স্ট্রিম চালান",
+    "useEmbed": "এম্বেড সার্ভার ব্যবহার করুন",
+    "cinemaMode": "সিনেমা মোড (L)"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -153,12 +205,12 @@
     "intro": "Anime Loft ইন্টারনেটের একটি শান্ত কোণ শুধু অ্যানিমে দেখার জন্য — কোনো বিজ্ঞাপন নেই, কোনো paywall নেই, কোনো ঝামেলা নেই।",
     "whyTitle": "কেন এটি আছে",
     "whyBody": "এটি একটি সহজ ধারণা দিয়ে শুরু হয়েছিল: বাড়ি ফিরুন, সাইট খুলুন এবং play চাপুন। কোনো শব্দ নেই, কোনো pop-up নেই, কোনো সাবস্ক্রিপশন নেই। সম্প্রদায়ের জন্য তৈরি একটি জায়গা, যা শান্তিতে দেখতে চায় এমন সবার সাহায্য ও শক্তি করে।",
-    "npTitle": "অ-লাভজনক ও ওপেন সোর্স",
-    "npBody": "Anime Loft অ-লাভজনক। কোনো বিজ্ঞাপন বা paywall নেই। কোডটি ওপেন সোর্স — এটি পড়ুন, উন্নত করুন, নিজের করে নিন। এটি কোনো ভিডিও ফাইল হোস্ট করে না: স্ট্রিম তৃতীয় পক্ষের প্রদানকারী থেকে এবং ক্যাটালগ ডেটা AniList থেকে আসে।",
+    "npTitle": "অ-লাভজনক ও কমিউনিটি-নির্মিত",
+    "npBody": "Anime Loft প্রাইভেট এবং অ-লাভজনক। কোনো বিজ্ঞাপন বা paywall নেই। এটি কোনো ভিডিও ফাইল হোস্ট করে না: স্ট্রিম তৃতীয় পক্ষের প্রদানকারী থেকে এবং ক্যাটালগ ডেটা AniList থেকে আসে।",
     "madeTitle": "ব্রাজিলে তৈরি, Discord-এর বন্ধুদের সাথে",
     "madeBody": "প্রজেক্টটি একজন ব্রাজিলিয়ান ডেভেলপার এবং Discord-এ দেখা কয়েকজন বন্ধু মিলে রক্ষণাবেক্ষণ করেন — ভক্ত থেকে ভক্ত। 🌙",
     "langsTitle": "অনেক ভাষা",
-    "langsBody": "ইন্টারফেস ৮টি ভাষায় উপলব্ধ (English, Português, Español, Français, 中文, हिन्दी, العربية RTL সহ, বাংলা) এবং সম্প্রদায়ের সাথে বাড়ে।",
+    "langsBody": "ইন্টারফেস ১২টি ভাষায় উপলব্ধ (English, Português, Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, हिन्दी, العربية RTL সহ, বাংলা) এবং সম্প্রদায়ের সাথে বাড়ে।",
     "join": "Discord-এ যোগ দিন"
   },
   "notfound": {
@@ -185,7 +237,18 @@
   "detail": {
     "episodesLimit": "প্রথম 200 পর্ব দেখানো হচ্ছে।",
     "trailer": "ট্রেইলার",
-    "nextEpisode": "পরবর্তী: EP {ep} · {date}"
+    "nextEpisode": "পরবর্তী: EP {ep} · {date}",
+    "watchOrder": "দেখার ক্রম",
+    "watched": "দেখা হয়েছে",
+    "relations": {
+      "PREQUEL": "প্রিকুয়েল",
+      "PARENT": "মূল গল্প",
+      "SEQUEL": "সিকুয়েল",
+      "SIDE_STORY": "পার্শ্ব গল্প",
+      "ALTERNATIVE": "বিকল্প সংস্করণ",
+      "SPIN_OFF": "স্পিন-অফ",
+      "SUMMARY": "সারাংশ"
+    }
   },
   "actions": {
     "surprise": "আমাকে অবাক করো"
@@ -193,6 +256,8 @@
   "mascot": {
     "minimize": "ছোট করুন",
     "recommend": "একটি সুপারিশ করো",
+    "thinking": "তালিকা খুঁজছি…",
+    "shortcuts": "S / খুঁজুন · তীর কার্ড · Y ইউকি · Esc বন্ধ",
     "nextTip": "পরবর্তী টিপ",
     "hideYuki": "Yuki লুকান",
     "showYuki": "Yuki দেখান",
@@ -203,20 +268,6 @@
   },
   "install": {
     "prompt": "অ্যাপ ইনস্টল করুন"
-  },
-  "github": {
-    "libraryTitle": "GitHub লাইব্রেরি সিঙ্ক",
-    "librarySub": "আমার তালিকা ও ইতিহাস প্রাইভেট Gist-এ সংরক্ষণ করতে GitHub অনুমোদন করুন।",
-    "connect": "GitHub সংযুক্ত করুন",
-    "disconnect": "GitHub বিচ্ছিন্ন করুন",
-    "connectedAs": "{user}-এর সাথে সিঙ্ক করা হয়েছে",
-    "syncing": "সিঙ্ক হচ্ছে...",
-    "synced": "প্রাইভেট GitHub Gist-এ সংরক্ষিত",
-    "syncError": "GitHub সিঙ্ক ব্যর্থ (স্থানীয়ভাবে সংরক্ষিত)",
-    "syncNow": "এখনই সিঙ্ক করুন",
-    "viewGist": "Gist দেখুন",
-    "notConfiguredTitle": "GitHub OAuth সেটআপ প্রয়োজন",
-    "notConfiguredBody": "GITHUB_CLIENT_ID এবং GITHUB_CLIENT_SECRET সেট করুন এবং GitHub-এ কলব্যাক URL {callback} যোগ করুন।"
   },
   "tabs": {
     "all": "সব",
@@ -230,7 +281,8 @@
     "saved": "আমার তালিকা",
     "history": "দেখা চালিয়ে যান",
     "resumeEp": "EP {ep} চালিয়ে যান",
-    "upcoming": "শীঘ্রই আসছে"
+    "upcoming": "শীঘ্রই আসছে",
+    "classics": "ক্লাসিকস"
   },
   "schedule": {
     "title": "সাপ্তাহিক সময়সূচী",
@@ -257,11 +309,44 @@
     "emptyStatus": "এই AniList তালিকায় এখনো কোনো অ্যানিমে নেই।"
   },
   "discord": {
-    "title": "Discord অ্যাকাউন্ট",
-    "sub": "Anime Loft-এ আপনার Discord অ্যাকাউন্ট দিয়ে সাইন ইন করুন।",
+    "title": "Discord অ্যাকাউন্ট ও Rich Presence",
+    "sub": "Discord দিয়ে সাইন ইন করুন এবং আপনি কী দেখছেন বা ব্রাউজ করছেন তা শেয়ার করবেন কিনা বেছে নিন।",
     "connect": "Discord সংযুক্ত করুন",
     "disconnect": "Discord সংযোগ বিচ্ছিন্ন করুন",
     "notConfiguredTitle": "Discord OAuth সেটআপ প্রয়োজন",
-    "notConfiguredBody": "DISCORD_CLIENT_ID ও DISCORD_CLIENT_SECRET সেট করুন এবং Discord Developer Portal-এ {callback} যোগ করুন।"
+    "notConfiguredBody": "DISCORD_CLIENT_ID ও DISCORD_CLIENT_SECRET সেট করুন এবং Discord Developer Portal-এ {callback} যোগ করুন।",
+    "rpcTitle": "Discord Rich Presence",
+    "rpcSub": "আপনি যে অ্যানিমে দেখছেন বা যে পৃষ্ঠা ব্রাউজ করছেন তা দেখান।",
+    "rpcBrowsing": "ব্রাউজিং অ্যাক্টিভিটি দেখান",
+    "rpcBrowsingSub": "ভিডিও প্লেয়ারের বাইরে থাকলে বর্তমান পৃষ্ঠাটি প্রদর্শন করুন।",
+    "rpcPreview": "লাইভ Discord অ্যাক্টিভিটি",
+    "rpcCopy": "স্ট্যাটাস কপি করুন",
+    "rpcCopied": "কপি হয়েছে",
+    "rpcNote": "ডেস্কটপ র‍্যাপার, PreMiD এবং Discord RPC ব্রিজের জন্য লাইভ Rich Presence মেটাডাটা পাঠায় — অথবা উপরের লাইভ স্ট্যাটাস কপি করুন।",
+    "presence": {
+      "hidden": "অ্যাক্টিভিটি লুকানো",
+      "browsingHidden": "শুধুমাত্র দেখার সময়",
+      "browsingHome": "হোম ব্রাউজ করছেন",
+      "browsingCatalog": "ক্যাটালগ দেখছেন",
+      "browsingSearch": "অ্যানিমে খুঁজছেন",
+      "browsingList": "আমার তালিকা দেখছেন",
+      "browsingSchedule": "সাপ্তাহিক সময়সূচী দেখছেন",
+      "browsingSettings": "সেটিংস পরিবর্তন করছেন",
+      "browsingAbout": "Anime Loft সম্পর্কে পড়ছেন",
+      "viewingAnime": "অ্যানিমের বিস্তারিত দেখছেন"
+    }
+  },
+  "adblock": {
+    "title": "বিজ্ঞাপনমুক্ত অভিজ্ঞতা চান?",
+    "body": "তৃতীয় পক্ষের এম্বেড সার্ভার পপ-আপ দেখাতে পারে। পরিচ্ছন্ন অভিজ্ঞতার জন্য Brave ব্রাউজার বা uBlock Origin ব্যবহার করুন।",
+    "shortTip": "বিজ্ঞাপন-মুক্ত সুপারিশ:",
+    "dismiss": "বন্ধ করুন"
+  },
+  "releases": {
+    "title": "নতুন পর্ব",
+    "seeSchedule": "সময়সূচী",
+    "ep": "EP {ep}",
+    "aired": "প্রচারিত",
+    "empty": "আপনার দেখার তালিকা বা পছন্দের তালিকায় আগামী ২৪ ঘণ্টায় কোনো নতুন পর্ব নেই।"
   }
 }

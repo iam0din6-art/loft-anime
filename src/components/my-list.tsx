@@ -3,14 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  AlertCircle,
   Bookmark,
   Calendar,
   CheckCircle2,
   Clock,
   Cloud,
   ExternalLink,
-  Github,
   Heart,
   Pause,
   Play,
@@ -38,7 +36,6 @@ const STATUS_ICONS: Record<AniListStatus, typeof Play> = {
 export function MyList() {
   const t = useTranslations('list');
   const tNav = useTranslations('nav');
-  const tGh = useTranslations('github');
   const tTabs = useTranslations('tabs');
   const tAl = useTranslations('anilistSync');
   const tSet = useTranslations('settings');
@@ -58,16 +55,7 @@ export function MyList() {
     anilistLoading,
     anilistAuthError,
     anilistLists,
-    refreshAniListLibrary,
-    githubUser,
-    githubConfigured,
-    githubCallbackUrl,
-    githubAuthLoading,
-    githubAuthError,
-    loginWithGitHub,
-    syncNow,
-    syncStatus,
-    gistUrl
+    refreshAniListLibrary
   } = useAuth();
 
   const [tab, setTab] = useState<ListTab>('saved');
@@ -109,211 +97,100 @@ export function MyList() {
 
   return (
     <div className="space-y-6">
-      {/* Sync Banners Grid (AniList Two-Way Sync + GitHub Gist Sync) */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* AniList Two-Way Sync Banner */}
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line/20 bg-surface/70 p-4">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-raised text-accent-hi">
-              {viewer?.avatar?.medium ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={viewer.avatar.medium}
-                  alt={viewer.name}
-                  referrerPolicy="no-referrer"
-                  className="h-10 w-10 object-cover"
-                />
-              ) : (
-                <Cloud className="h-5 w-5" aria-hidden="true" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              {isAniListConnected && viewer ? (
-                <>
-                  <p className="truncate text-sm font-semibold text-text">
-                    {tSet('signedInAs', { name: viewer.name })}
-                  </p>
-                  <p className="text-xs text-muted">{tAl('syncSub')}</p>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm font-semibold text-text">{tAl('syncTitle')}</p>
-                  <p className="text-xs text-muted">{tAl('syncSub')}</p>
-                </>
-              )}
-            </div>
+      {/* AniList Two-Way Sync Banner */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line/20 bg-surface/70 p-4 sm:flex-row sm:items-center">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-raised text-accent-hi">
+            {viewer?.avatar?.medium ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={viewer.avatar.medium}
+                alt={viewer.name}
+                referrerPolicy="no-referrer"
+                className="h-10 w-10 object-cover"
+              />
+            ) : (
+              <Cloud className="h-5 w-5" aria-hidden="true" />
+            )}
           </div>
-
-          {isAniListConnected && viewer ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={refreshAniListLibrary}
-                disabled={anilistLoading}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${anilistLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                {tAl('refresh')}
-              </button>
-              <a
-                href={viewer.siteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card"
-              >
-                {tNav('aniListProfile')}
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {!clientId && (
-                  <input
-                    value={clientInput}
-                    onChange={(e) => {
-                      setClientInput(e.target.value.replace(/\D/g, ''));
-                      setClientIdMissingErr(false);
-                    }}
-                    placeholder={tSet('clientId')}
-                    className="min-h-[42px] min-w-[180px] flex-1 rounded-xl border border-line/25 bg-surface px-3 py-2 text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const chosen = (clientInput || clientId).trim();
-                    if (chosen) setClientId(chosen);
-                    const ok = login(chosen);
-                    if (!ok) setClientIdMissingErr(true);
-                  }}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
-                >
-                  <Cloud className="h-4 w-4" aria-hidden="true" />
-                  {tAl('connect')}
-                </button>
-              </div>
-              {clientIdMissingErr && <p className="text-xs text-amber-400">{tSet('clientIdRequired')}</p>}
-              {anilistAuthError === 'POPUP_BLOCKED' && (
-                <p className="text-xs text-amber-400">Popup bloqueado — permita pop-ups para entrar no AniList.</p>
-              )}
-              {originUrl && (
-                <p className="break-all text-[11px] text-muted">
-                  {tAl('redirectHint', { url: originUrl })}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* GitHub Library Sync Banner */}
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line/20 bg-surface/70 p-4">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-raised text-text">
-              {githubUser?.avatar_url ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={githubUser.avatar_url}
-                  alt={githubUser.login}
-                  referrerPolicy="no-referrer"
-                  className="h-10 w-10 rounded-xl object-cover"
-                />
-              ) : (
-                <Github className="h-5 w-5" aria-hidden="true" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              {githubUser ? (
-                <>
-                  <p className="truncate text-sm font-semibold text-text">
-                    {tGh('connectedAs', { user: `@${githubUser.login}` })}
-                  </p>
-                  <p className="flex items-center gap-1.5 text-xs text-muted">
-                    {syncStatus === 'syncing' && (
-                      <>
-                        <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        <span>{tGh('syncing')}</span>
-                      </>
-                    )}
-                    {syncStatus === 'synced' && (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                        <span>{tGh('synced')}</span>
-                      </>
-                    )}
-                    {syncStatus === 'error' && (
-                      <>
-                        <AlertCircle className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                        <span>{tGh('syncError')}</span>
-                      </>
-                    )}
-                    {syncStatus === 'idle' && <span>{tGh('librarySub')}</span>}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm font-semibold text-text">{tGh('libraryTitle')}</p>
-                  <p className="text-xs text-muted">{tGh('librarySub')}</p>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {githubUser ? (
+          <div className="min-w-0 flex-1">
+            {isAniListConnected && viewer ? (
               <>
-                <button
-                  type="button"
-                  onClick={syncNow}
-                  disabled={syncStatus === 'syncing'}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card disabled:opacity-50"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  {tGh('syncNow')}
-                </button>
-                {gistUrl && (
-                  <a
-                    href={gistUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card"
-                  >
-                    {tGh('viewGist')}
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                )}
+                <p className="truncate text-sm font-semibold text-text">
+                  {tSet('signedInAs', { name: viewer.name })}
+                </p>
+                <p className="text-xs text-muted">{tAl('syncSub')}</p>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={loginWithGitHub}
-                disabled={githubAuthLoading}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-raised px-4 py-2 text-sm font-semibold text-text transition-colors hover:bg-card disabled:opacity-50"
-              >
-                <Github className="h-4 w-4" aria-hidden="true" />
-                {githubAuthLoading ? '…' : tGh('connect')}
-              </button>
+              <>
+                <p className="text-sm font-semibold text-text">{tAl('syncTitle')}</p>
+                <p className="text-xs text-muted">{tAl('syncSub')}</p>
+              </>
             )}
           </div>
         </div>
+
+        {isAniListConnected && viewer ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={refreshAniListLibrary}
+              disabled={anilistLoading}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${anilistLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {tAl('refresh')}
+            </button>
+            <a
+              href={viewer.siteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card"
+            >
+              {tNav('aniListProfile')}
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        ) : (
+          <div className="space-y-2 sm:max-w-md">
+            <div className="flex flex-wrap items-center gap-2">
+              {!clientId && (
+                <input
+                  value={clientInput}
+                  onChange={(e) => {
+                    setClientInput(e.target.value.replace(/\D/g, ''));
+                    setClientIdMissingErr(false);
+                  }}
+                  placeholder={tSet('clientId')}
+                  className="min-h-[42px] min-w-[180px] flex-1 rounded-xl border border-line/25 bg-surface px-3 py-2 text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = (clientInput || clientId).trim();
+                  if (chosen) setClientId(chosen);
+                  const ok = login(chosen);
+                  if (!ok) setClientIdMissingErr(true);
+                }}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
+              >
+                <Cloud className="h-4 w-4" aria-hidden="true" />
+                {tAl('connect')}
+              </button>
+            </div>
+            {clientIdMissingErr && <p className="text-xs text-amber-400">{tSet('clientIdRequired')}</p>}
+            {anilistAuthError === 'POPUP_BLOCKED' && (
+              <p className="text-xs text-amber-400">Popup bloqueado — permita pop-ups para entrar no AniList.</p>
+            )}
+            {originUrl && (
+              <p className="break-all text-[11px] text-muted">
+                {tAl('redirectHint', { url: originUrl })}
+              </p>
+            )}
+          </div>
+        )}
       </div>
-
-      {githubAuthError === 'NOT_CONFIGURED' && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text">
-          <p className="font-semibold">{tGh('notConfiguredTitle')}</p>
-          <p className="mt-1 text-muted">
-            {tGh('notConfiguredBody', {
-              callback:
-                githubCallbackUrl ||
-                (typeof window !== 'undefined' ? `${window.location.origin}/api/auth/github/callback` : '/api/auth/github/callback')
-            })}
-          </p>
-        </div>
-      )}
-
-      {githubAuthError && githubAuthError !== 'NOT_CONFIGURED' && !githubConfigured && (
-        <p className="text-xs text-amber-400">{githubAuthError}</p>
-      )}
 
       {/* Streaming Library Tabs */}
       <div className="rounded-2xl border border-line/20 bg-surface/80 p-1.5 shadow-lg backdrop-blur-xl">
@@ -403,7 +280,8 @@ export function MyList() {
               <div key={f.id} className="group relative flex min-w-0 flex-col gap-1.5">
                 <Link
                   href={`/anime/${f.id}`}
-                  className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                  data-nav-card="true"
+                  className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                     <CoverImage
@@ -450,7 +328,8 @@ export function MyList() {
                 <div key={c.id} className="group relative flex min-w-0 flex-col gap-1.5">
                   <Link
                     href={`/watch/${c.id}?ep=${c.ep}`}
-                    className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                    data-nav-card="true"
+                    className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                   >
                     <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                       <CoverImage
@@ -516,7 +395,8 @@ export function MyList() {
                 <div key={entry.mediaId} className="group relative flex min-w-0 flex-col gap-1.5">
                   <Link
                     href={`/anime/${entry.mediaId}`}
-                    className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                    data-nav-card="true"
+                    className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                   >
                     <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                       <CoverImage

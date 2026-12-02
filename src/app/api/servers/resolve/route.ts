@@ -11,6 +11,14 @@ interface HealthEntry {
 const healthCache = new Map<string, HealthEntry>();
 const CACHE_TTL_MS = 3 * 60 * 1000;
 
+function setHealthCache(url: string, ok: boolean, checkedAt: number) {
+  if (healthCache.size > 300) {
+    const first = healthCache.keys().next().value;
+    if (first) healthCache.delete(first);
+  }
+  healthCache.set(url, { ok, checkedAt });
+}
+
 async function probeEmbed(url: string): Promise<boolean> {
   const now = Date.now();
   const cached = healthCache.get(url);
@@ -31,12 +39,12 @@ async function probeEmbed(url: string): Promise<boolean> {
     });
 
     if (!res.ok) {
-      healthCache.set(url, { ok: false, checkedAt: now });
+      setHealthCache(url, false, now);
       return false;
     }
 
     if (res.url.includes('suspendedpage') || res.url.includes('cgi-sys')) {
-      healthCache.set(url, { ok: false, checkedAt: now });
+      setHealthCache(url, false, now);
       return false;
     }
 
@@ -47,10 +55,10 @@ async function probeEmbed(url: string): Promise<boolean> {
       snippet.includes('404: this page could not be found');
 
     const ok = !looksBroken;
-    healthCache.set(url, { ok, checkedAt: now });
+    setHealthCache(url, ok, now);
     return ok;
   } catch {
-    healthCache.set(url, { ok: false, checkedAt: now });
+    setHealthCache(url, false, now);
     return false;
   } finally {
     clearTimeout(timer);

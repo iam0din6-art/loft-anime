@@ -1,8 +1,8 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import type { GitHubUser } from '@/lib/github-auth';
 import type { DiscordUser } from '@/lib/discord-auth';
+import { type DiscordPresenceActivity, syncPresenceToBrowser } from '@/lib/discord-presence';
 
 export interface Viewer {
   id: number;
@@ -68,8 +68,6 @@ export interface ContinueItem {
   updated: number;
 }
 
-export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
-
 interface AuthContextValue {
   // AniList OAuth & Two-Way Sync
   token: string | null;
@@ -84,16 +82,7 @@ interface AuthContextValue {
   refreshAniListLibrary: () => Promise<void>;
   updateAniListEntry: (mediaId: number, status: AniListStatus, progress?: number) => Promise<boolean>;
 
-  // GitHub OAuth & Library Sync
-  githubUser: GitHubUser | null;
-  githubConfigured: boolean;
-  githubCallbackUrl: string;
-  githubAuthLoading: boolean;
-  githubAuthError: string | null;
-  loginWithGitHub: () => Promise<void>;
-  logoutGitHub: () => Promise<void>;
-
-  // Discord OAuth
+  // Discord OAuth & Rich Presence
   discordUser: DiscordUser | null;
   discordConfigured: boolean;
   discordCallbackUrl: string;
@@ -101,8 +90,14 @@ interface AuthContextValue {
   discordAuthError: string | null;
   loginWithDiscord: () => Promise<void>;
   logoutDiscord: () => Promise<void>;
+  rpcEnabled: boolean;
+  rpcShowBrowsing: boolean;
+  presence: DiscordPresenceActivity;
+  setRpcEnabled: (enabled: boolean) => void;
+  setRpcShowBrowsing: (enabled: boolean) => void;
+  updatePresence: (activity: Omit<DiscordPresenceActivity, 'startedAt'> & { startedAt?: number }) => void;
 
-  // Unified Library (localStorage + GitHub Gist + AniList Favourites sync)
+  // Local Library + AniList Favourites sync
   libraryReady: boolean;
   favs: FavItem[];
   continueMap: Record<string, ContinueItem>;
@@ -114,10 +109,14 @@ interface AuthContextValue {
   importLibrary: (data: { favs?: unknown[]; continueWatching?: Record<string, unknown> }) => number;
   clearLibrary: () => void;
   syncAniListProgress: (mediaId: number, progress: number) => Promise<boolean>;
-  syncNow: () => Promise<void>;
-  syncStatus: SyncStatus;
-  gistUrl: string | null;
 }
+
+const DEFAULT_PRESENCE: DiscordPresenceActivity = {
+  mode: 'idle',
+  details: 'Anime Loft',
+  state: '',
+  startedAt: Date.now()
+};
 
 const AuthContext = createContext<AuthContextValue>({
   token: null,
@@ -132,14 +131,6 @@ const AuthContext = createContext<AuthContextValue>({
   refreshAniListLibrary: async () => {},
   updateAniListEntry: async () => false,
 
-  githubUser: null,
-  githubConfigured: false,
-  githubCallbackUrl: '',
-  githubAuthLoading: false,
-  githubAuthError: null,
-  loginWithGitHub: async () => {},
-  logoutGitHub: async () => {},
-
   discordUser: null,
   discordConfigured: false,
   discordCallbackUrl: '',
@@ -147,6 +138,12 @@ const AuthContext = createContext<AuthContextValue>({
   discordAuthError: null,
   loginWithDiscord: async () => {},
   logoutDiscord: async () => {},
+  rpcEnabled: false,
+  rpcShowBrowsing: true,
+  presence: DEFAULT_PRESENCE,
+  setRpcEnabled: () => {},
+  setRpcShowBrowsing: () => {},
+  updatePresence: () => {},
 
   libraryReady: false,
   favs: [],
@@ -158,10 +155,7 @@ const AuthContext = createContext<AuthContextValue>({
   removeContinue: () => {},
   importLibrary: () => 0,
   clearLibrary: () => {},
-  syncAniListProgress: async () => false,
-  syncNow: async () => {},
-  syncStatus: 'idle',
-  gistUrl: null
+  syncAniListProgress: async () => false
 });
 
 const LS_TOKEN = 'loft_token';
@@ -169,6 +163,8 @@ const LS_EXP = 'loft_token_exp';
 const LS_CLIENT = 'loft_client';
 const LS_FAVS = 'loft_favs';
 const LS_CONTINUE = 'loft_continue';
+const LS_RPC = 'loft_discord_rpc';
+const LS_RPC_BROWSING = 'loft_discord_rpc_browsing';
 
 function readLocalFavs(): FavItem[] {
   try {
@@ -218,33 +214,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [anilistAuthError, setAnilistAuthError] = useState<string | null>(null);
   const [anilistLists, setAnilistLists] = useState<AniListListsMap>(emptyAniListLists);
 
-  // GitHub state
-  const [githubUser, setGithubUser] = useState<GitHubUser | null>(null);
-  const [githubConfigured, setGithubConfigured] = useState(false);
-  const [githubCallbackUrl, setGithubCallbackUrl] = useState('');
-  const [githubAuthLoading, setGithubAuthLoading] = useState(false);
-  const [githubAuthError, setGithubAuthError] = useState<string | null>(null);
-  const ghSessionTokenRef = useRef<string | null>(null);
-
-  // Discord state
+  // Discord state & Rich Presence
   const [discordUser, setDiscordUser] = useState<DiscordUser | null>(null);
   const [discordConfigured, setDiscordConfigured] = useState(false);
   const [discordCallbackUrl, setDiscordCallbackUrl] = useState('');
   const [discordAuthLoading, setDiscordAuthLoading] = useState(false);
   const [discordAuthError, setDiscordAuthError] = useState<string | null>(null);
+  const [rpcEnabled, setRpcEnabledState] = useState(false);
+  const [rpcShowBrowsing, setRpcShowBrowsingState] = useState(true);
+  const [presence, setPresence] = useState<DiscordPresenceActivity>(() => ({
+    ...DEFAULT_PRESENCE,
+    startedAt: Date.now()
+  }));
 
-  // Unified Library state
+  // Unified Local Library state
   const [libraryReady, setLibraryReady] = useState(false);
   const [favs, setFavs] = useState<FavItem[]>([]);
   const [continueMap, setContinueMap] = useState<Record<string, ContinueItem>>({});
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
-  const [gistUrl, setGistUrl] = useState<string | null>(null);
 
   const favsRef = useRef<FavItem[]>([]);
   const continueRef = useRef<Record<string, ContinueItem>>({});
   const tokenRef = useRef<string | null>(null);
   const anilistFavIdsRef = useRef<Set<number>>(new Set());
-  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     favsRef.current = favs;
@@ -258,7 +249,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     tokenRef.current = token;
   }, [token]);
 
-  // Initial local load + AniList hash check (handles both direct redirect & popup return)
+  // Initial local load + AniList hash check + Rich Presence prefs
   useEffect(() => {
     const localFavs = readLocalFavs();
     const localCont = readLocalContinue();
@@ -267,6 +258,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setFavs(localFavs);
     setContinueMap(localCont);
     setLibraryReady(true);
+
+    setRpcEnabledState(localStorage.getItem(LS_RPC) === '1');
+    setRpcShowBrowsingState(localStorage.getItem(LS_RPC_BROWSING) !== '0');
 
     const hash = window.location.hash;
     if (hash.includes('access_token=')) {
@@ -312,128 +306,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const authHeaders = useCallback((): HeadersInit => {
-    const headers: Record<string, string> = { 'X-Requested-With': 'AnimeLoft' };
-    if (ghSessionTokenRef.current) {
-      headers.Authorization = `Bearer ${ghSessionTokenRef.current}`;
+  // Keep browser Rich Presence tags & bridge synced
+  useEffect(() => {
+    syncPresenceToBrowser(rpcEnabled, presence);
+  }, [rpcEnabled, presence]);
+
+  const setRpcEnabled = useCallback((enabled: boolean) => {
+    setRpcEnabledState(enabled);
+    try {
+      localStorage.setItem(LS_RPC, enabled ? '1' : '0');
+    } catch {
+      /* ignore */
     }
-    return headers;
   }, []);
 
-  const pushToGitHub = useCallback(
-    async (nextFavs: FavItem[], nextCont: Record<string, ContinueItem>) => {
-      if (!githubUser) return;
-      setSyncStatus('syncing');
-      try {
-        const res = await fetch('/api/github/library', {
-          method: 'PUT',
-          credentials: 'include',
-          headers: {
-            ...authHeaders(),
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ favs: nextFavs, continueWatching: nextCont })
-        });
-        if (!res.ok) throw new Error('Sync failed');
-        const json = (await res.json()) as { gistUrl?: string };
-        if (json.gistUrl) setGistUrl(json.gistUrl);
-        setSyncStatus('synced');
-      } catch {
-        setSyncStatus('error');
-      }
-    },
-    [authHeaders, githubUser]
-  );
-
-  const schedulePush = useCallback(
-    (nextFavs: FavItem[], nextCont: Record<string, ContinueItem>) => {
-      if (!githubUser) return;
-      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-      syncTimerRef.current = setTimeout(() => {
-        pushToGitHub(nextFavs, nextCont);
-      }, 600);
-    },
-    [githubUser, pushToGitHub]
-  );
-
-  const pullAndMergeLibrary = useCallback(async () => {
-    setSyncStatus('syncing');
+  const setRpcShowBrowsing = useCallback((enabled: boolean) => {
+    setRpcShowBrowsingState(enabled);
     try {
-      const res = await fetch('/api/github/library', {
-        credentials: 'include',
-        headers: authHeaders(),
-        cache: 'no-store'
-      });
-      if (!res.ok) throw new Error('Sync pull failed');
-      const remote = (await res.json()) as {
-        favs?: FavItem[];
-        continueWatching?: Record<string, ContinueItem>;
-        gistUrl?: string | null;
-      };
-      if (remote.gistUrl) setGistUrl(remote.gistUrl);
-
-      const remoteFavs = Array.isArray(remote.favs) ? remote.favs : [];
-      const localFavs = favsRef.current;
-
-      const favMap = new Map<number, FavItem>();
-      for (const item of [...remoteFavs, ...localFavs]) {
-        const prev = favMap.get(item.id);
-        if (!prev || item.at > prev.at) favMap.set(item.id, item);
-      }
-      const mergedFavs = Array.from(favMap.values()).sort((a, b) => b.at - a.at);
-
-      const remoteCont = remote.continueWatching || {};
-      const localCont = continueRef.current;
-      const mergedCont: Record<string, ContinueItem> = { ...remoteCont };
-      for (const [k, v] of Object.entries(localCont)) {
-        if (!mergedCont[k] || v.updated > mergedCont[k].updated) {
-          mergedCont[k] = v;
-        }
-      }
-
-      favsRef.current = mergedFavs;
-      continueRef.current = mergedCont;
-      setFavs(mergedFavs);
-      setContinueMap(mergedCont);
-      writeLocalFavs(mergedFavs);
-      writeLocalContinue(mergedCont);
-
-      const needsPush =
-        mergedFavs.length !== remoteFavs.length ||
-        Object.keys(mergedCont).length !== Object.keys(remoteCont).length;
-      if (needsPush) {
-        await fetch('/api/github/library', {
-          method: 'PUT',
-          credentials: 'include',
-          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ favs: mergedFavs, continueWatching: mergedCont })
-        })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((j) => {
-            if (j?.gistUrl) setGistUrl(j.gistUrl);
-          })
-          .catch(() => {});
-      }
-
-      setSyncStatus('synced');
+      localStorage.setItem(LS_RPC_BROWSING, enabled ? '1' : '0');
     } catch {
-      setSyncStatus('error');
+      /* ignore */
     }
-  }, [authHeaders]);
+  }, []);
 
-  // Check existing GitHub & Discord sessions on mount
+  const updatePresence = useCallback(
+    (activity: Omit<DiscordPresenceActivity, 'startedAt'> & { startedAt?: number }) => {
+      setPresence((prev) => {
+        if (
+          prev.mode === activity.mode &&
+          prev.details === activity.details &&
+          prev.state === activity.state &&
+          prev.episode === activity.episode &&
+          prev.audio === activity.audio
+        ) {
+          return prev;
+        }
+        return {
+          ...activity,
+          startedAt: activity.startedAt ?? Date.now()
+        };
+      });
+    },
+    []
+  );
+
+  // Check existing Discord session on mount
   useEffect(() => {
     let alive = true;
-    fetch('/api/auth/github/me', { credentials: 'include', cache: 'no-store' })
-      .then((r) => r.json())
-      .then((data: { configured?: boolean; callbackUrl?: string; user?: GitHubUser | null }) => {
-        if (!alive) return;
-        setGithubConfigured(Boolean(data.configured));
-        if (data.callbackUrl) setGithubCallbackUrl(data.callbackUrl);
-        if (data.user) setGithubUser(data.user);
-      })
-      .catch(() => {});
-
     fetch('/api/auth/discord/me', { credentials: 'include', cache: 'no-store' })
       .then((r) => r.json())
       .then((data: { configured?: boolean; callbackUrl?: string; user?: DiscordUser | null }) => {
@@ -449,17 +368,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Automatically sync library when GitHub user signs in
-  useEffect(() => {
-    if (githubUser) {
-      pullAndMergeLibrary();
-    } else {
-      setGistUrl(null);
-      setSyncStatus('idle');
-    }
-  }, [githubUser, pullAndMergeLibrary]);
-
-  // Listen for GitHub, Discord & AniList OAuth popup postMessage
+  // Listen for Discord & AniList OAuth popup postMessage
   useEffect(() => {
     function onMessage(event: MessageEvent) {
       const origin = event.origin || '';
@@ -469,24 +378,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const data = event.data as {
         type?: string;
-        sessionToken?: string;
-        user?: GitHubUser | DiscordUser;
+        user?: DiscordUser;
         token?: string;
         expiresIn?: number;
         error?: string;
       };
       if (!data || typeof data !== 'object') return;
 
-      if (data.type === 'GITHUB_OAUTH_SUCCESS' && data.user) {
-        if (data.sessionToken) ghSessionTokenRef.current = data.sessionToken;
-        setGithubUser(data.user as GitHubUser);
-        setGithubAuthLoading(false);
-        setGithubAuthError(null);
-      } else if (data.type === 'GITHUB_OAUTH_ERROR') {
-        setGithubAuthLoading(false);
-        setGithubAuthError(data.error || 'Authorization failed');
-      } else if (data.type === 'DISCORD_OAUTH_SUCCESS' && data.user) {
-        setDiscordUser(data.user as DiscordUser);
+      if (data.type === 'DISCORD_OAUTH_SUCCESS' && data.user) {
+        setDiscordUser(data.user);
         setDiscordAuthLoading(false);
         setDiscordAuthError(null);
       } else if (data.type === 'DISCORD_OAUTH_ERROR') {
@@ -502,41 +402,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, []);
-
-  const loginWithGitHub = useCallback(async () => {
-    setGithubAuthError(null);
-    setGithubAuthLoading(true);
-    try {
-      const res = await fetch('/api/auth/github/url', { cache: 'no-store' });
-      const data = (await res.json()) as { configured?: boolean; url?: string; callbackUrl?: string };
-      setGithubConfigured(Boolean(data.configured));
-      if (data.callbackUrl) setGithubCallbackUrl(data.callbackUrl);
-
-      if (!data.configured || !data.url) {
-        setGithubAuthLoading(false);
-        setGithubAuthError('NOT_CONFIGURED');
-        return;
-      }
-
-      const popup = window.open(data.url, 'github_oauth_popup', 'width=600,height=720');
-      if (!popup) {
-        setGithubAuthLoading(false);
-        setGithubAuthError('POPUP_BLOCKED');
-        return;
-      }
-    } catch {
-      setGithubAuthLoading(false);
-      setGithubAuthError('NETWORK_ERROR');
-    }
-  }, []);
-
-  const logoutGitHub = useCallback(async () => {
-    ghSessionTokenRef.current = null;
-    setGithubUser(null);
-    setGistUrl(null);
-    setSyncStatus('idle');
-    await fetch('/api/auth/github/me', { method: 'POST', credentials: 'include' }).catch(() => {});
   }, []);
 
   const loginWithDiscord = useCallback(async () => {
@@ -572,11 +437,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Fetch AniList Viewer + Favourites + Full MediaListCollection
-  const fetchAniListAll = useCallback(
-    async (activeToken: string) => {
-      setAnilistLoading(true);
-      try {
-        const viewerRes = await fetch('https://graphql.anilist.co', {
+  const fetchAniListAll = useCallback(async (activeToken: string) => {
+    setAnilistLoading(true);
+    try {
+      const viewerRes = await fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${activeToken}`
+        },
+        body: JSON.stringify({
+          query: `{
+            Viewer {
+              id
+              name
+              siteUrl
+              avatar { medium }
+              favourites {
+                anime(page: 1, perPage: 50) {
+                  pageInfo { hasNextPage }
+                  nodes {
+                    id
+                    title { romaji english native }
+                    coverImage { extraLarge large }
+                  }
+                }
+              }
+            }
+          }`
+        })
+      });
+
+      const viewerJson = await viewerRes.json();
+      const v = viewerJson?.data?.Viewer;
+      if (!v) {
+        if (viewerRes.status === 401) {
+          localStorage.removeItem(LS_TOKEN);
+          localStorage.removeItem(LS_EXP);
+          setToken(null);
+          setViewer(null);
+          setAnilistLists(emptyAniListLists());
+        }
+        return;
+      }
+
+      setViewer({ id: v.id, name: v.name, siteUrl: v.siteUrl, avatar: v.avatar });
+
+      const favNodes: Array<{
+        id: number;
+        title?: { romaji?: string | null; english?: string | null; native?: string | null };
+        coverImage?: { extraLarge?: string | null; large?: string | null };
+      }> = Array.isArray(v.favourites?.anime?.nodes) ? [...v.favourites.anime.nodes] : [];
+
+      if (v.favourites?.anime?.pageInfo?.hasNextPage) {
+        const p2Res = await fetch('https://graphql.anilist.co', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -586,13 +501,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({
             query: `{
               Viewer {
-                id
-                name
-                siteUrl
-                avatar { medium }
                 favourites {
-                  anime(page: 1, perPage: 50) {
-                    pageInfo { hasNextPage }
+                  anime(page: 2, perPage: 50) {
                     nodes {
                       id
                       title { romaji english native }
@@ -603,175 +513,152 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               }
             }`
           })
+        }).catch(() => null);
+        if (p2Res?.ok) {
+          const p2Json = await p2Res.json().catch(() => null);
+          const p2Nodes = p2Json?.data?.Viewer?.favourites?.anime?.nodes;
+          if (Array.isArray(p2Nodes)) favNodes.push(...p2Nodes);
+        }
+      }
+
+      anilistFavIdsRef.current = new Set(favNodes.map((n) => n.id));
+
+      if (favNodes.length > 0) {
+        const existingMap = new Map<number, FavItem>();
+        for (const item of favsRef.current) {
+          existingMap.set(item.id, item);
+        }
+        let addedFromAniList = false;
+        const now = Date.now();
+        favNodes.forEach((node, idx) => {
+          if (!existingMap.has(node.id)) {
+            existingMap.set(node.id, {
+              id: node.id,
+              title: pickTitle(node.title),
+              cover: node.coverImage?.extraLarge || node.coverImage?.large || '',
+              at: now - idx
+            });
+            addedFromAniList = true;
+          }
         });
-
-        const viewerJson = await viewerRes.json();
-        const v = viewerJson?.data?.Viewer;
-        if (!v) {
-          if (viewerRes.status === 401) {
-            localStorage.removeItem(LS_TOKEN);
-            localStorage.removeItem(LS_EXP);
-            setToken(null);
-            setViewer(null);
-            setAnilistLists(emptyAniListLists());
-          }
-          return;
+        if (addedFromAniList) {
+          const merged = Array.from(existingMap.values()).sort((a, b) => b.at - a.at);
+          favsRef.current = merged;
+          setFavs(merged);
+          writeLocalFavs(merged);
         }
+      }
 
-        setViewer({ id: v.id, name: v.name, siteUrl: v.siteUrl, avatar: v.avatar });
-
-        // Collect all AniList favorites (page 1 + page 2 if present)
-        const favNodes: Array<{
-          id: number;
-          title?: { romaji?: string | null; english?: string | null; native?: string | null };
-          coverImage?: { extraLarge?: string | null; large?: string | null };
-        }> = Array.isArray(v.favourites?.anime?.nodes) ? [...v.favourites.anime.nodes] : [];
-
-        if (v.favourites?.anime?.pageInfo?.hasNextPage) {
-          const p2Res = await fetch('https://graphql.anilist.co', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-              Authorization: `Bearer ${activeToken}`
-            },
-            body: JSON.stringify({
-              query: `{
-                Viewer {
-                  favourites {
-                    anime(page: 2, perPage: 50) {
-                      nodes {
-                        id
-                        title { romaji english native }
-                        coverImage { extraLarge large }
-                      }
-                    }
-                  }
-                }
-              }`
-            })
-          }).catch(() => null);
-          if (p2Res?.ok) {
-            const p2Json = await p2Res.json().catch(() => null);
-            const p2Nodes = p2Json?.data?.Viewer?.favourites?.anime?.nodes;
-            if (Array.isArray(p2Nodes)) favNodes.push(...p2Nodes);
-          }
-        }
-
-        anilistFavIdsRef.current = new Set(favNodes.map((n) => n.id));
-
-        if (favNodes.length > 0) {
-          const existingMap = new Map<number, FavItem>();
-          for (const item of favsRef.current) {
-            existingMap.set(item.id, item);
-          }
-          let addedFromAniList = false;
-          const now = Date.now();
-          favNodes.forEach((node, idx) => {
-            if (!existingMap.has(node.id)) {
-              existingMap.set(node.id, {
-                id: node.id,
-                title: pickTitle(node.title),
-                cover: node.coverImage?.extraLarge || node.coverImage?.large || '',
-                at: now - idx
-              });
-              addedFromAniList = true;
-            }
-          });
-          if (addedFromAniList) {
-            const merged = Array.from(existingMap.values()).sort((a, b) => b.at - a.at);
-            favsRef.current = merged;
-            setFavs(merged);
-            writeLocalFavs(merged);
-            schedulePush(merged, continueRef.current);
-          }
-        }
-
-        // Fetch full anime lists (Watching, Rewatching, Planning, Paused, Dropped, Completed)
-        const colRes = await fetch('https://graphql.anilist.co', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            Authorization: `Bearer ${activeToken}`
-          },
-          body: JSON.stringify({
-            query: `query($userId: Int) {
-              MediaListCollection(userId: $userId, type: ANIME) {
-                lists {
+      const colRes = await fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${activeToken}`
+        },
+        body: JSON.stringify({
+          query: `query($userId: Int) {
+            MediaListCollection(userId: $userId, type: ANIME) {
+              lists {
+                status
+                name
+                isCustomList
+                entries {
+                  id
                   status
-                  name
-                  isCustomList
-                  entries {
+                  progress
+                  score(format: POINT_10_DECIMAL)
+                  updatedAt
+                  media {
                     id
-                    status
-                    progress
-                    score(format: POINT_10_DECIMAL)
-                    updatedAt
-                    media {
-                      id
-                      episodes
-                      format
-                      seasonYear
-                      averageScore
-                      isAdult
-                      title { romaji english native }
-                      coverImage { extraLarge large }
-                    }
+                    episodes
+                    format
+                    seasonYear
+                    averageScore
+                    isAdult
+                    title { romaji english native }
+                    coverImage { extraLarge large }
                   }
                 }
               }
-            }`,
-            variables: { userId: v.id }
-          })
-        });
-
-        const colJson = await colRes.json();
-        const rawLists = colJson?.data?.MediaListCollection?.lists;
-        const grouped = emptyAniListLists();
-        const seenByStatus = new Map<AniListStatus, Set<number>>();
-        ANILIST_STATUSES.forEach((st) => seenByStatus.set(st, new Set()));
-
-        if (Array.isArray(rawLists)) {
-          for (const list of rawLists) {
-            const entries = Array.isArray(list.entries) ? list.entries : [];
-            for (const e of entries) {
-              const st = (e.status || list.status) as AniListStatus | undefined;
-              if (!st || !grouped[st] || !e.media?.id) continue;
-              const seen = seenByStatus.get(st)!;
-              if (seen.has(e.media.id)) continue;
-              seen.add(e.media.id);
-              grouped[st].push({
-                id: e.id,
-                mediaId: e.media.id,
-                status: st,
-                progress: Number(e.progress) || 0,
-                score: Number(e.score) || 0,
-                updatedAt: Number(e.updatedAt) || 0,
-                title: pickTitle(e.media.title),
-                cover: e.media.coverImage?.extraLarge || e.media.coverImage?.large || '',
-                episodes: typeof e.media.episodes === 'number' ? e.media.episodes : null,
-                format: e.media.format ?? null,
-                seasonYear: typeof e.media.seasonYear === 'number' ? e.media.seasonYear : null,
-                averageScore: typeof e.media.averageScore === 'number' ? e.media.averageScore : null,
-                isAdult: Boolean(e.media.isAdult)
-              });
             }
+          }`,
+          variables: { userId: v.id }
+        })
+      });
+
+      const colJson = await colRes.json();
+      const rawLists = colJson?.data?.MediaListCollection?.lists;
+      const grouped = emptyAniListLists();
+      const seenByStatus = new Map<AniListStatus, Set<number>>();
+      ANILIST_STATUSES.forEach((st) => seenByStatus.set(st, new Set()));
+
+      if (Array.isArray(rawLists)) {
+        for (const list of rawLists) {
+          const entries = Array.isArray(list.entries) ? list.entries : [];
+          for (const e of entries) {
+            const st = (e.status || list.status) as AniListStatus | undefined;
+            if (!st || !grouped[st] || !e.media?.id) continue;
+            const seen = seenByStatus.get(st)!;
+            if (seen.has(e.media.id)) continue;
+            seen.add(e.media.id);
+            grouped[st].push({
+              id: e.id,
+              mediaId: e.media.id,
+              status: st,
+              progress: Number(e.progress) || 0,
+              score: Number(e.score) || 0,
+              updatedAt: Number(e.updatedAt) || 0,
+              title: pickTitle(e.media.title),
+              cover: e.media.coverImage?.extraLarge || e.media.coverImage?.large || '',
+              episodes: typeof e.media.episodes === 'number' ? e.media.episodes : null,
+              format: e.media.format ?? null,
+              seasonYear: typeof e.media.seasonYear === 'number' ? e.media.seasonYear : null,
+              averageScore: typeof e.media.averageScore === 'number' ? e.media.averageScore : null,
+              isAdult: Boolean(e.media.isAdult)
+            });
           }
         }
-
-        for (const st of ANILIST_STATUSES) {
-          grouped[st].sort((a, b) => b.updatedAt - a.updatedAt);
-        }
-        setAnilistLists(grouped);
-      } catch {
-        /* ignore network errors */
-      } finally {
-        setAnilistLoading(false);
       }
-    },
-    [schedulePush]
-  );
+
+      for (const st of ANILIST_STATUSES) {
+        grouped[st].sort((a, b) => b.updatedAt - a.updatedAt);
+      }
+      setAnilistLists(grouped);
+
+      // Cross-device Continue Watching sync from AniList CURRENT & REPEATING entries
+      const activeEntries = [...grouped.CURRENT, ...grouped.REPEATING];
+      if (activeEntries.length > 0) {
+        let contChanged = false;
+        const nextCont: Record<string, ContinueItem> = { ...continueRef.current };
+        for (const entry of activeEntries) {
+          if (entry.progress <= 0) continue;
+          const key = String(entry.mediaId);
+          const remoteUpdated = entry.updatedAt ? entry.updatedAt * 1000 : Date.now();
+          const existing = nextCont[key];
+          if (!existing || entry.progress > existing.ep || (remoteUpdated > existing.updated && entry.progress >= existing.ep)) {
+            nextCont[key] = {
+              id: entry.mediaId,
+              title: entry.title,
+              cover: entry.cover,
+              ep: entry.progress,
+              updated: Math.max(remoteUpdated, existing?.updated || 0)
+            };
+            contChanged = true;
+          }
+        }
+        if (contChanged) {
+          continueRef.current = nextCont;
+          setContinueMap(nextCont);
+          writeLocalContinue(nextCont);
+        }
+      }
+    } catch {
+      /* ignore network errors */
+    } finally {
+      setAnilistLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!token) {
@@ -874,11 +761,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       favsRef.current = next;
       setFavs(next);
       writeLocalFavs(next);
-      schedulePush(next, continueRef.current);
       syncAniListFavoriteMutation(item.id, nextAdded);
       return nextAdded;
     },
-    [schedulePush, syncAniListFavoriteMutation]
+    [syncAniListFavoriteMutation]
   );
 
   const removeFav = useCallback(
@@ -887,34 +773,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       favsRef.current = next;
       setFavs(next);
       writeLocalFavs(next);
-      schedulePush(next, continueRef.current);
       syncAniListFavoriteMutation(id, false);
     },
-    [schedulePush, syncAniListFavoriteMutation]
+    [syncAniListFavoriteMutation]
   );
 
-  const saveContinue = useCallback(
-    (item: ContinueItem) => {
-      const next = { ...continueRef.current, [String(item.id)]: item };
-      continueRef.current = next;
-      setContinueMap(next);
-      writeLocalContinue(next);
-      schedulePush(favsRef.current, next);
-    },
-    [schedulePush]
-  );
+  const saveContinue = useCallback((item: ContinueItem) => {
+    const next = { ...continueRef.current, [String(item.id)]: item };
+    continueRef.current = next;
+    setContinueMap(next);
+    writeLocalContinue(next);
+  }, []);
 
-  const removeContinue = useCallback(
-    (id: number) => {
-      const next = { ...continueRef.current };
-      delete next[String(id)];
-      continueRef.current = next;
-      setContinueMap(next);
-      writeLocalContinue(next);
-      schedulePush(favsRef.current, next);
-    },
-    [schedulePush]
-  );
+  const removeContinue = useCallback((id: number) => {
+    const next = { ...continueRef.current };
+    delete next[String(id)];
+    continueRef.current = next;
+    setContinueMap(next);
+    writeLocalContinue(next);
+  }, []);
 
   const importLibrary = useCallback(
     (raw: { favs?: unknown[]; continueWatching?: Record<string, unknown> }): number => {
@@ -977,10 +854,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setContinueMap(mergedCont);
       writeLocalFavs(mergedFavs);
       writeLocalContinue(mergedCont);
-      schedulePush(mergedFavs, mergedCont);
       return importedCount;
     },
-    [schedulePush]
+    []
   );
 
   const updateAniListEntry = useCallback(
@@ -1051,13 +927,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setContinueMap({});
     localStorage.removeItem(LS_FAVS);
     localStorage.removeItem(LS_CONTINUE);
-    schedulePush([], {});
-  }, [schedulePush]);
-
-  const syncNow = useCallback(async () => {
-    if (!githubUser) return;
-    await pushToGitHub(favsRef.current, continueRef.current);
-  }, [githubUser, pushToGitHub]);
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -1073,13 +943,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setClientId,
         refreshAniListLibrary,
         updateAniListEntry,
-        githubUser,
-        githubConfigured,
-        githubCallbackUrl,
-        githubAuthLoading,
-        githubAuthError,
-        loginWithGitHub,
-        logoutGitHub,
         discordUser,
         discordConfigured,
         discordCallbackUrl,
@@ -1087,6 +950,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         discordAuthError,
         loginWithDiscord,
         logoutDiscord,
+        rpcEnabled,
+        rpcShowBrowsing,
+        presence,
+        setRpcEnabled,
+        setRpcShowBrowsing,
+        updatePresence,
         libraryReady,
         favs,
         continueMap,
@@ -1097,10 +966,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         removeContinue,
         importLibrary,
         clearLibrary,
-        syncAniListProgress,
-        syncNow,
-        syncStatus,
-        gistUrl
+        syncAniListProgress
       }}
     >
       {children}

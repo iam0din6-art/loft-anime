@@ -9,17 +9,23 @@ import {
   ChevronRight,
   CloudUpload,
   ExternalLink,
+  Lightbulb,
+  LightbulbOff,
   ListVideo,
   Maximize,
   Minimize,
+  Play,
   RotateCw,
   Server,
-  Settings2
+  Settings2,
+  TvMinimalPlay
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ADULT_EXTERNAL_SOURCES, DEFAULT_SERVERS, buildEmbedUrl } from '@/lib/servers';
-import { useAuth } from './auth-provider';
+import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
+import { HlsVideoPlayer, type HlsSubtitleTrack } from './hls-player';
+import { AdblockTip } from './adblock-tip';
 
 export interface PlayerAnime {
   id: number;
@@ -64,35 +70,83 @@ export function Player({
 }) {
   const t = useTranslations('player');
   const tt = useTranslations('tabs');
-  const { saveContinue, token, syncAniListProgress } = useAuth();
+  const tAl = useTranslations('anilistSync');
+  const {
+    continueMap,
+    saveContinue,
+    token,
+    anilistLists,
+    syncAniListProgress,
+    updateAniListEntry,
+    rpcEnabled,
+    updatePresence
+  } = useAuth();
   const total = Math.max(1, episodes);
   const maxEp = unknownEpisodes ? 5000 : total;
 
   const [ep, setEp] = useState(Math.min(Math.max(1, initialEp), maxEp));
   const [audio, setAudio] = useState<'sub' | 'dub'>('sub');
+  const [engine, setEngine] = useState<'embed' | 'hls'>('embed');
   const [serverId, setServerId] = useState(DEFAULT_SERVERS[0].id);
   const [auto, setAuto] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
   const [loading, setLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [lightsOff, setLightsOff] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [serverHealth, setServerHealth] = useState<Record<string, boolean>>({});
   const [manualOverride, setManualOverride] = useState(false);
   const [anilistSynced, setAnilistSynced] = useState(false);
+  const [statusSaving, setStatusSaving] = useState(false);
   const [skipIntervals, setSkipIntervals] = useState<SkipInterval[]>([]);
+
+  // HLS state
+  const [hlsUrl, setHlsUrl] = useState('');
+  const [customStreamInput, setCustomStreamInput] = useState('');
+  const [hlsTracks, setHlsTracks] = useState<HlsSubtitleTrack[]>([]);
+  const [hlsResolving, setHlsResolving] = useState(false);
+  const [hlsQuality, setHlsQuality] = useState('auto');
+  const [hlsSpeed, setHlsSpeed] = useState(1);
+  const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
+
+  const { currentAniListStatus, watchedUpTo } = useMemo(() => {
+    let foundStatus: AniListStatus = 'CURRENT';
+    let maxProgress = continueMap[String(anime.id)]?.ep ?? 0;
+    for (const st of ANILIST_STATUSES) {
+      const hit = anilistLists[st]?.find((item) => item.mediaId === anime.id);
+      if (hit) {
+        foundStatus = st;
+        if (typeof hit.progress === 'number') {
+          maxProgress = Math.max(maxProgress, hit.progress);
+        }
+      }
+    }
+    return { currentAniListStatus: foundStatus, watchedUpTo: maxProgress };
+  }, [anilistLists, anime.id, continueMap]);
+
+  const savedContinueTime = useMemo(() => {
+    const c = continueMap[String(anime.id)];
+    return c && c.ep === ep && typeof c.time === 'number' ? c.time : 0;
+  }, [continueMap, anime.id, ep]);
 
   const EP_CHUNK = 50;
   const epChunks = useMemo(() => {
     if (unknownEpisodes || total <= EP_CHUNK) return [];
     const list: { label: string; start: number; end: number }[] = [];
     for (let s = 1; s <= total; s += EP_CHUNK) {
-      list.push({ label: `${s}–${Math.min(total, s + EP_CHUNK - 1)}`, start: s, end: Math.min(total, s + EP_CHUNK - 1) });
+      list.push({
+        label: `${s}–${Math.min(total, s + EP_CHUNK - 1)}`,
+        start: s,
+        end: Math.min(total, s + EP_CHUNK - 1)
+      });
     }
     return list;
   }, [unknownEpisodes, total]);
 
-  const [chunkIdx, setChunkIdx] = useState(() => Math.floor((Math.min(Math.max(1, initialEp), maxEp) - 1) / EP_CHUNK));
+  const [chunkIdx, setChunkIdx] = useState(() =>
+    Math.floor((Math.min(Math.max(1, initialEp), maxEp) - 1) / EP_CHUNK)
+  );
 
   useEffect(() => {
     setChunkIdx(Math.floor((ep - 1) / EP_CHUNK));
@@ -113,6 +167,21 @@ export function Player({
   const shellRef = useRef<HTMLDivElement>(null);
   const iframeLoadedRef = useRef(false);
   const playingRef = useRef(false);
+  const autoRef = useRef(auto);
+  const manualOverrideRef = useRef(manualOverride);
+  const serverIdRef = useRef(serverId);
+
+  useEffect(() => {
+    autoRef.current = auto;
+  }, [auto]);
+
+  useEffect(() => {
+    manualOverrideRef.current = manualOverride;
+  }, [manualOverride]);
+
+  useEffect(() => {
+    serverIdRef.current = serverId;
+  }, [serverId]);
 
   useEffect(() => {
     const def = localStorage.getItem('loft_default_server');
@@ -123,6 +192,14 @@ export function Player({
     if (savedAuto === '0') setAuto(false);
     const savedNext = localStorage.getItem('loft_autonext');
     if (savedNext === '0') setAutoNext(false);
+    const savedEng = localStorage.getItem('loft_player_engine');
+    if (savedEng === 'hls') setEngine('hls');
+    const savedQ = localStorage.getItem('loft_hls_quality');
+    if (savedQ) setHlsQuality(savedQ);
+    const savedSpd = Number(localStorage.getItem('loft_hls_speed'));
+    if (savedSpd >= 0.5 && savedSpd <= 2) setHlsSpeed(savedSpd);
+    const savedSkip = localStorage.getItem('loft_aniskip');
+    if (savedSkip === 'off' || savedSkip === 'button' || savedSkip === 'auto') setAniSkipMode(savedSkip);
   }, []);
 
   const availableServers = useMemo(() => {
@@ -136,7 +213,7 @@ export function Player({
     return buildEmbedUrl(srv, { anilistId: anime.id, malId: anime.idMal, ep, audio }) || '';
   }, [availableServers, serverId, anime.id, anime.idMal, ep, audio]);
 
-  // Save continue-watching in unified library (localStorage + GitHub sync)
+  // Save continue-watching in local library
   useEffect(() => {
     saveContinue({
       id: anime.id,
@@ -147,8 +224,73 @@ export function Player({
     });
   }, [anime.id, anime.title, anime.cover, ep, saveContinue]);
 
-  // Built-in server health check: skip dead/error servers before wasting 15s
+  // Live Discord Rich Presence while watching
   useEffect(() => {
+    if (!rpcEnabled) return;
+    updatePresence({
+      mode: 'watching',
+      animeId: anime.id,
+      episode: ep,
+      audio,
+      details: anime.title,
+      state: `${t('episode')} ${ep}${!unknownEpisodes && total > 1 ? ` / ${total}` : ''} · ${t(audio)}`,
+      cover: anime.cover,
+      url: typeof window !== 'undefined' ? window.location.href : undefined
+    });
+  }, [rpcEnabled, anime.id, anime.title, anime.cover, ep, audio, total, unknownEpisodes, t, updatePresence]);
+
+  // Try resolving HLS stream when HLS Theater mode is active
+  useEffect(() => {
+    if (engine !== 'hls') return;
+    const customEndpoint = (localStorage.getItem('loft_hls_api') || '').trim();
+    let alive = true;
+    setHlsResolving(true);
+    const params = new URLSearchParams({ title: anime.title, ep: String(ep), audio });
+    if (customEndpoint) params.set('endpoint', customEndpoint);
+
+    fetch(`/api/player/hls?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          d: {
+            configured?: boolean;
+            sources?: Array<{ url: string }>;
+            tracks?: HlsSubtitleTrack[];
+            intro?: { start?: number; end?: number };
+            outro?: { start?: number; end?: number };
+          } | null
+        ) => {
+          if (!alive) return;
+          if (d?.sources?.length) {
+            setHlsUrl(d.sources[0].url);
+            setCustomStreamInput(d.sources[0].url);
+            setHlsTracks(Array.isArray(d.tracks) ? d.tracks : []);
+            const extraSkips: SkipInterval[] = [];
+            if (typeof d.intro?.start === 'number' && typeof d.intro?.end === 'number') {
+              extraSkips.push({ type: 'op', startTime: d.intro.start, endTime: d.intro.end });
+            }
+            if (typeof d.outro?.start === 'number' && typeof d.outro?.end === 'number') {
+              extraSkips.push({ type: 'ed', startTime: d.outro.start, endTime: d.outro.end });
+            }
+            if (extraSkips.length) setSkipIntervals((prev) => (prev.length ? prev : extraSkips));
+          } else {
+            setHlsTracks([]);
+          }
+        }
+      )
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setHlsResolving(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [engine, anime.title, ep, audio]);
+
+  // Built-in embed server health check
+  useEffect(() => {
+    if (engine !== 'embed') return;
     let alive = true;
     const params = new URLSearchParams({
       anilistId: String(anime.id),
@@ -167,11 +309,12 @@ export function Player({
         }
         setServerHealth(healthMap);
 
-        if (auto && !manualOverride && !playingRef.current) {
-          const currentHealthy = healthMap[serverId];
+        if (autoRef.current && !manualOverrideRef.current && !playingRef.current) {
+          const activeId = serverIdRef.current;
+          const currentHealthy = healthMap[activeId];
           if (currentHealthy === false) {
             const firstHealthy = data.servers.find((s) => s.healthy);
-            if (firstHealthy && firstHealthy.id !== serverId) {
+            if (firstHealthy && firstHealthy.id !== activeId) {
               setServerId(firstHealthy.id);
             }
           }
@@ -182,7 +325,7 @@ export function Player({
     return () => {
       alive = false;
     };
-  }, [anime.id, anime.idMal, ep, audio, auto, manualOverride, serverId]);
+  }, [engine, anime.id, anime.idMal, ep, audio]);
 
   // Fetch AniSkip OP/ED Intro & Outro timestamps
   useEffect(() => {
@@ -204,15 +347,18 @@ export function Player({
     };
   }, [anime.idMal, ep]);
 
-  // Loading state + auto-switch ONLY if iframe never finishes loading
+  // Embed loading timeout & auto-switch
   useEffect(() => {
+    if (engine !== 'embed') {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     iframeLoadedRef.current = false;
     playingRef.current = false;
 
     const timer = setTimeout(() => {
       setLoading(false);
-      // Never auto-switch if iframe loaded or playback started!
       if (!auto || iframeLoadedRef.current || playingRef.current) return;
       const idx = availableServers.findIndex((s) => s.id === serverId);
       const next = availableServers[(idx + 1) % Math.max(1, availableServers.length)];
@@ -222,9 +368,8 @@ export function Player({
     }, 12000);
 
     return () => clearTimeout(timer);
-  }, [url, reloadNonce, auto, availableServers, serverId]);
+  }, [engine, url, reloadNonce, auto, availableServers, serverId]);
 
-  // Track window blur (user clicked inside iframe) so we never switch away mid-watch
   useEffect(() => {
     function onBlur() {
       if (document.activeElement === frameRef.current) {
@@ -236,7 +381,7 @@ export function Player({
     return () => window.removeEventListener('blur', onBlur);
   }, []);
 
-  // Listen to provider postMessage events (VidNest, VidLink, MegaPlay)
+  // Listen to embed provider postMessage events
   useEffect(() => {
     function onMessage(e: MessageEvent) {
       let data: unknown = e.data;
@@ -309,9 +454,13 @@ export function Player({
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  // Keyboard / TV remote shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setShowSettings(false);
+        setLightsOff(false);
+        return;
+      }
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'n') go(1);
@@ -319,6 +468,7 @@ export function Player({
       else if (e.key.toLowerCase() === 'f') toggleFullscreen();
       else if (e.key.toLowerCase() === 'r') setReloadNonce((n) => n + 1);
       else if (e.key.toLowerCase() === 's') setShowSettings((v) => !v);
+      else if (e.key.toLowerCase() === 'l') setLightsOff((v) => !v);
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -335,19 +485,38 @@ export function Player({
     }
   }
 
+  function applyDirectHlsUrl(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = customStreamInput.trim();
+    if (/^https?:\/\//i.test(cleaned)) {
+      setHlsUrl(cleaned);
+    }
+  }
+
   return (
     <div
       ref={shellRef}
-      className="relative flex min-h-screen flex-col bg-[#050a12] text-white supports-[height:100svh]:min-h-[100svh]"
+      className="relative flex min-h-screen flex-col bg-[#06070d] text-white supports-[height:100svh]:min-h-[100svh]"
     >
-      {/* ambient glow */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(1,147,233,0.22),transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(var(--c-accent)/0.22),transparent)]" />
 
-      {/* Top bar */}
-      <header className="relative z-20 flex items-center gap-3 px-3 py-3 md:px-6">
+      {lightsOff && (
+        <div
+          onClick={() => setLightsOff(false)}
+          aria-hidden="true"
+          className="fixed inset-0 z-20 bg-black/92 backdrop-blur-xs transition-opacity"
+        />
+      )}
+
+      {/* Top Theater Bar */}
+      <header
+        className={`relative z-20 flex items-center gap-2.5 px-3 py-3 transition-opacity md:px-6 ${
+          lightsOff ? 'opacity-25 hover:opacity-100' : ''
+        }`}
+      >
         <Link
           href={`/anime/${anime.id}`}
-          className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-white/10 transition-colors hover:bg-white/20"
+          className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/10 transition-colors hover:bg-white/20"
           aria-label={t('back')}
         >
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -361,19 +530,35 @@ export function Player({
               {episodeTitles?.[ep] ? ` — ${episodeTitles[ep]}` : ''}
             </span>
             <span aria-hidden="true">·</span>
-            <span>{DEFAULT_SERVERS.find((s) => s.id === serverId)?.label}</span>
+            <span>
+              {engine === 'hls'
+                ? 'HLS Theater'
+                : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label}
+            </span>
             {anime.isAdult && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="rounded bg-red-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">18+</span>
+                <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">18+</span>
               </>
             )}
           </span>
         </div>
         <button
           type="button"
+          onClick={() => setLightsOff((v) => !v)}
+          className={`grid h-10 w-10 place-items-center rounded-xl transition-colors ${
+            lightsOff ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/10 hover:bg-white/20'
+          }`}
+          aria-label={t('cinemaMode')}
+          title={t('cinemaMode')}
+          aria-pressed={lightsOff}
+        >
+          {lightsOff ? <LightbulbOff className="h-5 w-5" aria-hidden="true" /> : <Lightbulb className="h-5 w-5" aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
           onClick={() => setShowSettings((v) => !v)}
-          className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 transition-colors hover:bg-white/20"
+          className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 transition-colors hover:bg-white/20"
           aria-label={t('settings')}
           aria-expanded={showSettings}
         >
@@ -382,16 +567,20 @@ export function Player({
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 transition-colors hover:bg-white/20"
+          className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 transition-colors hover:bg-white/20"
           aria-label={t('fullscreen')}
         >
-          {isFullscreen ? <Minimize className="h-5 w-5" aria-hidden="true" /> : <Maximize className="h-5 w-5" aria-hidden="true" />}
+          {isFullscreen ? (
+            <Minimize className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Maximize className="h-5 w-5" aria-hidden="true" />
+          )}
         </button>
       </header>
 
       {/* Settings popover */}
       {showSettings && (
-        <div className="absolute end-3 top-16 z-30 w-[min(360px,calc(100vw-24px))] rounded-2xl border border-white/15 bg-[#0b1b2e] p-4 text-white shadow-2xl md:end-6">
+        <div className="absolute end-3 top-16 z-30 w-[min(360px,calc(100vw-24px))] rounded-2xl border border-white/15 bg-[#0d101c] p-4 text-white shadow-2xl md:end-6">
           <div className="mb-3.5 flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold">{t('autoSwitch')}</p>
@@ -433,12 +622,13 @@ export function Player({
                   key={s.id}
                   type="button"
                   onClick={() => {
+                    setEngine('embed');
                     setManualOverride(true);
                     setServerId(s.id);
                     setShowSettings(false);
                   }}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    serverId === s.id
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    engine === 'embed' && serverId === s.id
                       ? 'bg-[rgb(var(--c-accent))] text-white'
                       : 'bg-white/10 text-white/80 hover:bg-white/20'
                   }`}
@@ -458,43 +648,117 @@ export function Player({
         </div>
       )}
 
-      {/* Theater Grid: 16:9 Stage + Controls on left, Crunchyroll Episodes Drawer on right */}
-      <div className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-5 px-2 pb-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_310px] lg:items-start">
+      {/* Theater Grid */}
+      <div className="relative mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-5 px-2 pb-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_310px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-3">
-          {/* Stage */}
-          <div
-            onDoubleClick={toggleFullscreen}
-            className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)]"
-          >
-            {url ? (
-              <iframe
-                key={`${url}-${reloadNonce}`}
-                ref={frameRef}
-                src={url}
-                title={t('videoPlayer')}
-                allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
-                allowFullScreen
-                referrerPolicy="origin"
-                onLoad={() => {
-                  iframeLoadedRef.current = true;
-                  setLoading(false);
+          {/* Stage: Embed or Native HLS Player */}
+          <div className={lightsOff ? 'relative z-30' : 'relative z-10'}>
+          {engine === 'hls' ? (
+            hlsUrl ? (
+              <HlsVideoPlayer
+                src={hlsUrl}
+                poster={anime.cover}
+                tracks={hlsTracks}
+                skipIntervals={skipIntervals}
+                aniSkipMode={aniSkipMode}
+                defaultQuality={hlsQuality}
+                defaultSpeed={hlsSpeed}
+                initialTime={savedContinueTime}
+                autoNext={autoNext}
+                labels={{
+                  quality: t('quality'),
+                  speed: t('speed'),
+                  auto: t('auto'),
+                  skipIntro: t('skipIntro'),
+                  skipOutro: t('skipOutro'),
+                  pip: t('pip'),
+                  fullscreen: t('fullscreen'),
+                  streamError: t('hlsError')
                 }}
-                className="absolute inset-0 h-full w-full border-0"
+                onProgress={(time, dur) => {
+                  saveContinue({
+                    id: anime.id,
+                    title: anime.title,
+                    cover: anime.cover,
+                    ep,
+                    time,
+                    duration: dur,
+                    updated: Date.now()
+                  });
+                }}
+                onEnded={() => {
+                  if (autoNext) setEp((e) => Math.min(maxEp, e + 1));
+                }}
               />
             ) : (
-              <div className="grid h-full place-items-center text-white/60">{t('noSource')}</div>
-            )}
-            {loading && (
-              <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/75 backdrop-blur-xs">
-                <div className="flex flex-col items-center gap-3">
-                  <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/20 border-t-[rgb(var(--c-accent-hi))]" />
-                  <span className="text-sm text-white/80">{t('loading')}</span>
+              <div className="flex aspect-video w-full flex-col items-center justify-center gap-4 rounded-2xl border border-white/10 bg-black/90 p-6 text-center">
+                <TvMinimalPlay className="h-10 w-10 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                <div className="max-w-md space-y-1">
+                  <h2 className="text-base font-semibold text-white">{t('hlsTitle')}</h2>
+                  <p className="text-xs text-white/65">
+                    {hlsResolving ? t('loading') : t('hlsSub')}
+                  </p>
                 </div>
+                <form onSubmit={applyDirectHlsUrl} className="flex w-full max-w-md gap-2">
+                  <input
+                    value={customStreamInput}
+                    onChange={(e) => setCustomStreamInput(e.target.value)}
+                    placeholder="https://.../master.m3u8"
+                    className="min-h-[42px] flex-1 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white outline-none focus-visible:border-[rgb(var(--c-accent-hi))]"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[rgb(var(--c-accent))] px-4 text-xs font-semibold text-white hover:bg-[rgb(var(--c-accent-hi))]"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    {t('hlsLoad')}
+                  </button>
+                </form>
+                <button
+                  type="button"
+                  onClick={() => setEngine('embed')}
+                  className="text-xs font-semibold text-[rgb(var(--c-accent-hi))] underline-offset-2 hover:underline"
+                >
+                  {t('useEmbed')}
+                </button>
               </div>
-            )}
+            )
+          ) : (
+            <div
+              onDoubleClick={toggleFullscreen}
+              className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)]"
+            >
+              {url ? (
+                <iframe
+                  key={`${url}-${reloadNonce}`}
+                  ref={frameRef}
+                  src={url}
+                  title={t('videoPlayer')}
+                  allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
+                  allowFullScreen
+                  referrerPolicy="origin"
+                  onLoad={() => {
+                    iframeLoadedRef.current = true;
+                    setLoading(false);
+                  }}
+                  className="absolute inset-0 h-full w-full border-0"
+                />
+              ) : (
+                <div className="grid h-full place-items-center text-white/60">{t('noSource')}</div>
+              )}
+              {loading && (
+                <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/75 backdrop-blur-xs">
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/20 border-t-[rgb(var(--c-accent-hi))]" />
+                    <span className="text-sm text-white/80">{t('loading')}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           </div>
 
-          {/* Quick Server Pills */}
+          {/* Quick Server & Engine Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="me-1 inline-flex items-center gap-1 text-xs font-medium text-white/60">
@@ -502,13 +766,14 @@ export function Player({
                 {t('servers')}:
               </span>
               {availableServers.map((s) => {
-                const active = serverId === s.id;
+                const active = engine === 'embed' && serverId === s.id;
                 const healthy = serverHealth[s.id];
                 return (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => {
+                      setEngine('embed');
                       setManualOverride(true);
                       setServerId(s.id);
                     }}
@@ -530,6 +795,19 @@ export function Player({
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => setEngine('hls')}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                  engine === 'hls'
+                    ? 'bg-[rgb(var(--c-accent))] text-white shadow-sm'
+                    : 'bg-white/10 text-white/80 hover:bg-white/20'
+                }`}
+              >
+                <TvMinimalPlay className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>HLS</span>
+              </button>
             </div>
 
             <div className="inline-flex overflow-hidden rounded-xl border border-white/15">
@@ -570,7 +848,7 @@ export function Player({
                   min={1}
                   value={ep}
                   onChange={(e) => setEp(Math.min(maxEp, Math.max(1, Number(e.target.value) || 1)))}
-                  className="min-h-[42px] w-24 rounded-xl border border-white/15 bg-[#0e2238] px-3 py-2 text-sm tabular-nums text-white"
+                  className="min-h-[42px] w-24 rounded-xl border border-white/15 bg-[#0e1322] px-3 py-2 text-sm tabular-nums text-white"
                   aria-label={t('episode')}
                 />
               ) : (
@@ -578,7 +856,7 @@ export function Player({
                   value={ep}
                   onChange={(e) => setEp(Number(e.target.value))}
                   aria-label={t('episode')}
-                  className="min-h-[42px] rounded-xl border border-white/15 bg-[#0e2238] px-3 py-2 text-sm tabular-nums text-white"
+                  className="min-h-[42px] rounded-xl border border-white/15 bg-[#0e1322] px-3 py-2 text-sm tabular-nums text-white"
                 >
                   {Array.from({ length: total }, (_, i) => (
                     <option key={i + 1} value={i + 1}>
@@ -601,41 +879,67 @@ export function Player({
 
             <div className="flex flex-wrap items-center gap-2">
               {token && (
+                <>
+                  <select
+                    value={currentAniListStatus}
+                    disabled={statusSaving}
+                    onChange={async (e) => {
+                      const nextStatus = e.target.value as AniListStatus;
+                      setStatusSaving(true);
+                      const ok = await updateAniListEntry(anime.id, nextStatus, ep);
+                      setStatusSaving(false);
+                      if (ok) {
+                        setAnilistSynced(true);
+                        setTimeout(() => setAnilistSynced(false), 3000);
+                      }
+                    }}
+                    aria-label="AniList status"
+                    className="min-h-[42px] rounded-xl border border-white/15 bg-[#0e1322] px-3 py-2 text-xs font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-accent-hi))] disabled:opacity-50"
+                  >
+                    {ANILIST_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {tAl(`statuses.${st}`)}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await syncAniListProgress(anime.id, ep);
+                      if (ok) {
+                        setAnilistSynced(true);
+                        setTimeout(() => setAnilistSynced(false), 3000);
+                      }
+                    }}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-semibold hover:bg-white/20"
+                  >
+                    {anilistSynced ? (
+                      <>
+                        <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                        <span>{t('syncedAnilist', { ep })}</span>
+                      </>
+                    ) : (
+                      <>
+                        <CloudUpload className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                        <span>{t('syncAnilist')}</span>
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
+
+              {engine === 'embed' && (
                 <button
                   type="button"
-                  onClick={async () => {
-                    const ok = await syncAniListProgress(anime.id, ep);
-                    if (ok) {
-                      setAnilistSynced(true);
-                      setTimeout(() => setAnilistSynced(false), 3000);
-                    }
-                  }}
+                  onClick={reload}
                   className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-semibold hover:bg-white/20"
                 >
-                  {anilistSynced ? (
-                    <>
-                      <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                      <span>{t('syncedAnilist', { ep })}</span>
-                    </>
-                  ) : (
-                    <>
-                      <CloudUpload className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
-                      <span>{t('syncAnilist')}</span>
-                    </>
-                  )}
+                  <RotateCw className="h-4 w-4" aria-hidden="true" />
+                  {t('reload')}
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={reload}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-semibold hover:bg-white/20"
-              >
-                <RotateCw className="h-4 w-4" aria-hidden="true" />
-                {t('reload')}
-              </button>
-
-              {url && (
+              {url && engine === 'embed' && (
                 <a
                   href={url}
                   target="_blank"
@@ -651,13 +955,9 @@ export function Player({
 
           {/* AniSkip OP/ED Intro & Outro timestamps */}
           {skipIntervals.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-white/75 tabular-nums">
               {skipIntervals.map((iv) => (
-                <span
-                  key={`${iv.type}-${iv.startTime}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 font-medium tabular-nums text-white/80"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                <span key={`${iv.type}-${iv.startTime}`}>
                   {iv.type === 'op'
                     ? t('introAt', { start: fmtSec(iv.startTime), end: fmtSec(iv.endTime) })
                     : t('outroAt', { start: fmtSec(iv.startTime), end: fmtSec(iv.endTime) })}
@@ -665,6 +965,9 @@ export function Player({
               ))}
             </div>
           )}
+
+          {/* Adblock / Brave recommendation banner */}
+          {engine === 'embed' && <AdblockTip variant="player" dismissible />}
 
           {/* Dedicated 18+ External Fallback Bar */}
           {anime.isAdult && (
@@ -696,14 +999,14 @@ export function Player({
           )}
         </div>
 
-        {/* Crunchyroll-style Episodes Sidebar Drawer */}
-        <aside className="rounded-2xl border border-white/10 bg-[#081526]/90 p-3.5 text-white lg:sticky lg:top-4">
+        {/* Episodes Sidebar Drawer */}
+        <aside className="rounded-2xl border border-white/10 bg-[#0d101c]/90 p-3.5 text-white lg:sticky lg:top-4">
           <div className="mb-3 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <ListVideo className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
               <span>{tt('episodes')}</span>
             </h2>
-            <span className="rounded-md bg-white/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-white/80">
+            <span className="text-xs font-semibold tabular-nums text-white/75">
               {ep}
               {!unknownEpisodes && total > 1 ? ` / ${total}` : ''}
             </span>
@@ -731,15 +1034,18 @@ export function Player({
           <div className="no-scrollbar grid max-h-[300px] grid-cols-5 gap-1.5 overflow-y-auto sm:grid-cols-8 lg:max-h-[480px] lg:grid-cols-4">
             {visibleSidebarEpisodes.map((n) => {
               const active = n === ep;
+              const watched = watchedUpTo > 0 && n <= watchedUpTo;
               return (
                 <button
                   key={n}
                   type="button"
                   onClick={() => setEp(n)}
-                  className={`grid min-h-[42px] place-items-center rounded-xl border text-xs font-semibold tabular-nums transition-colors ${
+                  className={`relative grid min-h-[42px] place-items-center rounded-xl border text-xs font-semibold tabular-nums transition-colors ${
                     active
                       ? 'border-[rgb(var(--c-accent-hi))] bg-[rgb(var(--c-accent))] text-white shadow'
-                      : 'border-white/10 bg-white/5 text-white/75 hover:border-white/30 hover:bg-white/15 hover:text-white'
+                      : watched
+                        ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:border-white/30 hover:bg-white/15 hover:text-white'
+                        : 'border-white/10 bg-white/5 text-white/75 hover:border-white/30 hover:bg-white/15 hover:text-white'
                   }`}
                 >
                   {n}

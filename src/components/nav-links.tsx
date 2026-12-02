@@ -15,7 +15,7 @@ export function NavLinks() {
   ];
 
   return (
-    <div className="mx-1 hidden shrink-0 items-center gap-1 md:flex">
+    <div className="mx-1 hidden shrink-0 items-center gap-5 md:flex">
       {items.map((it) => {
         const active = it.match(pathname);
         return (
@@ -23,11 +23,17 @@ export function NavLinks() {
             key={it.href}
             href={it.href}
             aria-current={active ? 'page' : undefined}
-            className={`whitespace-nowrap shrink-0 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-              active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:bg-raised hover:text-text'
+            className={`relative whitespace-nowrap shrink-0 py-1.5 text-sm font-medium transition-colors ${
+              active ? 'text-text font-semibold' : 'text-muted hover:text-text'
             }`}
           >
             {it.label}
+            {active && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-accent-hi"
+              />
+            )}
           </Link>
         );
       })}

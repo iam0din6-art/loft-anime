@@ -37,10 +37,27 @@ export function DeviceOnboarding() {
     setOpen(false);
   }
 
+  useEffect(() => {
+    if (!open) return;
+    function onEscape() {
+      const saved = localStorage.getItem('loft_device');
+      const fallback: Device = saved === 'pc' || saved === 'tv' || saved === 'mobile' ? saved : 'pc';
+      choose(fallback);
+    }
+    window.addEventListener('loft:escape', onEscape);
+    return () => window.removeEventListener('loft:escape', onEscape);
+  }, [open]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4 backdrop-blur-sm">
+    <div
+      data-loft-modal="true"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('title')}
+      className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4 backdrop-blur-sm"
+    >
       <div className="w-full max-w-lg rounded-3xl border border-line/25 bg-surface/95 p-6 text-center text-text shadow-2xl">
         <div className="mx-auto mb-3 flex h-24 w-20 items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}

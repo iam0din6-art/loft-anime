@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, Smartphone, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
@@ -13,6 +13,15 @@ export function InstallPrompt() {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
+  useEffect(() => {
+    if (!showIOSGuide) return;
+    function onEscape() {
+      setShowIOSGuide(false);
+    }
+    window.addEventListener('loft:escape', onEscape);
+    return () => window.removeEventListener('loft:escape', onEscape);
+  }, [showIOSGuide]);
+
   if (isInstalled || pathname.startsWith('/watch')) return null;
 
   if (isInstallable) {
@@ -20,7 +29,7 @@ export function InstallPrompt() {
       <button
         type="button"
         onClick={install}
-        className="fixed bottom-[calc(var(--tab-h,0px)+16px+env(safe-area-inset-bottom))] start-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-line/25 bg-surface/90 px-4 py-2 text-sm font-semibold text-text shadow-xl backdrop-blur-xl transition-colors hover:border-accent-hi hover:bg-accent hover:text-white"
+        className="fixed bottom-4 start-4 z-40 hidden min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-surface/90 px-4 py-2 text-sm font-semibold text-text shadow-xl backdrop-blur-xl transition-colors hover:border-accent-hi hover:bg-accent hover:text-white md:inline-flex"
       >
         <Download className="h-4 w-4 text-accent-hi" aria-hidden="true" />
         {t('prompt')}
@@ -34,14 +43,23 @@ export function InstallPrompt() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="fixed bottom-[calc(var(--tab-h,0px)+16px+env(safe-area-inset-bottom))] start-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-line/25 bg-surface/90 px-3.5 py-2 text-xs font-semibold text-text shadow-xl backdrop-blur-xl"
+          className="fixed bottom-4 start-4 z-40 hidden min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-surface/90 px-3.5 py-2 text-xs font-semibold text-text shadow-xl backdrop-blur-xl md:inline-flex"
         >
           <Smartphone className="h-4 w-4 text-accent-hi" aria-hidden="true" />
           {t('prompt')}
         </button>
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-3xl border border-line/25 bg-surface p-6 text-text shadow-2xl">
+          <div
+            data-loft-modal="true"
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
+            onClick={() => setShowIOSGuide(false)}
+          >
+            <div
+              className="w-full max-w-sm rounded-3xl border border-line/25 bg-surface p-6 text-text shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold">{ts('installBtn')}</h3>
                 <button

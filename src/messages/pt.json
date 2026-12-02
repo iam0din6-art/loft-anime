@@ -29,14 +29,16 @@
     "seeAll": "Ver tudo",
     "movies": "Filmes de Anime",
     "top10": "Top 10 Avaliados",
-    "upcoming": "Em breve (Próxima temporada)"
+    "upcoming": "Em breve (Próxima temporada)",
+    "classics": "Clássicos Aclamados"
   },
   "tagline": "Cada temporada, cada história. Um Loft tranquilo para ver tudo.",
-  "footer": "O Anime Loft é open source e sem fins lucrativos. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
+  "footer": "O Anime Loft é privado e sem fins lucrativos. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
   "common": {
     "episodes": "{n} episódios",
     "loading": "Carregando",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "offline": "Modo offline — exibindo dados em cache"
   },
   "episodes": "Episódios",
   "browse": {
@@ -45,6 +47,7 @@
     "anySeason": "Qualquer temporada",
     "anyFormat": "Qualquer formato",
     "anyGenre": "Qualquer gênero",
+    "anyStudio": "Qualquer estúdio",
     "clear": "Limpar",
     "loadMore": "Carregar mais",
     "noMatch": "Nenhum título corresponde a estes filtros.",
@@ -55,6 +58,7 @@
     "season": "Temporada",
     "format": "Formato",
     "genre": "Gênero",
+    "studio": "Estúdio",
     "sort": "Ordenar",
     "prevPage": "Anterior",
     "nextPage": "Próxima",
@@ -94,7 +98,7 @@
     "yourData": "Seus dados",
     "clearData": "Limpar histórico e favoritos",
     "cleared": "Histórico e favoritos limpos.",
-    "community": "Comunidade open source",
+    "community": "Comunidade",
     "version": "Anime Loft v{v} · sem fins lucrativos · feito com ♥ no Brasil",
     "dark": "Escuro",
     "light": "Claro",
@@ -107,6 +111,42 @@
     "imported": "{n} títulos importados.",
     "importError": "Arquivo de backup inválido.",
     "sakura": "Sakura",
+    "anilili": "Anilili",
+    "animeflix": "Animeflix",
+    "yukiStyleLabel": "Acessório da Yuki Chibi",
+    "yukiStyles": {
+      "classic": "Clássica",
+      "visor": "Visor Cyber",
+      "cat": "Orelhas de Gato",
+      "scarf": "Cachecol"
+    },
+    "tabs": {
+      "appearance": "Aparência",
+      "player": "Player e HLS",
+      "accounts": "Contas e Sync",
+      "apps": "App e Dispositivos"
+    },
+    "playerEngine": "Motor de reprodução",
+    "engineEmbed": "Servidores Embed",
+    "engineEmbedSub": "Espelhos prontos na nuvem (VidNest / VidLink)",
+    "engineHls": "HLS Theater",
+    "engineHlsSub": "Player nativo com qualidade real, velocidade e AniSkip",
+    "defaultQuality": "Qualidade HLS padrão",
+    "defaultSpeed": "Velocidade padrão",
+    "aniSkipLabel": "AniSkip (Abertura e Encerramento)",
+    "aniSkipModes": {
+      "off": "Desativado",
+      "button": "Botão Pular",
+      "auto": "Pular Sozinho"
+    },
+    "hlsEndpoint": "URL opcional de API AniWatch / Consumet",
+    "hlsEndpointSub": "Cole uma URL própria para buscar links .m3u8 automaticamente ou cole um link .m3u8 direto no player.",
+    "syncCodeSub": "Copie seu Código de Sincronização para transferir favoritos e histórico para qualquer celular, PC ou TV.",
+    "copySyncCode": "Copiar Código de Sync",
+    "syncCodeCopied": "Código copiado",
+    "pasteSyncCode": "Cole o Código de Sync de outro aparelho…",
+    "applySyncCode": "Aplicar",
+    "appParityNote": "Instalar como aplicativo mantém 100% das funções intactas: AniList, Discord OAuth e Rich Presence, player HLS, favoritos e modo offline.",
     "installApp": "Instalar App e Port Nativo",
     "installAppSub": "Instale o Anime Loft no Android, iPhone, Windows, macOS, Linux ou Smart TV como aplicativo dedicado.",
     "installBtn": "Instalar Anime Loft",
@@ -139,7 +179,19 @@
     "syncAnilist": "Salvar EP no AniList",
     "syncedAnilist": "EP {ep} salvo!",
     "introAt": "Abertura {start}–{end}",
-    "outroAt": "Encerramento {start}–{end}"
+    "outroAt": "Encerramento {start}–{end}",
+    "quality": "Qualidade",
+    "speed": "Velocidade",
+    "auto": "Auto",
+    "skipIntro": "Pular Abertura",
+    "skipOutro": "Pular Encerramento",
+    "pip": "Picture-in-Picture",
+    "hlsError": "Não foi possível carregar este stream HLS. Tente outro link ou volte para os Servidores Embed.",
+    "hlsTitle": "Player HLS Theater",
+    "hlsSub": "Cole um link direto .m3u8 / .mp4 abaixo ou configure uma API AniWatch em Configurações → Player e HLS.",
+    "hlsLoad": "Reproduzir",
+    "useEmbed": "Voltar para Servidores Embed",
+    "cinemaMode": "Modo Cinema (L)"
   },
   "sorts": {
     "popular": "Popular",
@@ -153,12 +205,12 @@
     "intro": "O Anime Loft é um cantinho tranquilo da internet para apenas assistir anime — sem anúncios, sem paywall, sem complicação.",
     "whyTitle": "Por que existe",
     "whyBody": "Começou com uma ideia simples: chegar em casa, abrir o site e dar play. Sem barulho, sem pop-ups, sem assinaturas. Um lugar feito para a comunidade, para ajudar e fortalecer quem só quer assistir em paz.",
-    "npTitle": "Sem fins lucrativos e open source",
-    "npBody": "O Anime Loft é sem fins lucrativos. Não há anúncios nem paywall. O código é open source — estude, melhore, faça seu. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
+    "npTitle": "Sem fins lucrativos e feito para fãs",
+    "npBody": "O Anime Loft é privado e sem fins lucrativos. Não há anúncios nem paywall. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
     "madeTitle": "Feito no Brasil, com amigos do Discord",
     "madeBody": "O projeto é mantido por um desenvolvedor brasileiro junto com alguns amigos conhecidos no Discord — de fã para fã. 🌙",
     "langsTitle": "Muitos idiomas",
-    "langsBody": "A interface está disponível em 8 idiomas (English, Português, Español, Français, 中文, हिन्दी, العربية com RTL, বাংলা) e cresce com a comunidade.",
+    "langsBody": "A interface está disponível em 12 idiomas (English, Português, Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, हिन्दी, العربية com RTL, বাংলা) e cresce com a comunidade.",
     "join": "Entre no Discord"
   },
   "notfound": {
@@ -185,7 +237,18 @@
   "detail": {
     "episodesLimit": "Mostrando os primeiros 200 episódios.",
     "trailer": "Trailer",
-    "nextEpisode": "Próximo: EP {ep} · {date}"
+    "nextEpisode": "Próximo: EP {ep} · {date}",
+    "watchOrder": "Ordem Cronológica",
+    "watched": "Assistido",
+    "relations": {
+      "PREQUEL": "Prólogo / Anterior",
+      "PARENT": "História Principal",
+      "SEQUEL": "Continuação",
+      "SIDE_STORY": "História Paralela",
+      "ALTERNATIVE": "Versão Alternativa",
+      "SPIN_OFF": "Spin-off",
+      "SUMMARY": "Resumo"
+    }
   },
   "actions": {
     "surprise": "Me surpreenda"
@@ -193,6 +256,8 @@
   "mascot": {
     "minimize": "Minimizar",
     "recommend": "Recomende um",
+    "thinking": "Analisando catálogo…",
+    "shortcuts": "S / Buscar · Setas Cards · Y Yuki · Esc Fechar",
     "nextTip": "Próxima dica",
     "hideYuki": "Esconder Yuki",
     "showYuki": "Mostrar Yuki",
@@ -203,20 +268,6 @@
   },
   "install": {
     "prompt": "Instalar app"
-  },
-  "github": {
-    "libraryTitle": "Biblioteca sincronizada com GitHub",
-    "librarySub": "Autorize sua conta do GitHub para salvar Minha Lista e histórico em um Gist privado.",
-    "connect": "Conectar GitHub",
-    "disconnect": "Desconectar GitHub",
-    "connectedAs": "Biblioteca conectada a {user}",
-    "syncing": "Sincronizando biblioteca...",
-    "synced": "Salvo no Gist privado do GitHub",
-    "syncError": "Erro ao sincronizar com GitHub (salvo localmente)",
-    "syncNow": "Sincronizar agora",
-    "viewGist": "Ver Gist",
-    "notConfiguredTitle": "Configuração do GitHub OAuth pendente",
-    "notConfiguredBody": "Defina GITHUB_CLIENT_ID e GITHUB_CLIENT_SECRET nas variáveis de ambiente e adicione {callback} como Callback URL no GitHub."
   },
   "tabs": {
     "all": "Tudo",
@@ -230,7 +281,8 @@
     "saved": "Minha lista",
     "history": "Continuar assistindo",
     "resumeEp": "Continuar EP {ep}",
-    "upcoming": "Em breve"
+    "upcoming": "Em breve",
+    "classics": "Clássicos"
   },
   "schedule": {
     "title": "Agenda Semanal",
@@ -257,11 +309,44 @@
     "emptyStatus": "Nenhum anime nesta categoria do AniList."
   },
   "discord": {
-    "title": "Conta Discord",
-    "sub": "Entre com sua conta do Discord no Anime Loft.",
+    "title": "Conta Discord e Rich Presence",
+    "sub": "Entre com o Discord e escolha se quer mostrar o anime que está assistindo ou navegando.",
     "connect": "Conectar Discord",
     "disconnect": "Desconectar Discord",
     "notConfiguredTitle": "Configuração do Discord OAuth pendente",
-    "notConfiguredBody": "Defina DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET nas variáveis de ambiente e adicione {callback} como Redirect URL no Discord Developer Portal."
+    "notConfiguredBody": "Defina DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET nas variáveis de ambiente e adicione {callback} como Redirect URL no Discord Developer Portal.",
+    "rpcTitle": "Discord Rich Presence",
+    "rpcSub": "Mostra o anime que você está assistindo ou a página que está navegando.",
+    "rpcBrowsing": "Mostrar navegação no site",
+    "rpcBrowsingSub": "Exibir a página atual quando não estiver no player.",
+    "rpcPreview": "Atividade ao vivo no Discord",
+    "rpcCopy": "Copiar status",
+    "rpcCopied": "Copiado",
+    "rpcNote": "Emite metadados de Rich Presence em tempo real para o app desktop, PreMiD e bridges RPC — ou copie seu status acima.",
+    "presence": {
+      "hidden": "Atividade oculta",
+      "browsingHidden": "Somente ao assistir",
+      "browsingHome": "Navegando no Início",
+      "browsingCatalog": "Explorando o Catálogo",
+      "browsingSearch": "Buscando animes",
+      "browsingList": "Vendo Minha Lista",
+      "browsingSchedule": "Vendo Agenda Semanal",
+      "browsingSettings": "Nas Configurações",
+      "browsingAbout": "Lendo Sobre o Anime Loft",
+      "viewingAnime": "Vendo detalhes do anime"
+    }
+  },
+  "adblock": {
+    "title": "Quer assistir sem anúncios ou pop-ups?",
+    "body": "Servidores embed externos podem exibir anúncios. Recomendamos usar o navegador Brave ou a extensão uBlock Origin para uma experiência limpa.",
+    "shortTip": "Sem anúncios recomendado:",
+    "dismiss": "Fechar aviso"
+  },
+  "releases": {
+    "title": "Lançamentos",
+    "seeSchedule": "Agenda",
+    "ep": "EP {ep}",
+    "aired": "Disponível",
+    "empty": "Nenhum episódio novo nas próximas 24h na sua lista de Assistindo ou Favoritos."
   }
 }

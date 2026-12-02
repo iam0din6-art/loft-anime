@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
-  darkMode: ['class', '[data-theme="dark"]'],
+  darkMode: ['variant', ['&:where([data-theme="anilili"] *, [data-theme="animeflix"] *, [data-theme="dark"] *, [data-theme="oled"] *, [data-theme="sakura"] *)']],
   content: ['./src/**/*.{ts,tsx,mdx}'],
   theme: {
     extend: {
@@ -17,8 +17,8 @@ const config: Config = {
         'accent-hi': 'rgb(var(--c-accent-hi) / <alpha-value>)'
       },
       fontFamily: {
-        sans: ['var(--font-manrope)', 'system-ui', 'sans-serif'],
-        display: ['var(--font-metal)', 'var(--font-manrope)', 'system-ui', 'sans-serif']
+        sans: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-outfit)', 'var(--font-jakarta)', 'system-ui', 'sans-serif']
       },
       borderRadius: {
         xl: '0.75rem',
