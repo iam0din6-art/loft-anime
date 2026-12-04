@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, Compass, Heart, Home, Settings } from 'lucide-react';
+import { BookOpen, Compass, Heart, Home, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 
@@ -13,7 +13,7 @@ export function MobileNav() {
   const items = [
     { href: '/', label: t('home'), Icon: Home, match: (p: string) => p === '/' },
     { href: '/browse', label: t('browse'), Icon: Compass, match: (p: string) => p.startsWith('/browse') },
-    { href: '/schedule', label: t('schedule'), Icon: CalendarDays, match: (p: string) => p.startsWith('/schedule') },
+    { href: '/manga', label: t('manga'), Icon: BookOpen, match: (p: string) => p.startsWith('/manga') },
     { href: '/list', label: t('myList'), Icon: Heart, match: (p: string) => p.startsWith('/list') },
     { href: '/settings', label: t('settings'), Icon: Settings, match: (p: string) => p.startsWith('/settings') }
   ];

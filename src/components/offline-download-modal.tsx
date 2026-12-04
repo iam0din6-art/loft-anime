@@ -74,12 +74,44 @@ export function OfflineDownloadModal({
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchItems, setBatchItems] = useState<BatchQueueItem[]>([]);
 
+  const [resolvingStream, setResolvingStream] = useState(false);
+
   const singleAbortRef = useRef<AbortController | null>(null);
   const batchAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setUrlInput(activeHlsUrl);
   }, [activeHlsUrl, currentEp]);
+
+  useEffect(() => {
+    if (!open || activeHlsUrl.trim()) return;
+    let alive = true;
+    setResolvingStream(true);
+    const customEndpoint = (typeof window !== 'undefined' ? localStorage.getItem('loft_hls_api') : '') || '';
+    const params = new URLSearchParams({
+      audio,
+      title: anime.title,
+      mode: 'hls'
+    });
+    if (anime.format) params.set('format', anime.format);
+    if (customEndpoint.trim()) params.set('endpoint', customEndpoint.trim());
+
+    fetch(`/api/v1/stream/${anime.id}/${currentEp}?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { hls?: { sources?: Array<{ url: string }> } } | null) => {
+        if (!alive) return;
+        const found = d?.hls?.sources?.[0]?.url || '';
+        if (found) setUrlInput((prev) => prev.trim() || found);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setResolvingStream(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [open, activeHlsUrl, anime.id, anime.title, anime.format, currentEp, audio]);
 
   useEffect(() => {
     setRangeStart(currentEp);
@@ -254,19 +286,19 @@ export function OfflineDownloadModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={t('modalTitle')}
     >
-      <div className="w-full max-w-xl divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/15 bg-[#0b0e18] text-white shadow-2xl">
+      <div className="w-full max-w-xl divide-y divide-line/15 overflow-hidden rounded-2xl border border-line/25 bg-surface text-text shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <HardDriveDownload className="h-5 w-5 shrink-0 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <HardDriveDownload className="h-5 w-5 shrink-0 text-accent-hi" aria-hidden="true" />
             <div className="min-w-0">
-              <h2 className="truncate text-sm font-bold text-white sm:text-base">{t('modalTitle')}</h2>
-              <p className="truncate text-xs text-white/60">{anime.title}</p>
+              <h2 className="truncate text-sm font-bold text-text sm:text-base">{t('modalTitle')}</h2>
+              <p className="truncate text-xs text-muted">{anime.title}</p>
             </div>
           </div>
           <button
@@ -277,21 +309,21 @@ export function OfflineDownloadModal({
               onClose();
             }}
             aria-label={t('close')}
-            className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-muted transition-colors hover:bg-card hover:text-text"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Mode Switcher */}
-        <div className="flex gap-1.5 bg-white/[0.02] px-4 py-2.5 sm:px-5">
+        <div className="flex gap-1.5 bg-card/45 px-4 py-2.5 sm:px-5">
           <button
             type="button"
             onClick={() => setMode('single')}
             className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${
               mode === 'single'
-                ? 'bg-[rgb(var(--c-accent))] text-white'
-                : 'bg-white/[0.06] text-white/75 hover:bg-white/15'
+                ? 'bg-accent text-white shadow-sm'
+                : 'bg-raised/70 text-muted hover:bg-raised hover:text-text'
             }`}
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -302,8 +334,8 @@ export function OfflineDownloadModal({
             onClick={() => setMode('batch')}
             className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${
               mode === 'batch'
-                ? 'bg-[rgb(var(--c-accent))] text-white'
-                : 'bg-white/[0.06] text-white/75 hover:bg-white/15'
+                ? 'bg-accent text-white shadow-sm'
+                : 'bg-raised/70 text-muted hover:bg-raised hover:text-text'
             }`}
           >
             <Layers className="h-3.5 w-3.5" aria-hidden="true" />
@@ -316,9 +348,9 @@ export function OfflineDownloadModal({
           {mode === 'single' ? (
             <>
               {existingRec && (
-                <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+                <div className="space-y-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-300">
+                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
                       <Check className="h-4 w-4" aria-hidden="true" />
                       <span>
                         {existingRec.kind === 'subtitles-only'
@@ -326,7 +358,7 @@ export function OfflineDownloadModal({
                           : t('videoSavedBadge')}
                       </span>
                     </div>
-                    <span className="text-xs font-semibold tabular-nums text-white/75">
+                    <span className="text-xs font-semibold tabular-nums text-muted">
                       {formatBytes(existingRec.sizeBytes)}
                     </span>
                   </div>
@@ -347,7 +379,7 @@ export function OfflineDownloadModal({
                     <button
                       type="button"
                       onClick={() => exportOfflineEpisodeToDevice(anime.id, currentEp)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-3.5 text-xs font-semibold text-text transition-colors hover:bg-card"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t('exportFile')}</span>
@@ -358,7 +390,7 @@ export function OfflineDownloadModal({
                         await deleteOfflineEpisode(anime.id, currentEp);
                         setExistingRec(null);
                       }}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-red-300 transition-colors hover:bg-red-500/30"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/30"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t('deleteOffline')}</span>
@@ -368,29 +400,32 @@ export function OfflineDownloadModal({
               )}
 
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-white/80">
-                  {t('streamUrlLabel')}
+                <label className="flex items-center justify-between gap-2 text-xs font-semibold text-text">
+                  <span>{t('streamUrlLabel')}</span>
+                  {resolvingStream && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-hi" aria-hidden="true" />
+                  )}
                 </label>
                 <input
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder="https://.../master.m3u8 ou .mp4"
-                  className="min-h-[42px] w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 text-xs text-white outline-none focus-visible:border-[rgb(var(--c-accent-hi))]"
+                  className="min-h-[42px] w-full rounded-xl border border-line/25 bg-card px-3 text-xs text-text outline-none focus-visible:border-accent-hi"
                 />
-                <p className="text-[11px] leading-relaxed text-white/55">{t('streamUrlHint')}</p>
+                <p className="text-[11px] leading-relaxed text-muted">{t('streamUrlHint')}</p>
               </div>
 
               {singleDownloading && singleProgress && (
-                <div className="space-y-1.5 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+                <div className="space-y-1.5 rounded-xl border border-line/20 bg-card p-3">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span>{t(`phase.${singleProgress.phase}`)}</span>
-                    <span className="tabular-nums text-[rgb(var(--c-accent-hi))]">
+                    <span className="tabular-nums text-accent-hi">
                       {singleProgress.percent}% · {formatBytes(singleProgress.receivedBytes)}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
                     <div
-                      className="h-full bg-[rgb(var(--c-accent-hi))] transition-all duration-200"
+                      className="h-full bg-accent-hi transition-all duration-200"
                       style={{ width: `${singleProgress.percent}%` }}
                     />
                   </div>
@@ -398,7 +433,7 @@ export function OfflineDownloadModal({
               )}
 
               {singleError && (
-                <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
                   {singleError}
                 </p>
               )}
@@ -419,7 +454,7 @@ export function OfflineDownloadModal({
                       type="button"
                       disabled={!urlInput.trim()}
                       onClick={() => startSingleDownload(true)}
-                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[rgb(var(--c-accent))] px-4 text-xs font-bold text-white transition-colors hover:bg-[rgb(var(--c-accent-hi))] disabled:opacity-40"
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:opacity-40"
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />
                       <span>{t('downloadEpisode', { ep: currentEp })}</span>
@@ -429,15 +464,15 @@ export function OfflineDownloadModal({
                       <button
                         type="button"
                         onClick={() => startSingleDownload(false)}
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-white/10 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                        className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line/20 bg-raised px-3.5 text-xs font-semibold text-text transition-colors hover:bg-card"
                       >
-                        <Captions className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                        <Captions className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                         <span>{t('saveSubsOnly', { count: subtitles.length })}</span>
                       </button>
                     )}
 
-                    <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl bg-white/10 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/20">
-                      <FileVideo className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                    <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-line/20 bg-raised px-3.5 text-xs font-semibold text-text transition-colors hover:bg-card">
+                      <FileVideo className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                       <span>{t('importLocalVideo')}</span>
                       <input
                         type="file"
@@ -452,29 +487,29 @@ export function OfflineDownloadModal({
             </>
           ) : (
             <>
-              <p className="text-xs leading-relaxed text-white/70">{t('batchDesc')}</p>
+              <p className="text-xs leading-relaxed text-muted">{t('batchDesc')}</p>
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1">
-                  <span className="text-xs font-semibold text-white/75">{t('fromEp')}</span>
+                  <span className="text-xs font-semibold text-text">{t('fromEp')}</span>
                   <input
                     type="number"
                     min={1}
                     max={maxSelectable}
                     value={rangeStart}
                     onChange={(e) => setRangeStart(Math.max(1, Number(e.target.value) || 1))}
-                    className="min-h-[42px] w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 text-sm font-semibold tabular-nums text-white outline-none focus-visible:border-[rgb(var(--c-accent-hi))]"
+                    className="min-h-[42px] w-full rounded-xl border border-line/25 bg-card px-3 text-sm font-semibold tabular-nums text-text outline-none focus-visible:border-accent-hi"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-xs font-semibold text-white/75">{t('toEp')}</span>
+                  <span className="text-xs font-semibold text-text">{t('toEp')}</span>
                   <input
                     type="number"
                     min={1}
                     max={maxSelectable}
                     value={rangeEnd}
                     onChange={(e) => setRangeEnd(Math.min(maxSelectable, Math.max(1, Number(e.target.value) || 1)))}
-                    className="min-h-[42px] w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 text-sm font-semibold tabular-nums text-white outline-none focus-visible:border-[rgb(var(--c-accent-hi))]"
+                    className="min-h-[42px] w-full rounded-xl border border-line/25 bg-card px-3 text-sm font-semibold tabular-nums text-text outline-none focus-visible:border-accent-hi"
                   />
                 </label>
               </div>
@@ -488,7 +523,7 @@ export function OfflineDownloadModal({
                       setRangeStart(currentEp);
                       setRangeEnd(Math.min(maxSelectable, currentEp + count - 1));
                     }}
-                    className="min-h-[34px] rounded-lg bg-white/[0.07] px-3 text-xs font-semibold text-white/85 hover:bg-white/15"
+                    className="min-h-[34px] rounded-lg border border-line/20 bg-raised px-3 text-xs font-semibold text-text hover:bg-card"
                   >
                     +{count} EPs
                   </button>
@@ -499,19 +534,19 @@ export function OfflineDownloadModal({
                     setRangeStart(1);
                     setRangeEnd(maxSelectable);
                   }}
-                  className="min-h-[34px] rounded-lg bg-white/[0.07] px-3 text-xs font-semibold text-white/85 hover:bg-white/15"
+                  className="min-h-[34px] rounded-lg border border-line/20 bg-raised px-3 text-xs font-semibold text-text hover:bg-card"
                 >
                   {t('allSeason')} (1–{maxSelectable})
                 </button>
               </div>
 
               {batchItems.length > 0 && (
-                <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="space-y-2 rounded-xl border border-line/20 bg-card p-3">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span>{t('queueProgress', { done: batchCompleted, total: batchItems.length })}</span>
-                    {batchRunning && <Loader2 className="h-3.5 w-3.5 animate-spin text-[rgb(var(--c-accent-hi))]" />}
+                    {batchRunning && <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-hi" />}
                   </div>
-                  <div className="max-h-44 divide-y divide-white/[0.06] overflow-y-auto">
+                  <div className="max-h-44 divide-y divide-line/15 overflow-y-auto">
                     {batchItems.map((it) => (
                       <div key={it.ep} className="flex items-center justify-between gap-2 py-2 text-xs">
                         <span className="font-semibold tabular-nums">EP {String(it.ep).padStart(2, '0')}</span>
@@ -520,12 +555,12 @@ export function OfflineDownloadModal({
                             it.status === 'done'
                               ? 'text-emerald-400'
                               : it.status === 'subs-only'
-                                ? 'text-sky-300'
+                                ? 'text-sky-400'
                                 : it.status === 'error'
-                                  ? 'text-amber-300'
+                                  ? 'text-amber-400'
                                   : it.status === 'running'
-                                    ? 'text-[rgb(var(--c-accent-hi))]'
-                                    : 'text-white/50'
+                                    ? 'text-accent-hi'
+                                    : 'text-muted'
                           }`}
                         >
                           {it.status === 'running'
@@ -554,7 +589,7 @@ export function OfflineDownloadModal({
                   <button
                     type="button"
                     onClick={startBatchDownload}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[rgb(var(--c-accent))] px-4 text-xs font-bold text-white transition-colors hover:bg-[rgb(var(--c-accent-hi))]"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
                   >
                     <Layers className="h-4 w-4" aria-hidden="true" />
                     <span>{t('startBatch', { count: Math.max(1, Math.min(maxSelectable, Math.max(rangeStart, rangeEnd)) - Math.max(1, Math.min(rangeStart, rangeEnd)) + 1) })}</span>

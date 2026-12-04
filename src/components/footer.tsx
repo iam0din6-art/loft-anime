@@ -2,6 +2,7 @@ import { Globe, ShieldCheck } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { FEATURED_LOCALES } from '@/i18n/config';
+import { FooterShortcutsTrigger } from './shortcuts-modal';
 
 export async function Footer() {
   const t = await getTranslations();
@@ -45,16 +46,20 @@ export async function Footer() {
             </span>
           ))}
         </div>
-        <div className="flex flex-wrap justify-center gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-4">
           <a className="transition-colors hover:text-text" href="https://discord.gg/3qeKkseWSs" target="_blank" rel="noopener noreferrer">
             Discord
           </a>
           <Link className="transition-colors hover:text-text" href="/browse">
             AniList
           </Link>
+          <Link className="transition-colors hover:text-text" href="/manga">
+            {t('nav.manga')}
+          </Link>
           <Link className="transition-colors hover:text-text" href="/about">
             {t('nav.about')}
           </Link>
+          <FooterShortcutsTrigger label={t('settings.shortcutsBtn')} />
         </div>
       </div>
     </footer>

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, unstable_setRequestLocale } from 'next-intl/server';
-import { Outfit, Plus_Jakarta_Sans } from 'next/font/google';
+import { JetBrains_Mono, Outfit, Plus_Jakarta_Sans } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { isLocale, rtlLocales, locales } from '@/i18n/config';
 import { AuthProvider } from '@/components/auth-provider';
@@ -17,6 +17,7 @@ import '../globals.css';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
   variable: '--font-jakarta',
   display: 'swap'
 });
@@ -26,6 +27,12 @@ const outfit = Outfit({
   variable: '--font-outfit',
   display: 'swap'
 });
+const jetbrains = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-mono',
+  display: 'swap'
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
@@ -33,6 +40,7 @@ export const metadata: Metadata = {
   description:
     'Private, non-profit, multilingual anime catalog and player. Browse, watch, keep your list on your own device.',
   applicationName: 'Anime Loft',
+  manifest: '/manifest.json',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Anime Loft' },
   icons: {
     icon: '/assets/favicon-48.png',
@@ -54,7 +62,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#07080f',
+  themeColor: '#050b14',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover'
@@ -78,14 +86,14 @@ export default async function LocaleLayout({
   const messages = await getMessages();
   const ta = await getTranslations('a11y');
 
-  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');if(t==='dark'||t==='oled'||t==='sakura'||t==='light'||t==='anilili'||t==='animeflix'){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.setAttribute('data-theme','anilili');}var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
+  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');if(t==='dark'||t==='oled'||t==='sakura'||t==='light'||t==='anilili'||t==='animeflix'){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.setAttribute('data-theme','dark');}var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
 
   return (
     <html
       lang={locale}
       dir={dir}
       suppressHydrationWarning
-      className={`${jakarta.variable} ${outfit.variable}`}
+      className={`${jakarta.variable} ${outfit.variable} ${jetbrains.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

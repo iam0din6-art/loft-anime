@@ -1,6 +1,8 @@
 'use client';
 
 export type KuboStyle = 'classic' | 'scarf' | 'cat' | 'visor' | 'headphones' | 'beret' | 'crown';
+export type CompanionId = 'nagisa' | 'sora' | 'ren' | 'mochi';
+export type ChibiSize = 'sm' | 'md' | 'lg' | 'xl';
 
 export const KUBO_STYLES: readonly KuboStyle[] = [
   'classic',
@@ -12,37 +14,131 @@ export const KUBO_STYLES: readonly KuboStyle[] = [
   'crown'
 ] as const;
 
+export interface CompanionMeta {
+  id: CompanionId;
+  name: string;
+  src: string;
+  aspectClass: string;
+  crownX: number;
+  crownY: number;
+  eyeCenterX: number;
+  eyeCenterY: number;
+  neckX: number;
+  neckY: number;
+}
+
+export const COMPANIONS: readonly CompanionMeta[] = [
+  {
+    id: 'nagisa',
+    name: 'Nagisa Kubo',
+    src: '/assets/nagisa-kubo.png',
+    aspectClass: 'aspect-[193/289]',
+    crownX: 98,
+    crownY: 2,
+    eyeCenterX: 87,
+    eyeCenterY: 103,
+    neckX: 92,
+    neckY: 158
+  },
+  {
+    id: 'sora',
+    name: 'Sora',
+    src: '/assets/companions/sora.png',
+    aspectClass: 'aspect-[193/289]',
+    crownX: 97,
+    crownY: 7,
+    eyeCenterX: 91,
+    eyeCenterY: 100,
+    neckX: 93,
+    neckY: 155
+  },
+  {
+    id: 'ren',
+    name: 'Ren',
+    src: '/assets/companions/ren.png',
+    aspectClass: 'aspect-[193/289]',
+    crownX: 95,
+    crownY: 7,
+    eyeCenterX: 99,
+    eyeCenterY: 98,
+    neckX: 95,
+    neckY: 153
+  },
+  {
+    id: 'mochi',
+    name: 'Mochi',
+    src: '/assets/companions/mochi.png',
+    aspectClass: 'aspect-[193/289]',
+    crownX: 101,
+    crownY: 2,
+    eyeCenterX: 93,
+    eyeCenterY: 98,
+    neckX: 93,
+    neckY: 155
+  }
+] as const;
+
+const SIZE_CLASSES: Record<ChibiSize, string> = {
+  sm: 'h-16 w-[43px]',
+  md: 'h-16 w-[43px] sm:h-20 sm:w-[53px]',
+  lg: 'h-24 w-[64px] sm:h-28 sm:w-[75px]',
+  xl: 'h-28 w-[75px]'
+};
+
 export function isValidKuboStyle(value: string | null | undefined): value is KuboStyle {
   return Boolean(value && (KUBO_STYLES as readonly string[]).includes(value));
 }
 
+export function isValidCompanionId(value: string | null | undefined): value is CompanionId {
+  return Boolean(value && COMPANIONS.some((c) => c.id === value));
+}
+
+export function getCompanionMeta(id: CompanionId): CompanionMeta {
+  return COMPANIONS.find((c) => c.id === id) || COMPANIONS[0];
+}
+
 export function NagisaChibi({
+  companion = 'nagisa',
   accessory = 'classic',
-  className = 'h-24 w-auto',
+  size = 'lg',
+  className = '',
   mood = 'happy'
 }: {
+  companion?: CompanionId;
   accessory?: KuboStyle;
+  size?: ChibiSize;
   className?: string;
   mood?: 'happy' | 'thinking';
 }) {
+  const meta = getCompanionMeta(companion);
+  const dxHead = meta.crownX - 96;
+  const dyHead = meta.crownY - 3;
+  const dxEye = meta.eyeCenterX - 95;
+  const dyEye = meta.eyeCenterY - 98;
+  const dxNeck = meta.neckX - 95;
+  const dyNeck = meta.neckY - 158;
+
   return (
     <span
-      className={`relative inline-block aspect-[193/289] shrink-0 select-none ${className}`}
+      className={`relative inline-flex ${SIZE_CLASSES[size]} ${meta.aspectClass} shrink-0 items-end justify-center select-none ${className}`}
+      style={{ aspectRatio: '193 / 289' }}
       role="img"
-      aria-label="Nagisa Kubo"
+      aria-label={meta.name}
     >
-      {/* Crisp cel-shaded Chibi Nagisa Kubo transparent PNG */}
+      {/* Crisp cel-shaded Chibi Companion transparent PNG (strictly locked 193:289 proportions) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/assets/nagisa-kubo.png"
-        alt="Nagisa Kubo"
+        src={meta.src}
+        alt={meta.name}
+        width={193}
+        height={289}
         draggable={false}
-        className={`h-full w-full object-contain transition-transform duration-200 ${
+        className={`block h-full w-full object-contain transition-transform duration-200 ${
           mood === 'thinking' ? '-rotate-2 scale-[1.03]' : ''
         }`}
       />
 
-      {/* Pixel-locked Accessory Overlay matching exact 193x289 coordinates */}
+      {/* Landmark-calibrated Accessory Overlay matching each companion's crown, eyes & neck */}
       {accessory !== 'classic' && (
         <svg
           viewBox="0 0 193 289"
@@ -51,136 +147,137 @@ export function NagisaChibi({
           className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
           aria-hidden="true"
         >
-          {/* Cat Ears + Bell Choker */}
+          {/* Cat Ears (crown) + Bell Choker (neck) */}
           {accessory === 'cat' && (
             <g>
-              <path
-                d="M40 34 L28 -5 L74 16 Z"
-                fill="#b69ec2"
-                stroke="#3b2550"
-                strokeWidth="3.2"
-                strokeLinejoin="round"
-              />
-              <path d="M44 27 L35 3 L66 18 Z" fill="#fda4af" />
-              <path
-                d="M148 34 L160 -5 L114 16 Z"
-                fill="#b69ec2"
-                stroke="#3b2550"
-                strokeWidth="3.2"
-                strokeLinejoin="round"
-              />
-              <path d="M144 27 L153 3 L122 18 Z" fill="#fda4af" />
-              {/* Cute bell choker on neck */}
-              <path d="M76 151 Q90 159 104 151" stroke="#e11d48" strokeWidth="4.5" strokeLinecap="round" />
-              <circle cx="90" cy="159" r="5.5" fill="#fbbf24" stroke="#78350f" strokeWidth="2.2" />
+              <g transform={`translate(${dxHead}, ${dyHead})`}>
+                <path
+                  d="M36 33 L26 -6 L69 14 Z"
+                  fill="#b69ec2"
+                  stroke="#3b2550"
+                  strokeWidth="3.2"
+                  strokeLinejoin="round"
+                />
+                <path d="M40 26 L32 2 L61 15 Z" fill="#fda4af" />
+                <path
+                  d="M156 33 L166 -6 L123 14 Z"
+                  fill="#b69ec2"
+                  stroke="#3b2550"
+                  strokeWidth="3.2"
+                  strokeLinejoin="round"
+                />
+                <path d="M152 26 L160 2 L131 15 Z" fill="#fda4af" />
+              </g>
+              <g transform={`translate(${dxNeck}, ${dyNeck})`}>
+                <path d="M77 156 Q95 165 113 156" stroke="#e11d48" strokeWidth="4.5" strokeLinecap="round" />
+                <circle cx="95" cy="165" r="5.5" fill="#fbbf24" stroke="#78350f" strokeWidth="2.2" />
+              </g>
             </g>
           )}
 
-          {/* Cyber HUD Visor / Glasses (locked precisely over Nagisa's eyes) */}
+          {/* Cyber HUD Visor centered directly over eyes */}
           {accessory === 'visor' && (
-            <g>
-              <path d="M22 93 L35 96" stroke="#38cbf8" strokeWidth="3.4" strokeLinecap="round" />
-              <path d="M147 93 L134 96" stroke="#38cbf8" strokeWidth="3.4" strokeLinecap="round" />
+            <g transform={`translate(${dxEye}, ${dyEye})`}>
+              <path d="M26 94 L42 97" stroke="#38cbf8" strokeWidth="3.4" strokeLinecap="round" />
+              <path d="M164 94 L148 97" stroke="#38cbf8" strokeWidth="3.4" strokeLinecap="round" />
               <rect
-                x="35"
+                x="42"
                 y="82"
                 width="36"
-                height="32"
-                rx="9"
-                fill="rgba(56, 203, 248, 0.24)"
+                height="31"
+                rx="8"
+                fill="rgba(56, 203, 248, 0.22)"
                 stroke="#38cbf8"
                 strokeWidth="3.2"
               />
               <rect
-                x="98"
+                x="112"
                 y="82"
                 width="36"
-                height="32"
-                rx="9"
-                fill="rgba(56, 203, 248, 0.24)"
+                height="31"
+                rx="8"
+                fill="rgba(56, 203, 248, 0.22)"
                 stroke="#38cbf8"
                 strokeWidth="3.2"
               />
-              <path d="M71 96 H98" stroke="#38cbf8" strokeWidth="3.5" strokeLinecap="round" />
-              <path d="M41 88 L53 88" stroke="#e0f2fe" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M104 88 L116 88" stroke="#e0f2fe" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M78 96 H112" stroke="#38cbf8" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M48 89 L60 89" stroke="#e0f2fe" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M118 89 L130 89" stroke="#e0f2fe" strokeWidth="2.4" strokeLinecap="round" />
             </g>
           )}
 
-          {/* Cozy Winter Scarf (locked tightly around her neck & collar at y=144..204) */}
+          {/* Cozy Winter Scarf seated around neck below chin */}
           {accessory === 'scarf' && (
-            <g>
-              {/* Hanging knit tail draped cleanly over her cardigan right chest */}
+            <g transform={`translate(${dxNeck}, ${dyNeck})`}>
               <path
-                d="M95 162 L114 202 L94 207 L83 166 Z"
+                d="M100 165 L118 205 L99 210 L88 169 Z"
                 fill="#be123c"
                 stroke="#4c0519"
                 strokeWidth="2.8"
                 strokeLinejoin="round"
               />
-              <path d="M95 197 L111 194" stroke="#fecdd3" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M96 206 L96 213 M103 204 L104 212 M110 202 L111 209" stroke="#fecdd3" strokeWidth="2.2" strokeLinecap="round" />
-              {/* Snug neck wrap covering collar seam */}
+              <path d="M100 200 L115 197" stroke="#fecdd3" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M101 209 L101 215 M108 207 L109 214 M114 205 L115 211" stroke="#fecdd3" strokeWidth="2.2" strokeLinecap="round" />
               <path
-                d="M59 148 Q90 160 121 148 C126 156, 123 168, 117 171 Q90 179 63 171 C57 168, 54 156, 59 148 Z"
+                d="M64 152 Q95 163 126 152 C131 160, 128 172, 122 175 Q95 182 68 175 C62 172, 59 160, 64 152 Z"
                 fill="#e11d48"
                 stroke="#4c0519"
                 strokeWidth="2.8"
                 strokeLinejoin="round"
               />
-              <path d="M70 158 Q90 165 110 158" stroke="#fda4af" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+              <path d="M75 162 Q95 168 115 162" stroke="#fda4af" strokeWidth="2.2" strokeLinecap="round" fill="none" />
             </g>
           )}
 
-          {/* Studio Gaming Headphones */}
+          {/* Studio Gaming Headphones hugging outside of chibi hair & crown */}
           {accessory === 'headphones' && (
-            <g>
+            <g transform={`translate(${dxHead}, ${dyHead})`}>
               <path
-                d="M9 102 C8 2, 176 2, 175 102"
-                stroke="#6366f1"
+                d="M11 98 C11 -10, 181 -10, 181 98"
+                stroke="#4f46e5"
                 strokeWidth="8.5"
                 strokeLinecap="round"
                 fill="none"
               />
               <path
-                d="M9 102 C8 2, 176 2, 175 102"
-                stroke="#a5b4fc"
-                strokeWidth="3"
+                d="M11 98 C11 -10, 181 -10, 181 98"
+                stroke="#818cf8"
+                strokeWidth="3.2"
                 strokeLinecap="round"
                 fill="none"
               />
-              <rect x="-2" y="83" width="18" height="39" rx="8" fill="#1e1b4b" stroke="#818cf8" strokeWidth="3" />
-              <rect x="3" y="92" width="5" height="21" rx="2.5" fill="#38cbf8" />
-              <rect x="168" y="83" width="18" height="39" rx="8" fill="#1e1b4b" stroke="#818cf8" strokeWidth="3" />
-              <rect x="176" y="92" width="5" height="21" rx="2.5" fill="#38cbf8" />
+              <rect x="2" y="79" width="17" height="38" rx="8" fill="#1e1b4b" stroke="#818cf8" strokeWidth="3" />
+              <rect x="7" y="88" width="5" height="20" rx="2.5" fill="#38cbf8" />
+              <rect x="173" y="79" width="17" height="38" rx="8" fill="#1e1b4b" stroke="#818cf8" strokeWidth="3" />
+              <rect x="180" y="88" width="5" height="20" rx="2.5" fill="#38cbf8" />
             </g>
           )}
 
-          {/* Artist Beret */}
+          {/* Artist Beret perched cleanly on hair crown */}
           {accessory === 'beret' && (
-            <g transform="translate(80, 12) rotate(-13)">
-              <ellipse cx="0" cy="0" rx="45" ry="15" fill="#9f1239" stroke="#4c0519" strokeWidth="3" />
-              <path d="M-2 -15 L3 -23" stroke="#4c0519" strokeWidth="3.5" strokeLinecap="round" />
+            <g transform={`translate(${meta.crownX - 8}, ${meta.crownY + 7}) rotate(-10)`}>
+              <ellipse cx="0" cy="0" rx="42" ry="13.5" fill="#9f1239" stroke="#4c0519" strokeWidth="3" />
+              <path d="M-2 -13 L3 -20" stroke="#4c0519" strokeWidth="3.5" strokeLinecap="round" />
               <polygon
-                points="22,-3 24.5,2 29.5,2 25.5,5 27,10 22,7 17,10 18.5,5 14.5,2 19.5,2"
+                points="20,-3 22.5,2 27.5,2 23.5,5 25,10 20,7 15,10 16.5,5 12.5,2 17.5,2"
                 fill="#fde047"
               />
             </g>
           )}
 
-          {/* Mini Royal Crown */}
+          {/* Mini Royal Crown resting cleanly atop hair crown */}
           {accessory === 'crown' && (
-            <g transform="translate(96, 6)">
+            <g transform={`translate(${meta.crownX}, ${meta.crownY + 2})`}>
               <path
-                d="M-21 10 L-24 -10 L-9 1 L0 -15 L9 1 L24 -10 L21 10 Z"
+                d="M-19 9 L-22 -10 L-8 1 L0 -13 L8 1 L22 -10 L19 9 Z"
                 fill="#fbbf24"
                 stroke="#78350f"
                 strokeWidth="2.8"
                 strokeLinejoin="round"
               />
-              <circle cx="0" cy="-1" r="3.4" fill="#e11d48" />
-              <circle cx="-13" cy="2.5" r="2.4" fill="#6366f1" />
-              <circle cx="13" cy="2.5" r="2.4" fill="#6366f1" />
+              <circle cx="0" cy="-1" r="3.2" fill="#e11d48" />
+              <circle cx="-12.5" cy="2.5" r="2.3" fill="#38cbf8" />
+              <circle cx="12.5" cy="2.5" r="2.3" fill="#38cbf8" />
             </g>
           )}
         </svg>

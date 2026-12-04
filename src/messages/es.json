@@ -12,7 +12,8 @@
     "signOut": "Cerrar sesión",
     "aniListProfile": "Perfil de AniList",
     "about": "Acerca de",
-    "schedule": "Agenda"
+    "schedule": "Agenda",
+    "manga": "Manga"
   },
   "hero": {
     "featured": "Destacados",
@@ -43,11 +44,11 @@
   "episodes": "Episodios",
   "browse": {
     "title": "Explorar",
-    "anyYear": "Cualquier año",
-    "anySeason": "Cualquier temporada",
-    "anyFormat": "Cualquier formato",
-    "anyGenre": "Cualquier género",
-    "anyStudio": "Cualquier estudio",
+    "anyYear": "Año",
+    "anySeason": "Temporada",
+    "anyFormat": "Formato",
+    "anyGenre": "Género",
+    "anyStudio": "Estudio",
     "clear": "Limpiar",
     "loadMore": "Cargar más",
     "noMatch": "Ningún título coincide con estos filtros.",
@@ -62,7 +63,17 @@
     "sort": "Ordenar",
     "prevPage": "Anterior",
     "nextPage": "Siguiente",
-    "pageNum": "Página {page}"
+    "pageNum": "Página {page}",
+    "seasonChart": "Temporada",
+    "allFormats": "Formato",
+    "allGenres": "Género",
+    "reset": "Limpiar",
+    "popular": "Popular",
+    "trending": "Tendencia",
+    "topRated": "Mejor valorados",
+    "newest": "Más recientes",
+    "categoriesAndFilters": "Categorías y filtros",
+    "sortBy": "Ordenar por"
   },
   "search": {
     "title": "Buscar",
@@ -163,7 +174,33 @@
     "apiSub": "API REST gratuita integrada en el sitio — catálogo, episodios, subtítulos VTT multilingües, intros y fuentes HLS.",
     "apiCopy": "Copiar URL",
     "apiCopied": "Copiado",
-    "apiOpen": "Abrir JSON"
+    "apiOpen": "Abrir JSON",
+    "privacyMode": "Modo privacidad",
+    "privacyModeSub": "Oculta la fila de Seguir viendo en la página de inicio.",
+    "trackersTitle": "Trackers y Sincronización",
+    "trackersSub": "Conecta AniList para sincronización bidireccional real o gestiona tus listas.",
+    "manageTrackers": "Gestionar trackers",
+    "trackerDisconnected": "No conectado",
+    "trackerConnect": "Conectar",
+    "trackerSoonSub": "Sincronización directa próximamente",
+    "trackerSoon": "Pronto",
+    "clearCache": "Limpiar caché de la app",
+    "cacheCleared": "Caché de páginas limpiada.",
+    "shortcutsBtn": "Atajos de teclado",
+    "shortcutsTitle": "Atajos de Teclado",
+    "shortcutSearch": "Enfocar búsqueda rápida",
+    "shortcutNav": "Navegar tarjetas o episodios",
+    "shortcutEp": "Episodio siguiente / anterior",
+    "shortcutFs": "Alternar pantalla completa",
+    "shortcutLights": "Modo Cine (luces apagadas)",
+    "shortcutReload": "Recargar reproductor",
+    "shortcutCompanion": "Abrir / cerrar compañero",
+    "shortcutEsc": "Cerrar ventanas y menús",
+    "newEpisodesTitle": "Nuevos episodios",
+    "newEpisodesSub": "Recibe un aviso cuando salga un nuevo episodio de un anime que miras o guardaste.",
+    "enableNotifications": "Activar notificaciones",
+    "notificationsEnabled": "Notificaciones activadas",
+    "notificationsDenied": "Bloqueado en la configuración del navegador."
   },
   "player": {
     "prev": "Anterior",
@@ -212,7 +249,22 @@
     "viewAnimePage": "Página del Anime",
     "jumpToEp": "Ir al EP",
     "upNext": "A continuación",
-    "watchNowBtn": "Ver ahora"
+    "watchNowBtn": "Ver ahora",
+    "watchParty": "Watch Party",
+    "watchPartyDesc": "Crea una sala sincronizada o únete con un código para ver juntos en tiempo real.",
+    "partyHosting": "Anfitrión de la sala",
+    "partyJoined": "En la sala",
+    "partyCopied": "¡Enlace copiado!",
+    "partyCopyLink": "Copiar enlace de invitación",
+    "partyLeave": "Salir de la sala",
+    "partyCreate": "Crear sala Watch Party",
+    "partyCodePlaceholder": "Código (ej: LOFT42)",
+    "partyJoin": "Unirse",
+    "subPosTop": "Arriba",
+    "subPosBottom": "Abajo",
+    "skipIntroFallback": "Saltar intro (+85s)",
+    "audioTrack": "Audio",
+    "dubUnavailable": "Doblaje no disponible · usando subtitulado"
   },
   "sorts": {
     "popular": "Popular",
@@ -269,7 +321,16 @@
       "ALTERNATIVE": "Alternativa",
       "SPIN_OFF": "Spin-off",
       "SUMMARY": "Resumen"
-    }
+    },
+    "studioLabel": "Estudio",
+    "staffLabel": "Equipo de Producción",
+    "charactersTitle": "Personajes y Actores de Voz",
+    "reviewsTitle": "Reseñas de la Comunidad",
+    "reviewPlaceholder": "Escribe tu opinión sin spoilers sobre este anime…",
+    "reviewDeviceHint": "Guardado localmente en este dispositivo.",
+    "postReview": "Publicar reseña",
+    "noReviewsYet": "Aún no hay reseñas. ¡Sé el primero en opinar!",
+    "guestReviewer": "Espectador del Loft"
   },
   "actions": {
     "surprise": "Sorpréndeme"
@@ -282,7 +343,9 @@
     "nextTip": "Siguiente consejo",
     "hideYuki": "Ocultar a Kubo",
     "showYuki": "Mostrar a Kubo",
-    "backToTop": "Volver arriba"
+    "backToTop": "Volver arriba",
+    "cycleCompanion": "Cambiar compañero",
+    "cycleAccessory": "Cambiar accesorio"
   },
   "a11y": {
     "skip": "Saltar al contenido"
@@ -327,7 +390,19 @@
       "DROPPED": "Abandonado",
       "COMPLETED": "Completado"
     },
-    "emptyStatus": "No hay animes en esta categoría de AniList."
+    "emptyStatus": "No hay animes en esta categoría de AniList.",
+    "animeTab": "Anime",
+    "mangaTab": "Manga",
+    "emptyMangaStatus": "Ningún manga en esta categoría de AniList.",
+    "readChProgress": "CAP {ch}",
+    "mangaStatuses": {
+      "CURRENT": "Leyendo",
+      "REPEATING": "Releyendo",
+      "PLANNING": "Planeando",
+      "PAUSED": "Pausado",
+      "DROPPED": "Abandonado",
+      "COMPLETED": "Completado"
+    }
   },
   "discord": {
     "title": "Cuenta de Discord y Rich Presence",
@@ -416,5 +491,64 @@
       "subs-only": "Subs guardados",
       "error": "No disponible"
     }
+  },
+  "cardMenu": {
+    "open": "Más opciones",
+    "watchNow": "Ver ahora",
+    "watchEp": "Ver EP {ep}",
+    "continueEp": "Continuar EP {ep}",
+    "markContinue": "Añadir a Seguir viendo",
+    "addedContinue": "Guardado en Seguir viendo",
+    "downloadOffline": "Descargar episodio sin conexión",
+    "statusLabel": "Estado en lista",
+    "signInHint": "Inicia sesión con AniList para sincronizar estado."
+  },
+  "manga": {
+    "title": "Manga y Manhwa",
+    "subtitle": "Lee manga japonés, manhwa coreano y manhua en máxima resolución y varios idiomas.",
+    "originAll": "Todos",
+    "originJP": "Manga (JP)",
+    "originKR": "Manhwa (KR)",
+    "originCN": "Manhua (CN)",
+    "hentaiTab": "+18 Hentai / Doujin",
+    "searchPlaceholder": "Buscar manga, manhwa o autor…",
+    "searchBtn": "Buscar",
+    "formatManga": "Manga",
+    "formatOneShot": "One-shot",
+    "formatNovel": "Novela Ligera",
+    "notFoundTitle": "Manga no encontrado",
+    "notFoundDesc": "Este título no está disponible o requiere activar el filtro +18 en Ajustes.",
+    "backToManga": "Volver a Manga",
+    "moreLikeThis": "Títulos similares",
+    "loadingChapters": "Buscando capítulos disponibles…",
+    "noChaptersTitle": "No hay capítulos públicos disponibles",
+    "noChaptersDesc": "Es posible que este título no tenga capítulos públicos en MangaDex ahora.",
+    "openMangaDex": "Buscar en MangaDex",
+    "prevChapter": "Cap. anterior",
+    "nextChapter": "Sig. capítulo",
+    "chapterSelect": "Elegir capítulo",
+    "languageLabel": "Idioma",
+    "modeWebtoon": "Modo Webtoon",
+    "modePaged": "Página a página",
+    "loadingPages": "Cargando páginas en alta resolución…",
+    "pagesUnavailable": "No se pudieron cargar las páginas de este capítulo.",
+    "prevPageBtn": "Página anterior",
+    "nextPageBtn": "Página siguiente",
+    "allLanguages": "Idioma",
+    "chaptersList": "Lista de Capítulos",
+    "readNow": "Leer Capítulo 1",
+    "continueReading": "Continuar Cap. {ch}",
+    "backToChapters": "Volver a Capítulos",
+    "sameAuthorWorks": "Obras del mismo autor",
+    "authorLabel": "Autor y Equipo",
+    "relatedWorks": "Relacionados y Adaptaciones",
+    "sortAsc": "Ascendente",
+    "sortDesc": "Más recientes",
+    "chapterNum": "Cap. {ch}",
+    "pagesCount": "{n} págs.",
+    "readBadge": "Leído",
+    "searchChapter": "Buscar capítulo…",
+    "syncAnilist": "Guardar en AniList",
+    "syncedAnilist": "¡Cap. {ch} guardado!"
   }
 }

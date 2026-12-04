@@ -5,6 +5,50 @@ import { Media } from '@/lib/anilist';
 import { AnimeCard } from './anime-card';
 import { RailScroller } from './rail-scroller';
 
+function RankBadgeNumber({ rank }: { rank: number }) {
+  const isTop3 = rank <= 3;
+  const isDouble = rank >= 10;
+  const viewWidth = isDouble ? 104 : 68;
+  const strokeColor = isTop3 ? '#f5b041' : 'rgb(var(--c-accent-hi))';
+
+  return (
+    <div
+      className={`flex h-[216px] shrink-0 items-end justify-end pb-0.5 sm:h-[252px] md:h-[276px] ${
+        isDouble ? 'w-14 sm:w-[68px] md:w-[76px]' : 'w-10 sm:w-12 md:w-14'
+      }`}
+      aria-hidden="true"
+    >
+      <svg
+        viewBox={`0 0 ${viewWidth} 110`}
+        className="h-[74px] w-full overflow-visible sm:h-[88px] md:h-[96px]"
+        style={{
+          filter: isTop3
+            ? 'drop-shadow(0 6px 14px rgba(245, 176, 65, 0.28))'
+            : 'drop-shadow(0 6px 14px rgb(var(--c-accent) / 0.26))'
+        }}
+      >
+        <text
+          x={viewWidth - 3}
+          y="98"
+          textAnchor="end"
+          fill="rgb(var(--c-card) / 0.9)"
+          stroke={strokeColor}
+          strokeWidth="3.2"
+          strokeLinejoin="round"
+          paintOrder="stroke fill"
+          className="font-display font-black"
+          style={{
+            fontSize: isDouble ? '82px' : '96px',
+            letterSpacing: isDouble ? '-0.06em' : '-0.02em'
+          }}
+        >
+          {rank}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 export async function Row({
   title,
   items,
@@ -25,7 +69,10 @@ export async function Row({
   return (
     <section className="wrap mt-9 md:mt-11">
       <div className="mb-3.5 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-semibold tracking-tight text-text md:text-2xl">{title}</h2>
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-text md:text-2xl">
+          {ranked && <span className="h-5 w-1 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />}
+          <span>{title}</span>
+        </h2>
         <Link
           href={href}
           className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent-hi transition-colors hover:text-accent md:text-sm"
@@ -38,15 +85,10 @@ export async function Row({
       <RailScroller>
         {displayItems.map((m, idx) =>
           ranked ? (
-            <div key={m.id} className="flex shrink-0 snap-start items-end gap-0">
-              <span
-                aria-hidden="true"
-                className="rank-num select-none font-display text-[4.5rem] leading-[0.82] tracking-tighter sm:text-[5.5rem] -me-2 z-0"
-              >
-                {idx + 1}
-              </span>
-              <div className="relative z-10 w-[140px] sm:w-[164px] md:w-[180px]">
-                <AnimeCard media={m} locale={locale} />
+            <div key={m.id} className="flex shrink-0 snap-start items-start gap-1.5 sm:gap-2">
+              <RankBadgeNumber rank={idx + 1} />
+              <div className="w-[144px] sm:w-[168px] md:w-[184px]">
+                <AnimeCard media={m} locale={locale} airingLabel={t('airing')} />
               </div>
             </div>
           ) : (

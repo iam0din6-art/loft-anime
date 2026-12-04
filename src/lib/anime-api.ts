@@ -70,12 +70,19 @@ interface AniZipFullResponse {
   >;
 }
 
+export interface AudioAvailability {
+  sub: boolean;
+  dub: boolean;
+  dubLangs: string[];
+}
+
 const g = globalThis as typeof globalThis & {
   __loftV1ZipCache?: Map<number, { data: AniZipFullResponse | null; expiresAt: number }>;
   __loftV1SubCache?: Map<string, { imdbId: string | null; tracks: ResolvedSubtitleTrack[]; expiresAt: number }>;
   __loftV1SkipCache?: Map<string, { intervals: SkipInterval[]; expiresAt: number }>;
   __loftV1HealthCache?: Map<string, { ok: boolean; checkedAt: number }>;
   __loftV1KitsuCache?: Map<string, { items: UnifiedEpisodeItem[]; expiresAt: number }>;
+  __loftV1AudioAvailCache?: Map<string, { data: AudioAvailability; expiresAt: number }>;
 };
 
 const zipCache = g.__loftV1ZipCache ?? (g.__loftV1ZipCache = new Map());
@@ -83,6 +90,7 @@ const subCache = g.__loftV1SubCache ?? (g.__loftV1SubCache = new Map());
 const skipCache = g.__loftV1SkipCache ?? (g.__loftV1SkipCache = new Map());
 const healthCache = g.__loftV1HealthCache ?? (g.__loftV1HealthCache = new Map());
 const kitsuCache = g.__loftV1KitsuCache ?? (g.__loftV1KitsuCache = new Map());
+const audioAvailCache = g.__loftV1AudioAvailCache ?? (g.__loftV1AudioAvailCache = new Map());
 
 function capMap<K, V>(map: Map<K, V>, max = 250) {
   if (map.size > max) {
@@ -437,7 +445,363 @@ export async function resolveEmbedServers(opts: {
   );
 }
 
+function decodeAllAnimeSourceUrl(raw: string): string {
+  if (!raw) return '';
+  if (!raw.startsWith('--')) return raw;
+  const hex = raw.slice(2);
+  let out = '';
+  for (let i = 0; i + 1 < hex.length; i += 2) {
+    const code = parseInt(hex.slice(i, i + 2), 16);
+    if (!Number.isNaN(code)) {
+      out += String.fromCharCode(code ^ 56);
+    }
+  }
+  return out;
+}
+
+async function resolveFromAllAnime(opts: {
+  title: string;
+  ep: number;
+  audio: 'sub' | 'dub';
+}): Promise<{ sources: HlsSourceItem[]; tracks: Array<{ url: string; label: string; lang: string; kind: string }> }> {
+  const endpoint = 'https://api.allanime.day/api';
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    Referer: 'https://allanime.to',
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+  };
+
+  try {
+    const searchQuery = `query($search: SearchInput, $limit: Int, $translationType: VaildTranslationTypeEnumType) {
+      shows(search: $search, limit: $limit, page: 1, translationType: $translationType, countryOrigin: ALL) {
+        edges { _id name englishName availableEpisodesDetail }
+      }
+    }`;
+    const sRes = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        query: searchQuery,
+        variables: {
+          search: { allowAdult: false, allowUnknown: false, query: opts.title },
+          limit: 5,
+          translationType: opts.audio
+        }
+      }),
+      signal: AbortSignal.timeout(4500)
+    });
+    if (!sRes.ok) return { sources: [], tracks: [] };
+    const sJson = (await sRes.json()) as {
+      data?: { shows?: { edges?: Array<{ _id?: string; availableEpisodesDetail?: { sub?: string[]; dub?: string[] } }> } };
+    };
+    const show = sJson.data?.shows?.edges?.[0];
+    if (!show?._id) return { sources: [], tracks: [] };
+
+    const epQuery = `query($showId: String!, $translationType: VaildTranslationTypeEnumType!, $episodeString: String!) {
+      episode(showId: $showId, translationType: $translationType, episodeString: $episodeString) {
+        sourceUrls
+      }
+    }`;
+    const epRes = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        query: epQuery,
+        variables: {
+          showId: show._id,
+          translationType: opts.audio,
+          episodeString: String(opts.ep)
+        }
+      }),
+      signal: AbortSignal.timeout(4500)
+    });
+    if (!epRes.ok) return { sources: [], tracks: [] };
+
+    const epJson = (await epRes.json()) as {
+      data?: { episode?: { sourceUrls?: Array<{ sourceUrl?: string; priority?: number; sourceName?: string }> } };
+    };
+    const rawSources = (epJson.data?.episode?.sourceUrls || [])
+      .map((s) => ({
+        decoded: decodeAllAnimeSourceUrl(s.sourceUrl || ''),
+        priority: Number(s.priority || 0),
+        name: s.sourceName || ''
+      }))
+      .filter((s) => s.decoded.includes('/apivtwo/clock') || isSafeExternalHttpsUrl(s.decoded))
+      .sort((a, b) => b.priority - a.priority);
+
+    const collected: Array<{ url: string; isM3U8: boolean; qualityScore: number }> = [];
+
+    for (const item of rawSources.slice(0, 4)) {
+      if (item.decoded.startsWith('/apivtwo/clock')) {
+        const clockPath = item.decoded.replace('/apivtwo/clock?', '/apivtwo/clock.json?').replace('/apivtwo/clock.json.json', '/apivtwo/clock.json');
+        const clockUrl = `https://allanime.day${clockPath.startsWith('/') ? '' : '/'}${clockPath}`;
+        if (!isSafeExternalHttpsUrl(clockUrl)) continue;
+        try {
+          const cRes = await fetch(clockUrl, {
+            headers: { Accept: 'application/json', Referer: 'https://allanime.to', 'User-Agent': headers['User-Agent'] },
+            signal: AbortSignal.timeout(3500)
+          });
+          if (!cRes.ok) continue;
+          const cJson = (await cRes.json()) as {
+            links?: Array<{ link?: string; hls?: boolean; resolutionStr?: string }>;
+          };
+          for (const lk of cJson.links || []) {
+            if (!lk.link || !isSafeExternalHttpsUrl(lk.link)) continue;
+            const resNum = Number((lk.resolutionStr || '').replace(/\D/g, '')) || 0;
+            const isM3U8 = Boolean(lk.hls || lk.link.includes('.m3u8'));
+            collected.push({
+              url: lk.link,
+              isM3U8,
+              qualityScore: (resNum > 0 ? resNum : isM3U8 ? 1080 : 720) + (lk.link.includes('.mp4') ? 50 : 0)
+            });
+          }
+        } catch {
+          continue;
+        }
+      } else if (isSafeExternalHttpsUrl(item.decoded) && /\.(m3u8|mp4)(\?|$)/i.test(item.decoded)) {
+        collected.push({
+          url: item.decoded,
+          isM3U8: item.decoded.includes('.m3u8'),
+          qualityScore: 900
+        });
+      }
+      if (collected.length >= 2) break;
+    }
+
+    collected.sort((a, b) => b.qualityScore - a.qualityScore);
+    const seen = new Set<string>();
+    const sources: HlsSourceItem[] = [];
+    for (const c of collected) {
+      if (seen.has(c.url)) continue;
+      seen.add(c.url);
+      sources.push({ url: c.url, isM3U8: c.isM3U8 });
+    }
+    return { sources, tracks: [] };
+  } catch {
+    return { sources: [], tracks: [] };
+  }
+}
+
+function mapSubtitleLabelToIso(label: string, rawLang?: string): string {
+  const src = `${rawLang || ''} ${label}`.toLowerCase();
+  if (/portugu|brazil|brasil|\bpt\b|\bpob\b/.test(src)) return 'pt';
+  if (/english|\beng\b|\ben\b/.test(src)) return 'en';
+  if (/span|espa|\bspa\b|\bes\b/.test(src)) return 'es';
+  if (/fren|fran|\bfre\b|\bfr\b/.test(src)) return 'fr';
+  if (/germ|deut|\bger\b|\bdeu\b|\bde\b/.test(src)) return 'de';
+  if (/beng|bang|\bben\b|\bbn\b/.test(src)) return 'bn';
+  if (/hind|\bhin\b|\bhi\b/.test(src)) return 'hi';
+  if (/arab|\bara\b|\bar\b/.test(src)) return 'ar';
+  if (/japan|nihon|\bjpn\b|\bja\b/.test(src)) return 'ja';
+  if (/kore|\bkor\b|\bko\b/.test(src)) return 'ko';
+  if (/russ|\brus\b|\bru\b/.test(src)) return 'ru';
+  if (/chin|mand|\bchi\b|\bzho\b|\bzh\b/.test(src)) return 'zh';
+  return (rawLang || label || 'und').slice(0, 2).toLowerCase();
+}
+
+function buildStreamProxyUrl(targetUrl: string, referer?: string | null): string {
+  const qs = new URLSearchParams({ url: targetUrl });
+  if (referer) qs.set('referer', referer);
+  return `/api/v1/stream-proxy?${qs.toString()}`;
+}
+
+const gVidnest = globalThis as typeof globalThis & {
+  __loftVidnestKey?: { value: string; expiresAt: number };
+};
+
+async function getVidnestTransportKey(): Promise<string | null> {
+  if (process.env.VIDNEST_CIPHER_KEY) return process.env.VIDNEST_CIPHER_KEY.trim();
+  const cached = gVidnest.__loftVidnestKey;
+  if (cached && Date.now() < cached.expiresAt && cached.value) return cached.value;
+
+  try {
+    const res = await fetch('https://vidnest.fun/anime/154587/1/sub', {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const chunks = Array.from(
+      html.matchAll(/src=["']([^"']*\/_next\/static\/chunks\/[^"']+\.js)["']/g),
+      (m) => m[1]
+    );
+    for (const chunk of chunks.slice(0, 14)) {
+      const chunkUrl = chunk.startsWith('http') ? chunk : `https://vidnest.fun${chunk}`;
+      if (!isSafeExternalHttpsUrl(chunkUrl)) continue;
+      const cr = await fetch(chunkUrl, { signal: AbortSignal.timeout(3500) });
+      if (!cr.ok) continue;
+      const ct = await cr.text();
+      const match = ct.match(/([A-Za-z0-9_-]{24,64})["'],i=["']https:\/\/promox\.vidnest\.fun["']/);
+      if (match?.[1]) {
+        gVidnest.__loftVidnestKey = { value: match[1], expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
+        return match[1];
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function decryptVidnestPayload(
+  payload: { v?: number; d?: string; n?: string },
+  transportKey: string
+): Promise<Record<string, unknown> | null> {
+  if (!payload || payload.v !== 2 || !payload.d || !payload.n) {
+    return payload as Record<string, unknown>;
+  }
+  try {
+    const crypto = await import('crypto');
+    const aesKey = crypto.createHash('sha256').update(`${payload.n}|${transportKey}`).digest();
+    const raw = Buffer.from(payload.d.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    if (raw.length < 28) return null;
+    const iv = raw.subarray(0, 12);
+    const authTag = raw.subarray(raw.length - 16);
+    const cipherText = raw.subarray(12, raw.length - 16);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', aesKey, iv);
+    decipher.setAuthTag(authTag);
+    const decrypted = Buffer.concat([decipher.update(cipherText), decipher.final()]).toString('utf8');
+    return JSON.parse(decrypted) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveVidnestHls(opts: {
+  anilistId?: number;
+  ep: number;
+  audio: 'sub' | 'dub';
+}): Promise<{
+  sources: HlsSourceItem[];
+  tracks: Array<{ url: string; label: string; lang: string; kind: string }>;
+  intro: { start: number; end: number } | null;
+  outro: { start: number; end: number } | null;
+}> {
+  if (!opts.anilistId || !Number.isInteger(opts.anilistId)) {
+    return { sources: [], tracks: [], intro: null, outro: null };
+  }
+
+  const transportKey = await getVidnestTransportKey();
+  if (!transportKey) return { sources: [], tracks: [], intro: null, outro: null };
+
+  const crypto = await import('crypto');
+  const endpoints = [
+    {
+      url: `https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/${opts.audio}/hd-2`,
+      defaultRef: 'https://megaplay.buzz/'
+    },
+    {
+      url: `https://promox.vidnest.fun/animehub/${opts.anilistId}/${opts.ep}/${opts.audio}`,
+      defaultRef: 'https://play2.echovideo.ru/'
+    },
+    {
+      url: `https://promox.vidnest.fun/aniwave_hls/${opts.anilistId}/${opts.ep}/${opts.audio}`,
+      defaultRef: 'https://play.vhscdn.to/'
+    }
+  ];
+
+  const collectedSources: HlsSourceItem[] = [];
+  const collectedTracks: Array<{ url: string; label: string; lang: string; kind: string }> = [];
+  let intro: { start: number; end: number } | null = null;
+  let outro: { start: number; end: number } | null = null;
+  const seenUrls = new Set<string>();
+
+  await Promise.all(
+    endpoints.map(async (epDef) => {
+      try {
+        const nonce = crypto.randomBytes(16).toString('base64url');
+        const res = await fetch(`${epDef.url}?_n=${encodeURIComponent(nonce)}`, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            Referer: 'https://vidnest.fun/',
+            Origin: 'https://vidnest.fun'
+          },
+          signal: AbortSignal.timeout(4500)
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as { v?: number; d?: string; n?: string };
+        const dec = await decryptVidnestPayload(json, transportKey);
+        if (!dec) return;
+
+        const rawIntro = dec.intro as { start?: number; end?: number } | undefined;
+        if (
+          !intro &&
+          typeof rawIntro?.start === 'number' &&
+          typeof rawIntro?.end === 'number' &&
+          rawIntro.end > rawIntro.start
+        ) {
+          intro = { start: rawIntro.start, end: rawIntro.end };
+        }
+        const rawOutro = dec.outro as { start?: number; end?: number } | undefined;
+        if (
+          !outro &&
+          typeof rawOutro?.start === 'number' &&
+          typeof rawOutro?.end === 'number' &&
+          rawOutro.end > rawOutro.start
+        ) {
+          outro = { start: rawOutro.start, end: rawOutro.end };
+        }
+
+        const rawSources = Array.isArray(dec.sources)
+          ? (dec.sources as Array<{ url?: string; file?: string; referer?: string; type?: string }>)
+          : [];
+        for (const s of rawSources) {
+          const rawUrl = (s.url || s.file || '').trim();
+          const safeSrc = isSafeExternalHttpsUrl(rawUrl);
+          if (!safeSrc || seenUrls.has(rawUrl)) continue;
+          seenUrls.add(rawUrl);
+          const refUrl = s.referer && isSafeExternalHttpsUrl(s.referer) ? s.referer : epDef.defaultRef;
+          collectedSources.push({
+            url: buildStreamProxyUrl(safeSrc.toString(), refUrl),
+            isM3U8: true
+          });
+        }
+
+        const rawTracks = Array.isArray(dec.tracks)
+          ? (dec.tracks as Array<{ file?: string; url?: string; label?: string; kind?: string }>)
+          : [];
+        for (const tr of rawTracks) {
+          const rawUrl = (tr.file || tr.url || '').trim();
+          const safeTr = isSafeExternalHttpsUrl(rawUrl);
+          if (!safeTr || tr.kind === 'thumbnails') continue;
+          const label = (tr.label || 'Subtitles').trim();
+          const lang = mapSubtitleLabelToIso(label);
+          collectedTracks.push({
+            url: buildStreamProxyUrl(safeTr.toString(), epDef.defaultRef),
+            label,
+            lang,
+            kind: tr.kind || 'subtitles'
+          });
+        }
+      } catch {
+        // try remaining sources silently
+      }
+    })
+  );
+
+  // Prioritize reliable multi-bitrate CDNs (dragonbyte/direct) before PNG-cloaked mirrors
+  collectedSources.sort((a, b) => {
+    const score = (u: string) => {
+      const dec = decodeURIComponent(u).toLowerCase();
+      if (dec.includes('dragonbyte') && !dec.includes('/cdns/')) return 0;
+      if (dec.includes('dragonbyte')) return 1;
+      if (dec.includes('shiora') || dec.includes('tiktok')) return 3;
+      return 2;
+    };
+    return score(a.url) - score(b.url);
+  });
+
+  return {
+    sources: collectedSources,
+    tracks: collectedTracks,
+    intro,
+    outro
+  };
+}
+
 export async function resolveHlsFromEndpoints(opts: {
+  anilistId?: number;
   title: string;
   ep: number;
   audio: 'sub' | 'dub';
@@ -449,17 +813,13 @@ export async function resolveHlsFromEndpoints(opts: {
   intro: { start: number; end: number } | null;
   outro: { start: number; end: number } | null;
 }> {
-  const candidates = [opts.customEndpoint, process.env.ANIWATCH_API_URL]
+  const candidates = [opts.customEndpoint, process.env.ANIWATCH_API_URL, process.env.HLS_EXTRACTOR_API_URL]
     .map((x) => (x || '').trim())
     .filter(Boolean);
 
-  if (!candidates.length || !opts.title.trim()) {
-    return { configured: false, sources: [], tracks: [], intro: null, outro: null };
-  }
-
   for (const rawBase of candidates) {
     const safeBase = isSafeExternalHttpsUrl(rawBase);
-    if (!safeBase) continue;
+    if (!safeBase || !opts.title.trim()) continue;
     const base = safeBase.origin + safeBase.pathname.replace(/\/+$/, '');
 
     try {
@@ -507,7 +867,7 @@ export async function resolveHlsFromEndpoints(opts: {
       const sources: HlsSourceItem[] = (srcJson?.data?.sources || [])
         .filter((s) => typeof s.url === 'string' && isSafeExternalHttpsUrl(s.url) !== null)
         .map((s) => ({
-          url: s.url as string,
+          url: buildStreamProxyUrl(s.url as string),
           isM3U8: Boolean(s.isM3U8 || s.type === 'hls' || (s.url && s.url.includes('.m3u8')))
         }));
 
@@ -515,10 +875,11 @@ export async function resolveHlsFromEndpoints(opts: {
         .map((tr) => ({
           url: tr.url || tr.file || '',
           label: tr.label || tr.lang || 'Subtitles',
-          lang: tr.lang || '',
+          lang: mapSubtitleLabelToIso(tr.label || '', tr.lang),
           kind: tr.kind || 'captions'
         }))
-        .filter((tr) => isSafeExternalHttpsUrl(tr.url) !== null);
+        .filter((tr) => isSafeExternalHttpsUrl(tr.url) !== null)
+        .map((tr) => ({ ...tr, url: buildStreamProxyUrl(tr.url) }));
 
       const intro =
         typeof srcJson?.data?.intro?.start === 'number' && typeof srcJson?.data?.intro?.end === 'number'
@@ -537,5 +898,144 @@ export async function resolveHlsFromEndpoints(opts: {
     }
   }
 
-  return { configured: true, sources: [], tracks: [], intro: null, outro: null };
+  // Primary built-in zero-config direct HLS extractor by AniList ID (multi-server + VTT tracks + intro/outro)
+  const direct = await resolveVidnestHls({ anilistId: opts.anilistId, ep: opts.ep, audio: opts.audio });
+  if (direct.sources.length > 0) {
+    return {
+      configured: true,
+      sources: direct.sources,
+      tracks: direct.tracks,
+      intro: direct.intro,
+      outro: direct.outro
+    };
+  }
+
+  // Secondary fallback via AllAnime
+  if (opts.title.trim()) {
+    const fallback = await resolveFromAllAnime({ title: opts.title, ep: opts.ep, audio: opts.audio });
+    if (fallback.sources.length > 0) {
+      return {
+        configured: true,
+        sources: fallback.sources,
+        tracks: fallback.tracks,
+        intro: null,
+        outro: null
+      };
+    }
+  }
+
+  return {
+    configured: true,
+    sources: [],
+    tracks: [],
+    intro: null,
+    outro: null
+  };
+}
+
+export async function probeAudioAvailability(opts: {
+  anilistId: number;
+  title?: string;
+  ep: number;
+  knownDubWorking?: boolean;
+}): Promise<AudioAvailability> {
+  const key = `${opts.anilistId}:${opts.ep}`;
+  if (opts.knownDubWorking) {
+    const confirmed: AudioAvailability = { sub: true, dub: true, dubLangs: ['en'] };
+    capMap(audioAvailCache);
+    audioAvailCache.set(key, { data: confirmed, expiresAt: Date.now() + 15 * 60 * 1000 });
+    return confirmed;
+  }
+
+  const cached = audioAvailCache.get(key);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data;
+  }
+
+  let hasDub = false;
+
+  // 1. Check VidNest decrypted sources for dub
+  try {
+    const transportKey = await getVidnestTransportKey();
+    if (transportKey) {
+      const crypto = await import('crypto');
+      const urls = [
+        `https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/dub/hd-2`,
+        `https://promox.vidnest.fun/animehub/${opts.anilistId}/${opts.ep}/dub`
+      ];
+      const results = await Promise.all(
+        urls.map(async (u) => {
+          try {
+            const nonce = crypto.randomBytes(16).toString('base64url');
+            const res = await fetch(`${u}?_n=${encodeURIComponent(nonce)}`, {
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                Referer: 'https://vidnest.fun/',
+                Origin: 'https://vidnest.fun'
+              },
+              signal: AbortSignal.timeout(3000)
+            });
+            if (!res.ok) return false;
+            const json = (await res.json()) as { v?: number; d?: string; n?: string };
+            const dec = await decryptVidnestPayload(json, transportKey);
+            const rawSources = Array.isArray(dec?.sources) ? dec.sources : [];
+            return rawSources.length > 0;
+          } catch {
+            return false;
+          }
+        })
+      );
+      if (results.some(Boolean)) hasDub = true;
+    }
+  } catch {
+    // ignore transient probe errors
+  }
+
+  // 2. Fallback check via AllAnime availableEpisodesDetail.dub when VidNest didn't confirm dub
+  if (!hasDub && opts.title?.trim()) {
+    try {
+      const sRes = await fetch('https://api.allanime.day/api', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Referer: 'https://allanime.to',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        },
+        body: JSON.stringify({
+          query: `query($search: SearchInput, $limit: Int, $translationType: VaildTranslationTypeEnumType) {
+            shows(search: $search, limit: $limit, page: 1, translationType: $translationType, countryOrigin: ALL) {
+              edges { availableEpisodesDetail }
+            }
+          }`,
+          variables: {
+            search: { allowAdult: false, allowUnknown: false, query: opts.title.trim() },
+            limit: 3,
+            translationType: 'dub'
+          }
+        }),
+        signal: AbortSignal.timeout(3000)
+      });
+      if (sRes.ok) {
+        const sJson = (await sRes.json()) as {
+          data?: { shows?: { edges?: Array<{ availableEpisodesDetail?: { dub?: string[] } }> } };
+        };
+        const epStr = String(opts.ep);
+        hasDub = Boolean(
+          sJson.data?.shows?.edges?.some((e) => Array.isArray(e.availableEpisodesDetail?.dub) && e.availableEpisodesDetail.dub.includes(epStr))
+        );
+      }
+    } catch {
+      // ignore fallback timeout
+    }
+  }
+
+  const out: AudioAvailability = {
+    sub: true,
+    dub: hasDub,
+    dubLangs: hasDub ? ['en'] : []
+  };
+  capMap(audioAvailCache);
+  audioAvailCache.set(key, { data: out, expiresAt: Date.now() + 10 * 60 * 1000 });
+  return out;
 }

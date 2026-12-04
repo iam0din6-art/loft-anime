@@ -12,7 +12,8 @@
     "signOut": "ログアウト",
     "aniListProfile": "AniList プロフィール",
     "about": "概要",
-    "schedule": "放送予定"
+    "schedule": "放送予定",
+    "manga": "マンガ"
   },
   "hero": {
     "featured": "注目作品",
@@ -43,11 +44,11 @@
   "episodes": "エピソード",
   "browse": {
     "title": "カタログ",
-    "anyYear": "すべての年",
-    "anySeason": "すべての季節",
-    "anyFormat": "すべての形式",
-    "anyGenre": "すべてのジャンル",
-    "anyStudio": "すべての制作会社",
+    "anyYear": "年",
+    "anySeason": "季節",
+    "anyFormat": "形式",
+    "anyGenre": "ジャンル",
+    "anyStudio": "制作会社",
     "clear": "クリア",
     "loadMore": "もっと読み込む",
     "noMatch": "条件に一致する作品がありません。",
@@ -62,7 +63,17 @@
     "sort": "並び替え",
     "prevPage": "前へ",
     "nextPage": "次へ",
-    "pageNum": "{page} ページ"
+    "pageNum": "{page} ページ",
+    "seasonChart": "今期作品表",
+    "allFormats": "形式",
+    "allGenres": "ジャンル",
+    "reset": "リセット",
+    "popular": "人気順",
+    "trending": "トレンド",
+    "topRated": "高評価順",
+    "newest": "新着順",
+    "categoriesAndFilters": "カテゴリーと絞り込み",
+    "sortBy": "並び替え"
   },
   "search": {
     "title": "検索",
@@ -163,7 +174,33 @@
     "apiSub": "追加サーバー不要の無料REST API。カタログ・話数・多言語VTT字幕・OP/ED時間・HLSソースを統合返却します。",
     "apiCopy": "URLをコピー",
     "apiCopied": "コピー済み",
-    "apiOpen": "JSONを開く"
+    "apiOpen": "JSONを開く",
+    "privacyMode": "プライバシーモード",
+    "privacyModeSub": "ホーム画面の「視聴を続ける」行を非表示にします。",
+    "trackersTitle": "トラッカー＆同期",
+    "trackersSub": "AniListとの双方向同期を設定、または各種トラッカーを確認できます。",
+    "manageTrackers": "トラッカーを管理",
+    "trackerDisconnected": "未接続",
+    "trackerConnect": "接続する",
+    "trackerSoonSub": "今後のアップデートで対応予定",
+    "trackerSoon": "近日対応",
+    "clearCache": "キャッシュを削除",
+    "cacheCleared": "ページキャッシュを削除しました。",
+    "shortcutsBtn": "キーボードショートカット",
+    "shortcutsTitle": "キーボードショートカット",
+    "shortcutSearch": "クイック検索にフォーカス",
+    "shortcutNav": "カードやエピソード移動",
+    "shortcutEp": "次／前のエピソード",
+    "shortcutFs": "全画面表示を切り替え",
+    "shortcutLights": "シアターモード（消灯）",
+    "shortcutReload": "プレイヤーを再読み込み",
+    "shortcutCompanion": "コンパニオンの表示切り替え",
+    "shortcutEsc": "モーダルやメニューを閉じる",
+    "newEpisodesTitle": "新着エピソード通知",
+    "newEpisodesSub": "視聴中・お気に入り・視聴予定のアニメに最新話が追加されたときに通知します。",
+    "enableNotifications": "通知をオンにする",
+    "notificationsEnabled": "通知が有効です",
+    "notificationsDenied": "ブラウザの設定で通知がブロックされています。"
   },
   "player": {
     "prev": "前の話",
@@ -212,7 +249,22 @@
     "viewAnimePage": "作品ページへ",
     "jumpToEp": "話数指定",
     "upNext": "次のエピソード",
-    "watchNowBtn": "今すぐ再生"
+    "watchNowBtn": "今すぐ再生",
+    "watchParty": "ウォッチパーティー",
+    "watchPartyDesc": "同期ルームを作成するかコードで参加して、友達と一緒に視聴できます。",
+    "partyHosting": "ホスト中",
+    "partyJoined": "参加中",
+    "partyCopied": "リンクをコピーしました！",
+    "partyCopyLink": "招待リンクをコピー",
+    "partyLeave": "退出する",
+    "partyCreate": "ウォッチパーティーを作成",
+    "partyCodePlaceholder": "ルームコード (例: LOFT42)",
+    "partyJoin": "参加",
+    "subPosTop": "上",
+    "subPosBottom": "下",
+    "skipIntroFallback": "OPをスキップ (+85s)",
+    "audioTrack": "音声",
+    "dubUnavailable": "吹替なし・字幕で再生中"
   },
   "sorts": {
     "popular": "人気順",
@@ -269,7 +321,16 @@
       "ALTERNATIVE": "別バージョン",
       "SPIN_OFF": "スピンオフ",
       "SUMMARY": "総集編"
-    }
+    },
+    "studioLabel": "制作スタジオ",
+    "staffLabel": "制作スタッフ",
+    "charactersTitle": "キャラクター＆声優",
+    "reviewsTitle": "コミュニティレビュー",
+    "reviewPlaceholder": "ネタバレなしで感想を書いてください…",
+    "reviewDeviceHint": "この端末にローカル保存されます。",
+    "postReview": "レビューを投稿",
+    "noReviewsYet": "まだレビューはありません。最初の感想を書きましょう！",
+    "guestReviewer": "Loft視聴者"
   },
   "actions": {
     "surprise": "おまかせ再生"
@@ -282,7 +343,9 @@
     "nextTip": "次のヒント",
     "hideYuki": "渚咲を隠す",
     "showYuki": "渚咲を表示",
-    "backToTop": "一番上へ"
+    "backToTop": "一番上へ",
+    "cycleCompanion": "コンパニオン切替",
+    "cycleAccessory": "アクセサリー変更"
   },
   "a11y": {
     "skip": "本文へスキップ"
@@ -327,7 +390,19 @@
       "DROPPED": "視聴中止",
       "COMPLETED": "視聴完了"
     },
-    "emptyStatus": "このリストにはまだ作品がありません。"
+    "emptyStatus": "このリストにはまだ作品がありません。",
+    "animeTab": "アニメ",
+    "mangaTab": "マンガ",
+    "emptyMangaStatus": "このAniListカテゴリにマンガはありません。",
+    "readChProgress": "第{ch}話",
+    "mangaStatuses": {
+      "CURRENT": "読書中",
+      "REPEATING": "再読中",
+      "PLANNING": "読む予定",
+      "PAUSED": "中断",
+      "DROPPED": "中止",
+      "COMPLETED": "読了"
+    }
   },
   "discord": {
     "title": "Discord アカウントと Rich Presence",
@@ -416,5 +491,64 @@
       "subs-only": "字幕のみ",
       "error": "エラー"
     }
+  },
+  "cardMenu": {
+    "open": "クイック操作",
+    "watchNow": "今すぐ見る",
+    "watchEp": "第{ep}話を見る",
+    "continueEp": "第{ep}話の続きを見る",
+    "markContinue": "視聴中に追加",
+    "addedContinue": "視聴中に保存しました",
+    "downloadOffline": "オフライン保存",
+    "statusLabel": "リストのステータス",
+    "signInHint": "ステータス同期にはAniListログインが必要です。"
+  },
+  "manga": {
+    "title": "マンガ＆マンファ",
+    "subtitle": "日本のマンガ、韓国のマンファ、中国の漫画を高解像度・多言語で楽しめます。",
+    "originAll": "すべて",
+    "originJP": "マンガ (JP)",
+    "originKR": "マンファ (KR)",
+    "originCN": "漫画 (CN)",
+    "hentaiTab": "+18 成人向け / 同人",
+    "searchPlaceholder": "作品名や作者を検索…",
+    "searchBtn": "検索",
+    "formatManga": "マンガ",
+    "formatOneShot": "読み切り",
+    "formatNovel": "ライトノベル",
+    "notFoundTitle": "作品が見つかりません",
+    "notFoundDesc": "作品が存在しないか、設定で+18表示を有効にする必要があります。",
+    "backToManga": "マンガ一覧へ",
+    "moreLikeThis": "関連・おすすめ作品",
+    "loadingChapters": "チャプターを読み込み中…",
+    "noChaptersTitle": "読めるチャプターがありません",
+    "noChaptersDesc": "現在MangaDexに公開チャプターがありません。",
+    "openMangaDex": "MangaDexで見る",
+    "prevChapter": "前の話",
+    "nextChapter": "次の話",
+    "chapterSelect": "話数を選択",
+    "languageLabel": "言語",
+    "modeWebtoon": "縦スクロール",
+    "modePaged": "ページ送り",
+    "loadingPages": "高画質ページを読み込み中…",
+    "pagesUnavailable": "この話のページを読み込めませんでした。",
+    "prevPageBtn": "前のページ",
+    "nextPageBtn": "次のページ",
+    "allLanguages": "言語",
+    "chaptersList": "チャプター一覧",
+    "readNow": "第1話を読む",
+    "continueReading": "第{ch}話から続ける",
+    "backToChapters": "チャプター一覧に戻る",
+    "sameAuthorWorks": "同じ作者の作品",
+    "authorLabel": "著者・スタッフ",
+    "relatedWorks": "関連作品・アニメ",
+    "sortAsc": "昇順",
+    "sortDesc": "新しい順",
+    "chapterNum": "第{ch}話",
+    "pagesCount": "{n}ページ",
+    "readBadge": "既読",
+    "searchChapter": "話数で検索…",
+    "syncAnilist": "AniListに保存",
+    "syncedAnilist": "第{ch}話を保存！"
   }
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
+  BookOpen,
   Bookmark,
   Calendar,
   Captions,
@@ -19,6 +20,7 @@ import {
   RotateCcw,
   Star,
   Trash2,
+  Tv,
   X,
   XCircle
 } from 'lucide-react';
@@ -35,6 +37,16 @@ import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
 
 type ListTab = 'saved' | 'history' | 'offline' | AniListStatus;
+type MediaMode = 'anime' | 'manga';
+
+interface LocalMangaHistoryItem {
+  id: number;
+  chapterId?: string;
+  chapterNum: string;
+  title: string;
+  cover: string;
+  updatedAt: number;
+}
 
 const STATUS_ICONS: Record<AniListStatus, typeof Play> = {
   CURRENT: Play,
@@ -55,10 +67,14 @@ export function MyList() {
   const {
     libraryReady,
     favs,
+    mangaFavs,
     continueMap,
     isFav,
     toggleFav,
     removeFav,
+    isMangaFav,
+    toggleMangaFav,
+    removeMangaFav,
     removeContinue,
     token,
     viewer,
@@ -68,15 +84,18 @@ export function MyList() {
     anilistLoading,
     anilistAuthError,
     anilistLists,
+    anilistMangaLists,
     refreshAniListLibrary
   } = useAuth();
 
+  const [mediaMode, setMediaMode] = useState<MediaMode>('anime');
   const [tab, setTab] = useState<ListTab>('saved');
   const [clientInput, setClientInput] = useState('');
   const [clientIdMissingErr, setClientIdMissingErr] = useState(false);
   const [originUrl, setOriginUrl] = useState('');
   const [offlineItems, setOfflineItems] = useState<OfflineEpisodeSummary[]>([]);
   const [offlineTotalBytes, setOfflineTotalBytes] = useState(0);
+  const [mangaHistory, setMangaHistory] = useState<LocalMangaHistoryItem[]>([]);
 
   useEffect(() => {
     setClientInput(clientId);
@@ -104,6 +123,47 @@ export function MyList() {
     };
   }, []);
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('loft_manga_progress');
+      if (!raw) {
+        setMangaHistory([]);
+        return;
+      }
+      const parsed = JSON.parse(raw) as Record<
+        string,
+        { chapterId?: string; chapterNum?: string; title?: string; cover?: string; updatedAt?: number }
+      >;
+      const list: LocalMangaHistoryItem[] = Object.entries(parsed)
+        .filter(([, val]) => Boolean(val && val.chapterNum))
+        .map(([key, val]) => ({
+          id: Number(key),
+          chapterId: val.chapterId,
+          chapterNum: String(val.chapterNum || '1'),
+          title: val.title || `Manga #${key}`,
+          cover: val.cover || '',
+          updatedAt: Number(val.updatedAt) || 0
+        }))
+        .filter((x) => Number.isInteger(x.id) && x.id > 0)
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+      setMangaHistory(list);
+    } catch {
+      setMangaHistory([]);
+    }
+  }, [anilistMangaLists, mediaMode]);
+
+  const removeMangaHistoryItem = (id: number) => {
+    try {
+      const raw = localStorage.getItem('loft_manga_progress');
+      const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+      delete parsed[String(id)];
+      localStorage.setItem('loft_manga_progress', JSON.stringify(parsed));
+    } catch {
+      /* ignore */
+    }
+    setMangaHistory((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const historyItems = useMemo(
     () => Object.values(continueMap).sort((a, b) => b.updated - a.updated),
     [continueMap]
@@ -111,10 +171,14 @@ export function MyList() {
 
   const isAniListConnected = Boolean(token && viewer);
 
+  const activeListsMap = mediaMode === 'manga' ? anilistMangaLists : anilistLists;
+  const activeFavsCount = mediaMode === 'manga' ? mangaFavs.length : favs.length;
+  const activeHistoryCount = mediaMode === 'manga' ? mangaHistory.length : historyItems.length;
+
   const activeStatusEntries = useMemo(() => {
     if (tab === 'saved' || tab === 'history' || tab === 'offline') return [];
-    return anilistLists[tab] || [];
-  }, [anilistLists, tab]);
+    return activeListsMap[tab] || [];
+  }, [activeListsMap, tab]);
 
   if (!libraryReady) {
     return (
@@ -223,7 +287,36 @@ export function MyList() {
         )}
       </div>
 
-      {/* Streaming Library Tabs */}
+      {/* Media Switcher (Anime / Manga) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 rounded-2xl border border-line/20 bg-surface/80 p-1">
+          <button
+            type="button"
+            onClick={() => setMediaMode('anime')}
+            className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+              mediaMode === 'anime' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+            }`}
+          >
+            <Tv className="h-4 w-4" aria-hidden="true" />
+            <span>{tAl('animeTab')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMediaMode('manga');
+              if (tab === 'offline') setTab('saved');
+            }}
+            className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+              mediaMode === 'manga' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+            }`}
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>{tAl('mangaTab')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Streaming & Reading Library Tabs */}
       <div className="rounded-2xl border border-line/20 bg-surface/80 p-1.5 shadow-lg backdrop-blur-xl">
         <div role="tablist" aria-label={tNav('myList')} className="no-scrollbar flex items-center gap-1 overflow-x-auto">
           <button
@@ -241,7 +334,7 @@ export function MyList() {
             <Bookmark className="relative z-10 h-4 w-4" aria-hidden="true" />
             <span className="relative z-10">{tTabs('saved')}</span>
             <span className={`relative z-10 text-xs tabular-nums ${tab === 'saved' ? 'text-white/85' : 'text-muted'}`}>
-              · {favs.length}
+              · {activeFavsCount}
             </span>
           </button>
 
@@ -260,34 +353,38 @@ export function MyList() {
             <Clock className="relative z-10 h-4 w-4" aria-hidden="true" />
             <span className="relative z-10">{tTabs('history')}</span>
             <span className={`relative z-10 text-xs tabular-nums ${tab === 'history' ? 'text-white/85' : 'text-muted'}`}>
-              · {historyItems.length}
+              · {activeHistoryCount}
             </span>
           </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'offline'}
-            onClick={() => setTab('offline')}
-            className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              tab === 'offline' ? 'text-white' : 'text-muted hover:text-text'
-            }`}
-          >
-            {tab === 'offline' && (
-              <span className="absolute inset-0 rounded-xl bg-accent shadow-sm" aria-hidden="true" />
-            )}
-            <HardDriveDownload className="relative z-10 h-4 w-4" aria-hidden="true" />
-            <span className="relative z-10">{tOff('tabLabel')}</span>
-            <span className={`relative z-10 text-xs tabular-nums ${tab === 'offline' ? 'text-white/85' : 'text-muted'}`}>
-              · {offlineItems.length}
-            </span>
-          </button>
+          {mediaMode === 'anime' && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'offline'}
+              onClick={() => setTab('offline')}
+              className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                tab === 'offline' ? 'text-white' : 'text-muted hover:text-text'
+              }`}
+            >
+              {tab === 'offline' && (
+                <span className="absolute inset-0 rounded-xl bg-accent shadow-sm" aria-hidden="true" />
+              )}
+              <HardDriveDownload className="relative z-10 h-4 w-4" aria-hidden="true" />
+              <span className="relative z-10">{tOff('tabLabel')}</span>
+              <span className={`relative z-10 text-xs tabular-nums ${tab === 'offline' ? 'text-white/85' : 'text-muted'}`}>
+                · {offlineItems.length}
+              </span>
+            </button>
+          )}
 
           {isAniListConnected &&
             ANILIST_STATUSES.map((st) => {
               const Icon = STATUS_ICONS[st];
-              const count = anilistLists[st]?.length ?? 0;
+              const count = activeListsMap[st]?.length ?? 0;
               const active = tab === st;
+              const statusLabel =
+                mediaMode === 'manga' ? tAl(`mangaStatuses.${st}`) : tAl(`statuses.${st}`);
               return (
                 <button
                   key={st}
@@ -303,7 +400,7 @@ export function MyList() {
                     <span className="absolute inset-0 rounded-xl bg-accent shadow-sm" aria-hidden="true" />
                   )}
                   <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />
-                  <span className="relative z-10">{tAl(`statuses.${st}`)}</span>
+                  <span className="relative z-10">{statusLabel}</span>
                   <span className={`relative z-10 text-xs tabular-nums ${active ? 'text-white/85' : 'text-muted'}`}>
                     · {count}
                   </span>
@@ -313,7 +410,7 @@ export function MyList() {
         </div>
       </div>
 
-      {tab === 'saved' && (
+      {tab === 'saved' && mediaMode === 'anime' && (
         !favs.length ? (
           <div className="py-16 text-center text-muted">
             <p className="mb-4">{t('empty')}</p>
@@ -356,7 +453,51 @@ export function MyList() {
         )
       )}
 
-      {tab === 'history' && (
+      {tab === 'saved' && mediaMode === 'manga' && (
+        !mangaFavs.length ? (
+          <div className="py-16 text-center text-muted">
+            <p className="mb-4">{tAl('emptyMangaStatus')}</p>
+            <Link
+              href="/manga"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white transition-colors hover:bg-accent-hi"
+            >
+              {tNav('manga')}
+            </Link>
+          </div>
+        ) : (
+          <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {mangaFavs.map((f) => (
+              <div key={f.id} className="group relative flex min-w-0 flex-col gap-1.5">
+                <Link
+                  href={`/manga/${f.id}`}
+                  data-nav-card="true"
+                  className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                >
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                    <CoverImage
+                      src={f.cover}
+                      preferHighRes={false}
+                      fallbackTitle={f.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <span className="clamp-2 text-sm font-medium leading-snug text-text">{f.title}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => removeMangaFav(f.id)}
+                  aria-label={t('remove', { title: f.title })}
+                  className="absolute bottom-8 end-1.5 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      {tab === 'history' && mediaMode === 'anime' && (
         !historyItems.length ? (
           <div className="py-16 text-center text-muted">
             <p className="mb-4">{t('empty')}</p>
@@ -412,6 +553,56 @@ export function MyList() {
                 </div>
               );
             })}
+          </div>
+        )
+      )}
+
+      {tab === 'history' && mediaMode === 'manga' && (
+        !mangaHistory.length ? (
+          <div className="py-16 text-center text-muted">
+            <p className="mb-4">{tAl('emptyMangaStatus')}</p>
+            <Link
+              href="/manga"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white transition-colors hover:bg-accent-hi"
+            >
+              {tNav('manga')}
+            </Link>
+          </div>
+        ) : (
+          <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {mangaHistory.map((m) => (
+              <div key={m.id} className="group relative flex min-w-0 flex-col gap-1.5">
+                <Link
+                  href={`/manga/${m.id}${m.chapterId ? `?ch=${encodeURIComponent(m.chapterId)}` : ''}`}
+                  data-nav-card="true"
+                  className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                >
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                    <CoverImage
+                      src={m.cover}
+                      preferHighRes={false}
+                      fallbackTitle={m.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <span className="absolute start-2 top-2 rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold tabular-nums text-white shadow">
+                      {tAl('readChProgress', { ch: m.chapterNum })}
+                    </span>
+                    <span className="absolute bottom-2 end-2 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur transition-colors group-hover:bg-accent">
+                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <span className="clamp-2 text-sm font-medium leading-snug text-text">{m.title}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => removeMangaHistoryItem(m.id)}
+                  aria-label={t('remove', { title: m.title })}
+                  className="absolute end-1.5 top-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
           </div>
         )
       )}
@@ -515,38 +706,46 @@ export function MyList() {
           </div>
         ) : activeStatusEntries.length === 0 ? (
           <div className="py-16 text-center text-muted">
-            <p className="mb-4">{tAl('emptyStatus')}</p>
+            <p className="mb-4">
+              {mediaMode === 'manga' ? tAl('emptyMangaStatus') : tAl('emptyStatus')}
+            </p>
             <Link
-              href="/browse"
+              href={mediaMode === 'manga' ? '/manga' : '/browse'}
               className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white transition-colors hover:bg-accent-hi"
             >
-              {tNav('browse')}
+              {mediaMode === 'manga' ? tNav('manga') : tNav('browse')}
             </Link>
           </div>
         ) : (
           <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {activeStatusEntries.map((entry) => {
-              const favActive = isFav(entry.mediaId);
+              const isManga = mediaMode === 'manga';
+              const favActive = isManga ? isMangaFav(entry.mediaId) : isFav(entry.mediaId);
               const nextEp =
                 entry.episodes && entry.progress >= entry.episodes
                   ? entry.episodes
                   : Math.max(1, entry.progress + 1);
+              const cardHref = isManga ? `/manga/${entry.mediaId}` : `/anime/${entry.mediaId}`;
+              const badgeText = isManga
+                ? `${tAl('readChProgress', { ch: entry.progress })}${entry.chapters ? ` / ${entry.chapters}` : ''}`
+                : `EP ${entry.progress}${entry.episodes ? ` / ${entry.episodes}` : ''}`;
+
               return (
                 <div key={entry.mediaId} className="group relative flex min-w-0 flex-col gap-1.5">
                   <Link
-                    href={`/anime/${entry.mediaId}`}
+                    href={cardHref}
                     data-nav-card="true"
                     className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                   >
                     <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                       <CoverImage
                         src={entry.cover}
+                        preferHighRes={!isManga}
                         fallbackTitle={entry.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <span className="absolute start-2 top-2 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white backdrop-blur">
-                        EP {entry.progress}
-                        {entry.episodes ? ` / ${entry.episodes}` : ''}
+                        {badgeText}
                       </span>
                       {entry.score > 0 && (
                         <span className="absolute end-2 top-2 inline-flex items-center gap-0.5 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-300 backdrop-blur">
@@ -558,20 +757,26 @@ export function MyList() {
                     <span className="clamp-2 text-sm font-medium leading-snug text-text">{entry.title}</span>
                   </Link>
 
-                  {/* Watch Next EP button */}
+                  {/* Watch Next EP / Open Manga button */}
                   <Link
-                    href={`/watch/${entry.mediaId}?ep=${nextEp}`}
-                    aria-label={`${tTabs('resumeEp', { ep: nextEp })} · ${entry.title}`}
+                    href={isManga ? `/manga/${entry.mediaId}` : `/watch/${entry.mediaId}?ep=${nextEp}`}
+                    aria-label={isManga ? entry.title : `${tTabs('resumeEp', { ep: nextEp })} · ${entry.title}`}
                     className="absolute bottom-8 end-1.5 z-10 grid h-9 w-9 place-items-center rounded-full bg-accent text-white shadow transition-colors hover:bg-accent-hi"
                   >
-                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    {isManga ? (
+                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    )}
                   </Link>
 
                   {/* Two-way Favorite toggle button */}
                   <button
                     type="button"
                     onClick={() =>
-                      toggleFav({ id: entry.mediaId, title: entry.title, cover: entry.cover })
+                      isManga
+                        ? toggleMangaFav({ id: entry.mediaId, title: entry.title, cover: entry.cover })
+                        : toggleFav({ id: entry.mediaId, title: entry.title, cover: entry.cover })
                     }
                     aria-label={favActive ? t('favorited') : t('favorite')}
                     className={`absolute bottom-8 start-1.5 z-10 grid h-9 w-9 place-items-center rounded-full backdrop-blur transition-colors ${

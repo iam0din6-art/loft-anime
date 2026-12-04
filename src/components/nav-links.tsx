@@ -10,6 +10,7 @@ export function NavLinks() {
   const items = [
     { href: '/', label: t('home'), match: (p: string) => p === '/' },
     { href: '/browse', label: t('browse'), match: (p: string) => p.startsWith('/browse') },
+    { href: '/manga', label: t('manga'), match: (p: string) => p.startsWith('/manga') },
     { href: '/schedule', label: t('schedule'), match: (p: string) => p.startsWith('/schedule') },
     { href: '/list', label: t('myList'), match: (p: string) => p.startsWith('/list') }
   ];

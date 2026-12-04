@@ -12,7 +12,8 @@
     "signOut": "साइन आउट",
     "aniListProfile": "AniList प्रोफ़ाइल",
     "about": "हमारे बारे में",
-    "schedule": "शेड्यूल"
+    "schedule": "शेड्यूल",
+    "manga": "मंगा"
   },
   "hero": {
     "featured": "विशेष",
@@ -43,11 +44,11 @@
   "episodes": "एपिसोड",
   "browse": {
     "title": "ब्राउज़ करें",
-    "anyYear": "कोई भी वर्ष",
-    "anySeason": "कोई भी सीज़न",
-    "anyFormat": "कोई भी प्रारूप",
-    "anyGenre": "कोई भी शैली",
-    "anyStudio": "कोई भी स्टूडियो",
+    "anyYear": "वर्ष",
+    "anySeason": "ऋतु",
+    "anyFormat": "प्रारूप",
+    "anyGenre": "शैली",
+    "anyStudio": "स्टूडियो",
     "clear": "साफ़ करें",
     "loadMore": "और लोड करें",
     "noMatch": "इन फ़िल्टर से कोई शीर्षक नहीं मिला।",
@@ -62,7 +63,17 @@
     "sort": "क्रम",
     "prevPage": "पिछला",
     "nextPage": "अगला",
-    "pageNum": "पृष्ठ {page}"
+    "pageNum": "पृष्ठ {page}",
+    "seasonChart": "सीज़न चार्ट",
+    "allFormats": "प्रारूप",
+    "allGenres": "शैली",
+    "reset": "रीसेट",
+    "popular": "लोकप्रिय",
+    "trending": "ट्रेंडिंग",
+    "topRated": "सर्वोच्च रेटेड",
+    "newest": "नवीनतम",
+    "categoriesAndFilters": "श्रेणियाँ और फ़िल्टर",
+    "sortBy": "क्रमबद्ध करें"
   },
   "search": {
     "title": "खोजें",
@@ -163,7 +174,33 @@
     "apiSub": "बिना अलग सर्वर के मुफ़्त REST API — कैटलॉग, एपिसोड, बहुभाषी VTT उपशीर्षक, स्किप टाइम और HLS स्रोत।",
     "apiCopy": "URL कॉपी करें",
     "apiCopied": "कॉपी किया गया",
-    "apiOpen": "JSON खोलें"
+    "apiOpen": "JSON खोलें",
+    "privacyMode": "प्राइवेसी मोड",
+    "privacyModeSub": "होम स्क्रीन से देखना जारी रखें पंक्ति को छुपाता है।",
+    "trackersTitle": "ट्रैकर्स और सिंक",
+    "trackersSub": "दो-तरफा सिंक के लिए AniList जोड़ें या अन्य ट्रैकर्स देखें।",
+    "manageTrackers": "ट्रैकर्स प्रबंधित करें",
+    "trackerDisconnected": "कनेक्ट नहीं है",
+    "trackerConnect": "कनेक्ट करें",
+    "trackerSoonSub": "डायरेक्ट सिंक जल्द आ रहा है",
+    "trackerSoon": "जल्द",
+    "clearCache": "ऐप कैश साफ़ करें",
+    "cacheCleared": "कैश किया गया डेटा साफ़ हो गया।",
+    "shortcutsBtn": "कीबोर्ड शॉर्टकट",
+    "shortcutsTitle": "कीबोर्ड शॉर्टकट",
+    "shortcutSearch": "त्वरित खोज पर फ़ोकस करें",
+    "shortcutNav": "कार्ड या एपिसोड बदलें",
+    "shortcutEp": "अगला / पिछला एपिसोड",
+    "shortcutFs": "फ़ुलस्क्रीन टॉगल करें",
+    "shortcutLights": "सिनेमा मोड (लाइट बंद)",
+    "shortcutReload": "प्लेयर रीलोड करें",
+    "shortcutCompanion": "साथी पैनल दिखाएँ/छुपाएँ",
+    "shortcutEsc": "डायलॉग और मेन्यू बंद करें",
+    "newEpisodesTitle": "नए एपिसोड",
+    "newEpisodesSub": "जब आपके सहेजे या देखे जा रहे शो का नया एपिसोड आए तो सूचना पाएं।",
+    "enableNotifications": "सूचनाएं चालू करें",
+    "notificationsEnabled": "सूचनाएं चालू हैं",
+    "notificationsDenied": "ब्राउज़र सेटिंग्स में ब्लॉक है।"
   },
   "player": {
     "prev": "पिछला",
@@ -212,7 +249,22 @@
     "viewAnimePage": "एनीमे पेज",
     "jumpToEp": "EP पर जाएं",
     "upNext": "अगला एपिसोड",
-    "watchNowBtn": "अभी देखें"
+    "watchNowBtn": "अभी देखें",
+    "watchParty": "वॉच पार्टी",
+    "watchPartyDesc": "दोस्तों के साथ एक ही समय पर देखने के लिए रूम बनाएं या कोड से जुड़ें।",
+    "partyHosting": "रूम होस्ट",
+    "partyJoined": "रूम में जुड़े",
+    "partyCopied": "लिंक कॉपी हो गया!",
+    "partyCopyLink": "आमंत्रण लिंक कॉपी करें",
+    "partyLeave": "रूम छोड़ें",
+    "partyCreate": "वॉच पार्टी रूम बनाएं",
+    "partyCodePlaceholder": "रूम कोड (जैसे LOFT42)",
+    "partyJoin": "जुड़ें",
+    "subPosTop": "ऊपर",
+    "subPosBottom": "नीचे",
+    "skipIntroFallback": "इंट्रो छोड़ें (+85s)",
+    "audioTrack": "ऑडियो",
+    "dubUnavailable": "इस एपिसोड के लिए डब उपलब्ध नहीं · सबटाइटल चालू"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -269,7 +321,16 @@
       "ALTERNATIVE": "वैकल्पिक",
       "SPIN_OFF": "स्पिन-ऑफ़",
       "SUMMARY": "सारांश"
-    }
+    },
+    "studioLabel": "स्टूडियो",
+    "staffLabel": "प्रोडक्शन स्टाफ",
+    "charactersTitle": "पात्र और वॉइस एक्टर्स",
+    "reviewsTitle": "समुदाय की समीक्षाएँ",
+    "reviewPlaceholder": "बिना स्पॉइलर के अपनी समीक्षा लिखें…",
+    "reviewDeviceHint": "इस डिवाइस पर स्थानीय रूप से सहेजा गया।",
+    "postReview": "समीक्षा पोस्ट करें",
+    "noReviewsYet": "अभी तक कोई समीक्षा नहीं है। पहले समीक्षक बनें!",
+    "guestReviewer": "लॉफ्ट दर्शक"
   },
   "actions": {
     "surprise": "मुझे चौंकाओ"
@@ -282,7 +343,9 @@
     "nextTip": "अगला सुझाव",
     "hideYuki": "कुबो छिपाएँ",
     "showYuki": "कुबो दिखाएँ",
-    "backToTop": "ऊपर जाएँ"
+    "backToTop": "ऊपर जाएँ",
+    "cycleCompanion": "साथी बदलें",
+    "cycleAccessory": "एक्सेसरी बदलें"
   },
   "a11y": {
     "skip": "सामग्री पर जाएं"
@@ -327,7 +390,19 @@
       "DROPPED": "छोड़ा गया",
       "COMPLETED": "पूरा हुआ"
     },
-    "emptyStatus": "इस AniList श्रेणी में अभी कोई एनीमे नहीं है।"
+    "emptyStatus": "इस AniList श्रेणी में अभी कोई एनीमे नहीं है।",
+    "animeTab": "एनीमे",
+    "mangaTab": "मंगा",
+    "emptyMangaStatus": "इस AniList श्रेणी में कोई मंगा नहीं है।",
+    "readChProgress": "अध्याय {ch}",
+    "mangaStatuses": {
+      "CURRENT": "पढ़ रहा हूँ",
+      "REPEATING": "फिर पढ़ रहा हूँ",
+      "PLANNING": "योजना में",
+      "PAUSED": "रुका हुआ",
+      "DROPPED": "छोड़ा हुआ",
+      "COMPLETED": "पूर्ण"
+    }
   },
   "discord": {
     "title": "Discord खाता और Rich Presence",
@@ -416,5 +491,64 @@
       "subs-only": "सबटाइटल सेव",
       "error": "अनुपलब्ध"
     }
+  },
+  "cardMenu": {
+    "open": "त्वरित विकल्प",
+    "watchNow": "अभी देखें",
+    "watchEp": "एपिसोड {ep} देखें",
+    "continueEp": "एपिसोड {ep} जारी रखें",
+    "markContinue": "देखना जारी रखें में जोड़ें",
+    "addedContinue": "सूची में सहेजा गया",
+    "downloadOffline": "ऑफ़लाइन डाउनलोड करें",
+    "statusLabel": "सूची स्थिति",
+    "signInHint": "स्थिति सिंक करने के लिए AniList से साइन इन करें।"
+  },
+  "manga": {
+    "title": "मंगा और मन्हवा",
+    "subtitle": "जापानी मंगा, कोरियाई मन्हवा और मन्हुआ उच्च गुणवत्ता और कई भाषाओं में पढ़ें।",
+    "originAll": "सभी",
+    "originJP": "मंगा (JP)",
+    "originKR": "मन्हवा (KR)",
+    "originCN": "मन्हुआ (CN)",
+    "hentaiTab": "+18 हेंताई / डोजिन",
+    "searchPlaceholder": "मंगा, मन्हवा या लेखक खोजें…",
+    "searchBtn": "खोजें",
+    "formatManga": "मंगा",
+    "formatOneShot": "वन-शॉट",
+    "formatNovel": "लाइट नॉवेल",
+    "notFoundTitle": "मंगा नहीं मिला",
+    "notFoundDesc": "यह शीर्षक उपलब्ध नहीं है या इसके लिए सेटिंग्स में 18+ विकल्प चालू करना आवश्यक है।",
+    "backToManga": "मंगा पर वापस जाएँ",
+    "moreLikeThis": "मिलते-जुलते शीर्षक",
+    "loadingChapters": "अध्याय खोजे जा रहे हैं…",
+    "noChaptersTitle": "कोई अध्याय नहीं मिला",
+    "noChaptersDesc": "इस समय MangaDex पर इसके सार्वजनिक अध्याय उपलब्ध नहीं हैं।",
+    "openMangaDex": "MangaDex पर देखें",
+    "prevChapter": "पिछला अध्याय",
+    "nextChapter": "अगला अध्याय",
+    "chapterSelect": "अध्याय चुनें",
+    "languageLabel": "भाषा",
+    "modeWebtoon": "वेबटून स्क्रॉल",
+    "modePaged": "पेज दर पेज",
+    "loadingPages": "उच्च गुणवत्ता वाले पेज लोड हो रहे हैं…",
+    "pagesUnavailable": "इस अध्याय के पेज लोड नहीं हो सके।",
+    "prevPageBtn": "पिछला पेज",
+    "nextPageBtn": "अगला पेज",
+    "allLanguages": "भाषा",
+    "chaptersList": "अध्याय सूची",
+    "readNow": "अध्याय 1 पढ़ें",
+    "continueReading": "अध्याय {ch} जारी रखें",
+    "backToChapters": "सूची पर लौटें",
+    "sameAuthorWorks": "इसी लेखक की अन्य रचनाएँ",
+    "authorLabel": "लेखक और टीम",
+    "relatedWorks": "संबंधित शीर्षक",
+    "sortAsc": "क्रम से",
+    "sortDesc": "नवीनतम पहले",
+    "chapterNum": "अध्याय {ch}",
+    "pagesCount": "{n} पृष्ठ",
+    "readBadge": "पढ़ा गया",
+    "searchChapter": "अध्याय खोजें…",
+    "syncAnilist": "AniList में सहेजें",
+    "syncedAnilist": "अध्याय {ch} सहेजा गया!"
   }
 }

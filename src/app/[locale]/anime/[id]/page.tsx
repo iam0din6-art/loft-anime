@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { AlertTriangle, ExternalLink, Play } from 'lucide-react';
+import { AlertTriangle, ExternalLink, GitBranch, Play } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
-import { getMedia, coverOf, titleOf, Media } from '@/lib/anilist';
+import { getMedia, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { FavoriteButton } from '@/components/favorite-button';
@@ -14,6 +14,8 @@ import { TrailerButton } from '@/components/trailer-button';
 import { AnimeCard } from '@/components/anime-card';
 import { RailScroller } from '@/components/rail-scroller';
 import { AnimeDetailTabs } from '@/components/anime-detail-tabs';
+import { AnimePeople } from '@/components/anime-people';
+import { AnimeReviews } from '@/components/anime-reviews';
 import { AnimePresenceBridge } from '@/components/discord-presence-tracker';
 
 export const dynamic = 'force-dynamic';
@@ -56,7 +58,7 @@ export default async function AnimePage({
   const t = await getTranslations('hero');
   const tt = await getTranslations();
   const m = await getMedia(Number(id));
-  if (!m) notFound();
+  if (!m || (m.isAdult && !serverAdultEnabled())) notFound();
 
   const title = titleOf(m, locale);
   const altTitle = m.title.romaji !== title ? m.title.romaji : m.title.native;
@@ -65,7 +67,21 @@ export default async function AnimePage({
   const studio = studioNode?.name;
   const studioId = studioNode?.id;
   const score = m.averageScore ? (m.averageScore / 10).toFixed(1) : null;
-  const banner = m.bannerImage || coverOf(m);
+  const baseCover = coverOf(m);
+  const { poster: hiCover, fanart: hiBanner } = await resolveHighResArtwork(
+    m.id,
+    baseCover,
+    m.bannerImage,
+    m.title.romaji || m.title.english
+  );
+  const banner = hiBanner || m.bannerImage || baseCover;
+  const cover = hiCover || baseCover;
+  const titleClass =
+    title.length > 90
+      ? 'text-lg leading-snug sm:text-xl md:text-2xl md:leading-snug line-clamp-2'
+      : title.length > 48
+        ? 'text-xl leading-snug sm:text-2xl md:text-3xl md:leading-tight line-clamp-3'
+        : 'text-2xl leading-tight md:text-4xl';
 
   const recommendations = (m.recommendations?.nodes ?? [])
     .map((n) => n.mediaRecommendation)
@@ -114,13 +130,11 @@ export default async function AnimePage({
   const hasMoreLikeThis = recommendations.length > 0;
 
   const overviewSection = (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {desc && (
-        <div className="rounded-2xl border border-line/15 bg-surface/65 p-5 md:p-6">
-          <p className="whitespace-pre-line text-pretty text-sm leading-relaxed text-muted md:text-base">
-            {desc}
-          </p>
-        </div>
+        <p className="max-w-4xl whitespace-pre-line text-pretty text-sm leading-relaxed text-muted md:text-[15px]">
+          {desc}
+        </p>
       )}
 
       {!!m.genres?.length && (
@@ -129,7 +143,7 @@ export default async function AnimePage({
             <Link
               key={g}
               href={`/browse?genre=${encodeURIComponent(g)}`}
-              className="rounded-xl border border-line/20 bg-surface px-3.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi hover:text-text"
+              className="rounded-xl border border-line/20 bg-surface px-3.5 py-1.5 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi hover:bg-raised hover:text-accent-hi"
             >
               {g}
             </Link>
@@ -153,6 +167,7 @@ export default async function AnimePage({
             <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-card">
               <CoverImage
                 src={coverOf(rel)}
+                animeId={rel.id}
                 alt={relTitle}
                 fallbackTitle={relTitle}
                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -193,22 +208,22 @@ export default async function AnimePage({
 
   return (
     <>
-      <AnimePresenceBridge animeId={m.id} title={title} cover={coverOf(m)} genres={m.genres} />
+      <AnimePresenceBridge animeId={m.id} title={title} cover={cover} genres={m.genres} />
       <Header />
       <main id="main" className="min-h-screen">
         {/* Full-bleed Crunchyroll-style hero banner melting into page background */}
-        <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[360px]">
-          <CoverImage src={banner} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/65 to-black/25" />
-          <div className="absolute inset-0 bg-gradient-to-r from-bg/85 via-transparent to-transparent" />
+        <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[380px]">
+          <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} fallbackTitle={title} loading="eager" preferHighRes={false} className="h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/85 to-black/35" />
+          <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent" />
         </div>
 
         <div className="wrap relative z-10 -mt-20 md:-mt-28">
           <div className="flex flex-col gap-6 md:flex-row md:items-end">
             <div className="aspect-[2/3] w-32 shrink-0 overflow-hidden rounded-2xl border border-line/30 bg-card shadow-2xl md:w-48">
-              <CoverImage src={coverOf(m)} alt={title} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
+              <CoverImage src={cover} fallbackSrc={baseCover} animeId={m.id} alt={title} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
             </div>
-            <div className="flex flex-1 flex-col gap-3 pb-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5 pb-2">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
                 {m.status && <span className="rounded-md bg-raised px-2 py-0.5 text-text">{m.status}</span>}
                 {m.format && <span>{m.format}</span>}
@@ -222,8 +237,10 @@ export default async function AnimePage({
                   <span className="rounded-md bg-red-600 px-2 py-0.5 text-xs font-bold text-white">18+</span>
                 )}
               </div>
-              <h1 className="text-balance text-2xl font-semibold md:text-4xl">{title}</h1>
-              {altTitle && <p className="text-sm text-muted">{altTitle}</p>}
+              <h1 title={title} className={`text-balance font-semibold text-text drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] ${titleClass}`}>
+                {title}
+              </h1>
+              {altTitle && <p title={altTitle} className="line-clamp-1 text-sm text-muted">{altTitle}</p>}
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-muted">
                 {m.seasonYear && <span>{m.seasonYear}</span>}
                 {m.episodes && <span>{tt('common.episodes', { n: m.episodes })}</span>}
@@ -242,17 +259,26 @@ export default async function AnimePage({
                   </span>
                 )}
               </div>
-              <div className="mt-1 flex flex-wrap gap-3">
+              <div className="mt-1 flex flex-wrap gap-2.5">
                 <Link
                   href={`/watch/${m.id}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
                 >
                   <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                   {t('watchNow')}
                 </Link>
-                <FavoriteButton id={m.id} title={title} cover={coverOf(m)} />
                 {m.trailer?.site === 'youtube' && m.trailer.id && (
                   <TrailerButton youtubeId={m.trailer.id} label={tt('detail.trailer')} />
+                )}
+                <FavoriteButton id={m.id} title={title} cover={cover} />
+                {hasFranchise && (
+                  <a
+                    href="#watch-order"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/25 bg-surface px-4 py-2.5 text-sm font-semibold text-text transition-colors hover:border-accent-hi hover:bg-raised"
+                  >
+                    <GitBranch className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                    <span>{tt('detail.watchOrder')}</span>
+                  </a>
                 )}
               </div>
             </div>
@@ -289,14 +315,40 @@ export default async function AnimePage({
           <AnimeDetailTabs
             animeId={m.id}
             totalEpisodes={m.episodes}
+            animeCover={cover}
+            animeBanner={banner}
+            nextEpLabel={nextEpLabel}
             episodeMetaMap={episodeMetaMap}
             hasOverview={hasOverview}
-            hasFranchise={hasFranchise}
-            hasMoreLikeThis={hasMoreLikeThis}
+            hasFranchise={false}
+            hasMoreLikeThis={false}
             overviewSection={overviewSection}
-            franchiseSection={franchiseSection}
-            moreLikeThisSection={moreLikeThisSection}
+            franchiseSection={null}
+            moreLikeThisSection={null}
           />
+
+          <AnimePeople
+            studio={studio}
+            studioId={studioId}
+            staff={m.staff?.edges || []}
+            characters={m.characters?.edges || []}
+          />
+
+          {hasMoreLikeThis && (
+            <section className="mt-10 space-y-3">
+              <h2 className="text-lg font-bold text-text md:text-xl">{tt('tabs.moreLikeThis')}</h2>
+              {moreLikeThisSection}
+            </section>
+          )}
+
+          {hasFranchise && (
+            <section id="watch-order" className="mt-10 space-y-3">
+              <h2 className="text-lg font-bold text-text md:text-xl">{tt('detail.watchOrder')}</h2>
+              {franchiseSection}
+            </section>
+          )}
+
+          <AnimeReviews animeId={m.id} />
         </div>
       </main>
       <Footer />

@@ -12,7 +12,8 @@
     "signOut": "退出登录",
     "aniListProfile": "AniList 个人资料",
     "about": "关于",
-    "schedule": "放送表"
+    "schedule": "放送表",
+    "manga": "漫画"
   },
   "hero": {
     "featured": "精选",
@@ -43,11 +44,11 @@
   "episodes": "剧集",
   "browse": {
     "title": "浏览",
-    "anyYear": "所有年份",
-    "anySeason": "所有季度",
-    "anyFormat": "所有格式",
-    "anyGenre": "所有类型",
-    "anyStudio": "所有制作公司",
+    "anyYear": "年份",
+    "anySeason": "季度",
+    "anyFormat": "格式",
+    "anyGenre": "类型",
+    "anyStudio": "制作公司",
     "clear": "清除",
     "loadMore": "加载更多",
     "noMatch": "没有符合这些筛选的标题。",
@@ -62,7 +63,17 @@
     "sort": "排序",
     "prevPage": "上一页",
     "nextPage": "下一页",
-    "pageNum": "第 {page} 页"
+    "pageNum": "第 {page} 页",
+    "seasonChart": "新番导视",
+    "allFormats": "格式",
+    "allGenres": "类型",
+    "reset": "重置",
+    "popular": "热门",
+    "trending": "趋势",
+    "topRated": "高分",
+    "newest": "最新",
+    "categoriesAndFilters": "分类与筛选",
+    "sortBy": "排序方式"
   },
   "search": {
     "title": "搜索",
@@ -163,7 +174,33 @@
     "apiSub": "无需额外服务器即可免费运行的 REST API — 提供目录、分集、多语言 VTT 字幕、片头跳过及 HLS 源。",
     "apiCopy": "复制 URL",
     "apiCopied": "已复制",
-    "apiOpen": "打开 JSON"
+    "apiOpen": "打开 JSON",
+    "privacyMode": "隐私模式",
+    "privacyModeSub": "在首页隐藏“继续观看”栏目。",
+    "trackersTitle": "追踪器与同步",
+    "trackersSub": "连接 AniList 进行双向同步或查看其他追踪服务。",
+    "manageTrackers": "管理追踪器",
+    "trackerDisconnected": "未连接",
+    "trackerConnect": "连接",
+    "trackerSoonSub": "直接同步功能即将推出",
+    "trackerSoon": "即将推出",
+    "clearCache": "清理应用缓存",
+    "cacheCleared": "页面缓存已清理。",
+    "shortcutsBtn": "键盘快捷键",
+    "shortcutsTitle": "键盘快捷键",
+    "shortcutSearch": "聚焦快速搜索",
+    "shortcutNav": "切换焦点或剧集",
+    "shortcutEp": "上一集 / 下一集",
+    "shortcutFs": "切换全屏",
+    "shortcutLights": "影院熄灯模式",
+    "shortcutReload": "刷新播放器",
+    "shortcutCompanion": "显示 / 隐藏看板娘",
+    "shortcutEsc": "关闭弹窗与菜单",
+    "newEpisodesTitle": "新剧集通知",
+    "newEpisodesSub": "当在看、收藏或想看的番剧更新剧集时提醒您。",
+    "enableNotifications": "开启通知",
+    "notificationsEnabled": "通知已开启",
+    "notificationsDenied": "已在浏览器设置中拦截通知。"
   },
   "player": {
     "prev": "上一集",
@@ -212,7 +249,22 @@
     "viewAnimePage": "动漫详情页",
     "jumpToEp": "跳转到集",
     "upNext": "即将播放",
-    "watchNowBtn": "立即观看"
+    "watchNowBtn": "立即观看",
+    "watchParty": "一起看房间",
+    "watchPartyDesc": "创建同步房间或输入房间码，与好友同步进度一起观看。",
+    "partyHosting": "房主同步中",
+    "partyJoined": "已加入房间",
+    "partyCopied": "链接已复制！",
+    "partyCopyLink": "复制邀请链接",
+    "partyLeave": "离开房间",
+    "partyCreate": "创建一起看房间",
+    "partyCodePlaceholder": "房间码（如 LOFT42）",
+    "partyJoin": "加入",
+    "subPosTop": "顶部",
+    "subPosBottom": "底部",
+    "skipIntroFallback": "跳过片头 (+85s)",
+    "audioTrack": "音轨",
+    "dubUnavailable": "本集暂无配音 · 已切换字幕版"
   },
   "sorts": {
     "popular": "热门",
@@ -269,7 +321,16 @@
       "ALTERNATIVE": "平行版本",
       "SPIN_OFF": "衍生作",
       "SUMMARY": "总集篇"
-    }
+    },
+    "studioLabel": "制作公司",
+    "staffLabel": "制作人员",
+    "charactersTitle": "角色与声优",
+    "reviewsTitle": "社区短评",
+    "reviewPlaceholder": "写下无剧透的观后感…",
+    "reviewDeviceHint": "保存在当前设备本地。",
+    "postReview": "发布短评",
+    "noReviewsYet": "暂无短评，快来抢沙发！",
+    "guestReviewer": "Loft 观众"
   },
   "actions": {
     "surprise": "随机推荐"
@@ -282,7 +343,9 @@
     "nextTip": "下一条提示",
     "hideYuki": "隐藏渚咲",
     "showYuki": "显示渚咲",
-    "backToTop": "返回顶部"
+    "backToTop": "返回顶部",
+    "cycleCompanion": "切换伙伴",
+    "cycleAccessory": "更换配饰"
   },
   "a11y": {
     "skip": "跳到内容"
@@ -327,7 +390,19 @@
       "DROPPED": "弃番",
       "COMPLETED": "已看"
     },
-    "emptyStatus": "此 AniList 分类暂无番剧。"
+    "emptyStatus": "此 AniList 分类暂无番剧。",
+    "animeTab": "动画",
+    "mangaTab": "漫画",
+    "emptyMangaStatus": "此 AniList 分类下暂无漫画。",
+    "readChProgress": "第{ch}话",
+    "mangaStatuses": {
+      "CURRENT": "在读",
+      "REPEATING": "重温中",
+      "PLANNING": "计划阅读",
+      "PAUSED": "搁置",
+      "DROPPED": "抛弃",
+      "COMPLETED": "读完"
+    }
   },
   "discord": {
     "title": "Discord 账号与 Rich Presence",
@@ -416,5 +491,64 @@
       "subs-only": "已存字幕",
       "error": "不可用"
     }
+  },
+  "cardMenu": {
+    "open": "快捷操作",
+    "watchNow": "立即观看",
+    "watchEp": "观看第 {ep} 集",
+    "continueEp": "继续第 {ep} 集",
+    "markContinue": "加入继续观看",
+    "addedContinue": "已保存到继续观看",
+    "downloadOffline": "离线下载剧集",
+    "statusLabel": "列表状态",
+    "signInHint": "登录 AniList 以同步状态。"
+  },
+  "manga": {
+    "title": "漫画与条漫",
+    "subtitle": "高画质多语言阅读日本漫画、韩国条漫与国漫。",
+    "originAll": "全部",
+    "originJP": "日漫 (JP)",
+    "originKR": "韩漫 (KR)",
+    "originCN": "国漫 (CN)",
+    "hentaiTab": "+18 成人 / 同人",
+    "searchPlaceholder": "搜索漫画、条漫或作者…",
+    "searchBtn": "搜索",
+    "formatManga": "漫画",
+    "formatOneShot": "短篇",
+    "formatNovel": "轻小说",
+    "notFoundTitle": "未找到该漫画",
+    "notFoundDesc": "该作品暂不可用，或需在设置中开启 18+ 内容。",
+    "backToManga": "返回漫画页",
+    "moreLikeThis": "相似推荐",
+    "loadingChapters": "正在加载章节列表…",
+    "noChaptersTitle": "暂无可读章节",
+    "noChaptersDesc": "该作品在 MangaDex 暂无公开章节。",
+    "openMangaDex": "前往 MangaDex",
+    "prevChapter": "上一话",
+    "nextChapter": "下一话",
+    "chapterSelect": "选择章节",
+    "languageLabel": "语言",
+    "modeWebtoon": "条漫长图",
+    "modePaged": "单页翻阅",
+    "loadingPages": "正在加载高清画页…",
+    "pagesUnavailable": "无法加载本话画页。",
+    "prevPageBtn": "上一页",
+    "nextPageBtn": "下一页",
+    "allLanguages": "语言",
+    "chaptersList": "章节列表",
+    "readNow": "阅读第 1 话",
+    "continueReading": "继续第 {ch} 话",
+    "backToChapters": "返回章节列表",
+    "sameAuthorWorks": "同作者作品",
+    "authorLabel": "作者与团队",
+    "relatedWorks": "相关作品与改编",
+    "sortAsc": "正序",
+    "sortDesc": "最新优先",
+    "chapterNum": "第 {ch} 话",
+    "pagesCount": "{n} 页",
+    "readBadge": "已读",
+    "searchChapter": "筛选章节…",
+    "syncAnilist": "保存到 AniList",
+    "syncedAnilist": "已保存第 {ch} 话！"
   }
 }

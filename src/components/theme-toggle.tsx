@@ -4,16 +4,16 @@ import { useEffect, useState } from 'react';
 import { Contrast, Flame, Flower2, Moon, Sparkles, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-export type Theme = 'anilili' | 'animeflix' | 'dark' | 'oled' | 'sakura' | 'light';
-const ORDER: Theme[] = ['anilili', 'animeflix', 'dark', 'oled', 'sakura', 'light'];
+export type Theme = 'dark' | 'anilili' | 'animeflix' | 'oled' | 'sakura' | 'light';
+const ORDER: Theme[] = ['dark', 'anilili', 'animeflix', 'oled', 'sakura', 'light'];
 
 export function ThemeToggle() {
   const t = useTranslations('nav');
-  const [theme, setTheme] = useState<Theme>('anilili');
+  const [theme, setTheme] = useState<Theme>('dark');
 
   useEffect(() => {
     const saved = localStorage.getItem('loft_theme') as Theme | null;
-    const valid = saved && ORDER.includes(saved) ? saved : 'anilili';
+    const valid = saved && ORDER.includes(saved) ? saved : 'dark';
     setTheme(valid);
     document.documentElement.setAttribute('data-theme', valid);
   }, []);

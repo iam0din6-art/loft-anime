@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
+  Bell,
   Check,
   Cloud,
   Copy,
@@ -11,6 +12,7 @@ import {
   Gamepad2,
   Globe,
   Heart,
+  Keyboard,
   Link2,
   Monitor,
   Palette,
@@ -23,7 +25,8 @@ import {
   Sparkles,
   Trash2,
   Tv,
-  Upload
+  Upload,
+  X
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
@@ -31,7 +34,17 @@ import { FEATURED_LOCALES, localeNames, locales } from '@/i18n/config';
 import { DEFAULT_SERVERS } from '@/lib/servers';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { useAuth } from './auth-provider';
-import { KUBO_STYLES, type KuboStyle, NagisaChibi, isValidKuboStyle } from './nagisa-chibi';
+import {
+  COMPANIONS,
+  type CompanionId,
+  KUBO_STYLES,
+  type KuboStyle,
+  NagisaChibi,
+  getCompanionMeta,
+  isValidCompanionId,
+  isValidKuboStyle
+} from './nagisa-chibi';
+import { ShortcutsModal } from './shortcuts-modal';
 import type { Theme } from './theme-toggle';
 
 type SettingsTab = 'appearance' | 'player' | 'accounts' | 'apps';
@@ -49,9 +62,9 @@ function Card({ title, Icon, children }: { title: string; Icon: typeof Palette; 
 }
 
 const THEME_OPTIONS: { id: Theme; bg: string; accent: string }[] = [
+  { id: 'dark', bg: '#050b14', accent: '#0193e9' },
   { id: 'anilili', bg: '#07080f', accent: '#6366f1' },
   { id: 'animeflix', bg: '#09090c', accent: '#e50914' },
-  { id: 'dark', bg: '#050b14', accent: '#0193e9' },
   { id: 'oled', bg: '#000000', accent: '#38cbf8' },
   { id: 'sakura', bg: '#0d0914', accent: '#e11d74' },
   { id: 'light', bg: '#f5f7fb', accent: '#4f46e5' }
@@ -97,13 +110,15 @@ export function Settings() {
   } = useAuth();
 
   const [tab, setTab] = useState<SettingsTab>('appearance');
-  const [theme, setTheme] = useState<Theme>('anilili');
+  const [theme, setTheme] = useState<Theme>('dark');
   const [device, setDevice] = useState<'pc' | 'tv' | 'mobile'>('pc');
+  const [companionId, setCompanionId] = useState<CompanionId>('nagisa');
   const [kuboStyle, setKuboStyle] = useState<KuboStyle>('classic');
   const [nsfw, setNsfw] = useState(false);
+  const [privacyHome, setPrivacyHome] = useState(false);
 
-  // Player & HLS preferences (Anilili style)
-  const [playerEngine, setPlayerEngine] = useState<'embed' | 'hls'>('embed');
+  // Player & HLS preferences
+  const [playerEngine, setPlayerEngine] = useState<'embed' | 'hls'>('hls');
   const [defaultServer, setDefaultServer] = useState(DEFAULT_SERVERS[0].id);
   const [defaultAudio, setDefaultAudio] = useState<'sub' | 'dub'>('sub');
   const [hlsQuality, setHlsQuality] = useState('highest');
@@ -113,10 +128,14 @@ export function Settings() {
   const [autoSwitch, setAutoSwitch] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
+  const [notifyStatus, setNotifyStatus] = useState<'default' | 'granted' | 'denied' | 'unsupported'>('default');
 
   const [clientInput, setClientInput] = useState('');
   const [anilistError, setAnilistError] = useState(false);
   const [cleared, setCleared] = useState(false);
+  const [cacheCleared, setCacheCleared] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showTrackers, setShowTrackers] = useState(false);
   const [copiedRpc, setCopiedRpc] = useState(false);
   const [syncCodeInput, setSyncCodeInput] = useState('');
   const [copiedSync, setCopiedSync] = useState(false);
@@ -128,16 +147,19 @@ export function Settings() {
   useEffect(() => {
     const savedTheme = localStorage.getItem('loft_theme') as Theme | null;
     setTheme(
-      savedTheme && THEME_OPTIONS.some((x) => x.id === savedTheme) ? savedTheme : 'anilili'
+      savedTheme && THEME_OPTIONS.some((x) => x.id === savedTheme) ? savedTheme : 'dark'
     );
     const dev = localStorage.getItem('loft_device');
     setDevice(dev === 'tv' || dev === 'mobile' ? dev : 'pc');
+    const comp = localStorage.getItem('loft_companion');
+    if (isValidCompanionId(comp)) setCompanionId(comp);
     const ys = localStorage.getItem('loft_kubo_style') || localStorage.getItem('loft_yuki_style');
     if (isValidKuboStyle(ys)) setKuboStyle(ys);
     setNsfw(document.cookie.includes('loft_nsfw=1'));
+    setPrivacyHome(localStorage.getItem('loft_privacy_home') === '1');
 
     const eng = localStorage.getItem('loft_player_engine');
-    setPlayerEngine(eng === 'hls' ? 'hls' : 'embed');
+    setPlayerEngine(eng === 'embed' ? 'embed' : 'hls');
     const srv = localStorage.getItem('loft_default_server');
     setDefaultServer(srv && DEFAULT_SERVERS.some((s) => s.id === srv) ? srv : DEFAULT_SERVERS[0].id);
     setDefaultAudio(localStorage.getItem('loft_audio') === 'dub' ? 'dub' : 'sub');
@@ -150,11 +172,38 @@ export function Settings() {
     setAutoSwitch(localStorage.getItem('loft_auto_switch') !== '0');
     setAutoNext(localStorage.getItem('loft_autonext') !== '0');
     setAutoSyncSubs(localStorage.getItem('loft_auto_sync_subs') !== '0');
+    if (typeof Notification === 'undefined') {
+      setNotifyStatus('unsupported');
+    } else if (Notification.permission === 'granted' && localStorage.getItem('loft_notify_releases') === '1') {
+      setNotifyStatus('granted');
+    } else if (Notification.permission === 'denied') {
+      setNotifyStatus('denied');
+    } else {
+      setNotifyStatus('default');
+    }
 
     setClientInput(clientId);
-    setVersion('0.5.0');
+    setVersion('2.6.0');
     setOriginUrl(window.location.origin);
   }, [clientId]);
+
+  async function enableEpisodeNotifications() {
+    if (typeof Notification === 'undefined') {
+      setNotifyStatus('unsupported');
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        localStorage.setItem('loft_notify_releases', '1');
+        setNotifyStatus('granted');
+      } else {
+        setNotifyStatus('denied');
+      }
+    } catch {
+      setNotifyStatus('denied');
+    }
+  }
 
   function exportBackup() {
     const payload = {
@@ -241,6 +290,27 @@ export function Settings() {
     router.refresh();
   }
 
+  function togglePrivacyHome() {
+    const next = !privacyHome;
+    setPrivacyHome(next);
+    localStorage.setItem('loft_privacy_home', next ? '1' : '0');
+    window.dispatchEvent(new CustomEvent('loft:privacy-changed'));
+  }
+
+  async function clearAppCache() {
+    try {
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(names.map((n) => caches.delete(n)));
+      }
+    } catch {
+      // ignore CacheStorage errors
+    }
+    setCacheCleared(true);
+    setTimeout(() => setCacheCleared(false), 3000);
+    router.refresh();
+  }
+
   async function copyPresenceText() {
     const text =
       presence.mode === 'watching'
@@ -257,9 +327,13 @@ export function Settings() {
 
   const field =
     'min-h-[42px] w-full rounded-xl border border-line/20 bg-surface px-3 py-2 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
+  const selectField =
+    'loft-select min-h-[42px] w-full cursor-pointer rounded-xl border border-line/20 bg-surface py-2 text-sm font-medium text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
 
   const switchCls =
     'relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-accent checked:bg-accent before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:shadow before:transition-transform checked:before:translate-x-4';
+
+  const activeCompanionMeta = getCompanionMeta(companionId);
 
   const TABS: { id: SettingsTab; label: string; Icon: typeof Palette }[] = [
     { id: 'appearance', label: t('tabs.appearance'), Icon: Palette },
@@ -328,7 +402,7 @@ export function Settings() {
           </Card>
 
           <Card title={t('language')} Icon={Globe}>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {FEATURED_LOCALES.map((loc) => {
                 const active = locale === loc.code;
                 return (
@@ -336,14 +410,14 @@ export function Settings() {
                     key={loc.code}
                     type="button"
                     onClick={() => router.push(pathname, { locale: loc.code })}
-                    className={`flex flex-col items-start rounded-xl border px-3 py-2 text-start transition-colors ${
+                    className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl border px-3.5 py-2.5 text-start transition-colors ${
                       active
-                        ? 'border-accent-hi bg-raised/60 text-text ring-1 ring-accent-hi'
-                        : 'border-line/20 bg-surface/60 text-text hover:bg-raised/35'
+                        ? 'border-accent-hi bg-raised/70 text-text ring-1 ring-accent-hi'
+                        : 'border-line/20 bg-card/70 text-text hover:border-accent-hi/40 hover:bg-raised/45'
                     }`}
                   >
-                    <span className="text-xs font-semibold">{loc.label}</span>
-                    <span className="text-[11px] text-muted">{loc.region}</span>
+                    <span className="font-display text-[13px] font-bold tracking-tight text-text">{loc.label}</span>
+                    <span className="mt-0.5 text-[11px] font-medium text-muted">{loc.region}</span>
                   </button>
                 );
               })}
@@ -352,10 +426,10 @@ export function Settings() {
               value={locale}
               aria-label={t('language')}
               onChange={(e) => router.push(pathname, { locale: e.target.value })}
-              className={field}
+              className="loft-select min-h-[44px] w-full cursor-pointer rounded-xl border border-line/20 bg-card px-3.5 py-2 font-sans text-sm font-semibold text-text outline-none transition-colors hover:border-accent-hi/50 focus-visible:ring-2 focus-visible:ring-accent-hi"
             >
               {locales.map((l) => (
-                <option key={l} value={l}>
+                <option key={l} value={l} className="bg-surface text-text">
                   {localeNames[l]}
                 </option>
               ))}
@@ -394,10 +468,36 @@ export function Settings() {
           </Card>
 
           <Card title={t('yukiStyleLabel')} Icon={Sparkles}>
-            <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-              <div className="flex shrink-0 flex-col items-center rounded-2xl border border-line/20 bg-raised/50 px-6 pb-3 pt-5">
-                <NagisaChibi accessory={kuboStyle} className="h-28 w-auto drop-shadow" />
-                <span className="mt-1.5 text-[11px] font-semibold text-accent-hi">Nagisa Kubo</span>
+            {/* Multi-Companion Character Selector */}
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {COMPANIONS.map((c) => {
+                const selected = companionId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setCompanionId(c.id);
+                      localStorage.setItem('loft_companion', c.id);
+                      window.dispatchEvent(new CustomEvent('loft:companion', { detail: c.id }));
+                    }}
+                    className={`flex flex-col items-center gap-2 overflow-visible rounded-xl border px-2.5 pb-2.5 pt-5 transition-colors ${
+                      selected
+                        ? 'border-accent-hi bg-raised/70 ring-1 ring-accent-hi'
+                        : 'border-line/20 bg-raised/25 hover:bg-raised/50'
+                    }`}
+                  >
+                    <NagisaChibi companion={c.id} accessory={selected ? kuboStyle : 'classic'} size="sm" />
+                    <span className="text-xs font-bold text-text">{c.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-2 flex flex-col items-center gap-4 border-t border-line/15 pt-4 sm:flex-row sm:items-start">
+              <div className="flex shrink-0 flex-col items-center overflow-visible rounded-2xl border border-line/20 bg-raised/50 px-6 pb-3 pt-7">
+                <NagisaChibi companion={companionId} accessory={kuboStyle} size="xl" className="drop-shadow" />
+                <span className="mt-2 text-xs font-bold tracking-tight text-accent-hi">{activeCompanionMeta.name}</span>
               </div>
               <div className="grid w-full flex-1 grid-cols-2 gap-2 sm:grid-cols-3">
                 {KUBO_STYLES.map((st) => (
@@ -430,6 +530,14 @@ export function Settings() {
                 <span className="block text-xs text-muted">{t('show18Sub')}</span>
               </span>
               <input type="checkbox" checked={nsfw} onChange={toggleNsfw} className={switchCls} />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-line/15 pt-3">
+              <span className="text-sm">
+                {t('privacyMode')}
+                <span className="block text-xs text-muted">{t('privacyModeSub')}</span>
+              </span>
+              <input type="checkbox" checked={privacyHome} onChange={togglePrivacyHome} className={switchCls} />
             </label>
           </Card>
         </div>
@@ -473,7 +581,7 @@ export function Settings() {
                     setHlsQuality(e.target.value);
                     localStorage.setItem('loft_hls_quality', e.target.value);
                   }}
-                  className={field}
+                  className={selectField}
                 >
                   {QUALITY_OPTIONS.map((q) => (
                     <option key={q} value={q}>
@@ -492,7 +600,7 @@ export function Settings() {
                     setHlsSpeed(next);
                     localStorage.setItem('loft_hls_speed', String(next));
                   }}
-                  className={field}
+                  className={selectField}
                 >
                   {SPEED_OPTIONS.map((sp) => (
                     <option key={sp} value={sp}>
@@ -554,7 +662,7 @@ export function Settings() {
                   setDefaultServer(e.target.value);
                   localStorage.setItem('loft_default_server', e.target.value);
                 }}
-                className={field}
+                className={selectField}
               >
                 {DEFAULT_SERVERS.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -635,6 +743,37 @@ export function Settings() {
                 className={switchCls}
               />
             </label>
+          </Card>
+
+          <Card title={t('newEpisodesTitle')} Icon={Bell}>
+            <p className="text-xs leading-relaxed text-muted">{t('newEpisodesSub')}</p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {notifyStatus === 'granted' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.setItem('loft_notify_releases', '0');
+                    setNotifyStatus('default');
+                  }}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-400"
+                >
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('notificationsEnabled')}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={enableEpisodeNotifications}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+                >
+                  <Bell className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('enableNotifications')}</span>
+                </button>
+              )}
+              {notifyStatus === 'denied' && (
+                <span className="text-xs text-amber-400">{t('notificationsDenied')}</span>
+              )}
+            </div>
           </Card>
         </div>
       )}
@@ -843,6 +982,18 @@ export function Settings() {
             </div>
           </Card>
 
+          <Card title={t('trackersTitle')} Icon={Link2}>
+            <p className="text-xs text-muted">{t('trackersSub')}</p>
+            <button
+              type="button"
+              onClick={() => setShowTrackers(true)}
+              className="inline-flex min-h-[42px] w-fit items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+            >
+              <Link2 className="h-4 w-4" aria-hidden="true" />
+              <span>{t('manageTrackers')}</span>
+            </button>
+          </Card>
+
           <Card title={t('yourData')} Icon={Link2}>
             <p className="text-xs text-muted">{t('syncCodeSub')}</p>
             <div className="flex flex-wrap items-center gap-2">
@@ -889,6 +1040,15 @@ export function Settings() {
 
               <button
                 type="button"
+                onClick={clearAppCache}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card"
+              >
+                <RefreshCw className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                <span>{t('clearCache')}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   clearLibrary();
                   setCleared(true);
@@ -899,12 +1059,27 @@ export function Settings() {
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t('clearData')}</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setShowShortcuts(true)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card"
+              >
+                <Keyboard className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                <span>{t('shortcutsBtn')}</span>
+              </button>
             </div>
 
             {cleared && (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
                 <Check className="h-4 w-4" aria-hidden="true" />
                 {t('cleared')}
+              </span>
+            )}
+            {cacheCleared && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                <Check className="h-4 w-4" aria-hidden="true" />
+                {t('cacheCleared')}
               </span>
             )}
             {backupNotice && (
@@ -924,24 +1099,38 @@ export function Settings() {
       {tab === 'apps' && (
         <div className="grid gap-4">
           <Card title={t('installApp')} Icon={Download}>
-            <p className="text-xs leading-relaxed text-muted">{t('installAppSub')}</p>
-            <p className="text-xs leading-relaxed text-text/90">{t('appParityNote')}</p>
-            {isInstalled ? (
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-400">
-                <Check className="h-4 w-4" aria-hidden="true" />
-                <span>{t('installedBadge')}</span>
+            <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-line/20 bg-raised/40 p-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/icon-192.png"
+                  alt="Anime Loft"
+                  className="h-12 w-12 shrink-0 rounded-xl border border-line/30 bg-bg p-1 shadow-md"
+                />
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-text">{t('installApp')}</p>
+                  <p className="text-xs leading-relaxed text-muted">{t('installAppSub')}</p>
+                </div>
               </div>
-            ) : isInstallable ? (
-              <button
-                type="button"
-                onClick={install}
-                className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                {t('installBtn')}
-              </button>
-            ) : (
-              <p className="text-xs text-text/85">{isIOS ? t('iosGuide') : t('desktopGuide')}</p>
+              {isInstalled ? (
+                <div className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-emerald-400">
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('installedBadge')}</span>
+                </div>
+              ) : isInstallable ? (
+                <button
+                  type="button"
+                  onClick={install}
+                  className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  {t('installBtn')}
+                </button>
+              ) : null}
+            </div>
+            <p className="text-xs leading-relaxed text-text/90">{t('appParityNote')}</p>
+            {!isInstalled && !isInstallable && (
+              <p className="text-xs text-muted">{isIOS ? t('iosGuide') : t('desktopGuide')}</p>
             )}
           </Card>
 
@@ -982,7 +1171,7 @@ export function Settings() {
               <span className="truncate">/api/v1/search?q=Frieren</span>
               <span className="truncate">/api/v1/anime/154587/episodes</span>
               <span className="truncate">/api/v1/stream/154587/1?audio=sub</span>
-              <span className="truncate">/api/v1/schedule</span>
+              <span className="truncate">/api/v1/manga/30013</span>
             </div>
           </Card>
 
@@ -1001,6 +1190,90 @@ export function Settings() {
           </Card>
         </div>
       )}
+
+      {/* Trackers Modal */}
+      {showTrackers && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('trackersTitle')}
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-line/25 bg-surface p-5 text-text shadow-2xl">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-bold">{t('trackersTitle')}</h2>
+              <button
+                type="button"
+                onClick={() => setShowTrackers(false)}
+                className="grid h-8 w-8 place-items-center rounded-lg bg-raised text-muted hover:text-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-muted">{t('trackersSub')}</p>
+
+            <div className="space-y-2.5">
+              {/* AniList Real Tracker */}
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-line/20 bg-raised/45 p-3">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-sky-500 font-mono text-xs font-extrabold text-white">
+                    AL
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold">AniList</p>
+                    <p className="text-xs text-muted">
+                      {token && viewer ? `@${viewer.name}` : t('trackerDisconnected')}
+                    </p>
+                  </div>
+                </div>
+                {token ? (
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-400">
+                    <Check className="h-3.5 w-3.5" />
+                    <span>OK</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowTrackers(false);
+                      setTab('accounts');
+                    }}
+                    className="rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-hi"
+                  >
+                    {t('trackerConnect')}
+                  </button>
+                )}
+              </div>
+
+              {[
+                { badge: 'MAL', bg: 'bg-indigo-600', name: 'MyAnimeList' },
+                { badge: 'S', bg: 'bg-zinc-800', name: 'Simkl' },
+                { badge: 'K', bg: 'bg-orange-500', name: 'Kitsu' }
+              ].map((tr) => (
+                <div
+                  key={tr.name}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-line/20 bg-raised/35 p-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className={`grid h-10 w-10 place-items-center rounded-xl font-mono text-xs font-extrabold text-white ${tr.bg}`}>
+                      {tr.badge}
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold">{tr.name}</p>
+                      <p className="text-xs text-muted">{t('trackerSoonSub')}</p>
+                    </div>
+                  </div>
+                  <span className="rounded-lg border border-dashed border-line/30 px-2.5 py-1 text-[11px] font-semibold text-muted">
+                    {t('trackerSoon')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ShortcutsModal open={showShortcuts} onClose={() => setShowShortcuts(false)} />
     </div>
   );
 }

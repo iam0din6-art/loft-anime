@@ -2,16 +2,26 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowUp, ChevronRight, Download, EyeOff, Minus, Sparkles } from 'lucide-react';
+import { ArrowUp, ChevronRight, Download, EyeOff, Minus, Shirt, Sparkles, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
-import { type KuboStyle, NagisaChibi, isValidKuboStyle } from './nagisa-chibi';
+import {
+  COMPANIONS,
+  type CompanionId,
+  KUBO_STYLES,
+  type KuboStyle,
+  NagisaChibi,
+  getCompanionMeta,
+  isValidCompanionId,
+  isValidKuboStyle
+} from './nagisa-chibi';
 
-type PageContext = 'home' | 'browse' | 'list' | 'schedule' | 'anime' | 'settings' | 'other';
+type PageContext = 'home' | 'browse' | 'manga' | 'list' | 'schedule' | 'anime' | 'settings' | 'other';
 
 function detectContext(pathname: string): PageContext {
   if (pathname === '/' || pathname === '') return 'home';
+  if (pathname.startsWith('/manga')) return 'manga';
   if (pathname.startsWith('/browse') || pathname.startsWith('/search')) return 'browse';
   if (pathname.startsWith('/list')) return 'list';
   if (pathname.startsWith('/schedule')) return 'schedule';
@@ -23,14 +33,16 @@ function detectContext(pathname: string): PageContext {
 const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   en: {
     browse: 'Filter by year, season, studio or genre — use Arrow keys to glide across cards and Enter to open.',
-    list: 'Here are your saved titles, watch history and synced AniList lists (Watching to Completed).',
+    manga: 'Pick your reading language, browse the full chapters list & author works, and sync progress with AniList.',
+    list: 'Here are your saved titles, watch & reading history and synced AniList anime & manga lists.',
     schedule: 'Weekly simulcast times automatically convert to your device’s local timezone.',
     anime: 'Switch between Episodes, Overview, Watch Order & More Like This — or launch the trailer.',
     settings: 'Customize my accessories, switch between Animeflix/Anilili/OLED/Sakura themes, or install the app.'
   },
   pt: {
     browse: 'Filtre por ano, temporada, estúdio ou gênero — navegue pelos cards com as Setas e abra com Enter.',
-    list: 'Aqui ficam seus favoritos, histórico e suas listas do AniList (Assistindo até Completado).',
+    manga: 'Escolha o idioma de leitura, navegue pela lista de capítulos e obras do autor e sincronize com o AniList.',
+    list: 'Aqui ficam seus favoritos, histórico e suas listas de animes e mangás sincronizadas no AniList.',
     schedule: 'Os horários da Agenda Semanal são convertidos automaticamente para o seu fuso local.',
     anime: 'Alterne entre Episódios, Visão geral, Ordem Cronológica e Parecidos — ou veja o trailer.',
     settings: 'Troque meus acessórios, mude para os temas Animeflix, Anilili, OLED ou Sakura, ou instale o app.'
@@ -332,7 +344,9 @@ export function Mascot() {
   const [loading, setLoading] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [animeGenres, setAnimeGenres] = useState<string[]>([]);
+  const [companionId, setCompanionId] = useState<CompanionId>('nagisa');
   const [kuboStyle, setKuboStyle] = useState<KuboStyle>('classic');
+  const companionMeta = getCompanionMeta(companionId);
 
   const pageCtx = detectContext(pathname);
   const lines = useMemo(() => {
@@ -359,6 +373,10 @@ export function Mascot() {
     if (isValidKuboStyle(savedStyle)) {
       setKuboStyle(savedStyle);
     }
+    const savedCompanion = localStorage.getItem('loft_companion');
+    if (isValidCompanionId(savedCompanion)) {
+      setCompanionId(savedCompanion);
+    }
     setHidden(savedHidden);
     setBubbleOpen(savedBubble !== null ? savedBubble === '0' : !isSmallOrTv);
 
@@ -381,6 +399,12 @@ export function Mascot() {
       const next = (e as CustomEvent<string>).detail;
       if (isValidKuboStyle(next)) {
         setKuboStyle(next);
+      }
+    }
+    function onCompanionChange(e: Event) {
+      const next = (e as CustomEvent<string>).detail;
+      if (isValidCompanionId(next)) {
+        setCompanionId(next);
       }
     }
     function onToggleMascot() {
@@ -407,6 +431,7 @@ export function Mascot() {
     window.addEventListener('loft:anime-context', onAnimeContext);
     window.addEventListener('loft:kubo-style', onMascotStyle);
     window.addEventListener('loft:yuki-style', onMascotStyle);
+    window.addEventListener('loft:companion', onCompanionChange);
     onScroll();
 
     return () => {
@@ -418,6 +443,7 @@ export function Mascot() {
       window.removeEventListener('loft:anime-context', onAnimeContext);
       window.removeEventListener('loft:kubo-style', onMascotStyle);
       window.removeEventListener('loft:yuki-style', onMascotStyle);
+      window.removeEventListener('loft:companion', onCompanionChange);
     };
   }, []);
 
@@ -470,6 +496,23 @@ export function Mascot() {
     }
   }
 
+  function cycleCompanion() {
+    const cur = COMPANIONS.findIndex((c) => c.id === companionId);
+    const next = COMPANIONS[(cur + 1) % COMPANIONS.length].id;
+    setCompanionId(next);
+    localStorage.setItem('loft_companion', next);
+    window.dispatchEvent(new CustomEvent('loft:companion', { detail: next }));
+  }
+
+  function cycleAccessory() {
+    const cur = KUBO_STYLES.indexOf(kuboStyle);
+    const next = KUBO_STYLES[(cur + 1) % KUBO_STYLES.length];
+    setKuboStyle(next);
+    localStorage.setItem('loft_kubo_style', next);
+    localStorage.setItem('loft_yuki_style', next);
+    window.dispatchEvent(new CustomEvent('loft:kubo-style', { detail: next }));
+  }
+
   async function recommend() {
     setLoading(true);
     try {
@@ -515,8 +558,8 @@ export function Mascot() {
         )}
       </AnimatePresence>
 
-      {/* Corner Chibi Nagisa Kubo Companion */}
-      <aside className="pointer-events-none fixed bottom-[calc(var(--tab-h,0px)+8px+env(safe-area-inset-bottom))] end-2.5 z-[35] flex max-w-[min(316px,calc(100vw-20px))] flex-col items-end gap-1.5 sm:end-5">
+      {/* Corner Floating Companion (No dark rectangle box/overlay behind the character) */}
+      <aside className="pointer-events-none fixed bottom-[calc(var(--tab-h,0px)+8px+env(safe-area-inset-bottom))] end-2.5 z-[45] flex max-w-[min(316px,calc(100vw-20px))] flex-col items-end gap-1.5 sm:end-5">
         <AnimatePresence>
           {!hidden && bubbleOpen && (
             <motion.div
@@ -528,10 +571,28 @@ export function Mascot() {
               className="mascot-bubble pointer-events-auto relative flex flex-col gap-2.5 rounded-2xl border border-line/35 bg-surface p-3.5 text-text shadow-[0_22px_54px_rgba(0,0,0,0.68)]"
             >
               <div className="flex items-center justify-between gap-2">
-                <strong className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-accent-hi">
-                  <span>Nagisa Kubo</span>
+                <strong className="inline-flex items-center gap-1.5 truncate text-xs font-bold tracking-wide text-accent-hi">
+                  <span className="truncate">{companionMeta.name}</span>
                 </strong>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={cycleCompanion}
+                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-accent-hi"
+                    aria-label={t('cycleCompanion')}
+                    title={t('cycleCompanion')}
+                  >
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cycleAccessory}
+                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-accent-hi"
+                    aria-label={t('cycleAccessory')}
+                    title={t('cycleAccessory')}
+                  >
+                    <Shirt className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => setIdx((i) => i + 1)}
@@ -629,7 +690,7 @@ export function Mascot() {
           <motion.button
             type="button"
             onClick={toggleBubble}
-            aria-label="Nagisa Kubo"
+            aria-label={companionMeta.name}
             aria-expanded={bubbleOpen}
             animate={
               prefersReducedMotion
@@ -647,19 +708,14 @@ export function Mascot() {
             }
             whileHover={prefersReducedMotion ? undefined : { scale: 1.07 }}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-            className="pointer-events-auto relative flex items-end justify-center rounded-2xl px-2 pb-0.5 pt-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+            className="pointer-events-auto relative flex items-end justify-center overflow-visible border-0 bg-transparent p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
           >
-            {/* Solid opaque avatar dock behind Nagisa so scrolling cards/icons never bleed through */}
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 top-2 rounded-2xl border border-line/35 bg-surface shadow-[0_14px_34px_rgba(0,0,0,0.68)]"
-            />
             <NagisaChibi
+              companion={companionId}
               accessory={kuboStyle}
+              size={bubbleOpen ? 'lg' : 'md'}
               mood={loading ? 'thinking' : 'happy'}
-              className={`relative z-10 w-auto select-none drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)] transition-all duration-300 ${
-                bubbleOpen ? 'h-24 sm:h-28' : 'h-16 sm:h-20'
-              }`}
+              className="relative z-10 drop-shadow-[0_10px_22px_rgba(0,0,0,0.68)] transition-all duration-300"
             />
           </motion.button>
         )}

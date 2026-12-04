@@ -12,7 +12,8 @@
     "signOut": "로그아웃",
     "aniListProfile": "AniList 프로필",
     "about": "소개",
-    "schedule": "편성표"
+    "schedule": "편성표",
+    "manga": "만화"
   },
   "hero": {
     "featured": "추천",
@@ -43,11 +44,11 @@
   "episodes": "에피소드",
   "browse": {
     "title": "탐색",
-    "anyYear": "모든 연도",
-    "anySeason": "모든 시즌",
-    "anyFormat": "모든 형식",
-    "anyGenre": "모든 장르",
-    "anyStudio": "모든 제작사",
+    "anyYear": "연도",
+    "anySeason": "시즌",
+    "anyFormat": "형식",
+    "anyGenre": "장르",
+    "anyStudio": "제작사",
     "clear": "초기화",
     "loadMore": "더 보기",
     "noMatch": "조건에 맞는 작품이 없습니다.",
@@ -62,7 +63,17 @@
     "sort": "정렬",
     "prevPage": "이전",
     "nextPage": "다음",
-    "pageNum": "{page}페이지"
+    "pageNum": "{page}페이지",
+    "seasonChart": "시즌 편성표",
+    "allFormats": "형식",
+    "allGenres": "장르",
+    "reset": "초기화",
+    "popular": "인기순",
+    "trending": "트렌딩",
+    "topRated": "평점순",
+    "newest": "최신순",
+    "categoriesAndFilters": "카테고리 및 필터",
+    "sortBy": "정렬 기준"
   },
   "search": {
     "title": "검색",
@@ -163,7 +174,33 @@
     "apiSub": "별도 미디어 서버 없이 무료로 동작하는 REST API — 카탈로그, 에피소드, 다국어 VTT 자막, 오프닝 구간 및 HLS 소스 제공.",
     "apiCopy": "URL 복사",
     "apiCopied": "복사됨",
-    "apiOpen": "JSON 열기"
+    "apiOpen": "JSON 열기",
+    "privacyMode": "프라이버시 모드",
+    "privacyModeSub": "홈 화면에서 이어보기 줄을 숨깁니다.",
+    "trackersTitle": "트래커 & 동기화",
+    "trackersSub": "AniList 양방향 동기화를 연결하거나 목록 트래커를 확인하세요.",
+    "manageTrackers": "트래커 관리",
+    "trackerDisconnected": "연결 안 됨",
+    "trackerConnect": "연결하기",
+    "trackerSoonSub": "추후 직접 연동 지원 예정",
+    "trackerSoon": "준비 중",
+    "clearCache": "앱 캐시 비우기",
+    "cacheCleared": "페이지 캐시가 삭제되었습니다.",
+    "shortcutsBtn": "키보드 단축키",
+    "shortcutsTitle": "키보드 단축키",
+    "shortcutSearch": "빠른 검색 포커스",
+    "shortcutNav": "카드 또는 회차 이동",
+    "shortcutEp": "다음 / 이전 화",
+    "shortcutFs": "전체 화면 전환",
+    "shortcutLights": "시네마 모드 (조명 끄기)",
+    "shortcutReload": "플레이어 새로고침",
+    "shortcutCompanion": "컴패니언 표시/숨김",
+    "shortcutEsc": "창 및 메뉴 닫기",
+    "newEpisodesTitle": "새 에피소드 알림",
+    "newEpisodesSub": "시청 중이거나 저장한 애니메이션의 새 에피소드가 나올 때 알림을 받습니다.",
+    "enableNotifications": "알림 켜기",
+    "notificationsEnabled": "알림 활성화됨",
+    "notificationsDenied": "브라우저 설정에서 알림이 차단되어 있습니다."
   },
   "player": {
     "prev": "이전화",
@@ -212,7 +249,22 @@
     "viewAnimePage": "애니 상세 페이지",
     "jumpToEp": "화 이동",
     "upNext": "다음 에피소드",
-    "watchNowBtn": "바로 보기"
+    "watchNowBtn": "바로 보기",
+    "watchParty": "워치 파티",
+    "watchPartyDesc": "동기화 방을 만들거나 코드로 참여해 친구와 함께 시청하세요.",
+    "partyHosting": "방 호스팅 중",
+    "partyJoined": "방 참여 중",
+    "partyCopied": "링크 복사됨!",
+    "partyCopyLink": "초대 링크 복사",
+    "partyLeave": "방 나가기",
+    "partyCreate": "워치 파티 만들기",
+    "partyCodePlaceholder": "방 코드 (예: LOFT42)",
+    "partyJoin": "참여",
+    "subPosTop": "위",
+    "subPosBottom": "아래",
+    "skipIntroFallback": "오프닝 건너뛰기 (+85s)",
+    "audioTrack": "오디오",
+    "dubUnavailable": "더빙 미지원 · 자막으로 전환됨"
   },
   "sorts": {
     "popular": "인기순",
@@ -269,7 +321,16 @@
       "ALTERNATIVE": "대체 버전",
       "SPIN_OFF": "스핀오프",
       "SUMMARY": "요약편"
-    }
+    },
+    "studioLabel": "제작사",
+    "staffLabel": "제작진",
+    "charactersTitle": "등장인물 & 성우",
+    "reviewsTitle": "커뮤니티 리뷰",
+    "reviewPlaceholder": "스포일러 없이 감상을 남겨보세요…",
+    "reviewDeviceHint": "이 기기에 로컬로 저장됩니다.",
+    "postReview": "리뷰 등록",
+    "noReviewsYet": "아직 리뷰가 없습니다. 첫 리뷰를 작성해 보세요!",
+    "guestReviewer": "Loft 시청자"
   },
   "actions": {
     "surprise": "랜덤 추천"
@@ -282,7 +343,9 @@
     "nextTip": "다음 팁",
     "hideYuki": "쿠보 숨기기",
     "showYuki": "쿠보 보이기",
-    "backToTop": "맨 위로"
+    "backToTop": "맨 위로",
+    "cycleCompanion": "컴패니언 변경",
+    "cycleAccessory": "액세서리 변경"
   },
   "a11y": {
     "skip": "본문으로 건너뛰기"
@@ -327,7 +390,19 @@
       "DROPPED": "중단",
       "COMPLETED": "완료"
     },
-    "emptyStatus": "이 AniList 목록에 아직 작품이 없습니다."
+    "emptyStatus": "이 AniList 목록에 아직 작품이 없습니다.",
+    "animeTab": "애니",
+    "mangaTab": "만화",
+    "emptyMangaStatus": "이 AniList 카테고리에 만화가 없습니다.",
+    "readChProgress": "{ch}화",
+    "mangaStatuses": {
+      "CURRENT": "읽는 중",
+      "REPEATING": "다시 읽는 중",
+      "PLANNING": "읽을 예정",
+      "PAUSED": "보류",
+      "DROPPED": "중단",
+      "COMPLETED": "완독"
+    }
   },
   "discord": {
     "title": "Discord 계정 및 Rich Presence",
@@ -416,5 +491,64 @@
       "subs-only": "자막 저장",
       "error": "오류"
     }
+  },
+  "cardMenu": {
+    "open": "빠른 메뉴",
+    "watchNow": "바로 시청",
+    "watchEp": "{ep}화 시청",
+    "continueEp": "{ep}화 이어보기",
+    "markContinue": "이어보기에 추가",
+    "addedContinue": "이어보기에 저장됨",
+    "downloadOffline": "오프라인 저장",
+    "statusLabel": "목록 상태",
+    "signInHint": "상태 동기화를 위해 AniList 로그인하세요."
+  },
+  "manga": {
+    "title": "만화 & 웹툰",
+    "subtitle": "일본 만화, 한국 웹툰, 중국 만화를 고해상도 및 다국어로 감상하세요.",
+    "originAll": "전체",
+    "originJP": "망가 (JP)",
+    "originKR": "웹툰/만화 (KR)",
+    "originCN": "만화 (CN)",
+    "hentaiTab": "+18 성인 / 동인지",
+    "searchPlaceholder": "만화, 웹툰 또는 작가 검색…",
+    "searchBtn": "검색",
+    "formatManga": "만화",
+    "formatOneShot": "단편",
+    "formatNovel": "라이트 노벨",
+    "notFoundTitle": "만화를 찾을 수 없음",
+    "notFoundDesc": "작품을 찾을 수 없거나 설정에서 18+ 필터를 켜야 합니다.",
+    "backToManga": "만화 목록으로",
+    "moreLikeThis": "비슷한 작품",
+    "loadingChapters": "회차 불러오는 중…",
+    "noChaptersTitle": "감상 가능한 회차가 없습니다",
+    "noChaptersDesc": "현재 MangaDex에 공개된 회차가 없습니다.",
+    "openMangaDex": "MangaDex에서 보기",
+    "prevChapter": "이전 화",
+    "nextChapter": "다음 화",
+    "chapterSelect": "회차 선택",
+    "languageLabel": "언어",
+    "modeWebtoon": "웹툰 스크롤",
+    "modePaged": "페이지 보기",
+    "loadingPages": "고화질 페이지 로딩 중…",
+    "pagesUnavailable": "페이지를 불러올 수 없습니다.",
+    "prevPageBtn": "이전 페이지",
+    "nextPageBtn": "다음 페이지",
+    "allLanguages": "언어",
+    "chaptersList": "챕터 목록",
+    "readNow": "1화 읽기",
+    "continueReading": "{ch}화 이어서 보기",
+    "backToChapters": "목록으로 돌아가기",
+    "sameAuthorWorks": "같은 작가의 작품",
+    "authorLabel": "작가 및 스태프",
+    "relatedWorks": "관련 작품",
+    "sortAsc": "오름차순",
+    "sortDesc": "최신순",
+    "chapterNum": "{ch}화",
+    "pagesCount": "{n}페이지",
+    "readBadge": "읽음",
+    "searchChapter": "화수 검색…",
+    "syncAnilist": "AniList 저장",
+    "syncedAnilist": "{ch}화 저장됨!"
   }
 }

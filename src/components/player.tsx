@@ -7,9 +7,11 @@ import {
   ArrowUpRight,
   Captions,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CloudUpload,
+  Copy,
   ExternalLink,
   FastForward,
   HardDriveDownload,
@@ -20,12 +22,15 @@ import {
   ListVideo,
   Maximize,
   Minimize,
+  MoreVertical,
   Play,
   RotateCw,
   Server,
   Settings2,
   TvMinimalPlay,
-  Upload
+  Upload,
+  Users,
+  X
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -39,6 +44,7 @@ import {
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import { HlsVideoPlayer, type HlsSubtitleTrack } from './hls-player';
 import { AdblockTip } from './adblock-tip';
+import { CoverImage } from './cover-image';
 import { OfflineDownloadModal } from './offline-download-modal';
 
 export interface PlayerAnime {
@@ -135,12 +141,20 @@ export function Player({
 
   const [ep, setEp] = useState(Math.min(Math.max(1, initialEp), maxEp));
   const [audio, setAudio] = useState<'sub' | 'dub'>('sub');
-  const [engine, setEngine] = useState<'embed' | 'hls'>('embed');
+  // Default to HLS-first Theater mode with instant silent fallback to healthy embed mirrors
+  const [engine, setEngine] = useState<'embed' | 'hls'>('hls');
   const [serverId, setServerId] = useState(DEFAULT_SERVERS[0].id);
   const [auto, setAuto] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
   const [loading, setLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [showServerMenu, setShowServerMenu] = useState(false);
+  const [showPartyModal, setShowPartyModal] = useState(false);
+  const [partyRoom, setPartyRoom] = useState<string>('');
+  const [partyIsHost, setPartyIsHost] = useState(false);
+  const [partyJoinInput, setPartyJoinInput] = useState('');
+  const [partyCopied, setPartyCopied] = useState(false);
+  const [epMenuOpen, setEpMenuOpen] = useState<number | null>(null);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [offlineMode, setOfflineMode] = useState(false);
   const [offlinePlayable, setOfflinePlayable] = useState<OfflinePlayableSource | null>(null);
@@ -153,25 +167,50 @@ export function Player({
   const [anilistSynced, setAnilistSynced] = useState(false);
   const [statusSaving, setStatusSaving] = useState(false);
   const [skipIntervals, setSkipIntervals] = useState<SkipInterval[]>([]);
-  const [epView, setEpView] = useState<'list' | 'grid'>(() =>
-    total <= 120 ? 'list' : 'grid'
-  );
+  const [epView, setEpView] = useState<'list' | 'grid'>('list');
   const [epJump, setEpJump] = useState('');
+  const [audioAvailability, setAudioAvailability] = useState<{
+    sub: boolean;
+    dub: boolean;
+    dubLangs?: string[];
+  } | null>(null);
+  const [dubFallbackNotice, setDubFallbackNotice] = useState(false);
 
-  // HLS & Serverless Subtitles state
-  const [hlsUrl, setHlsUrl] = useState('');
+  // Multi-source HLS & Serverless Subtitles state
+  const [hlsSources, setHlsSources] = useState<Array<{ url: string; isM3U8?: boolean }>>([]);
+  const [hlsSourceIdx, setHlsSourceIdx] = useState(0);
+  const [customStreamUrl, setCustomStreamUrl] = useState('');
   const [customStreamInput, setCustomStreamInput] = useState('');
   const [hlsTracks, setHlsTracks] = useState<HlsSubtitleTrack[]>([]);
   const [communityTracks, setCommunityTracks] = useState<HlsSubtitleTrack[]>([]);
   const [uploadedTracks, setUploadedTracks] = useState<HlsSubtitleTrack[]>([]);
   const [subLoading, setSubLoading] = useState(false);
-  const [hlsResolving, setHlsResolving] = useState(false);
+  const [hlsResolving, setHlsResolving] = useState(true);
   const [hlsQuality, setHlsQuality] = useState('highest');
   const [hlsSpeed, setHlsSpeed] = useState(1);
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
   const [preferredSubLang, setPreferredSubLang] = useState(locale);
   const autoSyncedEpRef = useRef<Set<number>>(new Set());
+  const hostTokenRef = useRef<string>('');
+  const serverMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showServerMenu && epMenuOpen === null) return;
+    function onPointerDown(e: PointerEvent) {
+      const target = e.target as HTMLElement | null;
+      if (showServerMenu && serverMenuRef.current && !serverMenuRef.current.contains(target)) {
+        setShowServerMenu(false);
+      }
+      if (epMenuOpen !== null && !target?.closest('[data-ep-menu-root]')) {
+        setEpMenuOpen(null);
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [showServerMenu, epMenuOpen]);
+
+  const activeHlsUrl = customStreamUrl || hlsSources[hlsSourceIdx]?.url || '';
 
   const combinedTracks = useMemo<HlsSubtitleTrack[]>(() => {
     const seen = new Set<string>();
@@ -196,6 +235,18 @@ export function Player({
       setTimeout(() => setAnilistSynced(false), 3200);
     }
   }, [token, ep, anime.id, syncAniListProgress]);
+
+  const handleHlsStreamError = useCallback(() => {
+    if (customStreamUrl) {
+      setCustomStreamUrl('');
+      return;
+    }
+    if (hlsSourceIdx + 1 < hlsSources.length) {
+      setHlsSourceIdx((idx) => idx + 1);
+    } else if (auto) {
+      setEngine('embed');
+    }
+  }, [customStreamUrl, hlsSourceIdx, hlsSources.length, auto]);
 
   useEffect(() => {
     let active = true;
@@ -323,7 +374,8 @@ export function Player({
     const savedNext = localStorage.getItem('loft_autonext');
     if (savedNext === '0') setAutoNext(false);
     const savedEng = localStorage.getItem('loft_player_engine');
-    if (savedEng === 'hls') setEngine('hls');
+    if (savedEng === 'embed') setEngine('embed');
+    else setEngine('hls');
     const savedQ = localStorage.getItem('loft_hls_quality');
     if (savedQ) setHlsQuality(savedQ);
     const savedSpd = Number(localStorage.getItem('loft_hls_speed'));
@@ -334,7 +386,68 @@ export function Player({
     setAutoSyncSubs(syncSubs);
     const customSub = localStorage.getItem('loft_pref_sub_lang');
     setPreferredSubLang(syncSubs ? customSub || locale : locale);
+
+    if (!hostTokenRef.current) {
+      hostTokenRef.current = Math.random().toString(36).slice(2, 12);
+    }
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get('download') === '1') {
+      setShowDownloadModal(true);
+    }
+    const urlParty = (qs.get('party') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (urlParty.length >= 4 && urlParty.length <= 12) {
+      setPartyRoom(urlParty);
+      setPartyIsHost(false);
+    }
   }, [locale]);
+
+  // Watch Party room synchronization
+  useEffect(() => {
+    if (!partyRoom) return;
+    let alive = true;
+
+    async function syncRoom() {
+      if (!alive || !partyRoom) return;
+      if (partyIsHost) {
+        try {
+          await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              animeId: anime.id,
+              ep,
+              time: 0,
+              playing: true,
+              hostToken: hostTokenRef.current
+            })
+          });
+        } catch {
+          // ignore transient error
+        }
+      } else {
+        try {
+          const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, { cache: 'no-store' });
+          if (!r.ok) return;
+          const d = (await r.json()) as { active?: boolean; ep?: number; time?: number };
+          if (d.active && typeof d.ep === 'number' && d.ep >= 1 && d.ep <= maxEp && d.ep !== ep) {
+            setEp(d.ep);
+          }
+          if (d.active && typeof d.time === 'number' && d.time > 3 && engine === 'hls') {
+            window.dispatchEvent(new CustomEvent('loft:hls-seek', { detail: d.time }));
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    syncRoom();
+    const interval = setInterval(syncRoom, 4500);
+    return () => {
+      alive = false;
+      clearInterval(interval);
+    };
+  }, [partyRoom, partyIsHost, anime.id, ep, maxEp, engine]);
 
   const availableServers = useMemo(() => {
     return DEFAULT_SERVERS.filter((s) =>
@@ -348,6 +461,7 @@ export function Player({
   }, [availableServers, serverId, anime.id, anime.idMal, ep, audio]);
 
   const activeEpTitle = episodeMeta[ep]?.title || episodeTitles?.[ep] || null;
+  const activeOpInterval = useMemo(() => skipIntervals.find((s) => s.type === 'op') || null, [skipIntervals]);
 
   // Save continue-watching in local library
   useEffect(() => {
@@ -375,30 +489,44 @@ export function Player({
     });
   }, [rpcEnabled, anime.id, anime.title, anime.cover, ep, audio, total, unknownEpisodes, t, updatePresence]);
 
-  // Fetch unified stream package (servers health, HLS sources, multi-language subtitles & AniSkip) from Anime Loft API v1
+  // Restore user's preferred audio mode cleanly on episode change so each episode can check Dub support fresh
+  useEffect(() => {
+    setDubFallbackNotice(false);
+    setAudioAvailability(null);
+    const savedAudio = localStorage.getItem('loft_audio');
+    if (savedAudio === 'dub' || savedAudio === 'sub') {
+      setAudio(savedAudio);
+    }
+  }, [anime.id, ep]);
+
+  // Fetch unified stream package (HLS direct streams + health + multi-language subtitles + AniSkip + dub availability)
   useEffect(() => {
     let alive = true;
     const customEndpoint = (localStorage.getItem('loft_hls_api') || '').trim();
     const params = new URLSearchParams({
       audio,
       title: anime.title,
-      mode: engine
+      mode: 'all'
     });
     if (anime.format) params.set('format', anime.format);
     if (customEndpoint) params.set('endpoint', customEndpoint);
 
     setSubLoading(true);
-    if (engine === 'hls') setHlsResolving(true);
+    setHlsResolving(true);
+    setHlsSources([]);
+    setHlsSourceIdx(0);
+    setCustomStreamUrl('');
 
     fetch(`/api/v1/stream/${anime.id}/${ep}?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : null))
       .then(
         (
           d: {
+            audioAvailability?: { sub: boolean; dub: boolean; dubLangs?: string[] };
             servers?: ResolvedServerInfo[];
             hls?: {
               configured?: boolean;
-              sources?: Array<{ url: string }>;
+              sources?: Array<{ url: string; isM3U8?: boolean }>;
               tracks?: HlsSubtitleTrack[];
             };
             subtitles?: Array<{ url: string; label: string; lang: string }>;
@@ -406,6 +534,19 @@ export function Player({
           } | null
         ) => {
           if (!alive || !d) return;
+
+          if (d.audioAvailability) {
+            setAudioAvailability(d.audioAvailability);
+          }
+
+          const resolvedList = Array.isArray(d.hls?.sources) ? d.hls.sources : [];
+
+          // Smooth auto-fallback to sub when Dub is unavailable for this episode (without overwriting user's saved Dub pref)
+          if (audio === 'dub' && resolvedList.length === 0 && d.audioAvailability?.dub === false) {
+            setDubFallbackNotice(true);
+            setAudio('sub');
+            return;
+          }
 
           if (Array.isArray(d.subtitles)) {
             setCommunityTracks(
@@ -422,17 +563,14 @@ export function Player({
 
           setSkipIntervals(Array.isArray(d.skipIntervals) ? d.skipIntervals : []);
 
-          if (engine === 'hls') {
-            if (d.hls?.sources?.length) {
-              setHlsUrl(d.hls.sources[0].url);
-              setCustomStreamInput(d.hls.sources[0].url);
-              setHlsTracks(Array.isArray(d.hls.tracks) ? d.hls.tracks : []);
-            } else {
-              setHlsTracks([]);
-            }
+          setHlsSources(resolvedList);
+          setHlsSourceIdx(0);
+          setHlsTracks(Array.isArray(d.hls?.tracks) ? d.hls.tracks : []);
+          if (resolvedList.length > 0) {
+            setCustomStreamInput(resolvedList[0].url);
           }
 
-          if (engine === 'embed' && Array.isArray(d.servers) && d.servers.length > 0) {
+          if (Array.isArray(d.servers) && d.servers.length > 0) {
             const healthMap: Record<string, boolean> = {};
             for (const s of d.servers) healthMap[s.id] = s.healthy;
             setServerHealth(healthMap);
@@ -447,12 +585,21 @@ export function Player({
               }
             }
           }
+
+          // Smart automatic fallback to healthy embed only if zero HLS sources resolved
+          if (!manualOverrideRef.current && resolvedList.length === 0) {
+            setEngine('embed');
+          } else if (!manualOverrideRef.current && resolvedList.length > 0) {
+            const savedEng = localStorage.getItem('loft_player_engine');
+            if (savedEng !== 'embed') setEngine('hls');
+          }
         }
       )
       .catch(() => {
         if (!alive) return;
         setCommunityTracks([]);
         setSkipIntervals([]);
+        if (!manualOverrideRef.current) setEngine('embed');
       })
       .finally(() => {
         if (!alive) return;
@@ -463,7 +610,7 @@ export function Player({
     return () => {
       alive = false;
     };
-  }, [anime.id, anime.title, anime.format, ep, audio, engine]);
+  }, [anime.id, anime.title, anime.format, ep, audio]);
 
   // Embed loading timeout & auto-switch
   useEffect(() => {
@@ -483,7 +630,7 @@ export function Player({
       if (next && next.id !== serverId) {
         setServerId(next.id);
       }
-    }, 12000);
+    }, 10000);
 
     return () => clearTimeout(timer);
   }, [engine, url, reloadNonce, auto, availableServers, serverId]);
@@ -576,6 +723,8 @@ export function Player({
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setShowSettings(false);
+        setShowServerMenu(false);
+        setEpMenuOpen(null);
         setLightsOff(false);
         return;
       }
@@ -606,8 +755,8 @@ export function Player({
   function applyDirectHlsUrl(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = customStreamInput.trim();
-    if (/^https?:\/\//i.test(cleaned)) {
-      setHlsUrl(cleaned);
+    if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith('/api/')) {
+      setCustomStreamUrl(cleaned);
     }
   }
 
@@ -622,7 +771,7 @@ export function Player({
       const blobUrl = URL.createObjectURL(blob);
       const label = file.name.replace(/\.(srt|vtt)$/i, '').slice(0, 26) || 'Custom Sub';
       setUploadedTracks((prev) => [{ url: blobUrl, label: `${label} (${locale.toUpperCase()})`, lang: locale, kind: 'subtitles' }, ...prev]);
-      if (engine !== 'hls' && hlsUrl) {
+      if (engine !== 'hls' && activeHlsUrl) {
         setEngine('hls');
       }
     };
@@ -644,9 +793,9 @@ export function Player({
   return (
     <div
       ref={shellRef}
-      className="relative flex min-h-screen flex-col bg-[#06070d] text-white supports-[height:100svh]:min-h-[100svh]"
+      className="relative flex min-h-screen flex-col bg-bg text-text supports-[height:100svh]:min-h-[100svh]"
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(var(--c-accent)/0.22),transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(var(--c-accent)/0.2),transparent)]" />
 
       {lightsOff && (
         <div
@@ -656,16 +805,16 @@ export function Player({
         />
       )}
 
-      {/* Refined Top Theater Bar */}
+      {/* Refined Blue Loft Top Theater Bar */}
       <header
-        className={`relative z-20 mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 border-b border-white/10 px-3 py-2.5 transition-opacity md:px-6 ${
+        className={`relative z-20 mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 border-b border-line/15 bg-bg/80 px-3 py-2.5 backdrop-blur-md transition-opacity md:px-6 ${
           lightsOff ? 'opacity-25 hover:opacity-100' : ''
         }`}
       >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <Link
             href={`/anime/${anime.id}`}
-            className="grid h-10 w-10 flex-none place-items-center rounded-xl border border-white/15 bg-white/10 transition-colors hover:border-[rgb(var(--c-accent-hi))] hover:bg-[rgb(var(--c-accent))]"
+            className="grid h-10 w-10 flex-none place-items-center rounded-xl border border-line/20 bg-surface text-text transition-colors hover:border-accent-hi hover:bg-accent hover:text-white"
             aria-label={t('back')}
             title={t('viewAnimePage')}
           >
@@ -674,16 +823,14 @@ export function Player({
 
           <Link
             href={`/anime/${anime.id}`}
-            className="hidden h-10 w-8 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-white/10 sm:block"
+            className="hidden h-10 w-8 shrink-0 overflow-hidden rounded-lg border border-line/20 bg-card sm:block"
             title={t('viewAnimePage')}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <CoverImage
               src={anime.cover}
+              animeId={anime.id}
               alt=""
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
+              fallbackTitle={anime.title}
               className="h-full w-full object-cover"
             />
           </Link>
@@ -692,7 +839,7 @@ export function Player({
             <div className="flex items-center gap-2">
               <Link
                 href={`/anime/${anime.id}`}
-                className="truncate text-sm font-bold text-white transition-colors hover:text-[rgb(var(--c-accent-hi))] md:text-base"
+                className="truncate text-sm font-bold text-text transition-colors hover:text-accent-hi md:text-base"
               >
                 {anime.title}
               </Link>
@@ -700,22 +847,24 @@ export function Player({
                 <span className="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">18+</span>
               )}
             </div>
-            <p className="flex flex-wrap items-center gap-1.5 text-xs text-white/65 tabular-nums">
-              <span className="font-semibold text-[rgb(var(--c-accent-hi))]">
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted tabular-nums">
+              <span className="font-semibold text-accent-hi">
                 {t('episode')} {ep}
                 {!unknownEpisodes && total > 1 ? ` / ${total}` : ''}
               </span>
               {activeEpTitle && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="truncate max-w-[260px] text-white/80">{activeEpTitle}</span>
+                  <span className="max-w-[260px] truncate text-text/85">{activeEpTitle}</span>
                 </>
               )}
               <span aria-hidden="true">·</span>
               <span>
-                {engine === 'hls'
-                  ? 'HLS Theater'
-                  : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label}
+                {offlineMode
+                  ? tOff('offlineReady')
+                  : engine === 'hls'
+                    ? 'Theater HD'
+                    : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label}
               </span>
             </p>
           </div>
@@ -723,29 +872,43 @@ export function Player({
 
         <div className="flex shrink-0 items-center gap-1.5">
           {/* Quick Audio Switch in Top Bar */}
-          <div className="hidden overflow-hidden rounded-xl border border-white/15 sm:inline-flex">
-            {(['sub', 'dub'] as const).map((a) => (
-              <button
-                key={a}
-                type="button"
-                onClick={() => {
-                  setAudio(a);
-                  localStorage.setItem('loft_audio', a);
-                }}
-                className={`min-h-[38px] px-3 py-1 text-xs font-bold uppercase transition-colors ${
-                  audio === a ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/10 text-white/75 hover:bg-white/20'
-                }`}
-              >
-                {t(a)}
-              </button>
-            ))}
+          <div className="hidden overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5 sm:inline-flex">
+            {(['sub', 'dub'] as const).map((a) => {
+              const dubUnavailable = a === 'dub' && audioAvailability !== null && !audioAvailability.dub;
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  title={dubUnavailable ? t('dubUnavailable') : undefined}
+                  onClick={() => {
+                    setDubFallbackNotice(false);
+                    setAudio(a);
+                    localStorage.setItem('loft_audio', a);
+                  }}
+                  className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold uppercase transition-colors ${
+                    audio === a
+                      ? 'bg-accent text-white shadow-sm'
+                      : dubUnavailable
+                        ? 'text-muted/50 hover:text-muted'
+                        : 'text-muted hover:text-text'
+                  }`}
+                >
+                  <span>{t(a)}</span>
+                  {a === 'dub' && audioAvailability?.dub && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           <button
             type="button"
             onClick={() => setLightsOff((v) => !v)}
-            className={`grid h-10 w-10 place-items-center rounded-xl transition-colors ${
-              lightsOff ? 'bg-[rgb(var(--c-accent))] text-white' : 'bg-white/10 hover:bg-white/20'
+            className={`grid h-10 w-10 place-items-center rounded-xl border transition-colors ${
+              lightsOff
+                ? 'border-accent-hi bg-accent text-white'
+                : 'border-line/20 bg-surface text-text hover:bg-raised'
             }`}
             aria-label={t('cinemaMode')}
             title={t('cinemaMode')}
@@ -756,7 +919,7 @@ export function Player({
           <button
             type="button"
             onClick={() => setShowSettings((v) => !v)}
-            className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 transition-colors hover:bg-white/20"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line/20 bg-surface text-text transition-colors hover:bg-raised"
             aria-label={t('settings')}
             aria-expanded={showSettings}
           >
@@ -765,7 +928,7 @@ export function Player({
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 transition-colors hover:bg-white/20"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line/20 bg-surface text-text transition-colors hover:bg-raised"
             aria-label={t('fullscreen')}
           >
             {isFullscreen ? (
@@ -779,11 +942,11 @@ export function Player({
 
       {/* Settings popover */}
       {showSettings && (
-        <div className="absolute end-3 top-16 z-30 w-[min(360px,calc(100vw-24px))] rounded-2xl border border-white/20 bg-[#0d101c] p-4 text-white shadow-2xl md:end-6">
+        <div className="absolute end-3 top-16 z-30 w-[min(360px,calc(100vw-24px))] rounded-2xl border border-line/25 bg-surface p-4 text-text shadow-2xl md:end-6">
           <div className="mb-3.5 flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold">{t('autoSwitch')}</p>
-              <p className="text-xs text-white/60">{t('autoSwitchSub')}</p>
+              <p className="text-xs text-muted">{t('autoSwitchSub')}</p>
             </div>
             <input
               type="checkbox"
@@ -793,13 +956,13 @@ export function Player({
                 setAuto(next);
                 localStorage.setItem('loft_auto_switch', next ? '1' : '0');
               }}
-              className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-white/25 transition-colors checked:bg-[rgb(var(--c-accent))] before:absolute before:left-0.5 before:top-0.5 before:h-5 before:w-5 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+              className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-accent checked:bg-accent before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
             />
           </div>
           <div className="mb-3.5 flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold">{t('autoNext')}</p>
-              <p className="text-xs text-white/60">{t('autoNextSub')}</p>
+              <p className="text-xs text-muted">{t('autoNextSub')}</p>
             </div>
             <input
               type="checkbox"
@@ -809,13 +972,13 @@ export function Player({
                 setAutoNext(next);
                 localStorage.setItem('loft_autonext', next ? '1' : '0');
               }}
-              className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-white/25 transition-colors checked:bg-[rgb(var(--c-accent))] before:absolute before:left-0.5 before:top-0.5 before:h-5 before:w-5 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+              className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-accent checked:bg-accent before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
             />
           </div>
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold">{t('subtitles')}</p>
-              <p className="text-xs text-white/60">{locale.toUpperCase()} · {preferredSubLang.toUpperCase()}</p>
+              <p className="text-xs text-muted">{locale.toUpperCase()} · {preferredSubLang.toUpperCase()}</p>
             </div>
             <select
               value={preferredSubLang}
@@ -824,24 +987,24 @@ export function Player({
                 localStorage.setItem('loft_pref_sub_lang', e.target.value);
               }}
               aria-label={t('subtitles')}
-              className="min-h-[36px] rounded-lg border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white outline-none"
+              className="loft-select min-h-[36px] rounded-lg border border-line/25 bg-card px-2.5 text-xs font-semibold text-text outline-none"
             >
-              <option value="pt" className="bg-[#0d101c]">Português (BR)</option>
-              <option value="en" className="bg-[#0d101c]">English</option>
-              <option value="bn" className="bg-[#0d101c]">বাংলা (Bengali)</option>
-              <option value="hi" className="bg-[#0d101c]">हिन्दी (Hindi)</option>
-              <option value="es" className="bg-[#0d101c]">Español</option>
-              <option value="fr" className="bg-[#0d101c]">Français</option>
-              <option value="de" className="bg-[#0d101c]">Deutsch</option>
-              <option value="ja" className="bg-[#0d101c]">日本語</option>
-              <option value="ko" className="bg-[#0d101c]">한국어</option>
-              <option value="ru" className="bg-[#0d101c]">Русский</option>
-              <option value="zh" className="bg-[#0d101c]">中文</option>
-              <option value="ar" className="bg-[#0d101c]">العربية</option>
+              <option value="pt">Português (BR)</option>
+              <option value="en">English</option>
+              <option value="bn">বাংলা (Bengali)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="ru">Русский</option>
+              <option value="zh">中文</option>
+              <option value="ar">العربية</option>
             </select>
           </div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/55">{t('servers')}</p>
-          <div className="flex flex-wrap gap-2">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t('servers')}</p>
+          <div className="flex flex-wrap gap-1.5">
             {availableServers.map((s) => {
               const offline = serverHealth[s.id] === false;
               return (
@@ -849,17 +1012,18 @@ export function Player({
                   key={s.id}
                   type="button"
                   onClick={() => {
+                    setOfflineMode(false);
                     setEngine('embed');
                     setManualOverride(true);
                     setServerId(s.id);
                     setShowSettings(false);
                   }}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-semibold transition-colors ${
                     engine === 'embed' && serverId === s.id
-                      ? 'bg-[rgb(var(--c-accent))] text-white'
+                      ? 'bg-accent text-white'
                       : offline
-                        ? 'bg-white/5 text-white/40 line-through hover:bg-white/15 hover:text-white/75'
-                        : 'bg-white/10 text-white/80 hover:bg-white/20'
+                        ? 'bg-raised/40 text-muted/60 line-through hover:bg-raised'
+                        : 'bg-raised text-text hover:bg-card'
                   }`}
                 >
                   <span>{s.label}</span>
@@ -867,20 +1031,21 @@ export function Player({
               );
             })}
           </div>
-          <p className="mt-3.5 border-t border-white/10 pt-2.5 text-[11px] text-white/50">{t('shortcuts')}</p>
+          <p className="mt-3.5 border-t border-line/15 pt-2.5 text-[11px] text-muted">{t('shortcuts')}</p>
         </div>
       )}
 
       {/* Theater Grid */}
       <div className="relative mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-5 px-2 pb-6 pt-3 md:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-3">
-          {/* Stage: Offline Local Vault, Native HLS Player, or Cloud Embed */}
+          {/* Stage: Offline Local Vault, Native HLS Theater Player (Default), or Clean Embed Fallback */}
           <div className={lightsOff ? 'relative z-30' : 'relative z-10'}>
             {offlineMode && offlinePlayable?.playUrl ? (
               <HlsVideoPlayer
                 src={offlinePlayable.playUrl}
                 forceHls={offlinePlayable.isHls}
                 poster={anime.cover}
+                previewFallback={episodeMeta[ep]?.thumbnail || anime.cover}
                 tracks={combinedTracks}
                 skipIntervals={skipIntervals}
                 aniSkipMode={aniSkipMode}
@@ -907,7 +1072,11 @@ export function Player({
                   subtitles: t('subtitles'),
                   subtitlesOff: t('subtitlesOff'),
                   skipIntro: t('skipIntro'),
+                  skipIntroFallback: t('skipIntroFallback'),
                   skipOutro: t('skipOutro'),
+                  subPosTop: t('subPosTop'),
+                  subPosBottom: t('subPosBottom'),
+                  audioTrack: t('audioTrack'),
                   prevEp: t('prev'),
                   nextEp: t('next'),
                   upNext: t('upNext'),
@@ -934,10 +1103,12 @@ export function Player({
                 }}
               />
             ) : engine === 'hls' ? (
-              hlsUrl ? (
+              activeHlsUrl ? (
                 <HlsVideoPlayer
-                  src={hlsUrl}
+                  src={activeHlsUrl}
+                  forceHls
                   poster={anime.cover}
+                  previewFallback={episodeMeta[ep]?.thumbnail || anime.cover}
                   tracks={combinedTracks}
                   skipIntervals={skipIntervals}
                   aniSkipMode={aniSkipMode}
@@ -953,6 +1124,7 @@ export function Player({
                   onPrevEp={() => go(-1)}
                   onNextEp={() => go(1)}
                   onNearEnd={handleAutoSyncNearEnd}
+                  onStreamError={handleHlsStreamError}
                   onSelectSubLang={(lang) => {
                     setPreferredSubLang(lang);
                     localStorage.setItem('loft_pref_sub_lang', lang);
@@ -964,7 +1136,11 @@ export function Player({
                     subtitles: t('subtitles'),
                     subtitlesOff: t('subtitlesOff'),
                     skipIntro: t('skipIntro'),
+                    skipIntroFallback: t('skipIntroFallback'),
                     skipOutro: t('skipOutro'),
+                    subPosTop: t('subPosTop'),
+                    subPosBottom: t('subPosBottom'),
+                    audioTrack: t('audioTrack'),
                     prevEp: t('prev'),
                     nextEp: t('next'),
                     upNext: t('upNext'),
@@ -991,42 +1167,49 @@ export function Player({
                   }}
                 />
               ) : (
-                <div className="flex aspect-video w-full flex-col items-center justify-center gap-4 rounded-2xl border border-white/10 bg-black/90 p-6 text-center">
-                  <TvMinimalPlay className="h-10 w-10 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                <div className="flex aspect-video w-full flex-col items-center justify-center gap-4 rounded-2xl border border-line/20 bg-surface/95 p-6 text-center shadow-2xl">
+                  <TvMinimalPlay className="h-10 w-10 text-accent-hi" aria-hidden="true" />
                   <div className="max-w-md space-y-1">
-                    <h2 className="text-base font-semibold text-white">{t('hlsTitle')}</h2>
-                    <p className="text-xs text-white/65">
+                    <h2 className="text-base font-semibold text-text">{t('hlsTitle')}</h2>
+                    <p className="text-xs text-muted">
                       {hlsResolving ? t('loading') : t('hlsSub')}
                     </p>
                   </div>
-                  <form onSubmit={applyDirectHlsUrl} className="flex w-full max-w-md gap-2">
-                    <input
-                      value={customStreamInput}
-                      onChange={(e) => setCustomStreamInput(e.target.value)}
-                      placeholder="https://.../master.m3u8"
-                      className="min-h-[42px] flex-1 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white outline-none focus-visible:border-[rgb(var(--c-accent-hi))]"
-                    />
-                    <button
-                      type="submit"
-                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[rgb(var(--c-accent))] px-4 text-xs font-semibold text-white hover:bg-[rgb(var(--c-accent-hi))]"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                      {t('hlsLoad')}
-                    </button>
-                  </form>
-                  <button
-                    type="button"
-                    onClick={() => setEngine('embed')}
-                    className="text-xs font-semibold text-[rgb(var(--c-accent-hi))] underline-offset-2 hover:underline"
-                  >
-                    {t('useEmbed')}
-                  </button>
+                  {!hlsResolving && (
+                    <>
+                      <form onSubmit={applyDirectHlsUrl} className="flex w-full max-w-md gap-2">
+                        <input
+                          value={customStreamInput}
+                          onChange={(e) => setCustomStreamInput(e.target.value)}
+                          placeholder="https://.../master.m3u8"
+                          className="min-h-[42px] flex-1 rounded-xl border border-line/25 bg-card px-3 text-xs text-text outline-none focus-visible:border-accent-hi"
+                        />
+                        <button
+                          type="submit"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                          {t('hlsLoad')}
+                        </button>
+                      </form>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setManualOverride(true);
+                          setEngine('embed');
+                        }}
+                        className="text-xs font-semibold text-accent-hi underline-offset-2 hover:underline"
+                      >
+                        {t('useEmbed')}
+                      </button>
+                    </>
+                  )}
                 </div>
               )
             ) : (
               <div
                 onDoubleClick={toggleFullscreen}
-                className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-white/15 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)]"
+                className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-line/20 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)]"
               >
                 {url ? (
                   <iframe
@@ -1043,44 +1226,14 @@ export function Player({
                     className="absolute inset-0 h-full w-full border-0"
                   />
                 ) : (
-                  <div className="grid h-full place-items-center text-white/60">{t('noSource')}</div>
-                )}
-
-                {/* In-Screen Floating Prev / Next Episode Arrows on Embed Stage */}
-                {(hasPrevEp || hasNextEp) && (
-                  <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-center justify-between opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-within:opacity-100">
-                    {hasPrevEp ? (
-                      <button
-                        type="button"
-                        onClick={() => go(-1)}
-                        className="pointer-events-auto inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-white/20 bg-black/80 px-3 py-1.5 text-xs font-bold text-white shadow-lg transition-colors hover:bg-[rgb(var(--c-accent))]"
-                        aria-label={t('prev')}
-                      >
-                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                        <span>EP {ep - 1}</span>
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-                    {hasNextEp && (
-                      <button
-                        type="button"
-                        onClick={() => go(1)}
-                        className="pointer-events-auto inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-white/20 bg-black/80 px-3 py-1.5 text-xs font-bold text-white shadow-lg transition-colors hover:bg-[rgb(var(--c-accent))]"
-                        aria-label={t('next')}
-                      >
-                        <span>EP {ep + 1}</span>
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
+                  <div className="grid h-full place-items-center text-muted">{t('noSource')}</div>
                 )}
 
                 {loading && (
-                  <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/80">
+                  <div className="pointer-events-none absolute inset-0 grid place-items-center bg-bg/85 backdrop-blur-sm">
                     <div className="flex flex-col items-center gap-3">
-                      <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/20 border-t-[rgb(var(--c-accent-hi))]" />
-                      <span className="text-sm text-white/80">{t('loading')}</span>
+                      <div className="h-9 w-9 animate-spin rounded-full border-2 border-line/25 border-t-accent-hi" />
+                      <span className="text-sm text-text/85">{t('loading')}</span>
                     </div>
                   </div>
                 )}
@@ -1088,18 +1241,32 @@ export function Player({
             )}
           </div>
 
-          {/* Unified Theater Control Dock */}
-          <div className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-[#0b0e18] shadow-xl">
-            {/* Primary Episode Navigation & Quick Actions Row */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {dubFallbackNotice && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-200">
+              <span>{t('dubUnavailable')}</span>
+              <button
+                type="button"
+                onClick={() => setDubFallbackNotice(false)}
+                aria-label="Dismiss"
+                className="text-amber-200/70 hover:text-amber-100"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* Sleek Segmented Theater Transport Dock (overflow-visible so API switcher menu never clips) */}
+          <div className="relative z-30 divide-y divide-line/15 rounded-2xl border border-line/20 bg-surface/95 shadow-xl backdrop-blur-md">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl px-4 py-3">
+              {/* Cohesive Segmented Episode Transport Control */}
+              <div className="inline-flex flex-wrap items-center overflow-hidden rounded-xl border border-line/25 bg-card shadow-inner">
                 <button
                   type="button"
                   onClick={() => go(-1)}
                   disabled={!hasPrevEp}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-white/[0.07] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/[0.14] disabled:pointer-events-none disabled:opacity-35 sm:text-sm"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 border-e border-line/15 px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-35 sm:text-sm"
                 >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  <ChevronLeft className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                   <span>{t('prev')}</span>
                 </button>
 
@@ -1109,7 +1276,7 @@ export function Player({
                     min={1}
                     value={ep}
                     onChange={(e) => setEp(Math.min(maxEp, Math.max(1, Number(e.target.value) || 1)))}
-                    className="min-h-[40px] w-24 rounded-xl border border-white/15 bg-[#121728] px-3 py-1.5 text-sm font-semibold tabular-nums text-white outline-none focus-visible:border-[rgb(var(--c-accent-hi))]"
+                    className="min-h-[40px] w-20 border-e border-line/15 bg-transparent px-3 py-1.5 text-center font-mono text-sm font-bold tabular-nums text-accent-hi outline-none"
                     aria-label={t('episode')}
                   />
                 ) : (
@@ -1117,10 +1284,10 @@ export function Player({
                     value={ep}
                     onChange={(e) => setEp(Number(e.target.value))}
                     aria-label={t('episode')}
-                    className="min-h-[40px] cursor-pointer rounded-xl border border-white/15 bg-[#121728] px-3 py-1.5 text-xs font-semibold tabular-nums text-white outline-none transition-colors hover:border-white/25 focus-visible:border-[rgb(var(--c-accent-hi))] sm:text-sm"
+                    className="loft-select min-h-[40px] cursor-pointer border-e border-line/15 bg-transparent py-1.5 ps-3.5 text-xs font-bold tabular-nums text-text outline-none transition-colors hover:bg-raised sm:text-sm"
                   >
                     {Array.from({ length: total }, (_, i) => (
-                      <option key={i + 1} value={i + 1} className="bg-[#0b0e18]">
+                      <option key={i + 1} value={i + 1} className="bg-surface text-text">
                         {t('episode')} {i + 1}
                       </option>
                     ))}
@@ -1131,44 +1298,33 @@ export function Player({
                   type="button"
                   onClick={() => go(1)}
                   disabled={!hasNextEp}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[rgb(var(--c-accent))] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[rgb(var(--c-accent-hi))] disabled:pointer-events-none disabled:opacity-35 sm:text-sm"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 bg-accent px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:pointer-events-none disabled:opacity-40 sm:text-sm"
                 >
                   <span>{t('next')}</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                {/* AniSkip Interactive / Inline Timestamps */}
-                {skipIntervals.map((iv) =>
-                  engine === 'hls' ? (
-                    <button
-                      key={`${iv.type}-${iv.startTime}`}
-                      type="button"
-                      onClick={() =>
-                        window.dispatchEvent(new CustomEvent('loft:hls-seek', { detail: iv.endTime }))
-                      }
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[rgb(var(--c-accent-hi))]/35 bg-[rgb(var(--c-accent))]/15 px-3 py-1.5 text-xs font-semibold tabular-nums text-white transition-colors hover:bg-[rgb(var(--c-accent))]"
-                    >
-                      <FastForward className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
-                      <span>{iv.type === 'op' ? t('skipIntro') : t('skipOutro')}</span>
-                      <span className="text-[11px] text-white/65">
-                        {fmtSec(iv.startTime)}–{fmtSec(iv.endTime)}
-                      </span>
-                    </button>
-                  ) : (
-                    <span
-                      key={`${iv.type}-${iv.startTime}`}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium tabular-nums text-white/75"
-                    >
-                      <FastForward className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
-                      <span>
-                        {iv.type === 'op'
-                          ? t('introAt', { start: fmtSec(iv.startTime), end: fmtSec(iv.endTime) })
-                          : t('outroAt', { start: fmtSec(iv.startTime), end: fmtSec(iv.endTime) })}
-                      </span>
-                    </span>
-                  )
+              {/* Clean Theater Tools: Skip OP/ED, In-Site Download, Auto Engine Switcher, Watch Party */}
+              <div className="flex flex-wrap items-center gap-2">
+                {activeOpInterval && engine === 'hls' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(new CustomEvent('loft:hls-seek', { detail: activeOpInterval.endTime }))
+                    }
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-accent-hi/40 bg-accent/15 px-3.5 py-1.5 text-xs font-semibold tabular-nums text-text transition-colors hover:bg-accent hover:text-white"
+                  >
+                    <FastForward className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    <span>{t('skipIntro')}</span>
+                  </button>
+                )}
+
+                {activeOpInterval && engine === 'embed' && (
+                  <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3 py-1.5 text-xs font-medium tabular-nums text-muted">
+                    <FastForward className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    <span>{t('introAt', { start: fmtSec(activeOpInterval.startTime), end: fmtSec(activeOpInterval.endTime) })}</span>
+                  </span>
                 )}
 
                 {token && (
@@ -1187,10 +1343,10 @@ export function Player({
                         }
                       }}
                       aria-label="AniList status"
-                      className="min-h-[40px] rounded-xl border border-white/15 bg-[#121728] px-3 py-1.5 text-xs font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-accent-hi))] disabled:opacity-50"
+                      className="loft-select min-h-[40px] rounded-xl border border-line/20 bg-card py-1.5 ps-3 text-xs font-semibold text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi disabled:opacity-50"
                     >
                       {ANILIST_STATUSES.map((st) => (
-                        <option key={st} value={st} className="bg-[#0b0e18]">
+                        <option key={st} value={st} className="bg-surface text-text">
                           {tAl(`statuses.${st}`)}
                         </option>
                       ))}
@@ -1204,7 +1360,7 @@ export function Player({
                           setTimeout(() => setAnilistSynced(false), 3000);
                         }
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/[0.14] sm:text-sm"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised"
                     >
                       {anilistSynced ? (
                         <>
@@ -1213,7 +1369,7 @@ export function Player({
                         </>
                       ) : (
                         <>
-                          <CloudUpload className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                          <CloudUpload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                           <span>{t('syncAnilist')}</span>
                         </>
                       )}
@@ -1221,11 +1377,168 @@ export function Player({
                   </>
                 )}
 
+                <button
+                  type="button"
+                  onClick={() => setShowDownloadModal(true)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:bg-accent hover:text-white"
+                >
+                  <HardDriveDownload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                  <span>{tOff('downloadBtn')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPartyModal(true)}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    partyRoom
+                      ? 'border-emerald-400 bg-emerald-600 text-white'
+                      : 'border-line/20 bg-card text-text hover:bg-raised'
+                  }`}
+                >
+                  <Users className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                  <span>{partyRoom || t('watchParty')}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quiet Secondary Strip: Interactive API / Server Switcher, Offline Ready & Subtitle Upload */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-b-2xl bg-card/45 px-4 py-2.5 text-xs">
+              <div className="relative flex flex-wrap items-center gap-2">
+                <div ref={serverMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowServerMenu((v) => !v)}
+                    aria-expanded={showServerMenu}
+                    aria-haspopup="menu"
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3.5 py-1.5 font-semibold text-text transition-colors ${
+                      showServerMenu
+                        ? 'border-accent-hi bg-raised ring-1 ring-accent-hi/50'
+                        : 'border-line/25 bg-surface hover:border-accent-hi/50 hover:bg-raised'
+                    }`}
+                  >
+                    <Server className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    <span>
+                      {t('servers')}:{' '}
+                      {engine === 'hls'
+                        ? `Theater HD${hlsSources.length > 1 ? ` (${hlsSourceIdx + 1}/${hlsSources.length})` : ''}`
+                        : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label || t('servers')}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-muted transition-transform ${showServerMenu ? 'rotate-180 text-accent-hi' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {showServerMenu && (
+                    <div
+                      role="menu"
+                      className="absolute bottom-full start-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line/30 bg-surface p-2 shadow-[0_22px_54px_rgba(0,0,0,0.85)]"
+                    >
+                      <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-hi">
+                        Theater HD ({t('auto')})
+                      </p>
+                      <div className="space-y-0.5">
+                        {hlsSources.map((srcItem, idx) => {
+                          const active = !offlineMode && engine === 'hls' && hlsSourceIdx === idx && !customStreamUrl;
+                          return (
+                            <button
+                              key={srcItem.url}
+                              type="button"
+                              onClick={() => {
+                                setOfflineMode(false);
+                                setCustomStreamUrl('');
+                                setHlsSourceIdx(idx);
+                                setManualOverride(false);
+                                setEngine('hls');
+                                localStorage.setItem('loft_player_engine', 'hls');
+                                setShowServerMenu(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                                active ? 'bg-accent text-white shadow-sm' : 'text-text hover:bg-raised'
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <TvMinimalPlay className={`h-3.5 w-3.5 ${active ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                                <span>HLS Stream {idx + 1} · 1080p</span>
+                              </span>
+                              {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                            </button>
+                          );
+                        })}
+                        {hlsSources.length === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOfflineMode(false);
+                              setEngine('hls');
+                              setShowServerMenu(false);
+                            }}
+                            className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-muted hover:bg-raised hover:text-text"
+                          >
+                            <span>HLS Custom / Paste URL</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="my-1.5 h-px bg-line/15" />
+                      <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                        {t('servers')} (Embed)
+                      </p>
+                      <div className="max-h-52 space-y-0.5 overflow-y-auto">
+                        {availableServers.map((s) => {
+                          const active = engine === 'embed' && serverId === s.id;
+                          const offline = serverHealth[s.id] === false;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => {
+                                setOfflineMode(false);
+                                setEngine('embed');
+                                localStorage.setItem('loft_player_engine', 'embed');
+                                setManualOverride(true);
+                                setServerId(s.id);
+                                setShowServerMenu(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                                active
+                                  ? 'bg-accent text-white shadow-sm'
+                                  : offline
+                                    ? 'text-muted/50 hover:bg-raised'
+                                    : 'text-text hover:bg-raised'
+                              }`}
+                            >
+                              <span>{s.label}</span>
+                              <span className={`text-[10px] font-bold ${active ? 'text-white/90' : offline ? 'text-red-400/70' : 'text-emerald-400'}`}>
+                                {active ? '✓' : offline ? 'Offline' : 'Online'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {offlinePlayable?.playUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setOfflineMode((v) => !v)}
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1 font-semibold transition-colors ${
+                      offlineMode
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/30'
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{tOff('offlineReady')}</span>
+                  </button>
+                )}
+
                 {engine === 'embed' && (
                   <button
                     type="button"
                     onClick={reload}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/[0.14]"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised"
                   >
                     <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t('reload')}</span>
@@ -1237,109 +1550,46 @@ export function Player({
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/[0.14]"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised"
                   >
                     <span>{t('openDirect')}</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 )}
               </div>
-            </div>
-
-            {/* Source Servers, Engine & Subtitles Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white/[0.02] px-3.5 py-2.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="me-1 inline-flex items-center gap-1.5 text-xs font-medium text-white/55">
-                  <Server className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('servers')}</span>
-                </span>
-                {availableServers.map((s) => {
-                  const active = engine === 'embed' && serverId === s.id;
-                  const offline = serverHealth[s.id] === false;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => {
-                        setEngine('embed');
-                        setManualOverride(true);
-                        setServerId(s.id);
-                      }}
-                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                        active
-                          ? 'bg-[rgb(var(--c-accent))] text-white shadow-sm'
-                          : offline
-                            ? 'bg-white/[0.04] text-white/40 line-through hover:bg-white/10 hover:text-white/75'
-                            : 'bg-white/[0.07] text-white/80 hover:bg-white/[0.14] hover:text-white'
-                      }`}
-                    >
-                      <span>{s.label}</span>
-                    </button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOfflineMode(false);
-                    setEngine('hls');
-                  }}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                    !offlineMode && engine === 'hls'
-                      ? 'bg-[rgb(var(--c-accent))] text-white shadow-sm'
-                      : 'bg-white/[0.07] text-white/80 hover:bg-white/[0.14] hover:text-white'
-                  }`}
-                >
-                  <TvMinimalPlay className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>HLS</span>
-                </button>
-
-                {offlinePlayable?.playUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setOfflineMode((v) => !v)}
-                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                      offlineMode
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/30'
-                    }`}
-                  >
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{tOff('offlineReady')}</span>
-                  </button>
-                )}
-              </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex overflow-hidden rounded-lg bg-white/[0.07] p-0.5 sm:hidden">
-                  {(['sub', 'dub'] as const).map((a) => (
-                    <button
-                      key={a}
-                      type="button"
-                      onClick={() => {
-                        setAudio(a);
-                        localStorage.setItem('loft_audio', a);
-                      }}
-                      className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-bold uppercase transition-colors ${
-                        audio === a ? 'bg-[rgb(var(--c-accent))] text-white' : 'text-white/70 hover:text-white'
-                      }`}
-                    >
-                      {t(a)}
-                    </button>
-                  ))}
+                <div className="inline-flex overflow-hidden rounded-lg border border-line/20 bg-surface p-0.5 sm:hidden">
+                  {(['sub', 'dub'] as const).map((a) => {
+                    const dubUnavailable = a === 'dub' && audioAvailability !== null && !audioAvailability.dub;
+                    return (
+                      <button
+                        key={a}
+                        type="button"
+                        onClick={() => {
+                          setDubFallbackNotice(false);
+                          setAudio(a);
+                          localStorage.setItem('loft_audio', a);
+                        }}
+                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-bold uppercase transition-colors ${
+                          audio === a
+                            ? 'bg-accent text-white'
+                            : dubUnavailable
+                              ? 'text-muted/50 hover:text-muted'
+                              : 'text-muted hover:text-text'
+                        }`}
+                      >
+                        <span>{t(a)}</span>
+                        {a === 'dub' && audioAvailability?.dub && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowDownloadModal(true)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1 text-xs font-semibold text-white/90 transition-colors hover:bg-[rgb(var(--c-accent))] hover:text-white"
-                >
-                  <HardDriveDownload className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
-                  <span>{tOff('downloadBtn')}</span>
-                </button>
-
-                <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1 text-xs font-semibold text-white/85 transition-colors hover:bg-white/[0.14]">
-                  <Upload className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised">
+                  <Upload className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                   <span>{t('uploadSub')}</span>
                   <input type="file" accept=".srt,.vtt,text/vtt" onChange={handleSubtitleUpload} className="sr-only" />
                 </label>
@@ -1348,14 +1598,14 @@ export function Player({
 
             {/* Community Multi-Language Subtitles Strip */}
             {(subLoading || combinedTracks.length > 0) && (
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-white/[0.015] px-3.5 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-white/80">
-                    <Captions className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-text/85">
+                    <Captions className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                     <span>{t('subtitles')}:</span>
                   </span>
                   {subLoading ? (
-                    <span className="text-white/55">{t('searchingSubs')}</span>
+                    <span className="text-muted">{t('searchingSubs')}</span>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {combinedTracks.slice(0, 8).map((tr, i) => (
@@ -1365,8 +1615,8 @@ export function Player({
                           download={`${anime.id}-ep${ep}-${tr.lang || 'sub'}.vtt`}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                             tr.lang === preferredSubLang
-                              ? 'bg-[rgb(var(--c-accent))]/25 text-white ring-1 ring-[rgb(var(--c-accent-hi))]/60'
-                              : 'bg-white/[0.07] text-white/75 hover:bg-white/[0.14] hover:text-white'
+                              ? 'bg-accent/20 text-accent-hi ring-1 ring-accent-hi/55'
+                              : 'bg-raised/70 text-muted hover:bg-raised hover:text-text'
                           }`}
                         >
                           <span>{tr.label}</span>
@@ -1375,11 +1625,14 @@ export function Player({
                     </div>
                   )}
                 </div>
-                {engine === 'embed' && combinedTracks.length > 0 && (
+                {engine === 'embed' && combinedTracks.length > 0 && activeHlsUrl && (
                   <button
                     type="button"
-                    onClick={() => setEngine('hls')}
-                    className="text-[11px] font-semibold text-[rgb(var(--c-accent-hi))] hover:underline"
+                    onClick={() => {
+                      setManualOverride(false);
+                      setEngine('hls');
+                    }}
+                    className="text-[11px] font-semibold text-accent-hi hover:underline"
                   >
                     {t('openInHls')}
                   </button>
@@ -1392,13 +1645,13 @@ export function Player({
 
           {/* Dedicated 18+ External Fallback Bar */}
           {anime.isAdult && (
-            <div className="rounded-2xl border border-red-500/30 bg-red-950/30 p-3.5 text-xs text-white/90">
+            <div className="rounded-2xl border border-red-500/30 bg-red-950/30 p-3.5 text-xs text-text">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
                   <div>
-                    <p className="font-semibold text-white">{t('adultTitle')}</p>
-                    <p className="text-white/65">{t('adultSub')}</p>
+                    <p className="font-semibold text-text">{t('adultTitle')}</p>
+                    <p className="text-muted">{t('adultSub')}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -1408,7 +1661,7 @@ export function Player({
                       href={src.buildUrl(anime.title)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-red-500/80"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-raised px-3 py-1.5 font-semibold text-text transition-colors hover:bg-red-500 hover:text-white"
                     >
                       <span>{src.label}</span>
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -1420,32 +1673,32 @@ export function Player({
           )}
         </div>
 
-        {/* Sleek Animeflix / Anilili Episodes Sidebar (Single-Surface, Hairline Dividers) */}
-        <aside className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-[#0b0e18] text-white shadow-2xl lg:sticky lg:top-4">
+        {/* Sleek Blue Loft Episodes Sidebar */}
+        <aside className="divide-y divide-line/15 overflow-hidden rounded-2xl border border-line/20 bg-surface/95 text-text shadow-2xl lg:sticky lg:top-4">
           {/* Flush Anime Page Banner Link */}
           <Link
             href={`/anime/${anime.id}`}
-            className="group flex items-center gap-3 bg-white/[0.025] px-4 py-3.5 transition-colors hover:bg-white/[0.07]"
+            className="group flex items-center gap-3 bg-card/55 px-4 py-3.5 transition-colors hover:bg-raised"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={anime.cover}
-              alt={anime.title}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="h-14 w-10 shrink-0 rounded-lg object-cover shadow-md ring-1 ring-white/10"
-            />
+            <div className="h-14 w-10 shrink-0 overflow-hidden rounded-lg bg-card shadow-md ring-1 ring-line/25">
+              <CoverImage
+                src={anime.cover}
+                animeId={anime.id}
+                alt={anime.title}
+                fallbackTitle={anime.title}
+                className="h-full w-full object-cover"
+              />
+            </div>
             <div className="min-w-0 flex-1">
-              <span className="block text-[11px] font-semibold text-[rgb(var(--c-accent-hi))]">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-accent-hi">
                 {t('viewAnimePage')}
               </span>
-              <strong className="clamp-2 mt-0.5 text-sm font-bold leading-snug text-white transition-colors group-hover:text-[rgb(var(--c-accent-hi))]">
+              <strong className="clamp-2 mt-0.5 text-sm font-bold leading-snug text-text transition-colors group-hover:text-accent-hi">
                 {anime.title}
               </strong>
             </div>
             <ArrowUpRight
-              className="h-4 w-4 shrink-0 text-white/55 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white"
+              className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-text"
               aria-hidden="true"
             />
           </Link>
@@ -1454,22 +1707,22 @@ export function Player({
           <div className="space-y-2.5 px-4 py-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <ListVideo className="h-4 w-4 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                <ListVideo className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                 <span>{tt('episodes')}</span>
-                <span className="text-xs font-medium tabular-nums text-white/55">
-                  {ep}
-                  {!unknownEpisodes && total > 1 ? ` / ${total}` : ''}
+                <span className="text-xs font-medium tabular-nums text-muted">
+                  ({ep}
+                  {!unknownEpisodes && total > 1 ? `/${total}` : ''})
                 </span>
               </h2>
 
-              <div className="inline-flex items-center gap-0.5 rounded-lg bg-white/[0.06] p-0.5">
+              <div className="inline-flex items-center gap-0.5 rounded-lg border border-line/15 bg-card p-0.5">
                 <button
                   type="button"
                   onClick={() => setEpView('list')}
                   aria-label="List view"
                   aria-pressed={epView === 'list'}
                   className={`grid h-7 w-7 place-items-center rounded-md transition-colors ${
-                    epView === 'list' ? 'bg-[rgb(var(--c-accent))] text-white shadow-sm' : 'text-white/60 hover:text-white'
+                    epView === 'list' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
                   }`}
                 >
                   <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1480,7 +1733,7 @@ export function Player({
                   aria-label="Grid view"
                   aria-pressed={epView === 'grid'}
                   className={`grid h-7 w-7 place-items-center rounded-md transition-colors ${
-                    epView === 'grid' ? 'bg-[rgb(var(--c-accent))] text-white shadow-sm' : 'text-white/60 hover:text-white'
+                    epView === 'grid' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
                   }`}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1497,11 +1750,11 @@ export function Player({
                   value={epJump}
                   onChange={(e) => setEpJump(e.target.value)}
                   placeholder={`${t('jumpToEp')} (1–${unknownEpisodes ? '?' : total})`}
-                  className="min-h-[36px] flex-1 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs text-white outline-none focus-visible:border-[rgb(var(--c-accent-hi))]"
+                  className="min-h-[36px] flex-1 rounded-lg border border-line/20 bg-card px-3 text-xs text-text outline-none focus-visible:border-accent-hi"
                 />
                 <button
                   type="submit"
-                  className="min-h-[36px] rounded-lg bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-[rgb(var(--c-accent))]"
+                  className="min-h-[36px] rounded-lg bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
                 >
                   OK
                 </button>
@@ -1517,8 +1770,8 @@ export function Player({
                     onClick={() => setChunkIdx(idx)}
                     className={`min-h-[30px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
                       chunkIdx === idx
-                        ? 'bg-[rgb(var(--c-accent))] text-white'
-                        : 'bg-white/[0.06] text-white/65 hover:bg-white/15 hover:text-white'
+                        ? 'bg-accent text-white'
+                        : 'bg-card text-muted hover:bg-raised hover:text-text'
                     }`}
                   >
                     {c.label}
@@ -1528,89 +1781,143 @@ export function Player({
             )}
           </div>
 
-          {/* Flush Episode Rows or Clean Compact Grid */}
+          {/* Clean Bordered Number Grid or Thumbnail List */}
           {epView === 'list' ? (
-            <div className="no-scrollbar flex max-h-[360px] flex-col divide-y divide-white/[0.06] overflow-y-auto lg:max-h-[520px]">
-              {visibleSidebarEpisodes.map((n) => {
+            <div className="no-scrollbar flex max-h-[360px] flex-col divide-y divide-line/10 overflow-y-auto lg:max-h-[520px]">
+              {visibleSidebarEpisodes.map((n, idx) => {
                 const active = n === ep;
                 const watched = watchedUpTo > 0 && n <= watchedUpTo;
                 const meta = episodeMeta[n];
                 const epTitle = meta?.title || episodeTitles?.[n];
                 const thumbSrc = meta?.thumbnail || anime.cover;
+                const openUpward = visibleSidebarEpisodes.length > 2 && idx >= visibleSidebarEpisodes.length - 2;
                 return (
-                  <button
+                  <div
                     key={n}
-                    type="button"
-                    onClick={() => setEp(n)}
-                    className={`group flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-start transition-colors ${
-                      active
-                        ? 'bg-[rgb(var(--c-accent))]/15 text-white'
-                        : 'hover:bg-white/[0.05] text-white/90'
+                    className={`group relative flex min-h-[60px] w-full items-center gap-2 px-4 py-2.5 transition-colors ${
+                      active ? 'bg-accent/15 text-text' : 'text-text/90 hover:bg-raised/60'
                     }`}
                   >
-                    <div className="relative h-11 w-[72px] shrink-0 overflow-hidden rounded-lg bg-black/60 ring-1 ring-white/10">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={thumbSrc}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        className={`h-full w-full object-cover transition-transform duration-200 group-hover:scale-105 ${
-                          meta?.thumbnail ? '' : 'opacity-60'
-                        }`}
-                      />
-                      <span
-                        className={`absolute inset-0 flex items-center justify-center ${
-                          active ? 'bg-black/40' : meta?.thumbnail ? 'bg-black/15 opacity-0 group-hover:opacity-100' : 'bg-black/35'
-                        } transition-opacity`}
-                      >
-                        {active ? (
-                          <Play className="h-4 w-4 fill-[rgb(var(--c-accent-hi))] text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
-                        ) : (
-                          <span className="text-[11px] font-bold tabular-nums text-white drop-shadow">
-                            {String(n).padStart(2, '0')}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={`truncate text-[13px] font-semibold leading-snug ${
-                          active ? 'text-[rgb(var(--c-accent-hi))]' : 'text-white/95'
-                        }`}
-                      >
-                        {epTitle || `${t('episode')} ${n}`}
-                      </p>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-white/50">
-                        <span>EP {String(n).padStart(2, '0')}</span>
-                        {typeof meta?.length === 'number' && meta.length > 0 && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{meta.length}m</span>
-                          </>
-                        )}
-                        {watched && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
-                          </>
-                        )}
-                        {downloadedEpSet.has(n) && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <HardDriveDownload className="h-3 w-3 text-sky-400" aria-hidden="true" />
-                          </>
-                        )}
+                    <button
+                      type="button"
+                      onClick={() => setEp(n)}
+                      className="flex min-w-0 flex-1 items-center gap-3 text-start"
+                    >
+                      <div className="relative h-11 w-[72px] shrink-0 overflow-hidden rounded-lg bg-card ring-1 ring-line/15">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={thumbSrc}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (anime.cover && img.src !== anime.cover) {
+                              img.src = anime.cover;
+                            } else {
+                              img.style.display = 'none';
+                            }
+                          }}
+                          className={`h-full w-full object-cover transition-transform duration-200 group-hover:scale-105 ${
+                            meta?.thumbnail ? '' : 'opacity-65'
+                          }`}
+                        />
+                        <span
+                          className={`absolute inset-0 flex items-center justify-center ${
+                            active ? 'bg-black/45' : meta?.thumbnail ? 'bg-black/15 opacity-0 group-hover:opacity-100' : 'bg-black/35'
+                          } transition-opacity`}
+                        >
+                          {active ? (
+                            <Play className="h-4 w-4 fill-accent-hi text-accent-hi" aria-hidden="true" />
+                          ) : (
+                            <span className="font-mono text-[11px] font-bold tabular-nums text-white drop-shadow">
+                              {String(n).padStart(2, '0')}
+                            </span>
+                          )}
+                        </span>
                       </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`truncate text-[13px] font-semibold leading-snug ${
+                            active ? 'text-accent-hi' : 'text-text'
+                          }`}
+                        >
+                          {epTitle || `${t('episode')} ${n}`}
+                        </p>
+                        <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] font-medium tabular-nums text-muted">
+                          <span>EP {String(n).padStart(2, '0')}</span>
+                          {typeof meta?.length === 'number' && meta.length > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{meta.length}m</span>
+                            </>
+                          )}
+                          {watched && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                            </>
+                          )}
+                          {downloadedEpSet.has(n) && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <HardDriveDownload className="h-3 w-3 text-sky-400" aria-hidden="true" />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+
+                    <div data-ep-menu-root className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setEpMenuOpen((cur) => (cur === n ? null : n))}
+                        aria-label="Episode actions"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-text"
+                      >
+                        <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      {epMenuOpen === n && (
+                        <div
+                          className={`absolute end-0 z-40 w-44 overflow-hidden rounded-xl border border-line/25 bg-surface p-1 shadow-2xl ${
+                            openUpward ? 'bottom-9' : 'top-9'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEp(n);
+                              setEpMenuOpen(null);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-text hover:bg-raised"
+                          >
+                            <Play className="h-3.5 w-3.5 text-accent-hi" />
+                            <span>{t('episode')} {n}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEp(n);
+                              setShowDownloadModal(true);
+                              setEpMenuOpen(null);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-text hover:bg-raised"
+                          >
+                            <HardDriveDownload className="h-3.5 w-3.5 text-accent-hi" />
+                            <span>{tOff('downloadBtn')}</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           ) : (
-            <div className="no-scrollbar grid max-h-[320px] grid-cols-5 gap-1.5 overflow-y-auto p-3.5 sm:grid-cols-8 lg:max-h-[500px] lg:grid-cols-4">
+            <div className="no-scrollbar grid max-h-[320px] grid-cols-5 gap-2 overflow-y-auto p-3.5 sm:grid-cols-8 lg:max-h-[500px] lg:grid-cols-4">
               {visibleSidebarEpisodes.map((n) => {
                 const active = n === ep;
                 const watched = watchedUpTo > 0 && n <= watchedUpTo;
@@ -1621,14 +1928,14 @@ export function Player({
                     type="button"
                     onClick={() => setEp(n)}
                     title={episodeMeta[n]?.title || `${t('episode')} ${n}`}
-                    className={`relative grid min-h-[42px] place-items-center rounded-xl text-xs font-semibold tabular-nums transition-colors ${
+                    className={`relative grid min-h-[42px] place-items-center rounded-xl border text-xs font-bold tabular-nums transition-colors ${
                       active
-                        ? 'bg-[rgb(var(--c-accent))] text-white shadow-md'
+                        ? 'border-accent-hi bg-accent text-white shadow-md'
                         : savedOffline
-                          ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40 hover:bg-white/15 hover:text-white'
+                          ? 'border-sky-400/50 bg-sky-500/15 text-sky-200 hover:bg-raised hover:text-text'
                           : watched
-                            ? 'bg-emerald-500/15 text-emerald-300 hover:bg-white/15 hover:text-white'
-                            : 'bg-white/[0.06] text-white/80 hover:bg-white/15 hover:text-white'
+                            ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-raised hover:text-text'
+                            : 'border-line/15 bg-card text-text/85 hover:border-accent-hi/50 hover:bg-raised hover:text-text'
                     }`}
                   >
                     {n}
@@ -1647,7 +1954,7 @@ export function Player({
         currentEp={ep}
         totalEpisodes={total}
         episodeMeta={episodeMeta}
-        activeHlsUrl={hlsUrl}
+        activeHlsUrl={activeHlsUrl}
         audio={audio}
         subtitles={combinedTracks}
         downloadedSet={downloadedEpSet}
@@ -1656,6 +1963,104 @@ export function Player({
           setOfflineMode(true);
         }}
       />
+
+      {showPartyModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('watchParty')}
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-line/25 bg-surface p-5 text-text shadow-2xl">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Users className="h-5 w-5 text-accent-hi" aria-hidden="true" />
+                <h2 className="text-base font-bold">{t('watchParty')}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPartyModal(false)}
+                className="grid h-8 w-8 place-items-center rounded-lg bg-raised text-muted hover:text-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-muted">{t('watchPartyDesc')}</p>
+
+            {partyRoom ? (
+              <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-emerald-300">
+                    {partyIsHost ? t('partyHosting') : t('partyJoined')}
+                  </span>
+                  <span className="font-mono text-sm font-extrabold tracking-widest text-text">
+                    {partyRoom}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const inviteUrl = `${window.location.origin}${window.location.pathname}?ep=${ep}&party=${partyRoom}`;
+                      navigator.clipboard?.writeText(inviteUrl);
+                      setPartyCopied(true);
+                      setTimeout(() => setPartyCopied(false), 2200);
+                    }}
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-white hover:bg-accent-hi"
+                  >
+                    {partyCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{partyCopied ? t('partyCopied') : t('partyCopyLink')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPartyRoom('');
+                      setPartyIsHost(false);
+                    }}
+                    className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-raised px-3 text-xs font-semibold text-text hover:bg-red-500/30"
+                  >
+                    {t('partyLeave')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const code = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6).padEnd(6, 'X');
+                    setPartyRoom(code);
+                    setPartyIsHost(true);
+                  }}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+                >
+                  <Users className="h-4 w-4" />
+                  <span>{t('partyCreate')}</span>
+                </button>
+                <div className="flex gap-2">
+                  <input
+                    value={partyJoinInput}
+                    onChange={(e) => setPartyJoinInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))}
+                    placeholder={t('partyCodePlaceholder')}
+                    className="min-h-[40px] flex-1 rounded-xl border border-line/25 bg-card px-3 font-mono text-xs uppercase text-text outline-none focus-visible:border-accent-hi"
+                  />
+                  <button
+                    type="button"
+                    disabled={partyJoinInput.length < 4}
+                    onClick={() => {
+                      setPartyRoom(partyJoinInput);
+                      setPartyIsHost(false);
+                    }}
+                    className="min-h-[40px] rounded-xl bg-raised px-4 text-xs font-semibold text-text hover:bg-card disabled:opacity-40"
+                  >
+                    {t('partyJoin')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

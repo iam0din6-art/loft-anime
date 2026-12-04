@@ -18,7 +18,8 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
-        display: ['var(--font-outfit)', 'var(--font-jakarta)', 'system-ui', 'sans-serif']
+        display: ['var(--font-outfit)', 'var(--font-jakarta)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace']
       },
       borderRadius: {
         xl: '0.75rem',

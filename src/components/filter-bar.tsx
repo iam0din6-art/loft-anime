@@ -1,12 +1,11 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import { RotateCcw } from 'lucide-react';
+import { Calendar, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
-const FORMAT_TABS = ['', 'TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'];
+const FORMAT_OPTIONS = ['', 'TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'];
 const SORTS = ['POPULARITY_DESC', 'TRENDING_DESC', 'SCORE_DESC', 'START_DATE_DESC', 'FAVOURITES_DESC'];
 const SORT_KEYS: Record<string, string> = {
   POPULARITY_DESC: 'popular',
@@ -15,6 +14,7 @@ const SORT_KEYS: Record<string, string> = {
   START_DATE_DESC: 'newest',
   FAVOURITES_DESC: 'mostFavorited'
 };
+const QUICK_GENRES = ['Action', 'Romance', 'Fantasy', 'Comedy', 'Drama', 'Sci-Fi', 'Slice of Life', 'Mystery'];
 
 export interface FilterState {
   year: string;
@@ -23,26 +23,39 @@ export interface FilterState {
   genre: string;
   studio: string;
   sort: string;
+  adult?: string;
+}
+
+function getCurrentSeasonInfo() {
+  const d = new Date();
+  const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const;
+  return { season: seasons[Math.floor(d.getMonth() / 3)], year: String(d.getFullYear()) };
 }
 
 export function FilterBar({
   genres,
   studios,
-  value
+  value,
+  adultEnabled = false
 }: {
   genres: string[];
   studios: { id: number; name: string }[];
   value: FilterState;
+  adultEnabled?: boolean;
 }) {
   const t = useTranslations('browse');
   const ts = useTranslations('sorts');
   const tt = useTranslations('tabs');
   const router = useRouter();
   const pathname = usePathname();
-  const prefersReducedMotion = useReducedMotion();
+
+  const curSeason = getCurrentSeasonInfo();
+  const isThisSeason = value.season === curSeason.season && value.year === curSeason.year;
+  const isAdultFilter = adultEnabled && value.adult === '1';
 
   const field =
-    'min-h-[40px] w-full rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi';
+    'loft-select min-h-[42px] w-full min-w-0 truncate rounded-xl border border-line/20 bg-card px-3 py-1.5 font-sans text-[13px] font-semibold text-text outline-none transition-colors hover:border-accent-hi/50 focus-visible:ring-2 focus-visible:ring-accent-hi';
+  const labelCls = 'block truncate text-[10px] font-bold uppercase tracking-wider text-muted';
   const now = new Date().getFullYear() + 1;
   const currentSort = value.sort || 'POPULARITY_DESC';
   const hasFilters = Boolean(
@@ -51,6 +64,7 @@ export function FilterBar({
       value.format ||
       value.genre ||
       value.studio ||
+      value.adult === '1' ||
       (value.sort && value.sort !== 'POPULARITY_DESC')
   );
 
@@ -68,150 +82,180 @@ export function FilterBar({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/80 p-3.5 shadow-lg backdrop-blur-xl">
-      {/* Streaming Format Segmented Tabs */}
-      <div
-        role="tablist"
-        aria-label={t('format')}
-        className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl bg-raised/50 p-1"
-      >
-        {FORMAT_TABS.map((f) => {
-          const active = value.format === f;
-          const label = f === '' ? tt('all') : f.replace('_', ' ');
-          return (
+    <section className="space-y-3">
+      {/* Header Row: Categories & Filters + Seasonal Chart / +18 Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-text md:text-base">
+          <SlidersHorizontal className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+          <span>{t('categoriesAndFilters')}</span>
+        </h2>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              isThisSeason
+                ? update({ season: '', year: '' })
+                : update({ season: curSeason.season, year: curSeason.year, sort: 'POPULARITY_DESC' })
+            }
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1 text-xs font-semibold transition-colors ${
+              isThisSeason
+                ? 'border-accent-hi bg-accent text-white shadow-sm'
+                : 'border-line/20 bg-surface text-text hover:border-accent-hi/50 hover:bg-raised'
+            }`}
+          >
+            <Calendar className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+            <span>{t('seasonChart')}</span>
+          </button>
+
+          {adultEnabled && (
             <button
-              key={f || 'ALL'}
               type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => update({ format: f })}
-              className={`relative min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                active ? 'text-white' : 'text-muted hover:text-text'
+              onClick={() => update({ adult: isAdultFilter ? '' : '1', genre: isAdultFilter ? '' : value.genre })}
+              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1 text-xs font-bold transition-colors ${
+                isAdultFilter
+                  ? 'border-red-400 bg-red-600 text-white shadow-sm'
+                  : 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
               }`}
             >
-              {active && (
-                <motion.span
-                  layoutId="browse-format-pill"
-                  transition={
-                    prefersReducedMotion
-                      ? { duration: 0.1 }
-                      : { type: 'spring', stiffness: 380, damping: 32 }
-                  }
-                  className="absolute inset-0 rounded-lg bg-accent shadow-sm"
-                />
-              )}
-              <span className="relative z-10">{label}</span>
+              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>+18 / Hentai</span>
             </button>
-          );
-        })}
+          )}
+        </div>
       </div>
 
-      {/* Quick Studio Chips */}
-      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted pe-1">
-          {t('studio')}:
-        </span>
-        {studios.slice(0, 8).map((st) => {
-          const active = value.studio === String(st.id);
-          return (
-            <button
-              key={st.id}
-              type="button"
-              onClick={() => update({ studio: active ? '' : String(st.id) })}
-              className={`min-h-[30px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                active
-                  ? 'border-accent-hi bg-accent text-white'
-                  : 'border-line/20 bg-raised/50 text-muted hover:border-line/40 hover:text-text'
-              }`}
-            >
-              {st.name}
-            </button>
-          );
-        })}
-      </div>
+      {/* Main Blue-Bordered 6-Column Labeled Filter Bar */}
+      <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/90 p-3.5 shadow-lg backdrop-blur-xl md:p-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('year')}</span>
+            <select value={value.year} onChange={(e) => update({ year: e.target.value })} className={field}>
+              <option value="">{t('anyYear')}</option>
+              {Array.from({ length: now - 1960 }, (_, i) => now - i).map((y) => (
+                <option key={y} value={String(y)}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </label>
 
-      {/* Sort Tabs + Genre/Studio/Year/Season selectors */}
-      <div className="flex flex-col gap-3 border-t border-line/15 pt-3 lg:flex-row lg:items-center lg:justify-between">
-        <div role="tablist" aria-label={t('sort')} className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
-          {SORTS.map((s) => {
-            const active = currentSort === s;
-            return (
-              <button
-                key={s}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => update({ sort: s })}
-                className={`relative min-h-[38px] shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active ? 'text-accent-hi' : 'text-muted hover:text-text'
-                }`}
-              >
-                {ts(SORT_KEYS[s])}
-                {active && (
-                  <motion.span
-                    layoutId="browse-sort-line"
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.1 }
-                        : { type: 'spring', stiffness: 380, damping: 32 }
-                    }
-                    className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-accent-hi"
-                  />
-                )}
-              </button>
-            );
-          })}
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('season')}</span>
+            <select value={value.season} onChange={(e) => update({ season: e.target.value })} className={field}>
+              <option value="">{t('anySeason')}</option>
+              {SEASONS.map((s) => (
+                <option key={s} value={s}>
+                  {s.charAt(0) + s.slice(1).toLowerCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('format')}</span>
+            <select value={value.format} onChange={(e) => update({ format: e.target.value })} className={field}>
+              <option value="">{t('anyFormat')}</option>
+              {FORMAT_OPTIONS.filter(Boolean).map((f) => (
+                <option key={f} value={f}>
+                  {f.replace('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('genre')}</span>
+            <select value={value.genre} onChange={(e) => update({ genre: e.target.value })} className={field}>
+              <option value="">{t('anyGenre')}</option>
+              {genres.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+              {adultEnabled && !genres.includes('Hentai') && <option value="Hentai">Hentai</option>}
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('studio')}</span>
+            <select value={value.studio} onChange={(e) => update({ studio: e.target.value })} className={field}>
+              <option value="">{t('anyStudio')}</option>
+              {studios.map((st) => (
+                <option key={st.id} value={String(st.id)}>
+                  {st.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('sortBy')}</span>
+            <select value={currentSort} onChange={(e) => update({ sort: e.target.value })} className={field}>
+              {SORTS.map((s) => (
+                <option key={s} value={s}>
+                  {ts(SORT_KEYS[s])}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:flex lg:items-center">
-          <select value={value.studio} onChange={(e) => update({ studio: e.target.value })} className={field} aria-label={t('studio')}>
-            <option value="">{t('anyStudio')}</option>
-            {studios.map((st) => (
-              <option key={st.id} value={String(st.id)}>
-                {st.name}
-              </option>
-            ))}
-          </select>
-
-          <select value={value.genre} onChange={(e) => update({ genre: e.target.value })} className={field} aria-label={t('genre')}>
-            <option value="">{t('anyGenre')}</option>
-            {genres.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
-
-          <select value={value.year} onChange={(e) => update({ year: e.target.value })} className={field} aria-label={t('year')}>
-            <option value="">{t('anyYear')}</option>
-            {Array.from({ length: now - 1960 }, (_, i) => now - i).map((y) => (
-              <option key={y} value={String(y)}>
-                {y}
-              </option>
-            ))}
-          </select>
-
-          <select value={value.season} onChange={(e) => update({ season: e.target.value })} className={field} aria-label={t('season')}>
-            <option value="">{t('anySeason')}</option>
-            {SEASONS.map((s) => (
-              <option key={s} value={s}>
-                {s.charAt(0) + s.slice(1).toLowerCase()}
-              </option>
-            ))}
-          </select>
+        {/* Single Clean Quick-Genre Row + Reset */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/15 pt-3">
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+            <button
+              type="button"
+              onClick={() => update({ genre: '', adult: '' })}
+              className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
+                !value.genre && !isAdultFilter
+                  ? 'border-accent-hi bg-accent text-white shadow-sm'
+                  : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
+              }`}
+            >
+              {tt('all')}
+            </button>
+            {(adultEnabled ? [...QUICK_GENRES, 'Ecchi', 'Hentai'] : QUICK_GENRES).map((g) => {
+              const active = value.genre === g;
+              const isHentai = g === 'Hentai' || g === 'Ecchi';
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() =>
+                    update({
+                      genre: active ? '' : g,
+                      ...(g === 'Hentai' && !active ? { adult: '1' } : g === 'Hentai' && active ? { adult: '' } : {})
+                    })
+                  }
+                  className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? isHentai
+                        ? 'border-red-400 bg-red-600 text-white'
+                        : 'border-accent-hi bg-accent text-white shadow-sm'
+                      : isHentai
+                        ? 'border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                        : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
+                  }`}
+                >
+                  {g}
+                </button>
+              );
+            })}
+          </div>
 
           {hasFilters && (
             <button
               type="button"
               onClick={() => router.push(pathname, { scroll: false })}
-              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-raised px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
+              className="inline-flex min-h-[32px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-raised px-3 py-1 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t('clear')}</span>
+              <span>{t('reset')}</span>
             </button>
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

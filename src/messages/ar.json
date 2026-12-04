@@ -12,7 +12,8 @@
     "signOut": "تسجيل الخروج",
     "aniListProfile": "ملف AniList الشخصي",
     "about": "حول",
-    "schedule": "الجدول"
+    "schedule": "الجدول",
+    "manga": "مانغا"
   },
   "hero": {
     "featured": "مختارات",
@@ -43,11 +44,11 @@
   "episodes": "الحلقات",
   "browse": {
     "title": "تصفح",
-    "anyYear": "أي سنة",
-    "anySeason": "أي موسم",
-    "anyFormat": "أي صيغة",
-    "anyGenre": "أي نوع",
-    "anyStudio": "أي استوديو",
+    "anyYear": "السنة",
+    "anySeason": "الموسم",
+    "anyFormat": "الشكل",
+    "anyGenre": "النوع",
+    "anyStudio": "الاستوديو",
     "clear": "مسح",
     "loadMore": "تحميل المزيد",
     "noMatch": "لا توجد عناوين تطابق هذه المرشحات。",
@@ -62,7 +63,17 @@
     "sort": "ترتيب",
     "prevPage": "السابق",
     "nextPage": "التالي",
-    "pageNum": "صفحة {page}"
+    "pageNum": "صفحة {page}",
+    "seasonChart": "جدول الموسم",
+    "allFormats": "الشكل",
+    "allGenres": "النوع",
+    "reset": "إعادة تعيين",
+    "popular": "الأكثر شعبية",
+    "trending": "الرائج",
+    "topRated": "الأعلى تقييمًا",
+    "newest": "الأحدث",
+    "categoriesAndFilters": "الفئات والتصفية",
+    "sortBy": "ترتيب حسب"
   },
   "search": {
     "title": "بحث",
@@ -163,7 +174,33 @@
     "apiSub": "واجهة REST مجانية تعمل بدون خادم فيديو — الفهرس والحلقات والترجمات متعددة اللغات وأوقات التخطي ومصادر HLS.",
     "apiCopy": "نسخ الرابط",
     "apiCopied": "تم النسخ",
-    "apiOpen": "فتح JSON"
+    "apiOpen": "فتح JSON",
+    "privacyMode": "وضع الخصوصية",
+    "privacyModeSub": "يخفي صف متابعة المشاهدة من الصفحة الرئيسية.",
+    "trackersTitle": "المتتبعات والمزامنة",
+    "trackersSub": "اربط حساب AniList للمزامنة الثنائية أو استعرض المتتبعات القادمة.",
+    "manageTrackers": "إدارة المتتبعات",
+    "trackerDisconnected": "غير متصل",
+    "trackerConnect": "اتصال",
+    "trackerSoonSub": "المزامنة المباشرة قادمة قريبًا",
+    "trackerSoon": "قريبًا",
+    "clearCache": "مسح ذاكرة التخزين",
+    "cacheCleared": "تم مسح ذاكرة الصفحات المؤقتة.",
+    "shortcutsBtn": "اختصارات لوحة المفاتيح",
+    "shortcutsTitle": "اختصارات لوحة المفاتيح",
+    "shortcutSearch": "التركيز على البحث السريع",
+    "shortcutNav": "التنقل بين البطاقات أو الحلقات",
+    "shortcutEp": "الحلقة التالية / السابقة",
+    "shortcutFs": "ملء الشاشة",
+    "shortcutLights": "وضع السينما",
+    "shortcutReload": "إعادة تحميل المشغّل",
+    "shortcutCompanion": "إظهار / إخفاء المرافق",
+    "shortcutEsc": "إغلاق النوافذ والقوائم",
+    "newEpisodesTitle": "حلقات جديدة",
+    "newEpisodesSub": "احصل على إشعار عند صدور حلقة جديدة من الأعمال التي تتابعها أو تحفظها.",
+    "enableNotifications": "تفعيل الإشعارات",
+    "notificationsEnabled": "تم تفعيل الإشعارات",
+    "notificationsDenied": "الإشعارات محظورة في إعدادات المتصفح."
   },
   "player": {
     "prev": "السابق",
@@ -212,7 +249,22 @@
     "viewAnimePage": "صفحة الأنمي",
     "jumpToEp": "انتقل لحلقة",
     "upNext": "الحلقة التالية",
-    "watchNowBtn": "شاهد الآن"
+    "watchNowBtn": "شاهد الآن",
+    "watchParty": "مشاهدة جماعية",
+    "watchPartyDesc": "أنشئ غرفة متزامنة أو انضم عبر رمز لمشاهدة الحلقة مع أصدقائك.",
+    "partyHosting": "مضيف الغرفة",
+    "partyJoined": "متصل بالغرفة",
+    "partyCopied": "تم نسخ الرابط!",
+    "partyCopyLink": "نسخ رابط الدعوة",
+    "partyLeave": "مغادرة الغرفة",
+    "partyCreate": "إنشاء غرفة مشاهدة",
+    "partyCodePlaceholder": "رمز الغرفة (مثل LOFT42)",
+    "partyJoin": "انضمام",
+    "subPosTop": "أعلى",
+    "subPosBottom": "أسفل",
+    "skipIntroFallback": "تخطي المقدمة (+85ث)",
+    "audioTrack": "الصوت",
+    "dubUnavailable": "الدبلجة غير متوفرة لهذه الحلقة · تم التبديل للترجمة"
   },
   "sorts": {
     "popular": "شائع",
@@ -269,7 +321,16 @@
       "ALTERNATIVE": "نسخة بديلة",
       "SPIN_OFF": "عمل فرعي",
       "SUMMARY": "ملخص"
-    }
+    },
+    "studioLabel": "الاستوديو",
+    "staffLabel": "فريق الإنتاج",
+    "charactersTitle": "الشخصيات ومؤدو الأصوات",
+    "reviewsTitle": "تقييمات المجتمع",
+    "reviewPlaceholder": "شارك رأيك بدون حرق للأحداث…",
+    "reviewDeviceHint": "محفوظ محليًا على هذا الجهاز.",
+    "postReview": "نشر التقييم",
+    "noReviewsYet": "لا توجد تقييمات بعد. كن أول من يشارك!",
+    "guestReviewer": "مشاهد Loft"
   },
   "actions": {
     "surprise": "فاجئني"
@@ -282,7 +343,9 @@
     "nextTip": "النصيحة التالية",
     "hideYuki": "إخفاء كوبو",
     "showYuki": "إظهار كوبو",
-    "backToTop": "العودة للأعلى"
+    "backToTop": "العودة للأعلى",
+    "cycleCompanion": "تبديل الرفيق",
+    "cycleAccessory": "تبديل الإكسسوار"
   },
   "a11y": {
     "skip": "تخط إلى المحتوى"
@@ -327,7 +390,19 @@
       "DROPPED": "متروكة",
       "COMPLETED": "مكتملة"
     },
-    "emptyStatus": "لا توجد أنميات في هذا التصنيف على AniList."
+    "emptyStatus": "لا توجد أنميات في هذا التصنيف على AniList.",
+    "animeTab": "أنمي",
+    "mangaTab": "مانغا",
+    "emptyMangaStatus": "لا توجد مانغا في هذه الفئة.",
+    "readChProgress": "فصل {ch}",
+    "mangaStatuses": {
+      "CURRENT": "أقرأ حاليًا",
+      "REPEATING": "إعادة قراءة",
+      "PLANNING": "مخطط",
+      "PAUSED": "متوقف",
+      "DROPPED": "متروك",
+      "COMPLETED": "مكتمل"
+    }
   },
   "discord": {
     "title": "حساب Discord و Rich Presence",
@@ -416,5 +491,64 @@
       "subs-only": "ترجمة فقط",
       "error": "غير متاح"
     }
+  },
+  "cardMenu": {
+    "open": "خيارات سريعة",
+    "watchNow": "شاهد الآن",
+    "watchEp": "مشاهدة حلقة {ep}",
+    "continueEp": "متابعة حلقة {ep}",
+    "markContinue": "إضافة إلى متابعة المشاهدة",
+    "addedContinue": "تم الحفظ في متابعة المشاهدة",
+    "downloadOffline": "تنزيل الحلقة دون إنترنت",
+    "statusLabel": "الحالة في القائمة",
+    "signInHint": "سجّل دخولك عبر AniList لمزامنة الحالة."
+  },
+  "manga": {
+    "title": "مانغا ومانهوا",
+    "subtitle": "اقرأ المانغا اليابانية والمانهوا الكورية والمانهوا الصينية بأعلى دقة وبعدة لغات.",
+    "originAll": "الكل",
+    "originJP": "مانغا (JP)",
+    "originKR": "مانهوا (KR)",
+    "originCN": "مانهوا (CN)",
+    "hentaiTab": "+18 محتوى للبالغين",
+    "searchPlaceholder": "ابحث عن مانغا أو مانهوا أو مؤلف…",
+    "searchBtn": "بحث",
+    "formatManga": "مانغا",
+    "formatOneShot": "ون شوت",
+    "formatNovel": "رواية خفيفة",
+    "notFoundTitle": "لم يتم العثور على المانغا",
+    "notFoundDesc": "هذا العنوان غير متوفر أو يتطلب تفعيل محتوى +18 من الإعدادات.",
+    "backToManga": "العودة إلى المانغا",
+    "moreLikeThis": "أعمال مشابهة",
+    "loadingChapters": "جاري جلب الفصول المتاحة…",
+    "noChaptersTitle": "لا توجد فصول متاحة هنا",
+    "noChaptersDesc": "قد لا تتوفر فصول عامة لهذا العمل على MangaDex حاليًا.",
+    "openMangaDex": "عرض على MangaDex",
+    "prevChapter": "الفصل السابق",
+    "nextChapter": "الفصل التالي",
+    "chapterSelect": "اختر الفصل",
+    "languageLabel": "اللغة",
+    "modeWebtoon": "تمرير ويب تون",
+    "modePaged": "صفحة بصفحة",
+    "loadingPages": "جاري تحميل الصفحات بأعلى جودة…",
+    "pagesUnavailable": "تعذر تحميل صفحات هذا الفصل.",
+    "prevPageBtn": "الصفحة السابقة",
+    "nextPageBtn": "الصفحة التالية",
+    "allLanguages": "اللغة",
+    "chaptersList": "قائمة الفصول",
+    "readNow": "اقرأ الفصل 1",
+    "continueReading": "متابعة الفصل {ch}",
+    "backToChapters": "العودة للفصول",
+    "sameAuthorWorks": "أعمال لنفس المؤلف",
+    "authorLabel": "المؤلف والفريق",
+    "relatedWorks": "أعمال مرتبطة",
+    "sortAsc": "تصاعدي",
+    "sortDesc": "الأحدث أولاً",
+    "chapterNum": "فصل {ch}",
+    "pagesCount": "{n} صفحة",
+    "readBadge": "مقروء",
+    "searchChapter": "تصفية الفصل…",
+    "syncAnilist": "حفظ في AniList",
+    "syncedAnilist": "تم حفظ الفصل {ch}!"
   }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Play, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -19,12 +20,24 @@ export function ContinueWatching() {
   const t = useTranslations('rows');
   const tList = useTranslations('list');
   const { continueMap, removeContinue } = useAuth();
+  const [privacyHidden, setPrivacyHidden] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setPrivacyHidden(localStorage.getItem('loft_privacy_home') === '1');
+    sync();
+    window.addEventListener('loft:privacy-changed', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('loft:privacy-changed', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   const items = Object.values(continueMap)
     .sort((a, b) => b.updated - a.updated)
     .slice(0, 14);
 
-  if (!items.length) return null;
+  if (privacyHidden || !items.length) return null;
 
   return (
     <section className="wrap mt-8 md:mt-10">
@@ -49,6 +62,7 @@ export function ContinueWatching() {
                 >
                   <CoverImage
                     src={c.cover}
+                    animeId={c.id}
                     fallbackTitle={c.title}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />

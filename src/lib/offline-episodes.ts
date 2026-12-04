@@ -412,7 +412,13 @@ export async function downloadEpisodeMedia(options: {
     return rec;
   }
 
-  const isM3u8 = /\.m3u8(\?|$)/i.test(cleanUrl);
+  let decodedForExt = cleanUrl;
+  try {
+    decodedForExt = decodeURIComponent(cleanUrl);
+  } catch {
+    decodedForExt = cleanUrl;
+  }
+  const isM3u8 = /\.m3u8(\?|$|&)/i.test(decodedForExt) || decodedForExt.includes('stream-proxy');
   if (!isM3u8) {
     onProgress?.({
       phase: 'video',

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { unstable_setRequestLocale } from 'next-intl/server';
 import { Player, type PlayerEpisodeMeta } from '@/components/player';
-import { getMedia, titleOf, coverOf } from '@/lib/anilist';
+import { getMedia, titleOf, coverOf, resolveHighResArtwork } from '@/lib/anilist';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 
 export const dynamic = 'force-dynamic';
@@ -32,12 +32,15 @@ export default async function WatchPage({
   if (!m) notFound();
 
   const initialEp = Number(searchParams.ep) || 1;
-  const episodeMetaMap = await getEpisodeMetadataMap(
-    m.id,
-    locale,
-    m.streamingEpisodes,
-    m.title.romaji || m.title.english || undefined
-  );
+  const [episodeMetaMap, artwork] = await Promise.all([
+    getEpisodeMetadataMap(
+      m.id,
+      locale,
+      m.streamingEpisodes,
+      m.title.romaji || m.title.english || undefined
+    ),
+    resolveHighResArtwork(m.id, coverOf(m), m.bannerImage, m.title.romaji || m.title.english)
+  ]);
   const episodeMeta: Record<number, PlayerEpisodeMeta> = {};
   for (const [num, info] of Object.entries(episodeMetaMap)) {
     episodeMeta[Number(num)] = {
@@ -53,7 +56,7 @@ export default async function WatchPage({
         id: m.id,
         idMal: m.idMal,
         title: titleOf(m, locale),
-        cover: coverOf(m),
+        cover: artwork.poster || coverOf(m),
         format: m.format,
         isAdult: m.isAdult
       }}

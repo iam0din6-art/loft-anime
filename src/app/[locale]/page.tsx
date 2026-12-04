@@ -47,7 +47,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
                 upcoming: tTabs('upcoming')
               }}
               continueSection={<ContinueWatching />}
-              trendingSection={<Row title={t('trending')} items={data.trending} locale={locale} href="/browse?sort=TRENDING_DESC" />}
+              trendingSection={<Row title={t('trending')} items={data.trending} locale={locale} href="/browse?sort=TRENDING_DESC" ranked />}
               seasonSection={<Row title={t('season')} items={data.season} locale={locale} href="/browse?sort=POPULARITY_DESC" />}
               airingSection={<Row title={t('airing')} items={data.airing} locale={locale} href="/browse?sort=TRENDING_DESC" />}
               top10Section={<Row title={t('top10')} items={data.top} locale={locale} href="/browse?sort=SCORE_DESC" ranked />}

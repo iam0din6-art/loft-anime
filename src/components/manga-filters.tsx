@@ -1,0 +1,272 @@
+'use client';
+
+import { useState } from 'react';
+import { Flame, RotateCcw, Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useRouter } from '@/i18n/navigation';
+
+export interface MangaFilterState {
+  country: string;
+  format: string;
+  genre: string;
+  lang: string;
+  sort: string;
+  q: string;
+  adult: string;
+}
+
+const ORIGIN_TABS = [
+  { id: '', labelKey: 'originAll' },
+  { id: 'JP', labelKey: 'originJP' },
+  { id: 'KR', labelKey: 'originKR' },
+  { id: 'CN', labelKey: 'originCN' }
+] as const;
+
+const MANGA_LANG_OPTIONS = [
+  { id: 'pt-br', label: 'Português (BR)' },
+  { id: 'en', label: 'English' },
+  { id: 'es', label: 'Español' },
+  { id: 'es-la', label: 'Español (LA)' },
+  { id: 'ja', label: '日本語' },
+  { id: 'ko', label: '한국어' },
+  { id: 'zh', label: '中文' },
+  { id: 'fr', label: 'Français' },
+  { id: 'de', label: 'Deutsch' },
+  { id: 'hi', label: 'हिन्दी' },
+  { id: 'bn', label: 'বাংলা' },
+  { id: 'ar', label: 'العربية' }
+] as const;
+
+const QUICK_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Romance', 'Psychological', 'Slice of Life'];
+
+export function MangaFilters({
+  genres,
+  value,
+  adultEnabled = false
+}: {
+  genres: string[];
+  value: MangaFilterState;
+  adultEnabled?: boolean;
+}) {
+  const router = useRouter();
+  const t = useTranslations('manga');
+  const tb = useTranslations('browse');
+  const [searchText, setSearchText] = useState(value.q);
+
+  function go(patch: Partial<MangaFilterState>) {
+    const next = { ...value, ...patch };
+    const params = new URLSearchParams();
+    (Object.keys(next) as (keyof MangaFilterState)[]).forEach((k) => {
+      const v = next[k];
+      if (!v) return;
+      if (k === 'sort' && v === 'POPULARITY_DESC') return;
+      params.set(k, v);
+    });
+    const qs = params.toString();
+    router.push(qs ? `/manga?${qs}` : '/manga', { scroll: false });
+  }
+
+  function onSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    go({ q: searchText.trim() });
+  }
+
+  const visibleGenres = genres.filter((g) => (adultEnabled ? true : g !== 'Hentai' && g !== 'Ecchi'));
+  const hasFilters = Boolean(
+    value.country ||
+      value.format ||
+      value.genre ||
+      value.lang ||
+      value.q ||
+      value.adult ||
+      (value.sort && value.sort !== 'POPULARITY_DESC')
+  );
+
+  const selectCls =
+    'loft-select min-h-[42px] w-full min-w-0 truncate cursor-pointer rounded-xl border border-line/20 bg-card px-3 py-1.5 font-sans text-[13px] font-semibold text-text outline-none transition-colors hover:border-accent-hi/50 focus-visible:ring-2 focus-visible:ring-accent-hi';
+  const labelCls = 'block truncate text-[10px] font-bold uppercase tracking-wider text-muted';
+
+  return (
+    <section className="mb-6 space-y-3">
+      {/* Origin Switcher + +18 + Search Input */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-line/20 bg-surface/90 p-1 shadow-sm">
+            {ORIGIN_TABS.map((tab) => {
+              const active = value.country === tab.id && value.adult !== '1';
+              return (
+                <button
+                  key={tab.id || 'all'}
+                  type="button"
+                  onClick={() => go({ country: tab.id, adult: '' })}
+                  className={`min-h-[36px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
+                    active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+                  }`}
+                >
+                  {t(tab.labelKey)}
+                </button>
+              );
+            })}
+          </div>
+
+          {adultEnabled && (
+            <button
+              type="button"
+              onClick={() => go({ adult: value.adult === '1' ? '' : '1', genre: value.adult === '1' ? '' : value.genre })}
+              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors ${
+                value.adult === '1'
+                  ? 'border-red-400 bg-red-600 text-white shadow-md'
+                  : 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('hentaiTab')}</span>
+            </button>
+          )}
+        </div>
+
+        <form onSubmit={onSearchSubmit} className="flex w-full gap-2 lg:w-auto lg:min-w-[320px]">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder={t('searchPlaceholder')}
+              className="min-h-[42px] w-full rounded-xl border border-line/20 bg-surface/90 pe-3 ps-9 text-sm text-text outline-none transition-colors focus-visible:border-accent-hi"
+            />
+          </div>
+          <button
+            type="submit"
+            className="min-h-[42px] shrink-0 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+          >
+            {t('searchBtn')}
+          </button>
+        </form>
+      </div>
+
+      {/* Unified Glass Filter Panel matching Anime FilterBar */}
+      <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/90 p-3.5 shadow-lg backdrop-blur-xl md:p-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label className="space-y-1.5">
+            <span className={labelCls}>{tb('format')}</span>
+            <select
+              value={value.format}
+              aria-label={tb('format')}
+              onChange={(e) => go({ format: e.target.value })}
+              className={selectCls}
+            >
+              <option value="">{tb('allFormats')}</option>
+              <option value="MANGA">{t('formatManga')}</option>
+              <option value="ONE_SHOT">{t('formatOneShot')}</option>
+              <option value="NOVEL">{t('formatNovel')}</option>
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{tb('genre')}</span>
+            <select
+              value={value.genre}
+              aria-label={tb('genre')}
+              onChange={(e) => go({ genre: e.target.value })}
+              className={selectCls}
+            >
+              <option value="">{tb('allGenres')}</option>
+              {visibleGenres.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('languageLabel')}</span>
+            <select
+              value={value.lang}
+              aria-label={t('languageLabel')}
+              onChange={(e) => go({ lang: e.target.value })}
+              className={selectCls}
+            >
+              <option value="">{t('allLanguages')}</option>
+              {MANGA_LANG_OPTIONS.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{tb('sortBy')}</span>
+            <select
+              value={value.sort}
+              aria-label={tb('sort')}
+              onChange={(e) => go({ sort: e.target.value })}
+              className={selectCls}
+            >
+              <option value="POPULARITY_DESC">{tb('popular')}</option>
+              <option value="TRENDING_DESC">{tb('trending')}</option>
+              <option value="SCORE_DESC">{tb('topRated')}</option>
+              <option value="START_DATE_DESC">{tb('newest')}</option>
+            </select>
+          </label>
+        </div>
+
+        {/* Quick Genre Chips + Reset */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/15 pt-3">
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+            {QUICK_GENRES.map((g) => {
+              const active = value.genre === g;
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => go({ genre: active ? '' : g })}
+                  className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'border-accent-hi bg-accent text-white shadow-sm'
+                      : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
+                  }`}
+                >
+                  {g}
+                </button>
+              );
+            })}
+            {adultEnabled &&
+              ['Ecchi', 'Hentai'].map((g) => {
+                const active = value.genre === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => go({ genre: active ? '' : g, adult: g === 'Hentai' && !active ? '1' : g === 'Hentai' && active ? '' : value.adult })}
+                    className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
+                      active
+                        ? 'border-red-400 bg-red-600 text-white'
+                        : 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                    }`}
+                  >
+                    +18 · {g}
+                  </button>
+                );
+              })}
+          </div>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchText('');
+                router.push('/manga', { scroll: false });
+              }}
+              className="inline-flex min-h-[32px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-raised px-3 py-1 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tb('reset')}</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -71,6 +71,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const upstream = await fetch(target.toString(), {
+      cache: 'no-store',
       headers: {
         Accept: 'text/vtt, text/plain, */*',
         'User-Agent': 'Mozilla/5.0'

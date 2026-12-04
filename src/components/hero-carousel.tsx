@@ -12,6 +12,7 @@ export interface HeroSlide {
   title: string;
   image: string;
   cover: string;
+  isLandscapeBanner?: boolean;
   synopsis: string;
   format: string | null;
   year: number | null;
@@ -42,11 +43,15 @@ export function HeroCarousel({
   const m = slides[idx] || slides[0];
   const titleLen = m.title.length;
   const titleSizeClass =
-    titleLen > 44
-      ? 'text-lg leading-snug sm:text-2xl md:text-3xl md:leading-tight'
-      : titleLen > 24
-        ? 'text-xl leading-snug sm:text-3xl md:text-4xl md:leading-[1.15]'
-        : 'text-2xl leading-[1.12] sm:text-4xl md:text-5xl md:leading-[1.1]';
+    titleLen > 85
+      ? 'text-base leading-snug sm:text-xl md:text-2xl md:leading-snug'
+      : titleLen > 44
+        ? 'text-lg leading-snug sm:text-2xl md:text-3xl md:leading-tight'
+        : titleLen > 24
+          ? 'text-xl leading-snug sm:text-3xl md:text-4xl md:leading-[1.15]'
+          : 'text-2xl leading-[1.12] sm:text-4xl md:text-5xl md:leading-[1.1]';
+
+  const hasLandscape = m.isLandscapeBanner !== false;
 
   return (
     <section
@@ -56,32 +61,56 @@ export function HeroCarousel({
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="group relative min-h-[350px] h-[clamp(350px,52vh,610px)] overflow-hidden bg-card md:rounded-3xl md:border md:border-line/15 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(350px,52svh,610px)]">
+      <div className="group relative h-[clamp(350px,52vh,610px)] min-h-[350px] overflow-hidden bg-card md:rounded-3xl md:border md:border-line/20 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(350px,52svh,610px)]">
         <AnimatePresence mode="wait">
           <motion.div
             key={m.id}
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0.4, scale: 1.02 }}
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0.45, scale: 1.02 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0.5 } : { opacity: 0.3 }}
+            exit={prefersReducedMotion ? { opacity: 0.5 } : { opacity: 0.35 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="absolute inset-0"
           >
-            <CoverImage
-              src={m.image}
-              fallbackTitle={m.title}
-              loading="eager"
-              className="h-full w-full object-cover transition-transform duration-[7000ms] group-hover:scale-105"
-            />
+            {hasLandscape ? (
+              <CoverImage
+                src={m.image}
+                fallbackSrc={m.cover}
+                fallbackTitle={m.title}
+                loading="eager"
+                preferHighRes={false}
+                className="h-full w-full object-cover object-[center_22%] brightness-105 contrast-[1.03] transition-transform duration-[7000ms] group-hover:scale-105"
+              />
+            ) : (
+              <>
+                <CoverImage
+                  src={m.cover}
+                  fallbackSrc={m.image}
+                  fallbackTitle={m.title}
+                  loading="eager"
+                  preferHighRes={false}
+                  className="h-full w-full scale-110 object-cover object-center opacity-50 blur-xl brightness-95"
+                />
+                <div className="pointer-events-none absolute inset-y-6 end-8 hidden aspect-[2/3] overflow-hidden rounded-2xl border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.75)] md:block lg:end-16">
+                  <CoverImage
+                    src={m.cover}
+                    animeId={m.id}
+                    fallbackTitle={m.title}
+                    loading="eager"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </>
+            )}
           </motion.div>
         </AnimatePresence>
 
-        {/* Cinematic Animeflix/Anilili gradient scrims */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/50 to-black/20" />
+        {/* Light-touch directional scrims: protect left/bottom typography while keeping right/center artwork bright and vibrant */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg/90 via-bg/45 via-45% to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/35 via-35% to-transparent" />
 
         {/* Slide switcher */}
         {slides.length > 1 && (
-          <div className="absolute end-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-white/10 bg-black/55 p-1 backdrop-blur-md md:end-6 md:top-6">
+          <div className="absolute end-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-white/15 bg-black/55 p-1 backdrop-blur-md md:end-6 md:top-6">
             <button
               type="button"
               onClick={() => setIdx((i) => (i - 1 + slides.length) % slides.length)}
@@ -90,7 +119,7 @@ export function HeroCarousel({
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="px-1.5 text-xs font-semibold tabular-nums text-white/80">
+            <span className="px-1.5 text-xs font-semibold tabular-nums text-white/85">
               {idx + 1}/{slides.length}
             </span>
             <button
@@ -106,7 +135,7 @@ export function HeroCarousel({
 
         <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-4 p-4 pt-14 md:flex-row md:items-end md:justify-between md:p-10">
           <div className="flex max-w-2xl flex-col gap-2 text-white">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-white/85 md:text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-white/90 md:text-xs">
               <span className="uppercase tracking-wider text-accent-hi">{labels.featured}</span>
               {m.format && (
                 <>
@@ -134,12 +163,17 @@ export function HeroCarousel({
               )}
             </div>
 
-            <h1 className={`line-clamp-3 text-balance font-display font-bold drop-shadow-md ${titleSizeClass}`}>
+            <h1
+              title={m.title}
+              className={`text-balance font-display font-bold drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)] ${
+                titleLen > 85 ? 'line-clamp-2' : 'line-clamp-3'
+              } ${titleSizeClass}`}
+            >
               {m.title}
             </h1>
 
             {m.synopsis && (
-              <p className="max-w-xl clamp-2 text-xs leading-relaxed text-white/85 sm:text-sm md:text-[15px]">
+              <p className="clamp-2 max-w-xl text-xs leading-relaxed text-white/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)] sm:text-sm md:text-[15px]">
                 {m.synopsis}
               </p>
             )}
@@ -154,7 +188,7 @@ export function HeroCarousel({
               </Link>
               <Link
                 href={`/anime/${m.id}`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-black/50 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-black/55 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
               >
                 <Info className="h-4 w-4" aria-hidden="true" />
                 {labels.details}
@@ -179,11 +213,12 @@ export function HeroCarousel({
                     className={`relative h-14 w-10 overflow-hidden rounded-xl transition-all ${
                       active
                         ? 'scale-105 ring-2 ring-accent-hi shadow-lg'
-                        : 'opacity-55 hover:opacity-90'
+                        : 'opacity-65 hover:opacity-95'
                     }`}
                   >
                     <CoverImage
                       src={s.cover}
+                      animeId={s.id}
                       fallbackTitle={s.title}
                       className="h-full w-full object-cover"
                     />

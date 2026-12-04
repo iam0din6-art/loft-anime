@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --c-bg: 7 8 15;
-  --c-surface: 13 16 28;
-  --c-card: 18 22 37;
-  --c-raised: 26 31 52;
-  --c-line: 129 140 248;
-  --c-text: 244 246 255;
-  --c-muted: 156 164 196;
-  --c-accent: 99 102 241;
-  --c-accent-hi: 129 140 248;
+  --c-bg: 5 11 20;
+  --c-surface: 10 19 31;
+  --c-card: 14 25 40;
+  --c-raised: 21 36 56;
+  --c-line: 56 189 248;
+  --c-text: 241 248 255;
+  --c-muted: 148 172 196;
+  --c-accent: 1 147 233;
+  --c-accent-hi: 56 203 248;
 }
 
 [data-theme='dark'] {
@@ -125,6 +125,15 @@
       --tab-h: 0px;
     }
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-outfit), var(--font-jakarta), system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+  select {
+    font-family: var(--font-jakarta), system-ui, sans-serif;
+  }
   a {
     color: inherit;
     text-decoration: none;
@@ -178,6 +187,20 @@
   .wrap {
     @apply mx-auto w-full max-w-wrap px-4 md:px-8;
   }
+  .loft-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca4c4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1rem;
+    padding-right: 2.15rem !important;
+  }
+  [dir='rtl'] .loft-select {
+    background-position: left 0.7rem center;
+    padding-right: 0.75rem !important;
+    padding-left: 2.15rem !important;
+  }
   .clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -191,10 +214,15 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+  .rank-num-gold {
+    -webkit-text-stroke: 2px #e6a83a;
+    color: transparent;
+    filter: drop-shadow(0 6px 14px rgba(230, 168, 58, 0.2));
+  }
   .rank-num {
-    -webkit-text-stroke: 2px rgb(var(--c-accent-hi) / 0.65);
-    color: rgb(var(--c-bg));
-    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    -webkit-text-stroke: 2px rgb(var(--c-accent-hi) / 0.88);
+    color: transparent;
+    filter: drop-shadow(0 6px 14px rgb(var(--c-accent) / 0.2));
   }
 }
 

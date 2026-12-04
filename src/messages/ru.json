@@ -12,7 +12,8 @@
     "signOut": "Выйти",
     "aniListProfile": "Профиль AniList",
     "about": "О проекте",
-    "schedule": "Расписание"
+    "schedule": "Расписание",
+    "manga": "Манга"
   },
   "hero": {
     "featured": "В центре внимания",
@@ -43,11 +44,11 @@
   "episodes": "Эпизоды",
   "browse": {
     "title": "Каталог",
-    "anyYear": "Любой год",
-    "anySeason": "Любой сезон",
-    "anyFormat": "Любой формат",
-    "anyGenre": "Любой жанр",
-    "anyStudio": "Любая студия",
+    "anyYear": "Год",
+    "anySeason": "Сезон",
+    "anyFormat": "Формат",
+    "anyGenre": "Жанр",
+    "anyStudio": "Студия",
     "clear": "Сбросить",
     "loadMore": "Загрузить ещё",
     "noMatch": "Нет тайтлов по выбранным фильтрам.",
@@ -62,7 +63,17 @@
     "sort": "Сортировка",
     "prevPage": "Назад",
     "nextPage": "Вперёд",
-    "pageNum": "Страница {page}"
+    "pageNum": "Страница {page}",
+    "seasonChart": "Сезон",
+    "allFormats": "Формат",
+    "allGenres": "Жанр",
+    "reset": "Сбросить",
+    "popular": "Популярное",
+    "trending": "В тренде",
+    "topRated": "По рейтингу",
+    "newest": "Новинки",
+    "categoriesAndFilters": "Категории и фильтры",
+    "sortBy": "Сортировка"
   },
   "search": {
     "title": "Поиск",
@@ -163,7 +174,33 @@
     "apiSub": "Бесплатный REST API без отдельного сервера — каталог, серии, мультиязычные VTT-субтитры, таймкоды опенингов и HLS.",
     "apiCopy": "Копировать URL",
     "apiCopied": "Скопировано",
-    "apiOpen": "Открыть JSON"
+    "apiOpen": "Открыть JSON",
+    "privacyMode": "Режим приватности",
+    "privacyModeSub": "Скрывает ряд «Продолжить просмотр» с главной страницы.",
+    "trackersTitle": "Трекеры и синхронизация",
+    "trackersSub": "Подключите AniList для двусторонней синхронизации или посмотрите трекеры.",
+    "manageTrackers": "Управление трекерами",
+    "trackerDisconnected": "Не подключен",
+    "trackerConnect": "Подключить",
+    "trackerSoonSub": "Прямая синхронизация скоро появится",
+    "trackerSoon": "Скоро",
+    "clearCache": "Очистить кэш",
+    "cacheCleared": "Кэш страниц очищен.",
+    "shortcutsBtn": "Горячие клавиши",
+    "shortcutsTitle": "Горячие клавиши",
+    "shortcutSearch": "Фокус на поиск",
+    "shortcutNav": "Перемещение фокуса или серий",
+    "shortcutEp": "След. / пред. серия",
+    "shortcutFs": "Полный экран",
+    "shortcutLights": "Режим кинотеатра",
+    "shortcutReload": "Перезагрузить плеер",
+    "shortcutCompanion": "Показать / скрыть маскота",
+    "shortcutEsc": "Закрыть окна и меню",
+    "newEpisodesTitle": "Новые серии",
+    "newEpisodesSub": "Получайте уведомления о выходе новых серий из вашего списка или избранного.",
+    "enableNotifications": "Включить уведомления",
+    "notificationsEnabled": "Уведомления включены",
+    "notificationsDenied": "Уведомления заблокированы в браузере."
   },
   "player": {
     "prev": "Пред.",
@@ -212,7 +249,22 @@
     "viewAnimePage": "Страница аниме",
     "jumpToEp": "К серии",
     "upNext": "Далее",
-    "watchNowBtn": "Смотреть"
+    "watchNowBtn": "Смотреть",
+    "watchParty": "Watch Party",
+    "watchPartyDesc": "Создайте комнату или войдите по коду, чтобы смотреть вместе синхронно.",
+    "partyHosting": "Вы ведущий",
+    "partyJoined": "В комнате",
+    "partyCopied": "Ссылка скопирована!",
+    "partyCopyLink": "Копировать ссылку",
+    "partyLeave": "Выйти",
+    "partyCreate": "Создать комнату",
+    "partyCodePlaceholder": "Код комнаты (напр. LOFT42)",
+    "partyJoin": "Войти",
+    "subPosTop": "Сверху",
+    "subPosBottom": "Снизу",
+    "skipIntroFallback": "Пропустить опенинг (+85s)",
+    "audioTrack": "Аудио",
+    "dubUnavailable": "Озвучка недоступна · включены субтитры"
   },
   "sorts": {
     "popular": "Популярные",
@@ -269,7 +321,16 @@
       "ALTERNATIVE": "Альтернатива",
       "SPIN_OFF": "Спин-офф",
       "SUMMARY": "Краткий пересказ"
-    }
+    },
+    "studioLabel": "Студия",
+    "staffLabel": "Создатели",
+    "charactersTitle": "Персонажи и сэйю",
+    "reviewsTitle": "Отзывы сообщества",
+    "reviewPlaceholder": "Напишите отзыв без спойлеров…",
+    "reviewDeviceHint": "Сохраняется локально на устройстве.",
+    "postReview": "Опубликовать",
+    "noReviewsYet": "Отзывов пока нет. Будьте первым!",
+    "guestReviewer": "Зритель Loft"
   },
   "actions": {
     "surprise": "Удиви меня"
@@ -282,7 +343,9 @@
     "nextTip": "Следующий совет",
     "hideYuki": "Скрыть Кубо",
     "showYuki": "Показать Кубо",
-    "backToTop": "Наверх"
+    "backToTop": "Наверх",
+    "cycleCompanion": "Сменить спутника",
+    "cycleAccessory": "Сменить аксессуар"
   },
   "a11y": {
     "skip": "Перейти к содержимому"
@@ -327,7 +390,19 @@
       "DROPPED": "Брошено",
       "COMPLETED": "Просмотрено"
     },
-    "emptyStatus": "В этой категории AniList пока пусто."
+    "emptyStatus": "В этой категории AniList пока пусто.",
+    "animeTab": "Аниме",
+    "mangaTab": "Манга",
+    "emptyMangaStatus": "Нет манги в этой категории AniList.",
+    "readChProgress": "ГЛ {ch}",
+    "mangaStatuses": {
+      "CURRENT": "Читаю",
+      "REPEATING": "Перечитываю",
+      "PLANNING": "В планах",
+      "PAUSED": "Отложено",
+      "DROPPED": "Брошено",
+      "COMPLETED": "Прочитано"
+    }
   },
   "discord": {
     "title": "Аккаунт Discord и Rich Presence",
@@ -416,5 +491,64 @@
       "subs-only": "Субтитры ОК",
       "error": "Недоступно"
     }
+  },
+  "cardMenu": {
+    "open": "Действия",
+    "watchNow": "Смотреть",
+    "watchEp": "Смотреть {ep} эп.",
+    "continueEp": "Продолжить {ep} эп.",
+    "markContinue": "В «Продолжить просмотр»",
+    "addedContinue": "Сохранено в «Продолжить»",
+    "downloadOffline": "Скачать офлайн",
+    "statusLabel": "Статус в списке",
+    "signInHint": "Войдите в AniList для синхронизации."
+  },
+  "manga": {
+    "title": "Манга и Манхва",
+    "subtitle": "Читайте японскую мангу, корейскую манхву и маньхуа в высоком качестве на разных языках.",
+    "originAll": "Все",
+    "originJP": "Манга (JP)",
+    "originKR": "Манхва (KR)",
+    "originCN": "Маньхуа (CN)",
+    "hentaiTab": "+18 Хентай / Додзинси",
+    "searchPlaceholder": "Поиск манги, манхвы или автора…",
+    "searchBtn": "Найти",
+    "formatManga": "Манга",
+    "formatOneShot": "Ваншот",
+    "formatNovel": "Ранобэ",
+    "notFoundTitle": "Манга не найдена",
+    "notFoundDesc": "Тайтл недоступен или требует включения 18+ контента в Настройках.",
+    "backToManga": "Назад к манге",
+    "moreLikeThis": "Похожее",
+    "loadingChapters": "Поиск доступных глав…",
+    "noChaptersTitle": "Главы не найдены",
+    "noChaptersDesc": "У этого тайтла сейчас нет публичных глав на MangaDex.",
+    "openMangaDex": "Открыть на MangaDex",
+    "prevChapter": "Пред. глава",
+    "nextChapter": "След. глава",
+    "chapterSelect": "Выбрать главу",
+    "languageLabel": "Язык",
+    "modeWebtoon": "Лента Webtoon",
+    "modePaged": "Постранично",
+    "loadingPages": "Загрузка страниц в высоком разрешении…",
+    "pagesUnavailable": "Не удалось загрузить страницы главы.",
+    "prevPageBtn": "Предыдущая страница",
+    "nextPageBtn": "Следующая страница",
+    "allLanguages": "Язык",
+    "chaptersList": "Список глав",
+    "readNow": "Читать главу 1",
+    "continueReading": "Продолжить гл. {ch}",
+    "backToChapters": "К списку глав",
+    "sameAuthorWorks": "Другие работы автора",
+    "authorLabel": "Автор и команда",
+    "relatedWorks": "Связанные тайтлы",
+    "sortAsc": "По порядку",
+    "sortDesc": "Сначала новые",
+    "chapterNum": "Гл. {ch}",
+    "pagesCount": "{n} стр.",
+    "readBadge": "Прочитано",
+    "searchChapter": "Найти главу…",
+    "syncAnilist": "Сохранить в AniList",
+    "syncedAnilist": "Гл. {ch} сохранена!"
   }
 }

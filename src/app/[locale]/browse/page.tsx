@@ -4,7 +4,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { FilterBar, FilterState } from '@/components/filter-bar';
 import { AnimeCard } from '@/components/anime-card';
-import { getBrowse, getGenres, POPULAR_STUDIOS } from '@/lib/anilist';
+import { getBrowse, getGenres, POPULAR_STUDIOS, serverAdultEnabled } from '@/lib/anilist';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +18,7 @@ export default async function BrowsePage({
 }) {
   unstable_setRequestLocale(locale);
   const t = await getTranslations('browse');
+  const adultEnabled = serverAdultEnabled();
 
   const value: FilterState = {
     year: searchParams.year || '',
@@ -25,7 +26,8 @@ export default async function BrowsePage({
     format: searchParams.format || '',
     genre: searchParams.genre || '',
     studio: searchParams.studio || '',
-    sort: searchParams.sort || 'POPULARITY_DESC'
+    sort: searchParams.sort || 'POPULARITY_DESC',
+    adult: adultEnabled && searchParams.adult === '1' ? '1' : ''
   };
   const page = Math.max(1, Number(searchParams.page) || 1);
 
@@ -42,7 +44,8 @@ export default async function BrowsePage({
         format: value.format || null,
         genre: value.genre || null,
         studio: value.studio ? Number(value.studio) : null,
-        sort: value.sort
+        sort: value.sort,
+        adultOnly: value.adult === '1'
       })
     ]);
   } catch {
@@ -52,7 +55,7 @@ export default async function BrowsePage({
   function pageHref(p: number) {
     const params = new URLSearchParams();
     (Object.keys(value) as (keyof FilterState)[]).forEach((k) => {
-      if (value[k]) params.set(k, value[k]);
+      if (value[k]) params.set(k, value[k] as string);
     });
     if (p > 1) params.set('page', String(p));
     const qs = params.toString();
@@ -65,13 +68,13 @@ export default async function BrowsePage({
       <main id="main" className="min-h-screen">
         <div className="wrap">
           <div className="mb-6 flex items-end justify-between gap-4">
-            <h1 className="text-2xl font-semibold md:text-3xl">{t('title')}</h1>
+            <h1 className="text-2xl font-bold md:text-3xl">{t('title')}</h1>
             {result.total > 0 && (
-              <span className="text-sm tabular-nums text-muted">{t('titles', { n: result.total.toLocaleString() })}</span>
+              <span className="font-mono text-sm tabular-nums text-muted">{t('titles', { n: result.total.toLocaleString() })}</span>
             )}
           </div>
 
-          <FilterBar genres={genres} studios={POPULAR_STUDIOS} value={value} />
+          <FilterBar genres={genres} studios={POPULAR_STUDIOS} value={value} adultEnabled={adultEnabled} />
 
           {failed ? (
             <div className="py-20 text-center text-muted">

@@ -32,6 +32,8 @@ export interface AniListEntry {
   title: string;
   cover: string;
   episodes: number | null;
+  chapters?: number | null;
+  countryOfOrigin?: string | null;
   format: string | null;
   seasonYear: number | null;
   averageScore: number | null;
@@ -76,11 +78,13 @@ interface AuthContextValue {
   anilistLoading: boolean;
   anilistAuthError: string | null;
   anilistLists: AniListListsMap;
+  anilistMangaLists: AniListListsMap;
   login: (id?: string) => boolean;
   logout: () => void;
   setClientId: (id: string) => void;
   refreshAniListLibrary: () => Promise<void>;
   updateAniListEntry: (mediaId: number, status: AniListStatus, progress?: number) => Promise<boolean>;
+  updateAniListMangaEntry: (mediaId: number, status: AniListStatus, progress?: number) => Promise<boolean>;
 
   // Discord OAuth & Rich Presence
   discordUser: DiscordUser | null;
@@ -100,15 +104,20 @@ interface AuthContextValue {
   // Local Library + AniList Favourites sync
   libraryReady: boolean;
   favs: FavItem[];
+  mangaFavs: FavItem[];
   continueMap: Record<string, ContinueItem>;
   isFav: (id: number) => boolean;
   toggleFav: (item: { id: number; title: string; cover: string }) => boolean;
   removeFav: (id: number) => void;
+  isMangaFav: (id: number) => boolean;
+  toggleMangaFav: (item: { id: number; title: string; cover: string }) => boolean;
+  removeMangaFav: (id: number) => void;
   saveContinue: (item: ContinueItem) => void;
   removeContinue: (id: number) => void;
   importLibrary: (data: { favs?: unknown[]; continueWatching?: Record<string, unknown> }) => number;
   clearLibrary: () => void;
   syncAniListProgress: (mediaId: number, progress: number) => Promise<boolean>;
+  syncAniListMangaProgress: (mediaId: number, progress: number) => Promise<boolean>;
 }
 
 const DEFAULT_PRESENCE: DiscordPresenceActivity = {
@@ -125,11 +134,13 @@ const AuthContext = createContext<AuthContextValue>({
   anilistLoading: false,
   anilistAuthError: null,
   anilistLists: emptyAniListLists(),
+  anilistMangaLists: emptyAniListLists(),
   login: () => false,
   logout: () => {},
   setClientId: () => {},
   refreshAniListLibrary: async () => {},
   updateAniListEntry: async () => false,
+  updateAniListMangaEntry: async () => false,
 
   discordUser: null,
   discordConfigured: false,
@@ -147,21 +158,28 @@ const AuthContext = createContext<AuthContextValue>({
 
   libraryReady: false,
   favs: [],
+  mangaFavs: [],
   continueMap: {},
   isFav: () => false,
   toggleFav: () => false,
   removeFav: () => {},
+  isMangaFav: () => false,
+  toggleMangaFav: () => false,
+  removeMangaFav: () => {},
   saveContinue: () => {},
   removeContinue: () => {},
   importLibrary: () => 0,
   clearLibrary: () => {},
-  syncAniListProgress: async () => false
+  syncAniListProgress: async () => false,
+  syncAniListMangaProgress: async () => false
 });
 
 const LS_TOKEN = 'loft_token';
 const LS_EXP = 'loft_token_exp';
 const LS_CLIENT = 'loft_client';
 const LS_FAVS = 'loft_favs';
+const LS_MANGA_FAVS = 'loft_manga_favs';
+const LS_MANGA_PROGRESS = 'loft_manga_progress';
 const LS_CONTINUE = 'loft_continue';
 const LS_RPC = 'loft_discord_rpc';
 const LS_RPC_BROWSING = 'loft_discord_rpc_browsing';
@@ -179,6 +197,24 @@ function readLocalFavs(): FavItem[] {
 function writeLocalFavs(list: FavItem[]) {
   try {
     localStorage.setItem(LS_FAVS, JSON.stringify(list));
+  } catch {
+    /* ignore */
+  }
+}
+
+function readLocalMangaFavs(): FavItem[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LS_MANGA_FAVS) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.sort((a: FavItem, b: FavItem) => b.at - a.at);
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalMangaFavs(list: FavItem[]) {
+  try {
+    localStorage.setItem(LS_MANGA_FAVS, JSON.stringify(list));
   } catch {
     /* ignore */
   }
@@ -213,6 +249,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [anilistLoading, setAnilistLoading] = useState(false);
   const [anilistAuthError, setAnilistAuthError] = useState<string | null>(null);
   const [anilistLists, setAnilistLists] = useState<AniListListsMap>(emptyAniListLists);
+  const [anilistMangaLists, setAnilistMangaLists] = useState<AniListListsMap>(emptyAniListLists);
 
   // Discord state & Rich Presence
   const [discordUser, setDiscordUser] = useState<DiscordUser | null>(null);
@@ -230,16 +267,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Unified Local Library state
   const [libraryReady, setLibraryReady] = useState(false);
   const [favs, setFavs] = useState<FavItem[]>([]);
+  const [mangaFavs, setMangaFavs] = useState<FavItem[]>([]);
   const [continueMap, setContinueMap] = useState<Record<string, ContinueItem>>({});
 
   const favsRef = useRef<FavItem[]>([]);
+  const mangaFavsRef = useRef<FavItem[]>([]);
   const continueRef = useRef<Record<string, ContinueItem>>({});
   const tokenRef = useRef<string | null>(null);
   const anilistFavIdsRef = useRef<Set<number>>(new Set());
+  const anilistMangaFavIdsRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     favsRef.current = favs;
   }, [favs]);
+
+  useEffect(() => {
+    mangaFavsRef.current = mangaFavs;
+  }, [mangaFavs]);
 
   useEffect(() => {
     continueRef.current = continueMap;
@@ -252,10 +296,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Initial local load + AniList hash check + Rich Presence prefs
   useEffect(() => {
     const localFavs = readLocalFavs();
+    const localMangaFavs = readLocalMangaFavs();
     const localCont = readLocalContinue();
     favsRef.current = localFavs;
+    mangaFavsRef.current = localMangaFavs;
     continueRef.current = localCont;
     setFavs(localFavs);
+    setMangaFavs(localMangaFavs);
     setContinueMap(localCont);
     setLibraryReady(true);
 
@@ -463,6 +510,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     coverImage { extraLarge large }
                   }
                 }
+                manga(page: 1, perPage: 50) {
+                  pageInfo { hasNextPage }
+                  nodes {
+                    id
+                    title { romaji english native }
+                    coverImage { extraLarge large }
+                  }
+                }
               }
             }
           }`
@@ -478,6 +533,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setToken(null);
           setViewer(null);
           setAnilistLists(emptyAniListLists());
+          setAnilistMangaLists(emptyAniListLists());
         }
         return;
       }
@@ -489,6 +545,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         title?: { romaji?: string | null; english?: string | null; native?: string | null };
         coverImage?: { extraLarge?: string | null; large?: string | null };
       }> = Array.isArray(v.favourites?.anime?.nodes) ? [...v.favourites.anime.nodes] : [];
+
+      const mangaFavNodes: Array<{
+        id: number;
+        title?: { romaji?: string | null; english?: string | null; native?: string | null };
+        coverImage?: { extraLarge?: string | null; large?: string | null };
+      }> = Array.isArray(v.favourites?.manga?.nodes) ? [...v.favourites.manga.nodes] : [];
 
       if (v.favourites?.anime?.pageInfo?.hasNextPage) {
         const p2Res = await fetch('https://graphql.anilist.co', {
@@ -522,6 +584,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       anilistFavIdsRef.current = new Set(favNodes.map((n) => n.id));
+      anilistMangaFavIdsRef.current = new Set(mangaFavNodes.map((n) => n.id));
 
       if (favNodes.length > 0) {
         const existingMap = new Map<number, FavItem>();
@@ -549,43 +612,109 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const colRes = await fetch('https://graphql.anilist.co', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${activeToken}`
-        },
-        body: JSON.stringify({
-          query: `query($userId: Int) {
-            MediaListCollection(userId: $userId, type: ANIME) {
-              lists {
-                status
-                name
-                isCustomList
-                entries {
-                  id
+      if (mangaFavNodes.length > 0) {
+        const existingMangaMap = new Map<number, FavItem>();
+        for (const item of mangaFavsRef.current) {
+          existingMangaMap.set(item.id, item);
+        }
+        let addedMangaFav = false;
+        const now = Date.now();
+        mangaFavNodes.forEach((node, idx) => {
+          if (!existingMangaMap.has(node.id)) {
+            existingMangaMap.set(node.id, {
+              id: node.id,
+              title: pickTitle(node.title),
+              cover: node.coverImage?.extraLarge || node.coverImage?.large || '',
+              at: now - idx
+            });
+            addedMangaFav = true;
+          }
+        });
+        if (addedMangaFav) {
+          const merged = Array.from(existingMangaMap.values()).sort((a, b) => b.at - a.at);
+          mangaFavsRef.current = merged;
+          setMangaFavs(merged);
+          writeLocalMangaFavs(merged);
+        }
+      }
+
+      const [colRes, mangaColRes] = await Promise.all([
+        fetch('https://graphql.anilist.co', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${activeToken}`
+          },
+          body: JSON.stringify({
+            query: `query($userId: Int) {
+              MediaListCollection(userId: $userId, type: ANIME) {
+                lists {
                   status
-                  progress
-                  score(format: POINT_10_DECIMAL)
-                  updatedAt
-                  media {
+                  name
+                  isCustomList
+                  entries {
                     id
-                    episodes
-                    format
-                    seasonYear
-                    averageScore
-                    isAdult
-                    title { romaji english native }
-                    coverImage { extraLarge large }
+                    status
+                    progress
+                    score(format: POINT_10_DECIMAL)
+                    updatedAt
+                    media {
+                      id
+                      episodes
+                      format
+                      seasonYear
+                      averageScore
+                      isAdult
+                      title { romaji english native }
+                      coverImage { extraLarge large }
+                    }
                   }
                 }
               }
-            }
-          }`,
-          variables: { userId: v.id }
-        })
-      });
+            }`,
+            variables: { userId: v.id }
+          })
+        }),
+        fetch('https://graphql.anilist.co', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${activeToken}`
+          },
+          body: JSON.stringify({
+            query: `query($userId: Int) {
+              MediaListCollection(userId: $userId, type: MANGA) {
+                lists {
+                  status
+                  name
+                  isCustomList
+                  entries {
+                    id
+                    status
+                    progress
+                    score(format: POINT_10_DECIMAL)
+                    updatedAt
+                    media {
+                      id
+                      chapters
+                      countryOfOrigin
+                      format
+                      averageScore
+                      isAdult
+                      startDate { year }
+                      title { romaji english native }
+                      coverImage { extraLarge large }
+                    }
+                  }
+                }
+              }
+            }`,
+            variables: { userId: v.id }
+          })
+        }).catch(() => null)
+      ]);
 
       const colJson = await colRes.json();
       const rawLists = colJson?.data?.MediaListCollection?.lists;
@@ -626,6 +755,85 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setAnilistLists(grouped);
 
+      // Parse AniList MANGA collection
+      const groupedManga = emptyAniListLists();
+      if (mangaColRes?.ok) {
+        const mangaColJson = await mangaColRes.json().catch(() => null);
+        const rawMangaLists = mangaColJson?.data?.MediaListCollection?.lists;
+        const seenMangaByStatus = new Map<AniListStatus, Set<number>>();
+        ANILIST_STATUSES.forEach((st) => seenMangaByStatus.set(st, new Set()));
+
+        if (Array.isArray(rawMangaLists)) {
+          for (const list of rawMangaLists) {
+            const entries = Array.isArray(list.entries) ? list.entries : [];
+            for (const e of entries) {
+              const st = (e.status || list.status) as AniListStatus | undefined;
+              if (!st || !groupedManga[st] || !e.media?.id) continue;
+              const seen = seenMangaByStatus.get(st)!;
+              if (seen.has(e.media.id)) continue;
+              seen.add(e.media.id);
+              groupedManga[st].push({
+                id: e.id,
+                mediaId: e.media.id,
+                status: st,
+                progress: Number(e.progress) || 0,
+                score: Number(e.score) || 0,
+                updatedAt: Number(e.updatedAt) || 0,
+                title: pickTitle(e.media.title),
+                cover: e.media.coverImage?.extraLarge || e.media.coverImage?.large || '',
+                episodes: null,
+                chapters: typeof e.media.chapters === 'number' ? e.media.chapters : null,
+                countryOfOrigin: e.media.countryOfOrigin ?? null,
+                format: e.media.format ?? null,
+                seasonYear: typeof e.media.startDate?.year === 'number' ? e.media.startDate.year : null,
+                averageScore: typeof e.media.averageScore === 'number' ? e.media.averageScore : null,
+                isAdult: Boolean(e.media.isAdult)
+              });
+            }
+          }
+        }
+        for (const st of ANILIST_STATUSES) {
+          groupedManga[st].sort((a, b) => b.updatedAt - a.updatedAt);
+        }
+      }
+      setAnilistMangaLists(groupedManga);
+
+      // Cross-device Continue Reading sync from AniList CURRENT & REPEATING manga entries
+      const activeMangaEntries = [...groupedManga.CURRENT, ...groupedManga.REPEATING];
+      if (activeMangaEntries.length > 0) {
+        try {
+          const rawMp = localStorage.getItem(LS_MANGA_PROGRESS);
+          const mp = rawMp
+            ? (JSON.parse(rawMp) as Record<
+                string,
+                { chapterId?: string; chapterNum: string; title?: string; cover?: string; updatedAt: number }
+              >)
+            : {};
+          let mpChanged = false;
+          for (const entry of activeMangaEntries) {
+            if (entry.progress <= 0) continue;
+            const key = String(entry.mediaId);
+            const existing = mp[key];
+            const existingNum = Number(existing?.chapterNum) || 0;
+            if (!existing || entry.progress > existingNum) {
+              mp[key] = {
+                chapterId: existing?.chapterId,
+                chapterNum: String(entry.progress),
+                title: entry.title,
+                cover: entry.cover,
+                updatedAt: Math.max(entry.updatedAt ? entry.updatedAt * 1000 : Date.now(), existing?.updatedAt || 0)
+              };
+              mpChanged = true;
+            }
+          }
+          if (mpChanged) {
+            localStorage.setItem(LS_MANGA_PROGRESS, JSON.stringify(mp));
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+
       // Cross-device Continue Watching sync from AniList CURRENT & REPEATING entries
       const activeEntries = [...grouped.CURRENT, ...grouped.REPEATING];
       if (activeEntries.length > 0) {
@@ -664,7 +872,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!token) {
       setViewer(null);
       setAnilistLists(emptyAniListLists());
+      setAnilistMangaLists(emptyAniListLists());
       anilistFavIdsRef.current = new Set();
+      anilistMangaFavIdsRef.current = new Set();
       return;
     }
     fetchAniListAll(token);
@@ -708,7 +918,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     setViewer(null);
     setAnilistLists(emptyAniListLists());
+    setAnilistMangaLists(emptyAniListLists());
     anilistFavIdsRef.current = new Set();
+    anilistMangaFavIdsRef.current = new Set();
   }, []);
 
   const syncAniListFavoriteMutation = useCallback((mediaId: number, shouldBeFavorite: boolean) => {
@@ -748,6 +960,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
   }, []);
 
+  const syncAniListMangaFavoriteMutation = useCallback((mangaId: number, shouldBeFavorite: boolean) => {
+    const activeToken = tokenRef.current;
+    if (!activeToken) return;
+    const currentlyOnAniList = anilistMangaFavIdsRef.current.has(mangaId);
+    if (shouldBeFavorite === currentlyOnAniList) return;
+
+    if (shouldBeFavorite) anilistMangaFavIdsRef.current.add(mangaId);
+    else anilistMangaFavIdsRef.current.delete(mangaId);
+
+    fetch('https://graphql.anilist.co', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${activeToken}`
+      },
+      body: JSON.stringify({
+        query: 'mutation($id: Int) { ToggleFavourite(mangaId: $id) { manga { nodes { id } } } }',
+        variables: { id: mangaId }
+      })
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const nodes = j?.data?.ToggleFavourite?.manga?.nodes;
+        if (Array.isArray(nodes)) {
+          anilistMangaFavIdsRef.current = new Set(nodes.map((n: { id: number }) => n.id));
+        } else if (!j?.data) {
+          if (currentlyOnAniList) anilistMangaFavIdsRef.current.add(mangaId);
+          else anilistMangaFavIdsRef.current.delete(mangaId);
+        }
+      })
+      .catch(() => {
+        if (currentlyOnAniList) anilistMangaFavIdsRef.current.add(mangaId);
+        else anilistMangaFavIdsRef.current.delete(mangaId);
+      });
+  }, []);
+
   const isFav = useCallback((id: number) => favs.some((f) => f.id === id), [favs]);
 
   const toggleFav = useCallback(
@@ -776,6 +1025,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       syncAniListFavoriteMutation(id, false);
     },
     [syncAniListFavoriteMutation]
+  );
+
+  const isMangaFav = useCallback((id: number) => mangaFavs.some((f) => f.id === id), [mangaFavs]);
+
+  const toggleMangaFav = useCallback(
+    (item: { id: number; title: string; cover: string }): boolean => {
+      const current = mangaFavsRef.current;
+      const exists = current.some((f) => f.id === item.id);
+      const nextAdded = !exists;
+      const next = exists
+        ? current.filter((f) => f.id !== item.id)
+        : [{ id: item.id, title: item.title, cover: item.cover, at: Date.now() }, ...current];
+      mangaFavsRef.current = next;
+      setMangaFavs(next);
+      writeLocalMangaFavs(next);
+      syncAniListMangaFavoriteMutation(item.id, nextAdded);
+      return nextAdded;
+    },
+    [syncAniListMangaFavoriteMutation]
+  );
+
+  const removeMangaFav = useCallback(
+    (id: number) => {
+      const next = mangaFavsRef.current.filter((f) => f.id !== id);
+      mangaFavsRef.current = next;
+      setMangaFavs(next);
+      writeLocalMangaFavs(next);
+      syncAniListMangaFavoriteMutation(id, false);
+    },
+    [syncAniListMangaFavoriteMutation]
   );
 
   const saveContinue = useCallback((item: ContinueItem) => {
@@ -929,10 +1208,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearLibrary = useCallback(() => {
     favsRef.current = [];
+    mangaFavsRef.current = [];
     continueRef.current = {};
     setFavs([]);
+    setMangaFavs([]);
     setContinueMap({});
     localStorage.removeItem(LS_FAVS);
+    localStorage.removeItem(LS_MANGA_FAVS);
     localStorage.removeItem(LS_CONTINUE);
   }, []);
 
@@ -945,11 +1227,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         anilistLoading,
         anilistAuthError,
         anilistLists,
+        anilistMangaLists,
         login,
         logout,
         setClientId,
         refreshAniListLibrary,
         updateAniListEntry,
+        updateAniListMangaEntry: updateAniListEntry,
         discordUser,
         discordConfigured,
         discordCallbackUrl,
@@ -965,15 +1249,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         updatePresence,
         libraryReady,
         favs,
+        mangaFavs,
         continueMap,
         isFav,
         toggleFav,
         removeFav,
+        isMangaFav,
+        toggleMangaFav,
+        removeMangaFav,
         saveContinue,
         removeContinue,
         importLibrary,
         clearLibrary,
-        syncAniListProgress
+        syncAniListProgress,
+        syncAniListMangaProgress: syncAniListProgress
       }}
     >
       {children}

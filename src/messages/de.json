@@ -12,7 +12,8 @@
     "signOut": "Abmelden",
     "aniListProfile": "AniList-Profil",
     "about": "Über",
-    "schedule": "Sendeplan"
+    "schedule": "Sendeplan",
+    "manga": "Manga"
   },
   "hero": {
     "featured": "Empfohlen",
@@ -43,11 +44,11 @@
   "episodes": "Episoden",
   "browse": {
     "title": "Durchsuchen",
-    "anyYear": "Jedes Jahr",
-    "anySeason": "Jede Saison",
-    "anyFormat": "Jedes Format",
-    "anyGenre": "Jedes Genre",
-    "anyStudio": "Jedes Studio",
+    "anyYear": "Jahr",
+    "anySeason": "Saison",
+    "anyFormat": "Format",
+    "anyGenre": "Genre",
+    "anyStudio": "Studio",
     "clear": "Zurücksetzen",
     "loadMore": "Mehr laden",
     "noMatch": "Keine Titel passen zu diesen Filtern.",
@@ -62,7 +63,17 @@
     "sort": "Sortieren",
     "prevPage": "Zurück",
     "nextPage": "Weiter",
-    "pageNum": "Seite {page}"
+    "pageNum": "Seite {page}",
+    "seasonChart": "Saison-Plan",
+    "allFormats": "Format",
+    "allGenres": "Genre",
+    "reset": "Zurücksetzen",
+    "popular": "Beliebt",
+    "trending": "Im Trend",
+    "topRated": "Bestbewertet",
+    "newest": "Neueste",
+    "categoriesAndFilters": "Kategorien & Filter",
+    "sortBy": "Sortieren nach"
   },
   "search": {
     "title": "Suche",
@@ -163,7 +174,33 @@
     "apiSub": "Kostenlose REST-API ohne eigenen Medienserver — Katalog, Episoden, mehrsprachige VTT-Untertitel, Skip-Zeiten und HLS-Quellen.",
     "apiCopy": "URL kopieren",
     "apiCopied": "Kopiert",
-    "apiOpen": "JSON öffnen"
+    "apiOpen": "JSON öffnen",
+    "privacyMode": "Privatsphäre-Modus",
+    "privacyModeSub": "Verbirgt die Reihe Weiterschauen auf der Startseite.",
+    "trackersTitle": "Tracker & Synchronisierung",
+    "trackersSub": "Verbinde AniList für Zwei-Wege-Sync oder verwalte deine Tracker.",
+    "manageTrackers": "Tracker verwalten",
+    "trackerDisconnected": "Nicht verbunden",
+    "trackerConnect": "Verbinden",
+    "trackerSoonSub": "Direkte OAuth-Synchronisierung folgt bald",
+    "trackerSoon": "Bald",
+    "clearCache": "App-Cache leeren",
+    "cacheCleared": "Zwischengespeicherte Daten gelöscht.",
+    "shortcutsBtn": "Tastenkürzel",
+    "shortcutsTitle": "Tastenkürzel",
+    "shortcutSearch": "Schnellsuche fokussieren",
+    "shortcutNav": "Fokus oder Episoden wechseln",
+    "shortcutEp": "Nächste / vorherige Episode",
+    "shortcutFs": "Vollbild umschalten",
+    "shortcutLights": "Kinomodus (Licht aus)",
+    "shortcutReload": "Player neu laden",
+    "shortcutCompanion": "Begleiter ein-/ausblenden",
+    "shortcutEsc": "Dialoge & Menüs schließen",
+    "newEpisodesTitle": "Neue Episoden",
+    "newEpisodesSub": "Werde benachrichtigt, wenn eine neue Folge eines gespeicherten oder laufenden Animes erscheint.",
+    "enableNotifications": "Benachrichtigungen aktivieren",
+    "notificationsEnabled": "Benachrichtigungen aktiv",
+    "notificationsDenied": "In den Browsereinstellungen blockiert."
   },
   "player": {
     "prev": "Zurück",
@@ -212,7 +249,22 @@
     "viewAnimePage": "Anime-Seite",
     "jumpToEp": "Zu EP",
     "upNext": "Als Nächstes",
-    "watchNowBtn": "Jetzt ansehen"
+    "watchNowBtn": "Jetzt ansehen",
+    "watchParty": "Watch Party",
+    "watchPartyDesc": "Erstelle einen synchronen Raum oder tritt per Code bei, um gemeinsam zu schauen.",
+    "partyHosting": "Raum-Host",
+    "partyJoined": "Im Raum",
+    "partyCopied": "Link kopiert!",
+    "partyCopyLink": "Einladungslink kopieren",
+    "partyLeave": "Raum verlassen",
+    "partyCreate": "Watch Party erstellen",
+    "partyCodePlaceholder": "Raumcode (z.B. LOFT42)",
+    "partyJoin": "Beitreten",
+    "subPosTop": "Oben",
+    "subPosBottom": "Unten",
+    "skipIntroFallback": "Intro überspringen (+85s)",
+    "audioTrack": "Ton",
+    "dubUnavailable": "Dub für diese Folge nicht verfügbar · Untertitel aktiv"
   },
   "sorts": {
     "popular": "Beliebt",
@@ -269,7 +321,16 @@
       "ALTERNATIVE": "Alternative",
       "SPIN_OFF": "Spin-off",
       "SUMMARY": "Zusammenfassung"
-    }
+    },
+    "studioLabel": "Studio",
+    "staffLabel": "Produktionsteam",
+    "charactersTitle": "Charaktere & Synchronsprecher",
+    "reviewsTitle": "Community-Bewertungen",
+    "reviewPlaceholder": "Schreibe eine spoilerfreie Bewertung zu diesem Anime…",
+    "reviewDeviceHint": "Lokal auf diesem Gerät gespeichert.",
+    "postReview": "Bewertung posten",
+    "noReviewsYet": "Noch keine Bewertungen. Sei der Erste!",
+    "guestReviewer": "Loft-Zuschauer"
   },
   "actions": {
     "surprise": "Überrasch mich"
@@ -282,7 +343,9 @@
     "nextTip": "Nächster Tipp",
     "hideYuki": "Kubo ausblenden",
     "showYuki": "Kubo einblenden",
-    "backToTop": "Nach oben"
+    "backToTop": "Nach oben",
+    "cycleCompanion": "Begleiter wechseln",
+    "cycleAccessory": "Accessoire wechseln"
   },
   "a11y": {
     "skip": "Zum Inhalt springen"
@@ -327,7 +390,19 @@
       "DROPPED": "Abgebrochen",
       "COMPLETED": "Abgeschlossen"
     },
-    "emptyStatus": "Noch kein Anime in dieser AniList-Kategorie."
+    "emptyStatus": "Noch kein Anime in dieser AniList-Kategorie.",
+    "animeTab": "Anime",
+    "mangaTab": "Manga",
+    "emptyMangaStatus": "Kein Manga in dieser AniList-Kategorie.",
+    "readChProgress": "KAP {ch}",
+    "mangaStatuses": {
+      "CURRENT": "Am Lesen",
+      "REPEATING": "Erneut lesen",
+      "PLANNING": "Geplant",
+      "PAUSED": "Pausiert",
+      "DROPPED": "Abgebrochen",
+      "COMPLETED": "Abgeschlossen"
+    }
   },
   "discord": {
     "title": "Discord-Konto & Rich Presence",
@@ -416,5 +491,64 @@
       "subs-only": "Untertitel OK",
       "error": "Nicht verfügbar"
     }
+  },
+  "cardMenu": {
+    "open": "Schnellaktionen",
+    "watchNow": "Jetzt ansehen",
+    "watchEp": "EP {ep} ansehen",
+    "continueEp": "Weiter mit EP {ep}",
+    "markContinue": "Zu Weiterschauen hinzufügen",
+    "addedContinue": "In Weiterschauen gespeichert",
+    "downloadOffline": "Episode offline speichern",
+    "statusLabel": "Listenstatus",
+    "signInHint": "Mit AniList anmelden für Status-Sync."
+  },
+  "manga": {
+    "title": "Manga & Manhwa",
+    "subtitle": "Lies japanische Manga, koreanische Manhwa und Manhua in voller Auflösung und vielen Sprachen.",
+    "originAll": "Alle",
+    "originJP": "Manga (JP)",
+    "originKR": "Manhwa (KR)",
+    "originCN": "Manhua (CN)",
+    "hentaiTab": "+18 Hentai / Doujin",
+    "searchPlaceholder": "Manga, Manhwa oder Autor suchen…",
+    "searchBtn": "Suchen",
+    "formatManga": "Manga",
+    "formatOneShot": "One-Shot",
+    "formatNovel": "Light Novel",
+    "notFoundTitle": "Manga nicht gefunden",
+    "notFoundDesc": "Dieser Titel ist nicht verfügbar oder erfordert 18+-Inhalte in den Einstellungen.",
+    "backToManga": "Zurück zu Manga",
+    "moreLikeThis": "Ähnliche Titel",
+    "loadingChapters": "Verfügbare Kapitel werden geladen…",
+    "noChaptersTitle": "Keine Kapitel gefunden",
+    "noChaptersDesc": "Für diesen Titel gibt es derzeit keine öffentlichen Kapitel auf MangaDex.",
+    "openMangaDex": "Auf MangaDex öffnen",
+    "prevChapter": "Vorh. Kapitel",
+    "nextChapter": "Nächstes Kapitel",
+    "chapterSelect": "Kapitel wählen",
+    "languageLabel": "Sprache",
+    "modeWebtoon": "Webtoon-Scroll",
+    "modePaged": "Seite für Seite",
+    "loadingPages": "Lade hochauflösende Seiten…",
+    "pagesUnavailable": "Seiten konnten nicht geladen werden.",
+    "prevPageBtn": "Vorherige Seite",
+    "nextPageBtn": "Nächste Seite",
+    "allLanguages": "Sprache",
+    "chaptersList": "Kapitelliste",
+    "readNow": "Kapitel 1 lesen",
+    "continueReading": "Weiter Kap. {ch}",
+    "backToChapters": "Zurück zu Kapiteln",
+    "sameAuthorWorks": "Werke desselben Autors",
+    "authorLabel": "Autor & Team",
+    "relatedWorks": "Verwandte Titel",
+    "sortAsc": "Aufsteigend",
+    "sortDesc": "Neueste zuerst",
+    "chapterNum": "Kap. {ch}",
+    "pagesCount": "{n} Seiten",
+    "readBadge": "Gelesen",
+    "searchChapter": "Kapitel filtern…",
+    "syncAnilist": "Auf AniList speichern",
+    "syncedAnilist": "Kap. {ch} gespeichert!"
   }
 }

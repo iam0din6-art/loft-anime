@@ -1,30 +1,182 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Film } from 'lucide-react';
+
+interface PosterResolution {
+  poster: string | null;
+  fanart: string | null;
+  candidates: string[];
+}
+
+const posterClientCache = new Map<number, PosterResolution>();
+const posterInFlight = new Map<number, Promise<PosterResolution | null>>();
+
+function fetchPosterResolution(animeId: number): Promise<PosterResolution | null> {
+  const cached = posterClientCache.get(animeId);
+  if (cached) return Promise.resolve(cached);
+
+  const pending = posterInFlight.get(animeId);
+  if (pending) return pending;
+
+  const p = fetch(`/api/v1/poster/${animeId}`)
+    .then((r) => (r.ok ? (r.json() as Promise<PosterResolution>) : null))
+    .then((data) => {
+      if (data) posterClientCache.set(animeId, data);
+      return data;
+    })
+    .catch(() => null)
+    .finally(() => {
+      posterInFlight.delete(animeId);
+    });
+
+  posterInFlight.set(animeId, p);
+  return p;
+}
 
 export function CoverImage({
   src,
+  fallbackSrc,
+  animeId,
+  preferHighRes = true,
   alt = '',
   className = 'h-full w-full object-cover',
   fallbackTitle,
   loading = 'lazy'
 }: {
   src: string;
+  fallbackSrc?: string | null;
+  animeId?: number;
+  preferHighRes?: boolean;
   alt?: string;
   className?: string;
   fallbackTitle?: string;
   loading?: 'lazy' | 'eager';
 }) {
-  const [failed, setFailed] = useState(!src);
+  const [activeSrc, setActiveSrc] = useState(src);
+  const [failed, setFailed] = useState(!src && !fallbackSrc);
+  const triedSetRef = useRef<Set<string>>(new Set());
+  const imgRef = useRef<HTMLImageElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const upgradedRef = useRef(false);
 
   useEffect(() => {
-    setFailed(!src);
-  }, [src]);
+    triedSetRef.current = new Set();
+    upgradedRef.current = false;
+    if (src) {
+      setActiveSrc(src);
+      setFailed(false);
+    } else if (fallbackSrc) {
+      setActiveSrc(fallbackSrc);
+      setFailed(false);
+    } else {
+      setActiveSrc('');
+      setFailed(true);
+    }
+  }, [src, fallbackSrc, animeId]);
 
-  if (failed || !src) {
+  useEffect(() => {
+    if (!animeId || !preferHighRes || upgradedRef.current) return;
+    let cancelled = false;
+
+    const tryUpgradeHighRes = async () => {
+      if (cancelled || upgradedRef.current) return;
+      upgradedRef.current = true;
+      const res = await fetchPosterResolution(animeId);
+      if (cancelled || !res) return;
+
+      const pool = [res.poster, ...(res.candidates || [])].filter(
+        (u): u is string => Boolean(u && u !== activeSrc && !triedSetRef.current.has(u))
+      );
+      if (!pool.length) return;
+
+      const isSmallSource = src.includes('/cover/medium/') || src.includes('/cover/small/');
+      const minWidth = isSmallSource ? 420 : 540;
+
+      // Test candidates quietly in order, accepting only true portrait posters up to ~1080p quality
+      for (const candidate of pool.slice(0, 3)) {
+        if (cancelled) return;
+        const ok = await new Promise<boolean>((resolve) => {
+          const pre = new window.Image();
+          pre.referrerPolicy = 'no-referrer';
+          pre.onload = () => {
+            const isPortrait = pre.naturalHeight >= pre.naturalWidth * 1.12;
+            const isCrisp = pre.naturalWidth >= minWidth && pre.naturalHeight >= 680;
+            resolve(isPortrait && isCrisp);
+          };
+          pre.onerror = () => resolve(false);
+          pre.src = candidate;
+        });
+        if (ok && !cancelled) {
+          setActiveSrc(candidate);
+          setFailed(false);
+          return;
+        }
+      }
+    };
+
+    if (loading === 'eager') {
+      tryUpgradeHighRes();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const node = imgRef.current || containerRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      tryUpgradeHighRes();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          tryUpgradeHighRes();
+        }
+      },
+      { rootMargin: '260px' }
+    );
+    io.observe(node);
+
+    return () => {
+      cancelled = true;
+      io.disconnect();
+    };
+  }, [animeId, preferHighRes, loading, activeSrc, src]);
+
+  async function handleImgError() {
+    if (activeSrc) triedSetRef.current.add(activeSrc);
+
+    if (fallbackSrc && !triedSetRef.current.has(fallbackSrc)) {
+      triedSetRef.current.add(fallbackSrc);
+      setActiveSrc(fallbackSrc);
+      return;
+    }
+
+    if (animeId) {
+      const res = await fetchPosterResolution(animeId);
+      const pool = [res?.poster, ...(res?.candidates || []), res?.fanart].filter(
+        (u): u is string => Boolean(u && !triedSetRef.current.has(u))
+      );
+      if (pool.length > 0) {
+        triedSetRef.current.add(pool[0]);
+        setActiveSrc(pool[0]);
+        return;
+      }
+    }
+
+    setFailed(true);
+  }
+
+  if (failed || !activeSrc) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-raised via-card to-surface p-3 text-center text-muted">
+      <div
+        ref={containerRef}
+        className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-raised via-card to-surface p-3 text-center text-muted"
+      >
         <Film className="h-7 w-7 opacity-60" aria-hidden="true" />
         {fallbackTitle && <span className="clamp-2 text-xs font-medium text-text/80">{fallbackTitle}</span>}
       </div>
@@ -34,12 +186,13 @@ export function CoverImage({
   return (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
-      src={src}
+      ref={imgRef}
+      src={activeSrc}
       alt={alt}
       loading={loading}
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={handleImgError}
       className={className}
     />
   );

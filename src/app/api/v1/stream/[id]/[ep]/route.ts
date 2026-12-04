@@ -3,6 +3,7 @@ import { getMedia, titleOf } from '@/lib/anilist';
 import {
   extractCrossIds,
   fetchAniZipRaw,
+  probeAudioAvailability,
   resolveEmbedServers,
   resolveHlsFromEndpoints,
   resolveSkipIntervals,
@@ -41,14 +42,21 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
     const resolvedTitle = titleParam || (media ? titleOf(media, 'en') : '');
     const resolvedFormat = formatParam || media?.format || crossIds.type || '';
 
-    const [subData, skipIntervals, embedServers, hlsData] = await Promise.all([
+    const [subData, skipIntervals, embedServers, hlsData, probedAudioAvail] = await Promise.all([
       resolveSubtitlesForEpisode(anilistId, ep, resolvedFormat),
       resolveSkipIntervals(malId, ep),
       skipProbes ? Promise.resolve([]) : resolveEmbedServers({ anilistId, malId, ep, audio }),
-      resolvedTitle
-        ? resolveHlsFromEndpoints({ title: resolvedTitle, ep, audio, customEndpoint })
-        : Promise.resolve({ configured: false, sources: [], tracks: [], intro: null, outro: null })
+      resolveHlsFromEndpoints({ anilistId, title: resolvedTitle, ep, audio, customEndpoint }),
+      audio === 'sub'
+        ? probeAudioAvailability({ anilistId, title: resolvedTitle, ep })
+        : Promise.resolve(null)
     ]);
+
+    const audioAvailability =
+      probedAudioAvail ??
+      (hlsData.sources.length > 0
+        ? { sub: true, dub: true, dubLangs: ['en'] }
+        : { sub: true, dub: false, dubLangs: [] });
 
     // Merge HLS-derived intro/outro when AniSkip doesn't have entries
     const mergedSkips = [...skipIntervals];
@@ -67,6 +75,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
         imdbId: subData.imdbId || crossIds.imdbId,
         episode: ep,
         audio,
+        audioAvailability,
         servers: embedServers,
         hls: {
           configured: hlsData.configured,
