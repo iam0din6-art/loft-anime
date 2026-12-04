@@ -96,9 +96,11 @@ interface AuthContextValue {
   logoutDiscord: () => Promise<void>;
   rpcEnabled: boolean;
   rpcShowBrowsing: boolean;
+  rpcSyncKey: string;
   presence: DiscordPresenceActivity;
   setRpcEnabled: (enabled: boolean) => void;
   setRpcShowBrowsing: (enabled: boolean) => void;
+  regenerateRpcSyncKey: () => void;
   updatePresence: (activity: Omit<DiscordPresenceActivity, 'startedAt'> & { startedAt?: number }) => void;
 
   // Local Library + AniList Favourites sync
@@ -151,9 +153,11 @@ const AuthContext = createContext<AuthContextValue>({
   logoutDiscord: async () => {},
   rpcEnabled: false,
   rpcShowBrowsing: true,
+  rpcSyncKey: '',
   presence: DEFAULT_PRESENCE,
   setRpcEnabled: () => {},
   setRpcShowBrowsing: () => {},
+  regenerateRpcSyncKey: () => {},
   updatePresence: () => {},
 
   libraryReady: false,
@@ -183,6 +187,24 @@ const LS_MANGA_PROGRESS = 'loft_manga_progress';
 const LS_CONTINUE = 'loft_continue';
 const LS_RPC = 'loft_discord_rpc';
 const LS_RPC_BROWSING = 'loft_discord_rpc_browsing';
+const LS_RPC_KEY = 'loft_rpc_sync_key';
+
+function generateRpcSyncKey(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  let out = 'loft_';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(18);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length; i += 1) {
+      out += alphabet[bytes[i] % alphabet.length];
+    }
+    return out;
+  }
+  for (let i = 0; i < 18; i += 1) {
+    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return out;
+}
 
 function readLocalFavs(): FavItem[] {
   try {
@@ -259,10 +281,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [discordAuthError, setDiscordAuthError] = useState<string | null>(null);
   const [rpcEnabled, setRpcEnabledState] = useState(false);
   const [rpcShowBrowsing, setRpcShowBrowsingState] = useState(true);
+  const [rpcSyncKey, setRpcSyncKeyState] = useState('');
   const [presence, setPresence] = useState<DiscordPresenceActivity>(() => ({
     ...DEFAULT_PRESENCE,
     startedAt: Date.now()
   }));
+  const hadRpcActiveRef = useRef(false);
 
   // Unified Local Library state
   const [libraryReady, setLibraryReady] = useState(false);
@@ -306,8 +330,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setContinueMap(localCont);
     setLibraryReady(true);
 
-    setRpcEnabledState(localStorage.getItem(LS_RPC) === '1');
+    const initialRpc = localStorage.getItem(LS_RPC) === '1';
+    setRpcEnabledState(initialRpc);
+    if (initialRpc) hadRpcActiveRef.current = true;
     setRpcShowBrowsingState(localStorage.getItem(LS_RPC_BROWSING) !== '0');
+
+    const storedRpcKey = localStorage.getItem(LS_RPC_KEY) || '';
+    if (/^[a-zA-Z0-9_-]{8,64}$/.test(storedRpcKey)) {
+      setRpcSyncKeyState(storedRpcKey);
+    } else {
+      const freshKey = generateRpcSyncKey();
+      localStorage.setItem(LS_RPC_KEY, freshKey);
+      setRpcSyncKeyState(freshKey);
+    }
 
     const hash = window.location.hash;
     if (hash.includes('access_token=')) {
@@ -353,10 +388,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Keep browser Rich Presence tags & bridge synced
+  // Keep browser Rich Presence tags & desktop bridge relay synced
   useEffect(() => {
     syncPresenceToBrowser(rpcEnabled, presence);
-  }, [rpcEnabled, presence]);
+    if (!rpcSyncKey) return;
+    if (!rpcEnabled && !hadRpcActiveRef.current) return;
+    if (rpcEnabled) hadRpcActiveRef.current = true;
+
+    const timer = window.setTimeout(() => {
+      fetch('/api/v1/presence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          key: rpcSyncKey,
+          activity: rpcEnabled
+            ? presence
+            : {
+                mode: 'idle',
+                details: 'Anime Loft',
+                state: ''
+              }
+        })
+      }).catch(() => {});
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [rpcEnabled, presence, rpcSyncKey]);
 
   const setRpcEnabled = useCallback((enabled: boolean) => {
     setRpcEnabledState(enabled);
@@ -371,6 +428,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setRpcShowBrowsingState(enabled);
     try {
       localStorage.setItem(LS_RPC_BROWSING, enabled ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const regenerateRpcSyncKey = useCallback(() => {
+    const freshKey = generateRpcSyncKey();
+    setRpcSyncKeyState(freshKey);
+    try {
+      localStorage.setItem(LS_RPC_KEY, freshKey);
     } catch {
       /* ignore */
     }
@@ -1243,9 +1310,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         logoutDiscord,
         rpcEnabled,
         rpcShowBrowsing,
+        rpcSyncKey,
         presence,
         setRpcEnabled,
         setRpcShowBrowsing,
+        regenerateRpcSyncKey,
         updatePresence,
         libraryReady,
         favs,

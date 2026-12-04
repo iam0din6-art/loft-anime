@@ -68,8 +68,8 @@ export const POPULAR_STUDIOS: { id: number; name: string }[] = [
 
 const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
   trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) } }
-  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
-  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], __ADULT__) { ${MEDIA_FIELDS} } }
+  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) } }
+  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) } }
   top: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC __ADULT__) { ${MEDIA_FIELDS} } }
   movies: Page(perPage: 20) { media(type: ANIME, format: MOVIE, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
   upcoming: Page(perPage: 20) { media(type: ANIME, status: NOT_YET_RELEASED, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
@@ -147,10 +147,15 @@ function currentSeason() {
   return { season: seasons[Math.floor(d.getMonth() / 3)], year: d.getFullYear() };
 }
 
+function currentUtcDayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export async function getHomeData(): Promise<HomeData> {
   const { season, year } = currentSeason();
   const nsfw = adultVar() === null ? 'nsfw' : 'sfw';
-  const cacheKey = `home:${nsfw}:${season}:${year}`;
+  const dayKey = currentUtcDayKey();
+  const cacheKey = `home:${dayKey}:${nsfw}:${season}:${year}`;
   const { hit, fresh } = getCached<HomeData>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -174,12 +179,47 @@ export async function getHomeData(): Promise<HomeData> {
       upcoming: d.upcoming?.media ?? [],
       classics: d.classics?.media ?? []
     };
-    setCached(cacheKey, data, 2 * 60 * 1000);
+    setCached(cacheKey, data, 15 * 60 * 1000);
     return data;
   } catch (err) {
     if (hit) return hit;
     throw err;
   }
+}
+
+export function getDailySpotlight(data: HomeData, count = 6): Media[] {
+  const poolMap = new Map<number, Media>();
+  for (const list of [data.airing, data.trending, data.season]) {
+    for (const m of list) {
+      if (!poolMap.has(m.id)) poolMap.set(m.id, m);
+    }
+  }
+  const all = Array.from(poolMap.values());
+  if (!all.length) return [];
+
+  const rich = all.filter((m) => Boolean(m.bannerImage) && (m.averageScore ?? 0) >= 65);
+  const candidates = rich.length >= count ? rich : all.filter((m) => Boolean(m.bannerImage));
+  const list = candidates.length >= 3 ? candidates : all;
+
+  const dayIndex = Math.floor(Date.now() / 86_400_000);
+  const picked: Media[] = [];
+  const used = new Set<number>();
+  const step = Math.max(1, Math.floor(list.length / count));
+
+  for (let i = 0; i < count && picked.length < list.length; i++) {
+    let idx = (dayIndex * 3 + i * step) % list.length;
+    let guard = 0;
+    while (used.has(list[idx].id) && guard < list.length) {
+      idx = (idx + 1) % list.length;
+      guard++;
+    }
+    const item = list[idx];
+    if (!used.has(item.id)) {
+      used.add(item.id);
+      picked.push(item);
+    }
+  }
+  return picked;
 }
 
 export function titleOf(m: Pick<Media, 'title'>, locale: string): string {

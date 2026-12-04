@@ -228,6 +228,18 @@ export function HeroCarousel({
             </div>
           )}
         </div>
+
+        {slides.length > 1 && !prefersReducedMotion && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2.5px] bg-white/10">
+            <motion.div
+              key={`${m.id}-${idx}-${paused ? 'p' : 'r'}`}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: paused ? 0 : 1 }}
+              transition={{ duration: paused ? 0.15 : 7.5, ease: 'linear' }}
+              className="h-full w-full origin-left bg-gradient-to-r from-accent via-accent-hi to-accent"
+            />
+          </div>
+        )}
       </div>
     </section>
   );

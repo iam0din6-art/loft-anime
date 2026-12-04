@@ -8,11 +8,22 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(
     {
       name: 'Anime Loft Serverless API',
-      version: '1.0.0',
+      version: '2.6.0',
       serverless: true,
       description:
-        'Zero-cost serverless anime catalog, episode metadata, multi-language WebVTT subtitles, AniSkip timestamps, embed server health, and HLS extractor aggregator.',
-      sources: ['AniList GraphQL', 'Ani.zip', 'Kitsu', 'AniSkip', 'OpenSubtitles Community', 'Embed Prober', 'AniWatch HLS'],
+        'Open-source, zero-hosting serverless anime & manga metadata aggregator, WebVTT subtitles normalizer, AniSkip timestamps, Watch Party sync, and multi-tracker bridge.',
+      sources: [
+        'AniList GraphQL',
+        'MangaDex',
+        'Ani.zip',
+        'Kitsu',
+        'Jikan / MyAnimeList',
+        'Simkl',
+        'AniSkip',
+        'OpenSubtitles Community',
+        'Embed Prober',
+        'AniWatch HLS'
+      ],
       endpoints: {
         search: {
           method: 'GET',
@@ -34,13 +45,35 @@ export async function GET(req: NextRequest) {
         stream: {
           method: 'GET',
           path: '/api/v1/stream/{anilistId}/{ep}',
-          params: ['audio (sub|dub)', 'format', 'title', 'endpoint'],
-          example: `${origin}/api/v1/stream/154587/1?audio=sub`
+          params: ['audio (sub|dub)', 'lang', 'format', 'title', 'endpoint'],
+          example: `${origin}/api/v1/stream/154587/1?audio=sub&lang=pt`
+        },
+        manga: {
+          method: 'GET',
+          path: '/api/v1/manga/{anilistId}',
+          params: ['lang'],
+          example: `${origin}/api/v1/manga/30013?lang=pt`
         },
         schedule: {
           method: 'GET',
           path: '/api/v1/schedule',
           example: `${origin}/api/v1/schedule`
+        },
+        watchParty: {
+          method: 'GET | POST',
+          path: '/api/v1/party/{roomCode}',
+          description: 'Ephemeral playback sync and room chat/reactions'
+        },
+        presence: {
+          method: 'GET | POST',
+          path: '/api/v1/presence',
+          params: ['key'],
+          description: 'Ephemeral Discord Rich Presence desktop bridge relay'
+        },
+        trackersSync: {
+          method: 'POST',
+          path: '/api/v1/trackers/sync',
+          description: 'Read-only sync for MyAnimeList, Kitsu, and Simkl watchlists'
         },
         subtitleProxy: {
           method: 'GET',

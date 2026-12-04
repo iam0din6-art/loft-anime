@@ -18,7 +18,8 @@
   "hero": {
     "featured": "विशेष",
     "watchNow": "अभी देखें",
-    "details": "विवरण"
+    "details": "विवरण",
+    "featuredDaily": "आज की पसंद · {date}"
   },
   "rows": {
     "trending": "अभी ट्रेंडिंग",
@@ -88,7 +89,10 @@
     "add": "सूची में जोड़ें",
     "remove": "सूची से {title} हटाएं",
     "favorite": "पसंदीदा",
-    "favorited": "पसंदीदा में"
+    "favorited": "पसंदीदा में",
+    "externalTrackersTab": "बाहरी ट्रैकर्स",
+    "allProviders": "सभी",
+    "externalEmpty": "इस ट्रैकर के लिए अभी कोई सिंक एंट्री नहीं है।"
   },
   "settings": {
     "appearance": "दिखावाट",
@@ -200,7 +204,15 @@
     "newEpisodesSub": "जब आपके सहेजे या देखे जा रहे शो का नया एपिसोड आए तो सूचना पाएं।",
     "enableNotifications": "सूचनाएं चालू करें",
     "notificationsEnabled": "सूचनाएं चालू हैं",
-    "notificationsDenied": "ब्राउज़र सेटिंग्स में ब्लॉक है।"
+    "notificationsDenied": "ब्राउज़र सेटिंग्स में ब्लॉक है।",
+    "trackerSyncBtn": "सिंक करें",
+    "trackerSyncing": "सिंक हो रहा है…",
+    "trackerDisconnect": "डिस्कनेक्ट",
+    "trackerUsernamePlaceholder": "यूज़रनेम…",
+    "trackerSimklTokenPlaceholder": "OAuth टोकन (वैकल्पिक)",
+    "trackerSyncedCount": "{n} सिंक हुए",
+    "trackerSyncError": "सिंक विफल। यूज़रनेम जांचें या MAL XML इम्पोर्ट करें।",
+    "trackerImportMalXml": "MAL XML इम्पोर्ट"
   },
   "player": {
     "prev": "पिछला",
@@ -223,7 +235,7 @@
     "adultSub": "यदि एम्बेडेड सर्वर पर यह 18+ शीर्षक उपलब्ध नहीं है, तो विश्वसनीय बाहरी साइट पर खोलें:",
     "autoNext": "अगला एपिसोड ऑटो-प्ले",
     "autoNextSub": "एपिसोड खत्म होने पर अपने आप आगे बढ़ता है।",
-    "shortcuts": "शॉर्टकट: ←/→ एपिसोड · F फुलस्क्रीन · R रीलोड · S सेटिंग्स",
+    "shortcuts": "शॉर्टकट: ←/→ ±15s · N/P एपिसोड · F फ़ुलस्क्रीन · L सिनेमा · R रीलोड",
     "syncAnilist": "AniList पर EP सिंक करें",
     "syncedAnilist": "EP {ep} सिंक हो गया!",
     "introAt": "इंट्रो {start}–{end}",
@@ -264,7 +276,15 @@
     "subPosBottom": "नीचे",
     "skipIntroFallback": "इंट्रो छोड़ें (+85s)",
     "audioTrack": "ऑडियो",
-    "dubUnavailable": "इस एपिसोड के लिए डब उपलब्ध नहीं · सबटाइटल चालू"
+    "dubUnavailable": "इस एपिसोड के लिए डब उपलब्ध नहीं · सबटाइटल चालू",
+    "autoSyncDub": "साइट की भाषा के साथ डब ऑडियो सिंक करें",
+    "autoSyncDubSub": "HLS स्ट्रीम में कई डब उपलब्ध होने पर अपने आप सही ऑडियो चुनता है।",
+    "watchPartyToggle": "Watch Party सक्षम करें",
+    "watchPartyToggleSub": "प्लेयर में रूम कंट्रोल और लाइव चैट दिखाता है।",
+    "partyChatTitle": "रूम लाइव चैट",
+    "partyChatPlaceholder": "रूम में संदेश भेजें…",
+    "partyChatEmpty": "अभी कोई संदेश नहीं। नमस्ते कहें!",
+    "partyChatSend": "भेजें"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -284,7 +304,11 @@
     "madeBody": "प्रोजेक्ट को एक ब्राज़ीली डेवलपर कुछ दोस्तों के साथ Discord पर मिले — फैन से फैन तक। 🌙",
     "langsTitle": "कई भाषाएं",
     "langsBody": "बहुभाषी अनुभव के लिए निर्मित — विशेष रूप से हिन्दी (Hindi), বাংলা (Bengali), English और Português (BR) समुदायों पर केंद्रित, साथ में 8 अन्य भाषाएँ (Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية RTL सहित)।",
-    "join": "Discord से जुड़ें"
+    "join": "Discord से जुड़ें",
+    "legalTitle": "ज़ीरो होस्टिंग और DMCA Safe Harbor",
+    "legalBody": "Anime Loft MIT लाइसेंस के तहत एक ओपन-सोर्स इंडेक्स है और कोई भी वीडियो, ऑडियो या मंगा फ़ाइल होस्ट नहीं करता। विवरण DMCA.md में देखें।",
+    "creditsTitle": "पब्लिक API और श्रेय",
+    "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip और OpenSubtitles द्वारा संचालित।"
   },
   "notfound": {
     "title": "यह पृष्ठ खो गया",
@@ -429,8 +453,17 @@
       "browsingSchedule": "साप्ताहिक शेड्यूल देख रहे हैं",
       "browsingSettings": "सेटिंग्स बदल रहे हैं",
       "browsingAbout": "Anime Loft के बारे में पढ़ रहे हैं",
-      "viewingAnime": "एनीमे विवरण देख रहे हैं"
-    }
+      "viewingAnime": "एनीमे विवरण देख रहे हैं",
+      "browsingManga": "मंगा कैटलॉग देख रहे हैं"
+    },
+    "rpcKeyLabel": "सिंक कुंजी",
+    "rpcKeyCopy": "कॉपी",
+    "rpcKeyCopied": "कॉपी हुआ",
+    "rpcKeyRegen": "नई कुंजी",
+    "rpcBridgeTitle": "डेस्कटॉप IPC ब्रिज (.mjs)",
+    "rpcBridgeSub": "Discord Desktop पर एनीमे व मंगा गतिविधि दिखाने के लिए Node.js से चलाएँ।",
+    "rpcBridgeDownload": "ब्रिज डाउनलोड",
+    "rpcBridgeCmd": "टर्मिनल में चलाएँ: node animeloft-discord-rpc.mjs"
   },
   "adblock": {
     "title": "विज्ञापन-मुक्त अनुभव चाहते हैं?",
@@ -550,5 +583,6 @@
     "searchChapter": "अध्याय खोजें…",
     "syncAnilist": "AniList में सहेजें",
     "syncedAnilist": "अध्याय {ch} सहेजा गया!"
-  }
+  },
+  "footerLegal": "गैर-लाभकारी ओपन-सोर्स इंटरफ़ेस (MIT)। हमारे सर्वर पर कोई वीडियो या मंगा फ़ाइल होस्ट नहीं की जाती — सभी डेटा पब्लिक API से आता है।"
 }

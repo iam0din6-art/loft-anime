@@ -4,41 +4,46 @@
 
 **Every season, every story. A quiet loft to watch it all.**
 
-A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and discovery web app with responsive multi-device layouts (`PC`, `Mobile`, `TV`), a built-in zero-cost serverless API (`/api/v1`), Watch Party sync rooms, offline episode vault & in-site downloads, AniList two-way sync, Discord Rich Presence, and selectable interactive chibi companions.
+A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and discovery web app with responsive multi-device layouts (`PC`, `Mobile`, `TV`), a built-in serverless API (`/api/v1`), Watch Party sync rooms + live chat, offline episode vault, AniList / MyAnimeList / Kitsu / Simkl tracking, automatic Discord Rich Presence (+ desktop IPC bridge), and selectable interactive chibi companions.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-0193e9.svg)](./LICENSE)
+[![Next.js 14](https://img.shields.io/badge/Next.js-14-000000.svg)](https://nextjs.org/)
+[![Non-Hosting Notice](https://img.shields.io/badge/Policy-DMCA%20Safe%20Harbor-10b981.svg)](./DMCA.md)
 
 </div>
 
 ---
 
-## ✨ Highlights & New in v2
+## ✨ Highlights & New in v2.6
 
-- **Quiet Theater & Smart Player**: Clean `16:9` theater with unobtrusive controls (zero overlay blocking embed menus), unified server selector + auto-failover, **Skip Intro / Outro** (`AniSkip`), **Next Episode** quick action, YouTube-style **seek-bar hover preview** (timestamp, OP/ED chapters, frame thumbnail), highest HLS quality & active UI-language subtitles selected first, and **Watch Party** room code sync (`?party=CODE`).
-- **In-Site Downloads & Offline Vault**: Zero-friction single-episode and batch episode queue downloads (`IndexedDB` + PWA Service Worker `sw.js`), even from Embed mode via the built-in zero-config stream resolver (`AllAnime` + `HLS`), plus multi-language `.vtt` packs and local `.mp4`/`.ts` export.
-- **Mangá & Manhwa Hub + Built-In Reader (`/manga`)**: Full catalog supporting Japanese **Mangá (`JP`)**, Korean **Manhwa (`KR`)**, and Chinese **Manhua (`CN`)** with high-resolution covers, strict server-enforced `+18 / Hentai` cookie gating (`loft_nsfw=1`), Webtoon continuous scroll & Page-by-Page reading modes, multi-language chapter selector (your active site language first), and hardened MangaDex image proxy.
-- **Quick-Action Card Menus & Privacy Mode**: Clean `⋮` menu on anime cards and watch episode rows (Watch now, Continue EP, Status in list, Offline download), **Privacy Mode** hiding Continue Watching on the home screen, plus **Clear App Cache** and **Keyboard Shortcuts** modal.
-- **Rich Anime Detail Pages (`/anime/[id]`)**: Studio badge, Production Staff cards, Characters & Voice Actors (`JP | EN` toggle), Next Episode countdown, Watch Order relation tree, and local Community Reviews.
-- **Multi-Companion Corner Dock**: Switch anytime between **Nagisa Kubo**, **Sora**, **Ren**, and **Mochi** with 7 pixel-locked SVG accessories (*Classic, Scarf, Cat Ears, Cyber Visor, Headphones, Artist Beret, Crown*), non-overlapping opaque corner dock, and quick anime recommendations.
-- **Built-in Serverless REST API (`/api/v1`)**: Zero-server routes for `search`, `anime`, `episodes`, `stream` (including built-in AllAnime `.m3u8`/`.mp4` resolver, WebVTT subtitles & AniSkip), `manga/[id]`, `manga/chapter/[chapterId]`, hardened `manga/image` proxy, `party/[room]`, `schedule`, and `offline-media`.
-- **12 Languages with 100% Parity**: `pt` (Português BR), `en`, `bn` (বাংলা), `hi` (हिन्दी), `es`, `fr`, `de`, `ja`, `ko`, `ru`, `zh`, and `ar` (RTL).
+- **Daily Auto-Rotating Hero Spotlights**: Deterministic daily spotlight rotation (`getDailySpotlight`) curating top airing, trending, and seasonal titles with a localized date badge and smooth auto-advance progress bar.
+- **Cinema Theater Player & Frame Preview**: Clean `16:9` player with **±15s** keyboard arrows (`N`/`P` for episodes), clickable subtitle track selector (zero accidental VTT downloads), crisp Cinema stroke typography (plus Subtle Backdrop & Dark Band modes + Top/Bottom positioning), YouTube-style **live frame-by-frame hover scrubber**, automatic UI-language sync for both **subtitles and HLS dub tracks**, **AniSkip** OP/ED jump, and **Next Episode** HUD.
+- **Watch Party Rooms + Live Ephemeral Chat (`?party=CODE`)**: Toggle Watch Party availability in player/settings, share room links, sync playback state in real time, and exchange ephemeral text messages & emoji reactions.
+- **Discord Rich Presence & Standalone IPC Bridge**: Automatically emits live activity for **watching anime**, **reading manga chapters**, and **browsing**, compatible with **PreMiD**, `BroadcastChannel`, `/api/v1/presence` relay, and a **1-click zero-dependency Node.js Desktop IPC Bridge** (`animeloft-discord-rpc.mjs`) downloadable right inside Settings.
+- **Multi-Tracker Sync (AniList, MyAnimeList, Kitsu & Simkl)**: Full two-way AniList anime & manga sync alongside direct public library/profile sync for **MAL (Jikan + animelist)**, **Kitsu JSON:API**, **Simkl**, and **MAL `.xml` list import**, browsable in My List.
+- **In-Site Downloads & Offline Vault**: Single-episode and batch multi-episode queue saved locally inside `IndexedDB` + PWA Service Worker (`sw.js`), plus multi-language `.vtt` subtitle packs and file export.
+- **Manga & Manhwa Hub + Built-In Reader (`/manga`)**: High-resolution **Manga (`JP`)**, **Manhwa (`KR`)**, and **Manhua (`CN`)** catalog with strict server-gated `+18`, editorial chapter list, **Works by the same author**, Webtoon & Page-by-Page reading modes, and live AniList chapter sync.
+- **Multi-Companion Corner Dock**: Switch anytime between **Nagisa Kubo**, **Sora**, **Ren**, and **Mochi** with 7 custom accessories (*Classic, Scarf, Cat Ears, Cyber Visor, Headphones, Artist Beret, Crown*), non-overlapping dock bubble, and page-aware recommendations.
+- **Android TWA / Capacitor Packaging & Serverless API (`/api/v1`)**: Includes `capacitor.config.json`, `twa-manifest.json`, and GitHub Actions packaging workflow alongside serverless endpoints for `search`, `anime`, `episodes`, `stream`, `manga/*`, `party/*`, `presence`, `trackers/sync`, `schedule`, and `offline-media`.
+- **12 Languages with 100% Parity**: `pt`, `en`, `bn`, `hi`, `es`, `fr`, `de`, `ja`, `ko`, `ru`, `zh`, and `ar` (RTL).
 
 ---
 
 ## 🗺️ Roadmap
 
 ### ✅ Completed
-- [x] **Multi-Device Core & 6 Themes**: PC, Mobile (bottom dock + touch gestures), and TV focus layouts; `Anilili`, `Animeflix`, `Dark`, `OLED`, `Sakura`, and `Light` themes + crisp `JetBrains Mono` / `Outfit` / `Plus Jakarta Sans` typography and `.loft-select` styling.
-- [x] **Max-Resolution Artwork & Smart Cards**: Strict highest-res AniList cover preference (`extraLarge` -> `large`), adaptive hero typography, 3-dot quick-action context menus (`⋮`), and Privacy Mode toggle.
-- [x] **Upgraded Player & Watch Party**: Unobstructed embed container, clean server picker popover + auto-failover, native HLS auto-max quality & UI-language subtitle priority, YouTube-style seek hover preview, AniSkip OP/ED jump, Up Next countdown, and ephemeral Watch Party sync rooms (`/api/v1/party/[room]`).
-- [x] **In-Site Offline Downloads & Batch Vault**: Auto-resolved built-in stream downloader (works even when starting from Embed mode), single & multi-episode batch queue, offline VTT subtitles, and PWA `manifest.json` + Service Worker (`sw.js`).
-- [x] **Mangá & Manhwa Hub + In-App Reader**: `/manga` discovery (`JP` / `KR` / `CN`), hardened `/api/v1/manga/*` + MangaDex At-Home high-res proxy, Webtoon vertical scroll & Page-by-Page reader, multi-language chapters, and strict `+18` filtering.
-- [x] **Multi-Companion Chibi System**: 4 selectable chibi sprites (**Nagisa Kubo**, **Sora**, **Ren**, **Mochi**) with custom accessories and opaque corner dock.
-- [x] **Expanded Anime Detail & Trackers**: Studio, Staff, Characters + JP/EN Voice Actors, Community Reviews, Keyboard Shortcuts modal, Clear Cache, and Trackers hub (`AniList` live two-way sync + MyAnimeList / Simkl / Kitsu panel).
-- [x] **12-Locale Internationalization**: Complete verified key parity across all 12 supported locales.
-
-### 🚧 Next Up / Planned
-- [ ] **Android TWA / Desktop Shell Packaging**: Ready-to-build Capacitor/TWA APK release workflow wrapping `/manifest.json` for Android & Android TV.
-- [ ] **Direct MyAnimeList / Simkl / Kitsu OAuth Sync**: Live multi-tracker two-way OAuth connectors alongside AniList.
-- [ ] **Interactive Watch Party Text Chat**: Optional ephemeral emoji/message drawer inside synchronized Watch Party rooms.
+- [x] **Multi-Device Core & 6 Themes**: PC, Mobile (bottom dock + touch gestures), and TV focus layouts; `Dark`, `Anilili`, `Animeflix`, `OLED`, `Sakura`, and `Light` themes + `.loft-select` controls.
+- [x] **Daily Spotlights & Smart Cards**: Daily rotating featured hero banners, crisp covers, 3-dot quick-action menus (`⋮`), and Privacy Mode toggle.
+- [x] **Upgraded Theater Player & Cinema Subtitles**: Click-to-switch subtitles, crisp stroke subtitle styles, `±15s` arrow seeking, lazy HLS/MP4 frame-by-frame seek preview, automatic site-language subtitle + dub sync, AniSkip OP/ED jump, and Up Next countdown.
+- [x] **Interactive Watch Party + Ephemeral Text Chat**: ON/OFF setting, real-time room sync (`/api/v1/party/[room]`), ephemeral chat messages & emoji reactions drawer.
+- [x] **In-Site Offline Downloads & Batch Vault**: Single & multi-episode batch download queue, offline VTT subtitles, and PWA `manifest.json` + Service Worker (`sw.js`).
+- [x] **Manga & Manhwa Hub + In-App Reader**: `/manga` catalog (`JP` / `KR` / `CN`), hardened `/api/v1/manga/*` + MangaDex proxy, editorial chapters list, same-author shelf, Webtoon & paged reader, and strict `+18` server cookie gating.
+- [x] **Multi-Companion Chibi System**: 4 selectable chibi sprites (**Nagisa Kubo**, **Sora**, **Ren**, **Mochi**) with custom accessories and polished dock bubble.
+- [x] **Direct Multi-Tracker Sync (AniList, MAL, Simkl, Kitsu)**: Two-way AniList OAuth sync + `/api/v1/trackers/sync` connectors, MAL XML import, and dedicated External Trackers view in My List.
+- [x] **Automatic Discord Rich Presence & Desktop IPC Bridge**: Browser metadata + `/api/v1/presence` relay + 1-click `.mjs` local Discord IPC bridge for watching, reading manga, and browsing.
+- [x] **Android TWA / Desktop Shell Packaging**: Ready-to-build `capacitor.config.json`, `twa-manifest.json`, and GitHub Actions workflow (`.github/workflows/build-shells.yml`) wrapping `/manifest.json` for Android & Android TV.
+- [x] **Open-Source Legal & Compliance Documentation**: MIT `LICENSE`, `DMCA.md`, `PRIVACY.md`, `SECURITY.md`, `CONTRIBUTING.md`, and `CHANGELOG.md`.
+- [x] **12-Locale Internationalization**: Full key parity verified across all 12 supported locales.
 
 ---
 
@@ -49,15 +54,18 @@ A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and dis
 - **Styling**: Tailwind CSS + `motion` + `lucide-react`
 - **Video, Manga & Offline Storage**: `hls.js`, MangaDex At-Home proxy, IndexedDB (`loft_offline_v1`), PWA Manifest + Service Worker (`sw.js`)
 - **I18n**: `next-intl` (12 locales)
-- **Metadata & Subtitles**: AniList GraphQL, MangaDex, AniZip, Kitsu, AniSkip, AllAnime resolver, Wyzie/OpenSubtitles (WebVTT)
+- **Public Metadata APIs**: AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, Simkl, AniZip, AniSkip, OpenSubtitles / Wyzie (WebVTT)
 
 ---
 
-## 🔒 Privacy & Security Safeguards
+## ⚖️ Legal Notice, Non-Hosting Model & Safety
 
-- Server-side external media and MangaDex proxies strictly enforce HTTPS URL validation, host allowlists, private/loopback/metadata IP blocking, non-SVG `image/*` MIME checks, and strict size ceilings (`15 MB` images / `64 MB` offline streams).
-- Adult (`18+ / Hentai`) endpoints and views validate the `loft_nsfw=1` cookie strictly on the server before querying or returning explicit titles and MangaDex `erotica`/`pornographic` results.
-- Watch Party room codes are normalized and validated (`^[A-Z0-9]{4,12}$`) with capped room memory and automatic TTL expiration.
+Anime Loft is released under the [MIT License](./LICENSE) as a private, non-profit open-source metadata & playback interface.
+
+- **Zero Media Hosting**: This repository and its deployments contain **zero** copyrighted video, audio, or manga image files. All metadata comes from public APIs (AniList, MangaDex, Jikan, Kitsu) and all third-party embeds/streams originate from independent external hosts.
+- **DMCA Safe Harbor & Exclusion Process**: See [`DMCA.md`](./DMCA.md) for takedown/exclusion instructions and official licensed platform recommendations.
+- **Privacy & Ephemeral Data**: Zero commercial analytics, ad networks, or persistent user database — see [`PRIVACY.md`](./PRIVACY.md).
+- **Security Hardening**: Strict HTTPS proxy allowlists, SSRF private-IP blocking, non-SVG MIME validation, server-side `loft_nsfw=1` cookie gating, and ephemeral TTL-bounded rooms — see [`SECURITY.md`](./SECURITY.md).
 
 ---
 
@@ -69,12 +77,15 @@ A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and dis
 ### Run Development Server
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000).
 
-### Production Build
+### Verify & Build
 ```bash
+npm run typecheck
+npm run lint
 npm run build
 npm start
 ```
@@ -82,5 +93,5 @@ npm start
 ---
 
 <div align="center">
-Made with ♥ in Brazil · Private & Non-Profit · For fans, by fans
+Made with ♥ in Brazil · Private & Non-Profit · Open Source under MIT
 </div>

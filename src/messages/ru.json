@@ -18,7 +18,8 @@
   "hero": {
     "featured": "В центре внимания",
     "watchNow": "Смотреть",
-    "details": "Подробнее"
+    "details": "Подробнее",
+    "featuredDaily": "Выбор дня · {date}"
   },
   "rows": {
     "trending": "В тренде сейчас",
@@ -88,7 +89,10 @@
     "add": "В список",
     "remove": "Убрать {title} из списка",
     "favorite": "В избранное",
-    "favorited": "В избранном"
+    "favorited": "В избранном",
+    "externalTrackersTab": "Внешние трекеры",
+    "allProviders": "Все",
+    "externalEmpty": "Нет синхронизированных записей для этого трекера."
   },
   "settings": {
     "appearance": "Оформление",
@@ -200,7 +204,15 @@
     "newEpisodesSub": "Получайте уведомления о выходе новых серий из вашего списка или избранного.",
     "enableNotifications": "Включить уведомления",
     "notificationsEnabled": "Уведомления включены",
-    "notificationsDenied": "Уведомления заблокированы в браузере."
+    "notificationsDenied": "Уведомления заблокированы в браузере.",
+    "trackerSyncBtn": "Синхр.",
+    "trackerSyncing": "Синхронизация…",
+    "trackerDisconnect": "Отключить",
+    "trackerUsernamePlaceholder": "Имя пользователя…",
+    "trackerSimklTokenPlaceholder": "OAuth-токен (необяз.)",
+    "trackerSyncedCount": "{n} синхронизировано",
+    "trackerSyncError": "Не удалось синхронизировать. Проверьте имя или импортируйте XML.",
+    "trackerImportMalXml": "Импорт MAL XML"
   },
   "player": {
     "prev": "Пред.",
@@ -223,7 +235,7 @@
     "adultSub": "Если на встроенных серверах нет этого 18+ тайтла, откройте его на внешнем сайте:",
     "autoNext": "Автоследующая серия",
     "autoNextSub": "Автоматически переходит к следующей серии после окончания.",
-    "shortcuts": "Клавиши: ←/→ Серия · F Полный экран · R Обновить · S Настройки",
+    "shortcuts": "Клавиши: ←/→ ±15с · N/P Серия · F Полный экран · L Кино · R Обновить",
     "syncAnilist": "Сохранить в AniList",
     "syncedAnilist": "Серия {ep} сохранена!",
     "introAt": "Опенинг {start}–{end}",
@@ -264,7 +276,15 @@
     "subPosBottom": "Снизу",
     "skipIntroFallback": "Пропустить опенинг (+85s)",
     "audioTrack": "Аудио",
-    "dubUnavailable": "Озвучка недоступна · включены субтитры"
+    "dubUnavailable": "Озвучка недоступна · включены субтитры",
+    "autoSyncDub": "Синхронизировать озвучку с языком сайта",
+    "autoSyncDubSub": "Автоматически выбирает подходящую аудиодорожку, если HLS-поток содержит несколько озвучек.",
+    "watchPartyToggle": "Включить Watch Party",
+    "watchPartyToggleSub": "Показывать комнаты синхронизации и живой чат в плеере.",
+    "partyChatTitle": "Чат комнаты",
+    "partyChatPlaceholder": "Написать в чат…",
+    "partyChatEmpty": "Сообщений пока нет. Поздоровайтесь!",
+    "partyChatSend": "Отправить"
   },
   "sorts": {
     "popular": "Популярные",
@@ -284,7 +304,11 @@
     "madeBody": "Проект развивается бразильским разработчиком и друзьями из Discord — от фанатов для фанатов. 🌙",
     "langsTitle": "Много языков",
     "langsBody": "Создан как мультиязычный проект с особым вниманием к Português (BR), English, বাংলা (бенгальский) и हिन्दी (хинди), а также ещё 8 языков (Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية с RTL).",
-    "join": "Присоединиться к Discord"
+    "join": "Присоединиться к Discord",
+    "legalTitle": "Без хостинга и DMCA Safe Harbor",
+    "legalBody": "Anime Loft — открытый интерфейс под лицензией MIT. Мы не храним и не раздаём видео, аудио и страницы манги. Подробности в DMCA.md.",
+    "creditsTitle": "Публичные API и благодарности",
+    "creditsBody": "Работает на базе AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip и OpenSubtitles."
   },
   "notfound": {
     "title": "Страница потерялась",
@@ -429,8 +453,17 @@
       "browsingSchedule": "Смотрит расписание",
       "browsingSettings": "В настройках",
       "browsingAbout": "Читает о Anime Loft",
-      "viewingAnime": "Смотрит страницу аниме"
-    }
+      "viewingAnime": "Смотрит страницу аниме",
+      "browsingManga": "Просмотр каталога манги"
+    },
+    "rpcKeyLabel": "Ключ",
+    "rpcKeyCopy": "Копировать",
+    "rpcKeyCopied": "Скопировано",
+    "rpcKeyRegen": "Обновить ключ",
+    "rpcBridgeTitle": "Desktop IPC Bridge (.mjs)",
+    "rpcBridgeSub": "Запустите через Node.js для автоматического статуса аниме и манги в Discord Desktop.",
+    "rpcBridgeDownload": "Скачать Bridge",
+    "rpcBridgeCmd": "Запуск: node animeloft-discord-rpc.mjs"
   },
   "adblock": {
     "title": "Хотите смотреть без рекламы и всплывающих окон?",
@@ -550,5 +583,6 @@
     "searchChapter": "Найти главу…",
     "syncAnilist": "Сохранить в AniList",
     "syncedAnilist": "Гл. {ch} сохранена!"
-  }
+  },
+  "footerLegal": "Некоммерческий open-source интерфейс (MIT). Видео и манга не хранятся на сервере — все данные поступают из публичных API и внешних источников."
 }

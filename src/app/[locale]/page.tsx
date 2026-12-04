@@ -7,7 +7,7 @@ import { Row } from '@/components/row';
 import { ContinueWatching } from '@/components/continue-watching';
 import { GenreRow } from '@/components/genre-row';
 import { HomeTabs } from '@/components/home-tabs';
-import { getHomeData, HomeData } from '@/lib/anilist';
+import { getDailySpotlight, getHomeData, HomeData } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +35,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
       <main id="main" className="min-h-screen">
         {data ? (
           <>
-            <Hero items={data.trending} locale={locale} />
+            <Hero items={getDailySpotlight(data)} locale={locale} />
             <HomeTabs
               labels={{
                 all: tTabs('all'),

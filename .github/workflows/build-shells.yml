@@ -1,0 +1,65 @@
+name: Build & Package Shells
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Production origin URL for TWA / Capacitor shell'
+        required: false
+        default: 'https://animeloft.example.com'
+
+jobs:
+  verify-web:
+    name: Typecheck, Lint & Next.js Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+
+  package-android-twa:
+    name: Package Android TWA (Bubblewrap Config)
+    needs: verify-web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Prepare TWA build manifest
+        run: |
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('twa-manifest.json', 'utf8'));
+            const site = process.env.SITE_URL || 'https://animeloft.example.com';
+            const u = new URL(site);
+            cfg.host = u.host;
+            cfg.webManifestUrl = u.origin + '/manifest.json';
+            cfg.iconUrl = u.origin + '/assets/icon-512.png';
+            cfg.maskableIconUrl = u.origin + '/assets/icon-maskable-512.png';
+            fs.writeFileSync('twa-manifest.resolved.json', JSON.stringify(cfg, null, 2));
+          "
+        env:
+          SITE_URL: ${{ github.event.inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://animeloft.example.com' }}
+      - name: Validate Bubblewrap CLI availability
+        run: npx --yes @bubblewrap/cli --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animeloft-packaging-manifests
+          path: |
+            capacitor.config.json
+            twa-manifest.resolved.json
+            public/manifest.json

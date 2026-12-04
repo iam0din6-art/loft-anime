@@ -22,9 +22,11 @@ import {
   ListVideo,
   Maximize,
   Minimize,
+  MessageSquare,
   MoreVertical,
   Play,
   RotateCw,
+  Send,
   Server,
   Settings2,
   TvMinimalPlay,
@@ -42,7 +44,7 @@ import {
   listOfflineEpisodesForAnime
 } from '@/lib/offline-episodes';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
-import { HlsVideoPlayer, type HlsSubtitleTrack } from './hls-player';
+import { formatSubtitleDisplayLabel, HlsVideoPlayer, type HlsSubtitleTrack } from './hls-player';
 import { AdblockTip } from './adblock-tip';
 import { CoverImage } from './cover-image';
 import { OfflineDownloadModal } from './offline-download-modal';
@@ -150,10 +152,16 @@ export function Player({
   const [showSettings, setShowSettings] = useState(false);
   const [showServerMenu, setShowServerMenu] = useState(false);
   const [showPartyModal, setShowPartyModal] = useState(false);
+  const [watchPartyEnabled, setWatchPartyEnabled] = useState(true);
   const [partyRoom, setPartyRoom] = useState<string>('');
   const [partyIsHost, setPartyIsHost] = useState(false);
   const [partyJoinInput, setPartyJoinInput] = useState('');
   const [partyCopied, setPartyCopied] = useState(false);
+  const [partyMessages, setPartyMessages] = useState<
+    Array<{ id: string; sender: string; text: string; reaction?: string; ts: number }>
+  >([]);
+  const [partyChatInput, setPartyChatInput] = useState('');
+  const [partySending, setPartySending] = useState(false);
   const [epMenuOpen, setEpMenuOpen] = useState<number | null>(null);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [offlineMode, setOfflineMode] = useState(false);
@@ -190,6 +198,7 @@ export function Player({
   const [hlsSpeed, setHlsSpeed] = useState(1);
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
+  const [autoSyncDub, setAutoSyncDub] = useState(true);
   const [preferredSubLang, setPreferredSubLang] = useState(locale);
   const autoSyncedEpRef = useRef<Set<number>>(new Set());
   const hostTokenRef = useRef<string>('');
@@ -384,8 +393,11 @@ export function Player({
     if (savedSkip === 'off' || savedSkip === 'button' || savedSkip === 'auto') setAniSkipMode(savedSkip);
     const syncSubs = localStorage.getItem('loft_auto_sync_subs') !== '0';
     setAutoSyncSubs(syncSubs);
+    const syncDub = localStorage.getItem('loft_auto_sync_dub') !== '0';
+    setAutoSyncDub(syncDub);
+    setWatchPartyEnabled(localStorage.getItem('loft_watch_party_enabled') !== '0');
     const customSub = localStorage.getItem('loft_pref_sub_lang');
-    setPreferredSubLang(syncSubs ? customSub || locale : locale);
+    setPreferredSubLang(syncSubs ? locale : customSub || locale);
 
     if (!hostTokenRef.current) {
       hostTokenRef.current = Math.random().toString(36).slice(2, 12);
@@ -401,16 +413,19 @@ export function Player({
     }
   }, [locale]);
 
-  // Watch Party room synchronization
+  // Watch Party room synchronization & live chat
   useEffect(() => {
-    if (!partyRoom) return;
+    if (!partyRoom) {
+      setPartyMessages([]);
+      return;
+    }
     let alive = true;
 
     async function syncRoom() {
       if (!alive || !partyRoom) return;
       if (partyIsHost) {
         try {
-          await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
+          const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -421,6 +436,12 @@ export function Player({
               hostToken: hostTokenRef.current
             })
           });
+          if (r.ok) {
+            const d = (await r.json()) as {
+              messages?: Array<{ id: string; sender: string; text: string; reaction?: string; ts: number }>;
+            };
+            if (Array.isArray(d.messages) && alive) setPartyMessages(d.messages);
+          }
         } catch {
           // ignore transient error
         }
@@ -428,7 +449,13 @@ export function Player({
         try {
           const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, { cache: 'no-store' });
           if (!r.ok) return;
-          const d = (await r.json()) as { active?: boolean; ep?: number; time?: number };
+          const d = (await r.json()) as {
+            active?: boolean;
+            ep?: number;
+            time?: number;
+            messages?: Array<{ id: string; sender: string; text: string; reaction?: string; ts: number }>;
+          };
+          if (Array.isArray(d.messages) && alive) setPartyMessages(d.messages);
           if (d.active && typeof d.ep === 'number' && d.ep >= 1 && d.ep <= maxEp && d.ep !== ep) {
             setEp(d.ep);
           }
@@ -442,7 +469,7 @@ export function Player({
     }
 
     syncRoom();
-    const interval = setInterval(syncRoom, 4500);
+    const interval = setInterval(syncRoom, 3500);
     return () => {
       alive = false;
       clearInterval(interval);
@@ -505,6 +532,7 @@ export function Player({
     const customEndpoint = (localStorage.getItem('loft_hls_api') || '').trim();
     const params = new URLSearchParams({
       audio,
+      lang: locale,
       title: anime.title,
       mode: 'all'
     });
@@ -610,7 +638,7 @@ export function Player({
     return () => {
       alive = false;
     };
-  }, [anime.id, anime.title, anime.format, ep, audio]);
+  }, [anime.id, anime.title, anime.format, ep, audio, locale]);
 
   // Embed loading timeout & auto-switch
   useEffect(() => {
@@ -730,8 +758,18 @@ export function Player({
       }
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'n') go(1);
-      else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'p') go(-1);
+      if (e.key === 'ArrowRight') {
+        if (engine === 'hls' || offlineMode) {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent('loft:hls-seek-delta', { detail: 15 }));
+        }
+      } else if (e.key === 'ArrowLeft') {
+        if (engine === 'hls' || offlineMode) {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent('loft:hls-seek-delta', { detail: -15 }));
+        }
+      } else if (e.key.toLowerCase() === 'n') go(1);
+      else if (e.key.toLowerCase() === 'p') go(-1);
       else if (e.key.toLowerCase() === 'f') toggleFullscreen();
       else if (e.key.toLowerCase() === 'r') setReloadNonce((n) => n + 1);
       else if (e.key.toLowerCase() === 's') setShowSettings((v) => !v);
@@ -739,7 +777,7 @@ export function Player({
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, toggleFullscreen]);
+  }, [go, toggleFullscreen, engine, offlineMode]);
 
   function reload() {
     setReloadNonce((n) => n + 1);
@@ -975,6 +1013,42 @@ export function Player({
               className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-accent checked:bg-accent before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
             />
           </div>
+          <div className="mb-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold">{t('autoSyncDub')}</p>
+              <p className="text-xs text-muted">{t('autoSyncDubSub')}</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={autoSyncDub}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setAutoSyncDub(next);
+                localStorage.setItem('loft_auto_sync_dub', next ? '1' : '0');
+              }}
+              className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-accent checked:bg-accent before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+            />
+          </div>
+          <div className="mb-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold">{t('watchPartyToggle')}</p>
+              <p className="text-xs text-muted">{t('watchPartyToggleSub')}</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={watchPartyEnabled}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setWatchPartyEnabled(next);
+                localStorage.setItem('loft_watch_party_enabled', next ? '1' : '0');
+                if (!next) {
+                  setPartyRoom('');
+                  setPartyIsHost(false);
+                }
+              }}
+              className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-accent checked:bg-accent before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+            />
+          </div>
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold">{t('subtitles')}</p>
@@ -984,6 +1058,8 @@ export function Player({
               value={preferredSubLang}
               onChange={(e) => {
                 setPreferredSubLang(e.target.value);
+                setAutoSyncSubs(false);
+                localStorage.setItem('loft_auto_sync_subs', '0');
                 localStorage.setItem('loft_pref_sub_lang', e.target.value);
               }}
               aria-label={t('subtitles')}
@@ -1054,6 +1130,7 @@ export function Player({
                 initialTime={savedContinueTime}
                 preferredLang={preferredSubLang}
                 autoSyncSubs={autoSyncSubs}
+                autoSyncDub={autoSyncDub}
                 autoNext={autoNext}
                 hasPrevEp={hasPrevEp}
                 hasNextEp={hasNextEp}
@@ -1117,6 +1194,7 @@ export function Player({
                   initialTime={savedContinueTime}
                   preferredLang={preferredSubLang}
                   autoSyncSubs={autoSyncSubs}
+                  autoSyncDub={autoSyncDub}
                   autoNext={autoNext}
                   hasPrevEp={hasPrevEp}
                   hasNextEp={hasNextEp}
@@ -1386,18 +1464,20 @@ export function Player({
                   <span>{tOff('downloadBtn')}</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowPartyModal(true)}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    partyRoom
-                      ? 'border-emerald-400 bg-emerald-600 text-white'
-                      : 'border-line/20 bg-card text-text hover:bg-raised'
-                  }`}
-                >
-                  <Users className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                  <span>{partyRoom || t('watchParty')}</span>
-                </button>
+                {(watchPartyEnabled || Boolean(partyRoom)) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPartyModal(true)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      partyRoom
+                        ? 'border-emerald-400 bg-emerald-600 text-white'
+                        : 'border-line/20 bg-card text-text hover:bg-raised'
+                    }`}
+                  >
+                    <Users className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                    <span>{partyRoom || t('watchParty')}</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1596,7 +1676,7 @@ export function Player({
               </div>
             </div>
 
-            {/* Community Multi-Language Subtitles Strip */}
+            {/* Community Multi-Language Subtitles Selector Strip (Selects subtitle directly in player — never downloads VTT on click) */}
             {(subLoading || combinedTracks.length > 0) && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1608,20 +1688,38 @@ export function Player({
                     <span className="text-muted">{t('searchingSubs')}</span>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
-                      {combinedTracks.slice(0, 8).map((tr, i) => (
-                        <a
-                          key={`${tr.url}-${i}`}
-                          href={tr.url}
-                          download={`${anime.id}-ep${ep}-${tr.lang || 'sub'}.vtt`}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                            tr.lang === preferredSubLang
-                              ? 'bg-accent/20 text-accent-hi ring-1 ring-accent-hi/55'
-                              : 'bg-raised/70 text-muted hover:bg-raised hover:text-text'
-                          }`}
-                        >
-                          <span>{tr.label}</span>
-                        </a>
-                      ))}
+                      {combinedTracks.slice(0, 8).map((tr, i) => {
+                        const isSelected =
+                          (tr.lang || '').toLowerCase().slice(0, 2) === preferredSubLang.toLowerCase().slice(0, 2);
+                        return (
+                          <button
+                            key={`${tr.url}-${i}`}
+                            type="button"
+                            onClick={() => {
+                              const nextLang = (tr.lang || locale).toLowerCase().slice(0, 2);
+                              setPreferredSubLang(nextLang);
+                              setAutoSyncSubs(true);
+                              localStorage.setItem('loft_pref_sub_lang', nextLang);
+                              if (engine !== 'hls' && activeHlsUrl) {
+                                setManualOverride(false);
+                                setEngine('hls');
+                              }
+                              window.dispatchEvent(
+                                new CustomEvent('loft:hls-select-track', {
+                                  detail: { url: tr.url, lang: tr.lang }
+                                })
+                              );
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                              isSelected
+                                ? 'bg-accent/20 text-accent-hi ring-1 ring-accent-hi/55'
+                                : 'bg-raised/70 text-muted hover:bg-raised hover:text-text'
+                            }`}
+                          >
+                            <span>{formatSubtitleDisplayLabel(tr.label, tr.lang)}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1988,39 +2086,149 @@ export function Player({
             <p className="text-xs leading-relaxed text-muted">{t('watchPartyDesc')}</p>
 
             {partyRoom ? (
-              <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-emerald-300">
-                    {partyIsHost ? t('partyHosting') : t('partyJoined')}
-                  </span>
-                  <span className="font-mono text-sm font-extrabold tracking-widest text-text">
-                    {partyRoom}
-                  </span>
+              <div className="space-y-3">
+                <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-emerald-300">
+                      {partyIsHost ? t('partyHosting') : t('partyJoined')}
+                    </span>
+                    <span className="font-mono text-sm font-extrabold tracking-widest text-text">
+                      {partyRoom}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const inviteUrl = `${window.location.origin}${window.location.pathname}?ep=${ep}&party=${partyRoom}`;
+                        navigator.clipboard?.writeText(inviteUrl);
+                        setPartyCopied(true);
+                        setTimeout(() => setPartyCopied(false), 2200);
+                      }}
+                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-white hover:bg-accent-hi"
+                    >
+                      {partyCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{partyCopied ? t('partyCopied') : t('partyCopyLink')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPartyRoom('');
+                        setPartyIsHost(false);
+                        setPartyMessages([]);
+                      }}
+                      className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-raised px-3 text-xs font-semibold text-text hover:bg-red-500/30"
+                    >
+                      {t('partyLeave')}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const inviteUrl = `${window.location.origin}${window.location.pathname}?ep=${ep}&party=${partyRoom}`;
-                      navigator.clipboard?.writeText(inviteUrl);
-                      setPartyCopied(true);
-                      setTimeout(() => setPartyCopied(false), 2200);
+
+                {/* Ephemeral Interactive Watch Party Chat & Quick Reactions */}
+                <div className="rounded-xl border border-line/20 bg-card/70 p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text">
+                      <MessageSquare className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                      <span>{t('partyChatTitle')}</span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {(['🔥', '😂', '😭', '🤯', '❤️', '👏'] as const).map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          disabled={partySending}
+                          onClick={async () => {
+                            if (!partyRoom) return;
+                            setPartySending(true);
+                            try {
+                              const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  action: 'chat',
+                                  animeId: anime.id,
+                                  ep,
+                                  sender: partyIsHost ? 'Host' : 'Viewer',
+                                  reaction: emoji
+                                })
+                              });
+                              if (r.ok) {
+                                const d = (await r.json()) as {
+                                  messages?: Array<{ id: string; sender: string; text: string; reaction?: string; ts: number }>;
+                                };
+                                if (Array.isArray(d.messages)) setPartyMessages(d.messages);
+                              }
+                            } finally {
+                              setPartySending(false);
+                            }
+                          }}
+                          className="grid h-7 w-7 place-items-center rounded-lg bg-surface text-xs transition-transform hover:scale-110 hover:bg-raised"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="no-scrollbar mb-2.5 max-h-40 space-y-1.5 overflow-y-auto rounded-lg bg-bg/50 p-2">
+                    {partyMessages.length === 0 ? (
+                      <p className="py-3 text-center text-[11px] text-muted">{t('partyChatEmpty')}</p>
+                    ) : (
+                      partyMessages.map((m) => (
+                        <div key={m.id} className="flex items-baseline gap-1.5 text-xs">
+                          <span className="shrink-0 font-bold text-accent-hi">{m.sender}:</span>
+                          <span className="break-words text-text/90">{m.text}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const clean = partyChatInput.trim();
+                      if (!clean || !partyRoom || partySending) return;
+                      setPartySending(true);
+                      try {
+                        const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            action: 'chat',
+                            animeId: anime.id,
+                            ep,
+                            sender: partyIsHost ? 'Host' : 'Viewer',
+                            text: clean
+                          })
+                        });
+                        if (r.ok) {
+                          const d = (await r.json()) as {
+                            messages?: Array<{ id: string; sender: string; text: string; reaction?: string; ts: number }>;
+                          };
+                          if (Array.isArray(d.messages)) setPartyMessages(d.messages);
+                          setPartyChatInput('');
+                        }
+                      } finally {
+                        setPartySending(false);
+                      }
                     }}
-                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-white hover:bg-accent-hi"
+                    className="flex gap-1.5"
                   >
-                    {partyCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    <span>{partyCopied ? t('partyCopied') : t('partyCopyLink')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPartyRoom('');
-                      setPartyIsHost(false);
-                    }}
-                    className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-raised px-3 text-xs font-semibold text-text hover:bg-red-500/30"
-                  >
-                    {t('partyLeave')}
-                  </button>
+                    <input
+                      value={partyChatInput}
+                      onChange={(e) => setPartyChatInput(e.target.value.slice(0, 240))}
+                      placeholder={t('partyChatPlaceholder')}
+                      className="min-h-[36px] flex-1 rounded-lg border border-line/20 bg-surface px-2.5 text-xs text-text outline-none focus-visible:border-accent-hi"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!partyChatInput.trim() || partySending}
+                      aria-label={t('partyChatSend')}
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent text-white transition-colors hover:bg-accent-hi disabled:opacity-40"
+                    >
+                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </form>
                 </div>
               </div>
             ) : (

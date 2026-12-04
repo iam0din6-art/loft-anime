@@ -16,8 +16,10 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
   const tc = await getTranslations('common');
   if (!items.length) return null;
 
+  const dayBadge = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' }).format(new Date());
+
   const slides: HeroSlide[] = await Promise.all(
-    items.slice(0, 5).map(async (m) => {
+    items.slice(0, 6).map(async (m) => {
       const baseCover = coverOf(m);
       const art = await resolveHighResArtwork(
         m.id,
@@ -45,7 +47,7 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
     <HeroCarousel
       slides={slides}
       labels={{
-        featured: t('featured'),
+        featured: t('featuredDaily', { date: dayBadge }),
         watchNow: t('watchNow'),
         details: t('details')
       }}

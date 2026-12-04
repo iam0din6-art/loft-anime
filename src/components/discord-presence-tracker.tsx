@@ -20,9 +20,10 @@ export function DiscordPresenceTracker() {
       return;
     }
 
-    // Player & AnimeDetail pages handle their own richer activity when active
+    // Player, AnimeDetail & MangaDetail pages emit richer activity when active
     if (pathname.startsWith('/watch')) return;
     if (pathname.startsWith('/anime')) return;
+    if (/^\/manga\/\d+/.test(pathname)) return;
 
     if (!rpcShowBrowsing) {
       updatePresence({
@@ -35,7 +36,8 @@ export function DiscordPresenceTracker() {
     }
 
     let state = t('browsingHome');
-    if (pathname.startsWith('/browse')) state = t('browsingCatalog');
+    if (pathname.startsWith('/manga')) state = t('browsingManga');
+    else if (pathname.startsWith('/browse')) state = t('browsingCatalog');
     else if (pathname.startsWith('/search')) state = t('browsingSearch');
     else if (pathname.startsWith('/list')) state = t('browsingList');
     else if (pathname.startsWith('/schedule')) state = t('browsingSchedule');

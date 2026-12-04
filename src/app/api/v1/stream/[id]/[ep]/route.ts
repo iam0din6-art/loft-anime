@@ -25,6 +25,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
 
   const sp = req.nextUrl.searchParams;
   const audio: 'sub' | 'dub' = sp.get('audio') === 'dub' ? 'dub' : 'sub';
+  const langParam = (sp.get('lang') || '').trim().toLowerCase().slice(0, 8);
   const formatParam = (sp.get('format') || '').trim().toUpperCase().slice(0, 20);
   const titleParam = (sp.get('title') || '').trim().slice(0, 160);
   const customEndpoint = (sp.get('endpoint') || '').trim();
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
     const resolvedFormat = formatParam || media?.format || crossIds.type || '';
 
     const [subData, skipIntervals, embedServers, hlsData, probedAudioAvail] = await Promise.all([
-      resolveSubtitlesForEpisode(anilistId, ep, resolvedFormat),
+      resolveSubtitlesForEpisode(anilistId, ep, resolvedFormat, langParam),
       resolveSkipIntervals(malId, ep),
       skipProbes ? Promise.resolve([]) : resolveEmbedServers({ anilistId, malId, ep, audio }),
       resolveHlsFromEndpoints({ anilistId, title: resolvedTitle, ep, audio, customEndpoint }),

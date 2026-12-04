@@ -1,0 +1,30 @@
+{
+  "appId": "app.animeloft.client",
+  "appName": "Anime Loft",
+  "webDir": "public",
+  "server": {
+    "url": "https://animeloft.example.com/pt",
+    "cleartext": false,
+    "allowNavigation": [
+      "graphql.anilist.co",
+      "anilist.co",
+      "discord.com",
+      "api.mangadex.org",
+      "kitsu.io",
+      "api.jikan.moe"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#07080f",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#07080f",
+      "showSpinner": false
+    }
+  }
+}

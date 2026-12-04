@@ -34,6 +34,16 @@ export default async function AboutPage({ params: { locale } }: { params: { loca
             <p className="text-muted">{t('npBody')}</p>
           </section>
 
+          <section className="mt-10 space-y-4 rounded-2xl border border-line/15 bg-surface/75 p-5">
+            <h2 className="text-xl font-semibold">{t('legalTitle')}</h2>
+            <p className="text-sm leading-relaxed text-muted">{t('legalBody')}</p>
+          </section>
+
+          <section className="mt-10 space-y-4">
+            <h2 className="text-xl font-semibold">{t('creditsTitle')}</h2>
+            <p className="text-muted">{t('creditsBody')}</p>
+          </section>
+
           <section className="mt-10 space-y-4">
             <h2 className="text-xl font-semibold">{t('madeTitle')}</h2>
             <p className="text-muted">{t('madeBody')}</p>

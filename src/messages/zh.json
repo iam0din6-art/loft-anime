@@ -18,7 +18,8 @@
   "hero": {
     "featured": "精选",
     "watchNow": "立即观看",
-    "details": "详情"
+    "details": "详情",
+    "featuredDaily": "今日精选 · {date}"
   },
   "rows": {
     "trending": "正在热门",
@@ -88,7 +89,10 @@
     "add": "添加到列表",
     "remove": "从列表中移除 {title}",
     "favorite": "收藏",
-    "favorited": "已收藏"
+    "favorited": "已收藏",
+    "externalTrackersTab": "外部追踪列表",
+    "allProviders": "全部",
+    "externalEmpty": "该追踪器暂无同步条目。"
   },
   "settings": {
     "appearance": "外观",
@@ -200,7 +204,15 @@
     "newEpisodesSub": "当在看、收藏或想看的番剧更新剧集时提醒您。",
     "enableNotifications": "开启通知",
     "notificationsEnabled": "通知已开启",
-    "notificationsDenied": "已在浏览器设置中拦截通知。"
+    "notificationsDenied": "已在浏览器设置中拦截通知。",
+    "trackerSyncBtn": "同步",
+    "trackerSyncing": "同步中…",
+    "trackerDisconnect": "断开",
+    "trackerUsernamePlaceholder": "用户名…",
+    "trackerSimklTokenPlaceholder": "OAuth 令牌（可选）",
+    "trackerSyncedCount": "已同步 {n} 项",
+    "trackerSyncError": "同步失败，请检查用户名或尝试导入 MAL XML。",
+    "trackerImportMalXml": "导入 MAL XML"
   },
   "player": {
     "prev": "上一集",
@@ -223,7 +235,7 @@
     "adultSub": "如果内置服务器没有该 18+ 作品，可通过以下可信外部站点观看：",
     "autoNext": "自动播放下一集",
     "autoNextSub": "当前集播放结束后自动跳转。",
-    "shortcuts": "快捷键：←/→ 选集 · F 全屏 · R 刷新 · S 设置",
+    "shortcuts": "快捷键：←/→ ±15秒 · N/P 上下集 · F 全屏 · L 影院 · R 刷新",
     "syncAnilist": "同步进度到 AniList",
     "syncedAnilist": "已同步第 {ep} 集！",
     "introAt": "片头 {start}–{end}",
@@ -264,7 +276,15 @@
     "subPosBottom": "底部",
     "skipIntroFallback": "跳过片头 (+85s)",
     "audioTrack": "音轨",
-    "dubUnavailable": "本集暂无配音 · 已切换字幕版"
+    "dubUnavailable": "本集暂无配音 · 已切换字幕版",
+    "autoSyncDub": "根据界面语言自动匹配配音",
+    "autoSyncDubSub": "当 HLS 流包含多音轨时自动选择匹配当前站点语言的配音。",
+    "watchPartyToggle": "启用一起看 (Watch Party)",
+    "watchPartyToggleSub": "在播放器中显示同步房间与实时聊天。",
+    "partyChatTitle": "房间实时聊天",
+    "partyChatPlaceholder": "发送消息到房间…",
+    "partyChatEmpty": "暂无消息，发个表情或问候吧！",
+    "partyChatSend": "发送"
   },
   "sorts": {
     "popular": "热门",
@@ -284,7 +304,11 @@
     "madeBody": "项目由一位巴西开发者与在 Discord 结识的几位朋友共同维护——从粉丝到粉丝。🌙",
     "langsTitle": "多种语言",
     "langsBody": "专为多语言社区打造，重点覆盖 Português (BR)、English、বাংলা（孟加拉语）与 हिन्दी（印地语），同时完整支持其他 8 种语言（Español、Français、Deutsch、日本語、한국어、Русский、中文、العربية RTL）。",
-    "join": "加入 Discord"
+    "join": "加入 Discord",
+    "legalTitle": "零托管声明与 DMCA 合规",
+    "legalBody": "Anime Loft 是基于 MIT 协议的开源索引界面，服务器不存储或分发任何视频、音频或漫画文件。详情请参阅 DMCA.md。",
+    "creditsTitle": "公共 API 与致谢",
+    "creditsBody": "数据由 AniList GraphQL、MangaDex、Jikan / MyAnimeList、Kitsu、AniSkip、AniZip 与 OpenSubtitles 提供。"
   },
   "notfound": {
     "title": "页面走丢了",
@@ -429,8 +453,17 @@
       "browsingSchedule": "正在查看每周放送表",
       "browsingSettings": "正在调整设置",
       "browsingAbout": "正在阅读关于 Anime Loft",
-      "viewingAnime": "正在查看番剧详情"
-    }
+      "viewingAnime": "正在查看番剧详情",
+      "browsingManga": "正在浏览漫画目录"
+    },
+    "rpcKeyLabel": "同步密钥",
+    "rpcKeyCopy": "复制",
+    "rpcKeyCopied": "已复制",
+    "rpcKeyRegen": "重新生成",
+    "rpcBridgeTitle": "桌面端 IPC 桥接 (.mjs)",
+    "rpcBridgeSub": "使用 Node.js 本地运行，即可自动在 Discord Desktop 展示番剧与漫画状态。",
+    "rpcBridgeDownload": "下载桥接脚本",
+    "rpcBridgeCmd": "终端运行: node animeloft-discord-rpc.mjs"
   },
   "adblock": {
     "title": "想要无广告的纯净观影体验吗？",
@@ -550,5 +583,6 @@
     "searchChapter": "筛选章节…",
     "syncAnilist": "保存到 AniList",
     "syncedAnilist": "已保存第 {ch} 话！"
-  }
+  },
+  "footerLegal": "非营利开源前端项目（MIT）。服务器不托管任何视频或漫画文件，所有数据均来自公共 API 与第三方源。"
 }

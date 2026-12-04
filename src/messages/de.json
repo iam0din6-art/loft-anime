@@ -18,7 +18,8 @@
   "hero": {
     "featured": "Empfohlen",
     "watchNow": "Jetzt ansehen",
-    "details": "Details"
+    "details": "Details",
+    "featuredDaily": "Empfehlungen heute · {date}"
   },
   "rows": {
     "trending": "Gerade beliebt",
@@ -88,7 +89,10 @@
     "add": "Zur Liste hinzufügen",
     "remove": "{title} aus Liste entfernen",
     "favorite": "Favorit",
-    "favorited": "Favorisiert"
+    "favorited": "Favorisiert",
+    "externalTrackersTab": "Externe Tracker",
+    "allProviders": "Alle",
+    "externalEmpty": "Noch keine synchronisierten Titel für diesen Tracker."
   },
   "settings": {
     "appearance": "Erscheinungsbild",
@@ -200,7 +204,15 @@
     "newEpisodesSub": "Werde benachrichtigt, wenn eine neue Folge eines gespeicherten oder laufenden Animes erscheint.",
     "enableNotifications": "Benachrichtigungen aktivieren",
     "notificationsEnabled": "Benachrichtigungen aktiv",
-    "notificationsDenied": "In den Browsereinstellungen blockiert."
+    "notificationsDenied": "In den Browsereinstellungen blockiert.",
+    "trackerSyncBtn": "Sync",
+    "trackerSyncing": "Synchronisiere…",
+    "trackerDisconnect": "Trennen",
+    "trackerUsernamePlaceholder": "Benutzername…",
+    "trackerSimklTokenPlaceholder": "OAuth-Token (optional)",
+    "trackerSyncedCount": "{n} synchronisiert",
+    "trackerSyncError": "Synchronisierung fehlgeschlagen. Prüfe den Namen oder importiere XML.",
+    "trackerImportMalXml": "MAL-XML importieren"
   },
   "player": {
     "prev": "Zurück",
@@ -223,7 +235,7 @@
     "adultSub": "Falls die eingebetteten Server diesen 18+-Titel nicht haben, öffne ihn auf einer vertrauenswürdigen Seite:",
     "autoNext": "Nächste Episode automatisch",
     "autoNextSub": "Springt nach Episodenende automatisch weiter.",
-    "shortcuts": "Kürzel: ←/→ Episode · F Vollbild · R Neu laden · S Einstellungen",
+    "shortcuts": "Tasten: ←/→ ±15s · N/P Folge · F Vollbild · L Kino · R Neu laden",
     "syncAnilist": "EP mit AniList syncen",
     "syncedAnilist": "EP {ep} gespeichert!",
     "introAt": "Intro {start}–{end}",
@@ -264,7 +276,15 @@
     "subPosBottom": "Unten",
     "skipIntroFallback": "Intro überspringen (+85s)",
     "audioTrack": "Ton",
-    "dubUnavailable": "Dub für diese Folge nicht verfügbar · Untertitel aktiv"
+    "dubUnavailable": "Dub für diese Folge nicht verfügbar · Untertitel aktiv",
+    "autoSyncDub": "Synchron-Audio an Sprache anpassen",
+    "autoSyncDubSub": "Wählt automatisch passende Audiospuren aus, wenn HLS mehrere Dubs enthält.",
+    "watchPartyToggle": "Watch Party aktivieren",
+    "watchPartyToggleSub": "Zeigt Raumsteuerung, Einladungslinks und Live-Chat im Player.",
+    "partyChatTitle": "Raum-Chat",
+    "partyChatPlaceholder": "Nachricht an den Raum senden…",
+    "partyChatEmpty": "Noch keine Nachrichten. Sag Hallo!",
+    "partyChatSend": "Senden"
   },
   "sorts": {
     "popular": "Beliebt",
@@ -284,7 +304,11 @@
     "madeBody": "Das Projekt wird von einem brasilianischen Entwickler und Freunden von Discord gepflegt — von Fans für Fans. 🌙",
     "langsTitle": "Viele Sprachen",
     "langsBody": "Mehrsprachig aufgebaut mit Fokus auf Português (BR), English, বাংলা (Bengalisch) und हिन्दी (Hindi) sowie 8 weitere Sprachen (Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية mit RTL).",
-    "join": "Discord beitreten"
+    "join": "Discord beitreten",
+    "legalTitle": "Kein Hosting & DMCA Safe Harbor",
+    "legalBody": "Anime Loft ist eine reine Open-Source-Oberfläche (MIT-Lizenz). Es werden keinerlei Video-, Audio- oder Manga-Dateien gespeichert. Siehe DMCA.md.",
+    "creditsTitle": "Öffentliche APIs & Credits",
+    "creditsBody": "Basierend auf AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip und OpenSubtitles."
   },
   "notfound": {
     "title": "Diese Seite ist verschwunden",
@@ -429,8 +453,17 @@
       "browsingSchedule": "Prüft den Sendeplan",
       "browsingSettings": "In den Einstellungen",
       "browsingAbout": "Liest Über Anime Loft",
-      "viewingAnime": "Sieht Anime-Details an"
-    }
+      "viewingAnime": "Sieht Anime-Details an",
+      "browsingManga": "Durchstöbert Manga-Katalog"
+    },
+    "rpcKeyLabel": "Sync-Key",
+    "rpcKeyCopy": "Kopieren",
+    "rpcKeyCopied": "Kopiert",
+    "rpcKeyRegen": "Neu erzeugen",
+    "rpcBridgeTitle": "Desktop IPC Bridge (.mjs)",
+    "rpcBridgeSub": "Lokal mit Node.js starten, um Anime & Manga live auf Discord Desktop anzuzeigen.",
+    "rpcBridgeDownload": "Bridge laden",
+    "rpcBridgeCmd": "Terminal: node animeloft-discord-rpc.mjs"
   },
   "adblock": {
     "title": "Ohne Werbung & Pop-ups schauen?",
@@ -550,5 +583,6 @@
     "searchChapter": "Kapitel filtern…",
     "syncAnilist": "Auf AniList speichern",
     "syncedAnilist": "Kap. {ch} gespeichert!"
-  }
+  },
+  "footerLegal": "Gemeinnützige Open-Source-Oberfläche (MIT). Keine Video- oder Manga-Dateien auf unseren Servern — alle Inhalte stammen aus öffentlichen APIs."
 }

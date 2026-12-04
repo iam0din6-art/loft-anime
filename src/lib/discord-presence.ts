@@ -1,11 +1,13 @@
-export type PresenceMode = 'watching' | 'browsing' | 'idle';
+export type PresenceMode = 'watching' | 'reading' | 'browsing' | 'idle';
 
 export interface DiscordPresenceActivity {
   mode: PresenceMode;
   details: string;
   state: string;
   animeId?: number;
+  mangaId?: number;
   episode?: number;
+  chapter?: string;
   audio?: 'sub' | 'dub';
   cover?: string;
   startedAt: number;
@@ -40,6 +42,8 @@ export function syncPresenceToBrowser(enabled: boolean, activity: DiscordPresenc
     setMeta('premid:details', '');
     setMeta('premid:state', '');
     setMeta('premid:image', '');
+    setMeta('premid:mode', '');
+    setMeta('premid:url', '');
   } else {
     root.dataset.rpcMode = activity.mode;
     root.dataset.rpcDetails = activity.details;
@@ -47,17 +51,23 @@ export function syncPresenceToBrowser(enabled: boolean, activity: DiscordPresenc
     setMeta('premid:details', activity.details);
     setMeta('premid:state', activity.state);
     setMeta('premid:image', activity.cover || '');
+    setMeta('premid:mode', activity.mode);
+    setMeta('premid:url', activity.url || window.location.href);
   }
 
   try {
-    window.postMessage(
-      {
-        type: 'ANIME_LOFT_PRESENCE',
-        enabled,
-        activity: enabled ? activity : null
-      },
-      window.location.origin
-    );
+    const payload = {
+      type: 'ANIME_LOFT_PRESENCE',
+      enabled,
+      activity: enabled ? activity : null
+    };
+    window.postMessage(payload, window.location.origin);
+    window.dispatchEvent(new CustomEvent('loft:presence', { detail: payload }));
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('anime-loft-rpc');
+      ch.postMessage(payload);
+      ch.close();
+    }
   } catch {
     /* ignore */
   }

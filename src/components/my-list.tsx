@@ -36,8 +36,21 @@ import {
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
 
-type ListTab = 'saved' | 'history' | 'offline' | AniListStatus;
+type ListTab = 'saved' | 'history' | 'offline' | 'external' | AniListStatus;
 type MediaMode = 'anime' | 'manga';
+
+interface SyncedTrackerItem {
+  provider: 'mal' | 'kitsu' | 'simkl';
+  externalId: string;
+  anilistId: number | null;
+  malId: number | null;
+  title: string;
+  cover: string;
+  status: 'CURRENT' | 'COMPLETED' | 'PLANNING' | 'PAUSED' | 'DROPPED';
+  progress: number;
+  totalEpisodes: number | null;
+  score: number;
+}
 
 interface LocalMangaHistoryItem {
   id: number;
@@ -96,6 +109,8 @@ export function MyList() {
   const [offlineItems, setOfflineItems] = useState<OfflineEpisodeSummary[]>([]);
   const [offlineTotalBytes, setOfflineTotalBytes] = useState(0);
   const [mangaHistory, setMangaHistory] = useState<LocalMangaHistoryItem[]>([]);
+  const [externalEntries, setExternalEntries] = useState<SyncedTrackerItem[]>([]);
+  const [externalFilter, setExternalFilter] = useState<'all' | 'mal' | 'kitsu' | 'simkl'>('all');
 
   useEffect(() => {
     setClientInput(clientId);
@@ -121,6 +136,34 @@ export function MyList() {
       alive = false;
       window.removeEventListener('loft:offline-updated', loadOffline);
     };
+  }, []);
+
+  useEffect(() => {
+    function loadExternalTrackers() {
+      try {
+        const raw = localStorage.getItem('loft_imported_tracker_entries');
+        if (!raw) {
+          setExternalEntries([]);
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setExternalEntries(
+            parsed.filter(
+              (x): x is SyncedTrackerItem =>
+                Boolean(x && typeof x === 'object' && typeof x.title === 'string' && typeof x.provider === 'string')
+            )
+          );
+        } else {
+          setExternalEntries([]);
+        }
+      } catch {
+        setExternalEntries([]);
+      }
+    }
+    loadExternalTrackers();
+    window.addEventListener('loft:trackers-updated', loadExternalTrackers);
+    return () => window.removeEventListener('loft:trackers-updated', loadExternalTrackers);
   }, []);
 
   useEffect(() => {
@@ -175,8 +218,16 @@ export function MyList() {
   const activeFavsCount = mediaMode === 'manga' ? mangaFavs.length : favs.length;
   const activeHistoryCount = mediaMode === 'manga' ? mangaHistory.length : historyItems.length;
 
+  const filteredExternalEntries = useMemo(
+    () =>
+      externalFilter === 'all'
+        ? externalEntries
+        : externalEntries.filter((entry) => entry.provider === externalFilter),
+    [externalEntries, externalFilter]
+  );
+
   const activeStatusEntries = useMemo(() => {
-    if (tab === 'saved' || tab === 'history' || tab === 'offline') return [];
+    if (tab === 'saved' || tab === 'history' || tab === 'offline' || tab === 'external') return [];
     return activeListsMap[tab] || [];
   }, [activeListsMap, tab]);
 
@@ -374,6 +425,27 @@ export function MyList() {
               <span className="relative z-10">{tOff('tabLabel')}</span>
               <span className={`relative z-10 text-xs tabular-nums ${tab === 'offline' ? 'text-white/85' : 'text-muted'}`}>
                 · {offlineItems.length}
+              </span>
+            </button>
+          )}
+
+          {mediaMode === 'anime' && externalEntries.length > 0 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'external'}
+              onClick={() => setTab('external')}
+              className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                tab === 'external' ? 'text-white' : 'text-muted hover:text-text'
+              }`}
+            >
+              {tab === 'external' && (
+                <span className="absolute inset-0 rounded-xl bg-accent shadow-sm" aria-hidden="true" />
+              )}
+              <Cloud className="relative z-10 h-4 w-4" aria-hidden="true" />
+              <span className="relative z-10">{t('externalTrackersTab')}</span>
+              <span className={`relative z-10 text-xs tabular-nums ${tab === 'external' ? 'text-white/85' : 'text-muted'}`}>
+                · {externalEntries.length}
               </span>
             </button>
           )}
@@ -697,7 +769,74 @@ export function MyList() {
         </div>
       )}
 
-      {tab !== 'saved' && tab !== 'history' && tab !== 'offline' && (
+      {tab === 'external' && mediaMode === 'anime' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-line/15 bg-surface/75 p-1">
+              {(['all', 'mal', 'kitsu', 'simkl'] as const).map((prov) => (
+                <button
+                  key={prov}
+                  type="button"
+                  onClick={() => setExternalFilter(prov)}
+                  className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-bold uppercase transition-colors ${
+                    externalFilter === prov ? 'bg-accent text-white' : 'text-muted hover:text-text'
+                  }`}
+                >
+                  {prov === 'all' ? t('allProviders') : prov.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <Link
+              href="/settings"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3.5 text-xs font-semibold text-text hover:bg-raised"
+            >
+              <RefreshCw className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+              <span>{tSet('manageTrackers')}</span>
+            </Link>
+          </div>
+
+          {!filteredExternalEntries.length ? (
+            <div className="py-12 text-center text-sm text-muted">{t('externalEmpty')}</div>
+          ) : (
+            <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              {filteredExternalEntries.map((entry) => {
+                const href = entry.anilistId
+                  ? `/anime/${entry.anilistId}`
+                  : `/search?q=${encodeURIComponent(entry.title)}`;
+                return (
+                  <Link
+                    key={`${entry.provider}:${entry.externalId}`}
+                    href={href}
+                    data-nav-card="true"
+                    className="group flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  >
+                    <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                      <CoverImage
+                        src={entry.cover}
+                        fallbackTitle={entry.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute start-2 top-2 rounded-md bg-black/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-accent-hi backdrop-blur">
+                        {entry.provider} · EP {entry.progress}
+                        {entry.totalEpisodes ? `/${entry.totalEpisodes}` : ''}
+                      </span>
+                      {entry.score > 0 && (
+                        <span className="absolute end-2 top-2 inline-flex items-center gap-0.5 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-300 backdrop-blur">
+                          <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                          {entry.score}
+                        </span>
+                      )}
+                    </div>
+                    <span className="clamp-2 text-sm font-medium leading-snug text-text">{entry.title}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab !== 'saved' && tab !== 'history' && tab !== 'offline' && tab !== 'external' && (
         anilistLoading && activeStatusEntries.length === 0 ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {Array.from({ length: 6 }).map((_, i) => (

@@ -1,0 +1,47 @@
+{
+  "packageId": "app.animeloft.twa",
+  "host": "animeloft.example.com",
+  "name": "Anime Loft",
+  "launcherName": "Anime Loft",
+  "display": "standalone",
+  "themeColor": "#07080F",
+  "navigationColor": "#07080F",
+  "backgroundColor": "#07080F",
+  "enableNotifications": true,
+  "startUrl": "/pt",
+  "iconUrl": "/assets/icon-512.png",
+  "maskableIconUrl": "/assets/icon-maskable-512.png",
+  "shortcuts": [
+    {
+      "name": "Explorar",
+      "shortName": "Explorar",
+      "url": "/pt/browse",
+      "chosenIconUrl": "/assets/icon-192.png"
+    },
+    {
+      "name": "Mangás",
+      "shortName": "Mangás",
+      "url": "/pt/manga",
+      "chosenIconUrl": "/assets/icon-192.png"
+    },
+    {
+      "name": "Minha lista",
+      "shortName": "Lista",
+      "url": "/pt/list",
+      "chosenIconUrl": "/assets/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "orientation": "any",
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "appVersionName": "2.6.0",
+  "appVersionCode": 20600
+}

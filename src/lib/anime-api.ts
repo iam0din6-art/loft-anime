@@ -257,10 +257,12 @@ export async function fetchKitsuEpisodesFallback(kitsuId: number | null, titleQu
 export async function resolveSubtitlesForEpisode(
   anilistId: number,
   ep: number,
-  format?: string | null
+  format?: string | null,
+  preferredLang?: string | null
 ): Promise<{ imdbId: string | null; tracks: ResolvedSubtitleTrack[] }> {
   const cleanFormat = (format || '').toUpperCase();
-  const cacheKey = `${anilistId}:${ep}:${cleanFormat}`;
+  const prefIso = (preferredLang || '').toLowerCase().trim().slice(0, 2);
+  const cacheKey = `${anilistId}:${ep}:${cleanFormat}:${prefIso || 'default'}`;
   const cached = subCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt) {
     return { imdbId: cached.imdbId, tracks: cached.tracks };
@@ -302,12 +304,15 @@ export async function resolveSubtitlesForEpisode(
         .map((s, idx) => {
           const code = (s.lang || '').toLowerCase().trim();
           const meta = SUBTITLE_LANG_META[code];
+          const iso = meta?.iso || code.slice(0, 2) || 'und';
+          const basePriority = meta?.priority ?? 50;
+          const boostedPriority = prefIso && iso === prefIso ? 0 : basePriority + 1;
           return {
             id: s.id || `${code}-${idx}`,
             rawUrl: s.url as string,
-            iso: meta?.iso || code.slice(0, 2) || 'und',
+            iso,
             label: meta?.label || (code ? code.toUpperCase() : 'Subtitles'),
-            priority: meta?.priority ?? 50
+            priority: boostedPriority
           };
         })
         .sort((a, b) => a.priority - b.priority);

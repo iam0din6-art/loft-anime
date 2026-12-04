@@ -49,6 +49,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   es: {
     browse: 'Filtra por año, temporada, estudio o género — navega por las tarjetas con las flechas del teclado.',
+    manga: 'Elige tu idioma, explora la lista de capítulos y obras del autor, y sincroniza con AniList.',
     list: 'Aquí tienes tus favoritos, historial y tus listas sincronizadas de AniList.',
     schedule: 'Los horarios semanales se muestran convertidos automáticamente a tu hora local.',
     anime: 'Cambia entre Episodios, Resumen, Orden Cronológico y Similares — o mira el tráiler.',
@@ -56,6 +57,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   fr: {
     browse: 'Filtrez par année, saison, studio ou genre — naviguez entre les cartes avec les flèches.',
+    manga: 'Choisissez votre langue, parcourez les chapitres et les œuvres de l’auteur avec sync AniList.',
     list: 'Retrouvez vos favoris, votre historique et vos listes AniList synchronisées.',
     schedule: 'Les horaires simulcast sont affichés directement dans votre fuseau horaire.',
     anime: 'Basculez entre Épisodes, Aperçu, Ordre de visionnage et Titres similaires.',
@@ -63,6 +65,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   zh: {
     browse: '按年份、季度、制作公司或类型筛选——使用方向键即可快速移动。',
+    manga: '选择阅读语言，查看完整章节列表与作者其他作品，并同步到 AniList。',
     list: '这里汇总了本地收藏、观看历史以及同步的 AniList 列表状态。',
     schedule: '每周放送时间表已自动换算为您设备的本地时间。',
     anime: '可在剧集、简介、观看顺序和相似推荐之间切换，也可以观看预告片。',
@@ -70,6 +73,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   hi: {
     browse: 'वर्ष, ऋतु, स्टूडियो या शैली से फ़िल्टर करें — कार्ड पर जाने के लिए तीर कुंजियाँ उपयोग करें।',
+    manga: 'पढ़ने की भाषा चुनें, अध्यायों की सूची और लेखक की अन्य रचनाएँ देखें, और AniList सिंक करें।',
     list: 'यहाँ आपके सहेजे गए एनीमे, इतिहास और AniList सूचियाँ दिखाई देती हैं।',
     schedule: 'साप्ताहिक समय आपके डिवाइस के स्थानीय समय के अनुसार दिखता है।',
     anime: 'एपिसोड, विवरण, वॉच ऑर्डर और मिलते-जुलते शीर्षक के बीच स्विच करें।',
@@ -77,6 +81,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   ar: {
     browse: 'صفِّ حسب السنة أو الموسم أو الاستوديو أو النوع — وتنقّل بالأسهم.',
+    manga: 'اختر لغة القراءة وتصفح قائمة الفصول وأعمال المؤلف مع مزامنة AniList.',
     list: 'هنا مفضلتك وسجل المشاهدة وقوائم AniList المتزامنة.',
     schedule: 'تُعرض أوقات البث الأسبوعي بتوقيت جهازك المحلي تلقائيًا.',
     anime: 'بدّل بين الحلقات والترتيب الزمني والأعمال المشابهة أو شاهد الإعلان.',
@@ -84,6 +89,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   bn: {
     browse: 'বছর, মৌসুম, স্টুডিও বা ধরন দিয়ে ফিল্টার করুন — তীর বোতাম দিয়ে কার্ডে যান।',
+    manga: 'পড়ার ভাষা বেছে নিন, অধ্যায়ের তালিকা ও লেখকের অন্যান্য কাজ দেখুন এবং AniList সিঙ্ক করুন।',
     list: 'এখানে আপনার প্রিয়, ইতিহাস এবং সিঙ্ক করা AniList তালিকা পাবেন।',
     schedule: 'সাপ্তাহিক সম্প্রচারের সময় আপনার ডিভাইসের স্থানীয় সময়ে দেখানো হয়।',
     anime: 'পর্ব, সারসংক্ষেপ, দেখার ক্রম এবং অনুরূপ শিরোনামের মধ্যে পরিবর্তন করুন।',
@@ -91,6 +97,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   de: {
     browse: 'Filtere nach Jahr, Saison, Studio oder Genre — mit den Pfeiltasten navigierst du durch die Karten.',
+    manga: 'Wähle deine Lesesprache, stöbere in Kapiteln und Werken des Autors mit AniList-Sync.',
     list: 'Hier findest du deine Favoriten, den Verlauf und synchronisierte AniList-Listen.',
     schedule: 'Sendezeiten werden automatisch in deine lokale Zeitzone umgerechnet.',
     anime: 'Wechsle zwischen Episoden, Übersicht, Reihenfolge und Ähnlichem.',
@@ -98,6 +105,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   ja: {
     browse: '年・季節・制作会社・ジャンルで絞り込み。矢印キーでカード移動できます。',
+    manga: '言語を選んでチャプター一覧や作者の他作品を閲覧し、AniListと同期できます。',
     list: 'お気に入り、視聴履歴、同期されたAniListリストを確認できます。',
     schedule: '週間スケジュールは端末のローカル時刻に自動変換されます。',
     anime: 'エピソード、概要、視聴順、関連作品を切り替えられます。',
@@ -105,6 +113,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   ko: {
     browse: '연도, 시즌, 스튜디오, 장르로 필터링하고 화살표 키로 탐색하세요.',
+    manga: '읽기 언어를 고르고 챕터 목록과 작가의 다른 작품을 보며 AniList와 동기화하세요.',
     list: '즐겨찾기, 시청 기록, 동기화된 AniList 목록을 여기서 확인하세요.',
     schedule: '주간 편성표는 기기의 현지 시간으로 자동 변환됩니다.',
     anime: '에피소드, 줄거리, 시청 순서, 추천 작품을 전환해 보세요.',
@@ -112,6 +121,7 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
   },
   ru: {
     browse: 'Фильтруйте по году, сезону, студии или жанру — стрелки переключают карточки.',
+    manga: 'Выберите язык чтения, список глав и другие работы автора с синхронизацией AniList.',
     list: 'Здесь хранятся избранное, история просмотров и списки AniList.',
     schedule: 'Расписание автоматически переводится в ваш часовой пояс.',
     anime: 'Переключайте серии, порядок просмотра и похожие тайтлы.',
@@ -559,7 +569,7 @@ export function Mascot() {
       </AnimatePresence>
 
       {/* Corner Floating Companion (No dark rectangle box/overlay behind the character) */}
-      <aside className="pointer-events-none fixed bottom-[calc(var(--tab-h,0px)+8px+env(safe-area-inset-bottom))] end-2.5 z-[45] flex max-w-[min(316px,calc(100vw-20px))] flex-col items-end gap-1.5 sm:end-5">
+      <aside className="pointer-events-none fixed bottom-[calc(var(--tab-h,0px)+8px+env(safe-area-inset-bottom))] end-2.5 z-[45] flex w-[min(340px,calc(100vw-20px))] flex-col items-end gap-1.5 sm:end-5">
         <AnimatePresence>
           {!hidden && bubbleOpen && (
             <motion.div
@@ -568,17 +578,26 @@ export function Mascot() {
               animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.94 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className="mascot-bubble pointer-events-auto relative flex flex-col gap-2.5 rounded-2xl border border-line/35 bg-surface p-3.5 text-text shadow-[0_22px_54px_rgba(0,0,0,0.68)]"
+              className="mascot-bubble pointer-events-auto relative w-full overflow-visible rounded-2xl border border-line/40 bg-surface/95 p-3.5 text-text shadow-[0_24px_60px_rgba(0,0,0,0.72)] backdrop-blur-xl"
             >
-              <div className="flex items-center justify-between gap-2">
-                <strong className="inline-flex items-center gap-1.5 truncate text-xs font-bold tracking-wide text-accent-hi">
-                  <span className="truncate">{companionMeta.name}</span>
-                </strong>
-                <div className="flex shrink-0 items-center gap-0.5">
+              <div className="pointer-events-none absolute inset-x-4 top-0 h-[2px] rounded-full bg-gradient-to-r from-accent/0 via-accent-hi/80 to-accent/0" />
+
+              <div className="flex items-center justify-between gap-2 pb-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full bg-accent-hi shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+                    aria-hidden="true"
+                  />
+                  <strong className="truncate text-xs font-bold tracking-wide text-text">
+                    {companionMeta.name}
+                  </strong>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1 rounded-xl border border-line/20 bg-raised/70 p-0.5">
                   <button
                     type="button"
                     onClick={cycleCompanion}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-accent-hi"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-card hover:text-accent-hi"
                     aria-label={t('cycleCompanion')}
                     title={t('cycleCompanion')}
                   >
@@ -587,7 +606,7 @@ export function Mascot() {
                   <button
                     type="button"
                     onClick={cycleAccessory}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-accent-hi"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-card hover:text-accent-hi"
                     aria-label={t('cycleAccessory')}
                     title={t('cycleAccessory')}
                   >
@@ -596,16 +615,17 @@ export function Mascot() {
                   <button
                     type="button"
                     onClick={() => setIdx((i) => i + 1)}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-text"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-card hover:text-text"
                     aria-label={t('nextTip')}
                     title={t('nextTip')}
                   >
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
+                  <span className="mx-0.5 h-3.5 w-px bg-line/25" aria-hidden="true" />
                   <button
                     type="button"
                     onClick={toggleBubble}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-text"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-card hover:text-text"
                     aria-label={t('minimize')}
                     title={t('minimize')}
                   >
@@ -614,7 +634,7 @@ export function Mascot() {
                   <button
                     type="button"
                     onClick={() => toggleHidden(true)}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-text"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-card hover:text-rose-400"
                     aria-label={t('hideYuki')}
                     title={t('hideYuki')}
                   >
@@ -628,49 +648,49 @@ export function Mascot() {
                 initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 3 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
-                className="text-xs leading-relaxed text-text sm:text-[13px]"
+                className="pb-3 text-[12.5px] leading-[1.48] text-text/95"
               >
                 {loading ? t('thinking') : renderLine(lines[idx % lines.length])}
               </motion.p>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={recommend}
                   disabled={loading}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-accent px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-accent-hi disabled:opacity-50"
+                  className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-sm transition-colors hover:bg-accent-hi disabled:opacity-50"
                 >
-                  <Sparkles className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  <span>{loading ? t('thinking') : t('recommend')}</span>
+                  <Sparkles className={`h-3.5 w-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  <span className="truncate">{loading ? t('thinking') : t('recommend')}</span>
                 </button>
                 {isInstallable && !isInstalled && (
                   <button
                     type="button"
                     onClick={install}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-raised px-2.5 py-1 text-xs font-semibold text-accent-hi transition-colors hover:bg-card"
+                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-2.5 py-1 text-[11.5px] font-semibold text-accent-hi transition-colors hover:border-accent-hi/50 hover:bg-card"
                   >
-                    <Download className="h-3 w-3" aria-hidden="true" />
-                    {ti('prompt')}
+                    <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{ti('prompt')}</span>
                   </button>
                 )}
                 <a
                   href="https://discord.gg/3qeKkseWSs"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[36px] items-center rounded-xl bg-raised px-2.5 py-1 text-xs font-semibold text-text transition-colors hover:bg-card"
+                  className="inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-xl border border-line/25 bg-raised px-2.5 py-1 text-[11.5px] font-semibold text-text transition-colors hover:border-indigo-400/50 hover:text-indigo-300"
                 >
                   Discord
                 </a>
               </div>
 
-              <p className="border-t border-line/20 pt-1.5 text-[10px] font-medium text-muted">
+              <p className="mt-2.5 border-t border-line/20 pt-2 text-[10.5px] font-medium leading-tight text-muted">
                 {t('shortcuts')}
               </p>
 
               {/* Solid opaque speech bubble pointer arrow toward chibi Nagisa */}
               <span
                 aria-hidden="true"
-                className="absolute -bottom-2 end-7 h-4 w-4 rotate-45 border-b border-e border-line/35 bg-surface"
+                className="absolute -bottom-2 end-9 h-4 w-4 rotate-45 border-b border-e border-line/40 bg-surface"
               />
             </motion.div>
           )}

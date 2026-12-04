@@ -14,6 +14,7 @@ export async function Footer() {
           <span className="text-accent-hi">LOFT</span>
         </span>
         <p className="max-w-xl text-pretty">{t('footer')}</p>
+        <p className="max-w-xl text-xs text-muted/85">{t('footerLegal')}</p>
         <p className="inline-flex flex-wrap items-center justify-center gap-1.5 text-xs text-emerald-400/90">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{t('adblock.shortTip')}</span>

@@ -18,7 +18,8 @@
   "hero": {
     "featured": "추천",
     "watchNow": "지금 보기",
-    "details": "상세 정보"
+    "details": "상세 정보",
+    "featuredDaily": "오늘의 추천 · {date}"
   },
   "rows": {
     "trending": "지금 인기",
@@ -88,7 +89,10 @@
     "add": "목록에 추가",
     "remove": "{title} 제거",
     "favorite": "즐겨찾기",
-    "favorited": "즐겨찾기됨"
+    "favorited": "즐겨찾기됨",
+    "externalTrackersTab": "외부 트래커",
+    "allProviders": "전체",
+    "externalEmpty": "이 트래커에 동기화된 작품이 없습니다."
   },
   "settings": {
     "appearance": "화면 스타일",
@@ -200,7 +204,15 @@
     "newEpisodesSub": "시청 중이거나 저장한 애니메이션의 새 에피소드가 나올 때 알림을 받습니다.",
     "enableNotifications": "알림 켜기",
     "notificationsEnabled": "알림 활성화됨",
-    "notificationsDenied": "브라우저 설정에서 알림이 차단되어 있습니다."
+    "notificationsDenied": "브라우저 설정에서 알림이 차단되어 있습니다.",
+    "trackerSyncBtn": "동기화",
+    "trackerSyncing": "동기화 중…",
+    "trackerDisconnect": "연결 해제",
+    "trackerUsernamePlaceholder": "사용자 이름…",
+    "trackerSimklTokenPlaceholder": "OAuth 토큰 (선택)",
+    "trackerSyncedCount": "{n}개 동기화됨",
+    "trackerSyncError": "동기화하지 못했습니다. 사용자 이름을 확인하거나 XML을 가져오세요.",
+    "trackerImportMalXml": "MAL XML 가져오기"
   },
   "player": {
     "prev": "이전화",
@@ -223,7 +235,7 @@
     "adultSub": "내장 서버에 이 18+ 작품이 없다면 신뢰할 수 있는 외부 사이트에서 여세요:",
     "autoNext": "다음 화 자동 재생",
     "autoNextSub": "재생이 끝나면 자동으로 다음 화로 이동합니다.",
-    "shortcuts": "단축키: ←/→ 화수 · F 전체화면 · R 새로고침 · S 설정",
+    "shortcuts": "단축키: ←/→ ±15초 · N/P 회차 · F 전체화면 · L 시네마 · R 새로고침",
     "syncAnilist": "AniList에 회차 저장",
     "syncedAnilist": "{ep}화 저장 완료!",
     "introAt": "오프닝 {start}–{end}",
@@ -264,7 +276,15 @@
     "subPosBottom": "아래",
     "skipIntroFallback": "오프닝 건너뛰기 (+85s)",
     "audioTrack": "오디오",
-    "dubUnavailable": "더빙 미지원 · 자막으로 전환됨"
+    "dubUnavailable": "더빙 미지원 · 자막으로 전환됨",
+    "autoSyncDub": "사이트 언어에 맞춰 더빙 오디오 동기화",
+    "autoSyncDubSub": "HLS 스트림에 다중 음성 트랙이 있을 때 사이트 언어와 일치하는 트랙을 선택합니다.",
+    "watchPartyToggle": "Watch Party 사용",
+    "watchPartyToggleSub": "플레이어에서 동기화 방 및 실시간 채팅을 표시합니다.",
+    "partyChatTitle": "방 실시간 채팅",
+    "partyChatPlaceholder": "메시지 입력…",
+    "partyChatEmpty": "아직 메시지가 없습니다. 인사를 건네보세요!",
+    "partyChatSend": "전송"
   },
   "sorts": {
     "popular": "인기순",
@@ -284,7 +304,11 @@
     "madeBody": "브라질 개발자와 Discord에서 만난 친구들이 팬의 마음으로 운영합니다. 🌙",
     "langsTitle": "다국어 지원",
     "langsBody": "Português (BR), English, বাংলা(벵골어), हिन्दी(힌디어) 커뮤니티를 중심으로 총 12개 언어(Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية RTL 포함)를 지원합니다.",
-    "join": "Discord 참여"
+    "join": "Discord 참여",
+    "legalTitle": "무호스팅 및 DMCA 세이프 하버",
+    "legalBody": "Anime Loft는 MIT 라이선스의 오픈소스 클라이언트로 영상, 오디오, 만화 파일을 호스팅하지 않습니다. 자세한 내용은 DMCA.md를 참고하세요.",
+    "creditsTitle": "공개 API 및 출처",
+    "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip, OpenSubtitles 기반으로 동작합니다."
   },
   "notfound": {
     "title": "페이지를 찾을 수 없습니다",
@@ -429,8 +453,17 @@
       "browsingSchedule": "주간 편성표 확인 중",
       "browsingSettings": "설정 조정 중",
       "browsingAbout": "Anime Loft 소개 읽는 중",
-      "viewingAnime": "작품 상세 보는 중"
-    }
+      "viewingAnime": "작품 상세 보는 중",
+      "browsingManga": "만화 카탈로그 탐색 중"
+    },
+    "rpcKeyLabel": "동기화 키",
+    "rpcKeyCopy": "복사",
+    "rpcKeyCopied": "복사됨",
+    "rpcKeyRegen": "키 재발급",
+    "rpcBridgeTitle": "데스크톱 IPC 브리지 (.mjs)",
+    "rpcBridgeSub": "Node.js로 실행하면 Discord 데스크톱에 시청 및 만화 활동이 자동 표시됩니다.",
+    "rpcBridgeDownload": "브리지 다운로드",
+    "rpcBridgeCmd": "실행: node animeloft-discord-rpc.mjs"
   },
   "adblock": {
     "title": "광고 없이 깔끔하게 감상하고 싶으신가요?",
@@ -550,5 +583,6 @@
     "searchChapter": "화수 검색…",
     "syncAnilist": "AniList 저장",
     "syncedAnilist": "{ch}화 저장됨!"
-  }
+  },
+  "footerLegal": "비영리 오픈소스 인터페이스(MIT). 서버에 영상이나 만화 파일을 저장하지 않으며 공개 API와 외부 소스를 연결합니다."
 }

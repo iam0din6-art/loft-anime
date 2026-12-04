@@ -18,7 +18,8 @@
   "hero": {
     "featured": "注目作品",
     "watchNow": "今すぐ観る",
-    "details": "詳細"
+    "details": "詳細",
+    "featuredDaily": "本日の注目 · {date}"
   },
   "rows": {
     "trending": "トレンド",
@@ -88,7 +89,10 @@
     "add": "リストに追加",
     "remove": "{title} をリストから削除",
     "favorite": "お気に入り",
-    "favorited": "お気に入り済み"
+    "favorited": "お気に入り済み",
+    "externalTrackersTab": "外部トラッカー",
+    "allProviders": "すべて",
+    "externalEmpty": "このトラッカーに同期済みの作品はありません。"
   },
   "settings": {
     "appearance": "外観",
@@ -200,7 +204,15 @@
     "newEpisodesSub": "視聴中・お気に入り・視聴予定のアニメに最新話が追加されたときに通知します。",
     "enableNotifications": "通知をオンにする",
     "notificationsEnabled": "通知が有効です",
-    "notificationsDenied": "ブラウザの設定で通知がブロックされています。"
+    "notificationsDenied": "ブラウザの設定で通知がブロックされています。",
+    "trackerSyncBtn": "同期",
+    "trackerSyncing": "同期中…",
+    "trackerDisconnect": "解除",
+    "trackerUsernamePlaceholder": "ユーザー名…",
+    "trackerSimklTokenPlaceholder": "OAuthトークン（任意）",
+    "trackerSyncedCount": "{n}件同期済み",
+    "trackerSyncError": "同期できませんでした。ユーザー名を確認するかXMLをインポートしてください。",
+    "trackerImportMalXml": "MAL XMLをインポート"
   },
   "player": {
     "prev": "前の話",
@@ -223,7 +235,7 @@
     "adultSub": "内蔵サーバーに 18+ 作品がない場合は、信頼できる外部サイトで開けます：",
     "autoNext": "次の話を自動再生",
     "autoNextSub": "再生終了後に自動で次のエピソードへ進みます。",
-    "shortcuts": "ショートカット: ←/→ 話数 · F 全画面 · R 更新 · S 設定",
+    "shortcuts": "ショートカット: ←/→ ±15秒 · N/P 話数移動 · F 全画面 · L シネマ · R 再読込",
     "syncAnilist": "AniList に進捗を保存",
     "syncedAnilist": "第{ep}話を保存しました！",
     "introAt": "OP {start}–{end}",
@@ -264,7 +276,15 @@
     "subPosBottom": "下",
     "skipIntroFallback": "OPをスキップ (+85s)",
     "audioTrack": "音声",
-    "dubUnavailable": "吹替なし・字幕で再生中"
+    "dubUnavailable": "吹替なし・字幕で再生中",
+    "autoSyncDub": "サイト言語に合わせて吹替音声を同期",
+    "autoSyncDubSub": "HLSに複数の音声トラックがある場合、サイト言語に一致するものを自動選択します。",
+    "watchPartyToggle": "Watch Partyを有効化",
+    "watchPartyToggleSub": "プレーヤー内に同期ルームとライブチャットを表示します。",
+    "partyChatTitle": "ルームチャット",
+    "partyChatPlaceholder": "メッセージを送信…",
+    "partyChatEmpty": "まだメッセージはありません。",
+    "partyChatSend": "送信"
   },
   "sorts": {
     "popular": "人気順",
@@ -284,7 +304,11 @@
     "madeBody": "ブラジルの開発者と Discord の仲間たちによって、ファンからファンへ届けられています。🌙",
     "langsTitle": "多言語対応",
     "langsBody": "Português (BR)・English・বাংলা（ベンガル語）・हिन्दी（ヒンディー語）を中心に、合計12言語（Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية RTL対応）に対応しています。",
-    "join": "Discord に参加"
+    "join": "Discord に参加",
+    "legalTitle": "非ホスティング & DMCAセーフハーバー",
+    "legalBody": "Anime LoftはMITライセンスのオープンソースフロントエンドであり、動画・音声・漫画画像をサーバー上で保持・配信しません。詳細はDMCA.mdをご覧ください。",
+    "creditsTitle": "利用APIとクレジット",
+    "creditsBody": "AniList GraphQL、MangaDex、Jikan / MyAnimeList、Kitsu、AniSkip、AniZip、OpenSubtitlesを利用しています。"
   },
   "notfound": {
     "title": "ページが見つかりません",
@@ -429,8 +453,17 @@
       "browsingSchedule": "週間スケジュールを確認中",
       "browsingSettings": "設定を調整中",
       "browsingAbout": "Anime Loft について閲覧中",
-      "viewingAnime": "作品詳細を確認中"
-    }
+      "viewingAnime": "作品詳細を確認中",
+      "browsingManga": "漫画カタログを閲覧中"
+    },
+    "rpcKeyLabel": "同期キー",
+    "rpcKeyCopy": "コピー",
+    "rpcKeyCopied": "コピー済み",
+    "rpcKeyRegen": "キー再生成",
+    "rpcBridgeTitle": "デスクトップIPCブリッジ (.mjs)",
+    "rpcBridgeSub": "Node.jsで実行するとDiscordデスクトップに視聴・読書ステータスを自動表示します。",
+    "rpcBridgeDownload": "ブリッジを保存",
+    "rpcBridgeCmd": "実行: node animeloft-discord-rpc.mjs"
   },
   "adblock": {
     "title": "広告なしで快適に視聴したいですか？",
@@ -550,5 +583,6 @@
     "searchChapter": "話数で検索…",
     "syncAnilist": "AniListに保存",
     "syncedAnilist": "第{ch}話を保存！"
-  }
+  },
+  "footerLegal": "非営利オープンソースUI（MITライセンス）。動画や漫画ファイルは一切サーバーに保存せず、公開APIと外部プロバイダーを参照しています。"
 }

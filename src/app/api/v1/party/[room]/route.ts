@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
+export interface PartyChatMessage {
+  id: string;
+  sender: string;
+  text: string;
+  reaction?: string;
+  ts: number;
+}
+
 interface PartyState {
   animeId: number;
   ep: number;
@@ -9,6 +17,7 @@ interface PartyState {
   playing: boolean;
   updatedAt: number;
   hostToken: string;
+  messages: PartyChatMessage[];
 }
 
 const g = globalThis as typeof globalThis & {
@@ -21,6 +30,16 @@ function normalizeRoom(raw: string): string | null {
   if (clean.length < 4 || clean.length > 12) return null;
   return clean;
 }
+
+function sanitizePlainText(raw: unknown, maxLen: number): string {
+  return String(raw ?? '')
+    .replace(/[<>&"']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+const ALLOWED_REACTIONS = new Set(['🔥', '😂', '😭', '🤯', '❤️', '👏']);
 
 function purgeExpired() {
   const cutoff = Date.now() - 4 * 60 * 60 * 1000;
@@ -42,7 +61,7 @@ export async function GET(_req: NextRequest, { params }: { params: { room: strin
   purgeExpired();
   const state = rooms.get(code);
   if (!state) {
-    return NextResponse.json({ room: code, active: false }, { status: 200 });
+    return NextResponse.json({ room: code, active: false, messages: [] }, { status: 200 });
   }
   return NextResponse.json(
     {
@@ -52,7 +71,8 @@ export async function GET(_req: NextRequest, { params }: { params: { room: strin
       ep: state.ep,
       time: state.time,
       playing: state.playing,
-      updatedAt: state.updatedAt
+      updatedAt: state.updatedAt,
+      messages: state.messages.slice(-50)
     },
     { headers: { 'Cache-Control': 'no-store' } }
   );
@@ -72,6 +92,42 @@ export async function POST(req: NextRequest, { params }: { params: { room: strin
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
+  const existing = rooms.get(code);
+
+  if (body.action === 'chat') {
+    const sender = sanitizePlainText(body.sender, 32) || 'Guest';
+    const text = sanitizePlainText(body.text, 240);
+    const rawReaction = typeof body.reaction === 'string' ? body.reaction.trim() : '';
+    const reaction = ALLOWED_REACTIONS.has(rawReaction) ? rawReaction : undefined;
+
+    if (!text && !reaction) {
+      return NextResponse.json({ error: 'Empty chat message' }, { status: 400 });
+    }
+
+    const baseState: PartyState = existing ?? {
+      animeId: Math.max(1, Number(body.animeId) || 1),
+      ep: Math.max(1, Number(body.ep) || 1),
+      time: 0,
+      playing: true,
+      updatedAt: Date.now(),
+      hostToken: '',
+      messages: []
+    };
+
+    const msg: PartyChatMessage = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      sender,
+      text: text || reaction || '',
+      reaction,
+      ts: Date.now()
+    };
+
+    baseState.messages = [...baseState.messages, msg].slice(-50);
+    baseState.updatedAt = Date.now();
+    rooms.set(code, baseState);
+    return NextResponse.json({ ok: true, message: msg, messages: baseState.messages });
+  }
+
   const animeId = Number(body.animeId);
   const ep = Number(body.ep);
   const time = Number(body.time) || 0;
@@ -88,8 +144,9 @@ export async function POST(req: NextRequest, { params }: { params: { room: strin
     time: Math.max(0, Math.min(86400, time)),
     playing,
     updatedAt: Date.now(),
-    hostToken
+    hostToken,
+    messages: existing?.messages ?? []
   });
 
-  return NextResponse.json({ ok: true, room: code });
+  return NextResponse.json({ ok: true, room: code, messages: existing?.messages.slice(-50) ?? [] });
 }

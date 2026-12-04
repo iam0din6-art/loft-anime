@@ -18,7 +18,8 @@
   "hero": {
     "featured": "مختارات",
     "watchNow": "شاهد الآن",
-    "details": "التفاصيل"
+    "details": "التفاصيل",
+    "featuredDaily": "اختيارات اليوم · {date}"
   },
   "rows": {
     "trending": "الأكثر رواجًا الآن",
@@ -88,7 +89,10 @@
     "add": "أضف إلى القائمة",
     "remove": "إزالة {title} من القائمة",
     "favorite": "المفضلة",
-    "favorited": "في المفضلة"
+    "favorited": "في المفضلة",
+    "externalTrackersTab": "المتتبعات الخارجية",
+    "allProviders": "الكل",
+    "externalEmpty": "لا توجد عناصر متزامنة لهذا المتتبع بعد."
   },
   "settings": {
     "appearance": "المظهر",
@@ -200,7 +204,15 @@
     "newEpisodesSub": "احصل على إشعار عند صدور حلقة جديدة من الأعمال التي تتابعها أو تحفظها.",
     "enableNotifications": "تفعيل الإشعارات",
     "notificationsEnabled": "تم تفعيل الإشعارات",
-    "notificationsDenied": "الإشعارات محظورة في إعدادات المتصفح."
+    "notificationsDenied": "الإشعارات محظورة في إعدادات المتصفح.",
+    "trackerSyncBtn": "مزامنة",
+    "trackerSyncing": "جارٍ المزامنة…",
+    "trackerDisconnect": "فصل",
+    "trackerUsernamePlaceholder": "اسم المستخدم…",
+    "trackerSimklTokenPlaceholder": "رمز OAuth (اختياري)",
+    "trackerSyncedCount": "تمت مزامنة {n}",
+    "trackerSyncError": "تعذرت المزامنة. تحقق من اسم المستخدم أو استورد XML.",
+    "trackerImportMalXml": "استيراد MAL XML"
   },
   "player": {
     "prev": "السابق",
@@ -223,7 +235,7 @@
     "adultSub": "إذا لم تتوفر هذه الحلقة +18 في الخوادم المدمجة، افتحها في موقع خارجي موثوق:",
     "autoNext": "تشغيل الحلقة التالية تلقائيًا",
     "autoNextSub": "ينتقل تلقائيًا عند انتهاء الحلقة.",
-    "shortcuts": "اختصارات: ←/→ الحلقة · F ملء الشاشة · R تحديث · S الإعدادات",
+    "shortcuts": "الاختصارات: ←/→ ±15ث · N/P الحلقة · F ملء الشاشة · L سينما · R إعادة",
     "syncAnilist": "مزامنة الحلقة مع AniList",
     "syncedAnilist": "تمت مزامنة الحلقة {ep}!",
     "introAt": "المقدمة {start}–{end}",
@@ -264,7 +276,15 @@
     "subPosBottom": "أسفل",
     "skipIntroFallback": "تخطي المقدمة (+85ث)",
     "audioTrack": "الصوت",
-    "dubUnavailable": "الدبلجة غير متوفرة لهذه الحلقة · تم التبديل للترجمة"
+    "dubUnavailable": "الدبلجة غير متوفرة لهذه الحلقة · تم التبديل للترجمة",
+    "autoSyncDub": "مزامنة الدبلجة مع لغة الموقع",
+    "autoSyncDubSub": "يختار مسار الصوت المطابق للغة الموقع تلقائياً عند توفر عدة دبلجات.",
+    "watchPartyToggle": "تفعيل Watch Party",
+    "watchPartyToggleSub": "إظهار غرف المزامنة والدردشة المباشرة في المشغّل.",
+    "partyChatTitle": "دردشة الغرفة المباشرة",
+    "partyChatPlaceholder": "اكتب رسالة للغرفة…",
+    "partyChatEmpty": "لا توجد رسائل بعد. أرسل تحية!",
+    "partyChatSend": "إرسال"
   },
   "sorts": {
     "popular": "شائع",
@@ -284,7 +304,11 @@
     "madeBody": "المشروع يديره مطور برازيلي مع عدد قليل من الأصدقاء التقوا على ديسكورد — من معجب إلى معجب. 🌙",
     "langsTitle": "لغات عديدة",
     "langsBody": "صُمم ليكون متعدد اللغات مع تركيز أساسي على مجتمعات Português (BR) و English و বাংলা (البنغالية) و हिन्दी (الهندية)، إضافةً إلى 8 لغات أخرى (Español, Français, Deutsch, 日本語, 한국어, Русский, 中文, العربية مع RTL).",
-    "join": "انضم إلى ديسكورد"
+    "join": "انضم إلى ديسكورد",
+    "legalTitle": "دون استضافة وحماية DMCA",
+    "legalBody": "Anime Loft واجهة مفتوحة المصدر بترخيص MIT ولا تخزّن أو تنشر أي ملفات فيديو أو صوت أو مانجا. راجع DMCA.md.",
+    "creditsTitle": "الواجهات العامة والشكر",
+    "creditsBody": "مدعوم عبر AniList GraphQL وMangaDex وJikan / MyAnimeList وKitsu وAniSkip وAniZip وOpenSubtitles."
   },
   "notfound": {
     "title": "هذه الصفحة ضلت الطريق",
@@ -429,8 +453,17 @@
       "browsingSchedule": "يتفقد الجدول الأسبوعي",
       "browsingSettings": "يضبط الإعدادات",
       "browsingAbout": "يقرأ حول Anime Loft",
-      "viewingAnime": "يتصفح تفاصيل الأنمي"
-    }
+      "viewingAnime": "يتصفح تفاصيل الأنمي",
+      "browsingManga": "يتصفح كتالوج المانجا"
+    },
+    "rpcKeyLabel": "مفتاح المزامنة",
+    "rpcKeyCopy": "نسخ",
+    "rpcKeyCopied": "تم النسخ",
+    "rpcKeyRegen": "توليد جديد",
+    "rpcBridgeTitle": "جسر سطح المكتب IPC (.mjs)",
+    "rpcBridgeSub": "شغّله محلياً عبر Node.js لعرض نشاط الأنمي والمانجا تلقائياً على Discord.",
+    "rpcBridgeDownload": "تنزيل الجسر",
+    "rpcBridgeCmd": "شغّل: node animeloft-discord-rpc.mjs"
   },
   "adblock": {
     "title": "هل تريد تجربة خالية من الإعلانات؟",
@@ -550,5 +583,6 @@
     "searchChapter": "تصفية الفصل…",
     "syncAnilist": "حفظ في AniList",
     "syncedAnilist": "تم حفظ الفصل {ch}!"
-  }
+  },
+  "footerLegal": "واجهة مفتوحة المصدر غير ربحية (MIT). لا نستضيف أي ملفات فيديو أو مانجا على خوادمنا — جميع البيانات من واجهات عامة ومصادر خارجية."
 }

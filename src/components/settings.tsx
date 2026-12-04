@@ -100,9 +100,11 @@ export function Settings() {
     logoutDiscord,
     rpcEnabled,
     rpcShowBrowsing,
+    rpcSyncKey,
     presence,
     setRpcEnabled,
     setRpcShowBrowsing,
+    regenerateRpcSyncKey,
     favs,
     continueMap,
     importLibrary,
@@ -128,6 +130,8 @@ export function Settings() {
   const [autoSwitch, setAutoSwitch] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
+  const [autoSyncDub, setAutoSyncDub] = useState(true);
+  const [watchPartyEnabled, setWatchPartyEnabled] = useState(true);
   const [notifyStatus, setNotifyStatus] = useState<'default' | 'granted' | 'denied' | 'unsupported'>('default');
 
   const [clientInput, setClientInput] = useState('');
@@ -137,12 +141,19 @@ export function Settings() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showTrackers, setShowTrackers] = useState(false);
   const [copiedRpc, setCopiedRpc] = useState(false);
+  const [copiedRpcKey, setCopiedRpcKey] = useState(false);
   const [syncCodeInput, setSyncCodeInput] = useState('');
   const [copiedSync, setCopiedSync] = useState(false);
   const [copiedApi, setCopiedApi] = useState(false);
   const [backupNotice, setBackupNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [version, setVersion] = useState('');
   const [originUrl, setOriginUrl] = useState('');
+  const [extTrackers, setExtTrackers] = useState<
+    Partial<Record<'mal' | 'kitsu' | 'simkl', { username: string; count: number; syncedAt: number }>>
+  >({});
+  const [trackerInputs, setTrackerInputs] = useState({ mal: '', kitsu: '', simkl: '', simklToken: '' });
+  const [trackerBusy, setTrackerBusy] = useState<'mal' | 'kitsu' | 'simkl' | null>(null);
+  const [trackerFeedback, setTrackerFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('loft_theme') as Theme | null;
@@ -172,6 +183,27 @@ export function Settings() {
     setAutoSwitch(localStorage.getItem('loft_auto_switch') !== '0');
     setAutoNext(localStorage.getItem('loft_autonext') !== '0');
     setAutoSyncSubs(localStorage.getItem('loft_auto_sync_subs') !== '0');
+    setAutoSyncDub(localStorage.getItem('loft_auto_sync_dub') !== '0');
+    setWatchPartyEnabled(localStorage.getItem('loft_watch_party_enabled') !== '0');
+    try {
+      const rawExt = localStorage.getItem('loft_external_trackers');
+      if (rawExt) {
+        const parsed = JSON.parse(rawExt) as Partial<
+          Record<'mal' | 'kitsu' | 'simkl', { username: string; count: number; syncedAt: number }>
+        >;
+        if (parsed && typeof parsed === 'object') {
+          setExtTrackers(parsed);
+          setTrackerInputs((prev) => ({
+            ...prev,
+            mal: parsed.mal?.username || '',
+            kitsu: parsed.kitsu?.username || '',
+            simkl: parsed.simkl?.username || ''
+          }));
+        }
+      }
+    } catch {
+      /* ignore */
+    }
     if (typeof Notification === 'undefined') {
       setNotifyStatus('unsupported');
     } else if (Notification.permission === 'granted' && localStorage.getItem('loft_notify_releases') === '1') {
@@ -323,6 +355,295 @@ export function Settings() {
     } catch {
       /* ignore */
     }
+  }
+
+  async function copyRpcSyncKey() {
+    if (!rpcSyncKey) return;
+    try {
+      await navigator.clipboard.writeText(rpcSyncKey);
+      setCopiedRpcKey(true);
+      setTimeout(() => setCopiedRpcKey(false), 2500);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function downloadDiscordRpcBridge() {
+    const base = (originUrl || (typeof window !== 'undefined' ? window.location.origin : '') || 'http://localhost:3000').replace(/\/+$/, '');
+    const key = rpcSyncKey || 'loft_default_key';
+    const script = `#!/usr/bin/env node
+// Anime Loft — Standalone Discord Rich Presence IPC Bridge (zero npm dependencies)
+// Run: node animeloft-discord-rpc.mjs
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+
+const BASE_URL = ${JSON.stringify(base)};
+const SYNC_KEY = ${JSON.stringify(key)};
+const CLIENT_ID = process.env.DISCORD_RPC_CLIENT_ID || '1241094127893024829';
+const POLL_MS = 4000;
+
+let sock = null;
+let ready = false;
+let lastSig = '';
+
+function getIpcPaths() {
+  if (process.platform === 'win32') {
+    return Array.from({ length: 10 }, (_, i) => '\\\\\\\\.\\\\pipe\\\\discord-ipc-' + i);
+  }
+  const baseDir = process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || process.env.TMP || '/tmp';
+  const out = [];
+  for (let i = 0; i < 10; i++) {
+    out.push(path.join(baseDir, 'discord-ipc-' + i));
+    out.push('/tmp/discord-ipc-' + i);
+  }
+  return out;
+}
+
+function sendFrame(op, payload) {
+  if (!sock || sock.destroyed) return;
+  const body = Buffer.from(JSON.stringify(payload), 'utf8');
+  const head = Buffer.alloc(8);
+  head.writeInt32LE(op, 0);
+  head.writeInt32LE(body.length, 4);
+  sock.write(Buffer.concat([head, body]));
+}
+
+function connectIpc() {
+  const candidates = getIpcPaths();
+  let idx = 0;
+  function tryNext() {
+    if (idx >= candidates.length) {
+      setTimeout(connectIpc, 6000);
+      return;
+    }
+    const target = candidates[idx++];
+    const client = net.createConnection(target);
+    client.once('connect', () => {
+      sock = client;
+      sendFrame(0, { v: 1, client_id: CLIENT_ID });
+    });
+    client.on('data', (chunk) => {
+      if (!ready && chunk.length >= 8) {
+        ready = true;
+        console.log('[Anime Loft RPC] Connected to Discord IPC:', target);
+        lastSig = '';
+      }
+    });
+    client.once('error', () => {
+      client.destroy();
+      tryNext();
+    });
+    client.once('close', () => {
+      if (sock === client) {
+        sock = null;
+        ready = false;
+        setTimeout(connectIpc, 4000);
+      }
+    });
+  }
+  tryNext();
+}
+
+async function pollRelay() {
+  if (!ready || !sock) return;
+  try {
+    const res = await fetch(BASE_URL + '/api/v1/presence?key=' + encodeURIComponent(SYNC_KEY));
+    if (!res.ok) return;
+    const data = await res.json();
+    const act = data && data.active ? data.activity : null;
+    const sig = act ? [act.mode, act.details, act.state, act.startedAt].join('|') : 'idle';
+    if (sig === lastSig) return;
+    lastSig = sig;
+
+    const activity = act
+      ? {
+          details: String(act.details || 'Anime Loft').slice(0, 128),
+          state: String(act.state || '').slice(0, 128) || (act.mode === 'reading' ? 'Reading Manga' : 'Watching Anime'),
+          timestamps: act.startedAt ? { start: Math.floor(Number(act.startedAt) / 1000) } : undefined,
+          assets: {
+            large_image: act.cover || 'animeloft',
+            large_text: act.mode === 'reading' ? 'Anime Loft Reader' : 'Anime Loft Player'
+          },
+          buttons: act.url ? [{ label: 'Open in Anime Loft', url: String(act.url).slice(0, 256) }] : undefined
+        }
+      : null;
+
+    sendFrame(1, {
+      cmd: 'SET_ACTIVITY',
+      args: { pid: process.pid, activity },
+      nonce: randomUUID()
+    });
+  } catch {
+    // transient network hiccup
+  }
+}
+
+console.log('[Anime Loft RPC] Polling', BASE_URL, 'on', os.platform());
+connectIpc();
+setInterval(pollRelay, POLL_MS);
+`;
+    const blob = new Blob([script], { type: 'text/javascript;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'animeloft-discord-rpc.mjs';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function mergeSyncedTrackerEntries(
+    provider: 'mal' | 'kitsu' | 'simkl',
+    newEntries: Array<{
+      provider: 'mal' | 'kitsu' | 'simkl';
+      externalId: string;
+      anilistId: number | null;
+      malId: number | null;
+      title: string;
+      cover: string;
+      status: 'CURRENT' | 'COMPLETED' | 'PLANNING' | 'PAUSED' | 'DROPPED';
+      progress: number;
+      totalEpisodes: number | null;
+      score: number;
+    }>
+  ) {
+    try {
+      const raw = localStorage.getItem('loft_imported_tracker_entries');
+      const existing = raw ? (JSON.parse(raw) as typeof newEntries) : [];
+      const kept = Array.isArray(existing) ? existing.filter((e) => e.provider !== provider) : [];
+      const merged = [...newEntries.slice(0, 120), ...kept].slice(0, 300);
+      localStorage.setItem('loft_imported_tracker_entries', JSON.stringify(merged));
+      window.dispatchEvent(new CustomEvent('loft:trackers-updated'));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function syncExternalTracker(provider: 'mal' | 'kitsu' | 'simkl') {
+    const username = trackerInputs[provider].trim();
+    const accessToken = provider === 'simkl' ? trackerInputs.simklToken.trim() : '';
+    if (!username && !accessToken) {
+      setTrackerFeedback({ kind: 'err', text: t('trackerSyncError') });
+      return;
+    }
+    setTrackerBusy(provider);
+    setTrackerFeedback(null);
+    try {
+      const res = await fetch('/api/v1/trackers/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, username, ...(accessToken ? { accessToken } : {}) })
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        profileName?: string;
+        entries?: Array<{
+          provider: 'mal' | 'kitsu' | 'simkl';
+          externalId: string;
+          anilistId: number | null;
+          malId: number | null;
+          title: string;
+          cover: string;
+          status: 'CURRENT' | 'COMPLETED' | 'PLANNING' | 'PAUSED' | 'DROPPED';
+          progress: number;
+          totalEpisodes: number | null;
+          score: number;
+        }>;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        setTrackerFeedback({ kind: 'err', text: t('trackerSyncError') });
+        return;
+      }
+      const list = Array.isArray(json.entries) ? json.entries : [];
+      mergeSyncedTrackerEntries(provider, list);
+      const nextTrackers = {
+        ...extTrackers,
+        [provider]: {
+          username: json.profileName || username,
+          count: list.length,
+          syncedAt: Date.now()
+        }
+      };
+      setExtTrackers(nextTrackers);
+      localStorage.setItem('loft_external_trackers', JSON.stringify(nextTrackers));
+      setTrackerFeedback({ kind: 'ok', text: t('trackerSyncedCount', { n: list.length }) });
+    } catch {
+      setTrackerFeedback({ kind: 'err', text: t('trackerSyncError') });
+    } finally {
+      setTrackerBusy(null);
+    }
+  }
+
+  function disconnectExternalTracker(provider: 'mal' | 'kitsu' | 'simkl') {
+    const next = { ...extTrackers };
+    delete next[provider];
+    setExtTrackers(next);
+    try {
+      localStorage.setItem('loft_external_trackers', JSON.stringify(next));
+      const raw = localStorage.getItem('loft_imported_tracker_entries');
+      const existing = raw ? (JSON.parse(raw) as Array<{ provider?: string }>) : [];
+      if (Array.isArray(existing)) {
+        localStorage.setItem(
+          'loft_imported_tracker_entries',
+          JSON.stringify(existing.filter((x) => x.provider !== provider))
+        );
+      }
+      window.dispatchEvent(new CustomEvent('loft:trackers-updated'));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleImportMalXml(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = String(reader.result || '');
+        const doc = new DOMParser().parseFromString(text, 'application/xml');
+        const nodes = Array.from(doc.getElementsByTagName('anime'));
+        if (!nodes.length) throw new Error('EMPTY_XML');
+        const mapSt = (s: string): 'CURRENT' | 'COMPLETED' | 'PLANNING' | 'PAUSED' | 'DROPPED' => {
+          const low = s.toLowerCase();
+          if (low.includes('watching') || low.includes('current')) return 'CURRENT';
+          if (low.includes('completed')) return 'COMPLETED';
+          if (low.includes('hold')) return 'PAUSED';
+          if (low.includes('dropped')) return 'DROPPED';
+          return 'PLANNING';
+        };
+        const entries = nodes.slice(0, 150).map((node, idx) => {
+          const getVal = (tag: string) => node.getElementsByTagName(tag)[0]?.textContent?.trim() || '';
+          const malId = Number(getVal('series_animedb_id')) || null;
+          return {
+            provider: 'mal' as const,
+            externalId: String(malId || idx),
+            anilistId: null,
+            malId,
+            title: getVal('series_title') || `MAL #${malId || idx}`,
+            cover: '',
+            status: mapSt(getVal('my_status')),
+            progress: Number(getVal('my_watched_episodes')) || 0,
+            totalEpisodes: Number(getVal('series_episodes')) || null,
+            score: Number(getVal('my_score')) || 0
+          };
+        });
+        mergeSyncedTrackerEntries('mal', entries);
+        const nextTrackers = {
+          ...extTrackers,
+          mal: { username: extTrackers.mal?.username || 'XML Import', count: entries.length, syncedAt: Date.now() }
+        };
+        setExtTrackers(nextTrackers);
+        localStorage.setItem('loft_external_trackers', JSON.stringify(nextTrackers));
+        setTrackerFeedback({ kind: 'ok', text: t('trackerSyncedCount', { n: entries.length }) });
+      } catch {
+        setTrackerFeedback({ kind: 'err', text: t('trackerSyncError') });
+      }
+    };
+    reader.readAsText(file);
   }
 
   const field =
@@ -495,9 +816,9 @@ export function Settings() {
             </div>
 
             <div className="mt-2 flex flex-col items-center gap-4 border-t border-line/15 pt-4 sm:flex-row sm:items-start">
-              <div className="flex shrink-0 flex-col items-center overflow-visible rounded-2xl border border-line/20 bg-raised/50 px-6 pb-3 pt-7">
+              <div className="flex min-w-[140px] shrink-0 flex-col items-center overflow-visible rounded-2xl border border-accent-hi/20 bg-gradient-to-b from-accent/10 via-surface/90 to-raised/60 px-6 pb-3.5 pt-7 shadow-inner">
                 <NagisaChibi companion={companionId} accessory={kuboStyle} size="xl" className="drop-shadow" />
-                <span className="mt-2 text-xs font-bold tracking-tight text-accent-hi">{activeCompanionMeta.name}</span>
+                <span className="mt-2.5 text-xs font-bold tracking-tight text-accent-hi">{activeCompanionMeta.name}</span>
               </div>
               <div className="grid w-full flex-1 grid-cols-2 gap-2 sm:grid-cols-3">
                 {KUBO_STYLES.map((st) => (
@@ -743,6 +1064,40 @@ export function Settings() {
                 className={switchCls}
               />
             </label>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
+              <span className="text-sm">
+                {tp('autoSyncDub')}
+                <span className="block text-xs text-muted">{tp('autoSyncDubSub')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={autoSyncDub}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setAutoSyncDub(next);
+                  localStorage.setItem('loft_auto_sync_dub', next ? '1' : '0');
+                }}
+                className={switchCls}
+              />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
+              <span className="text-sm">
+                {tp('watchPartyToggle')}
+                <span className="block text-xs text-muted">{tp('watchPartyToggleSub')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={watchPartyEnabled}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setWatchPartyEnabled(next);
+                  localStorage.setItem('loft_watch_party_enabled', next ? '1' : '0');
+                }}
+                className={switchCls}
+              />
+            </label>
           </Card>
 
           <Card title={t('newEpisodesTitle')} Icon={Bell}>
@@ -976,6 +1331,51 @@ export function Settings() {
                     </div>
 
                     <p className="mt-2.5 text-[11px] leading-relaxed text-[#949ba4]">{tDc('rpcNote')}</p>
+                  </div>
+
+                  {/* Standalone Desktop IPC Bridge (.mjs) */}
+                  <div className="space-y-2.5 rounded-xl border border-line/20 bg-raised/45 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-text">{tDc('rpcBridgeTitle')}</p>
+                        <p className="text-[11px] text-muted">{tDc('rpcBridgeSub')}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={downloadDiscordRpcBridge}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#5865F2] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#4752C4]"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{tDc('rpcBridgeDownload')}</span>
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <code className="min-w-0 flex-1 truncate rounded-lg border border-line/15 bg-surface px-2.5 py-1.5 font-mono text-[11px] text-accent-hi">
+                        {tDc('rpcKeyLabel')}: {rpcSyncKey || '…'}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={copyRpcSyncKey}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-surface px-2.5 text-[11px] font-semibold text-text hover:bg-card"
+                      >
+                        {copiedRpcKey ? (
+                          <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span>{copiedRpcKey ? tDc('rpcKeyCopied') : tDc('rpcKeyCopy')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={regenerateRpcSyncKey}
+                        aria-label={tDc('rpcKeyRegen')}
+                        title={tDc('rpcKeyRegen')}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-surface px-2.5 text-[11px] font-semibold text-muted hover:text-text"
+                      >
+                        <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="font-mono text-[10px] text-muted">{tDc('rpcBridgeCmd')}</p>
                   </div>
                 </>
               )}
@@ -1245,29 +1645,88 @@ export function Settings() {
                 )}
               </div>
 
-              {[
-                { badge: 'MAL', bg: 'bg-indigo-600', name: 'MyAnimeList' },
-                { badge: 'S', bg: 'bg-zinc-800', name: 'Simkl' },
-                { badge: 'K', bg: 'bg-orange-500', name: 'Kitsu' }
-              ].map((tr) => (
-                <div
-                  key={tr.name}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-line/20 bg-raised/35 p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className={`grid h-10 w-10 place-items-center rounded-xl font-mono text-xs font-extrabold text-white ${tr.bg}`}>
-                      {tr.badge}
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold">{tr.name}</p>
-                      <p className="text-xs text-muted">{t('trackerSoonSub')}</p>
+              {(
+                [
+                  { id: 'mal', badge: 'MAL', bg: 'bg-indigo-600', name: 'MyAnimeList' },
+                  { id: 'kitsu', badge: 'K', bg: 'bg-orange-500', name: 'Kitsu' },
+                  { id: 'simkl', badge: 'S', bg: 'bg-zinc-800', name: 'Simkl' }
+                ] as const
+              ).map((tr) => {
+                const synced = extTrackers[tr.id];
+                const isBusy = trackerBusy === tr.id;
+                return (
+                  <div key={tr.id} className="space-y-2.5 rounded-xl border border-line/20 bg-raised/35 p-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-mono text-xs font-extrabold text-white ${tr.bg}`}>
+                          {tr.badge}
+                        </span>
+                        <div>
+                          <p className="text-sm font-bold">{tr.name}</p>
+                          <p className="text-xs text-muted">
+                            {synced
+                              ? `@${synced.username} · ${t('trackerSyncedCount', { n: synced.count })}`
+                              : t('trackerDisconnected')}
+                          </p>
+                        </div>
+                      </div>
+                      {synced && (
+                        <button
+                          type="button"
+                          onClick={() => disconnectExternalTracker(tr.id)}
+                          className="rounded-lg bg-surface px-2.5 py-1 text-[11px] font-semibold text-red-400 hover:bg-card"
+                        >
+                          {t('trackerDisconnect')}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={trackerInputs[tr.id]}
+                        onChange={(e) => setTrackerInputs((prev) => ({ ...prev, [tr.id]: e.target.value }))}
+                        placeholder={t('trackerUsernamePlaceholder')}
+                        className="min-h-[38px] min-w-[140px] flex-1 rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                      />
+                      {tr.id === 'simkl' && (
+                        <input
+                          value={trackerInputs.simklToken}
+                          onChange={(e) => setTrackerInputs((prev) => ({ ...prev, simklToken: e.target.value }))}
+                          placeholder={t('trackerSimklTokenPlaceholder')}
+                          className="min-h-[38px] min-w-[120px] flex-1 rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                        />
+                      )}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => syncExternalTracker(tr.id)}
+                        className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:opacity-50"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${isBusy ? 'animate-spin' : ''}`} aria-hidden="true" />
+                        <span>{isBusy ? t('trackerSyncing') : t('trackerSyncBtn')}</span>
+                      </button>
                     </div>
                   </div>
-                  <span className="rounded-lg border border-dashed border-line/30 px-2.5 py-1 text-[11px] font-semibold text-muted">
-                    {t('trackerSoon')}
+                );
+              })}
+
+              {/* MAL XML List Import */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/15 pt-2.5">
+                <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-3.5 text-xs font-semibold text-text transition-colors hover:bg-card">
+                  <Upload className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                  <span>{t('trackerImportMalXml')}</span>
+                  <input type="file" accept=".xml,text/xml,application/xml" onChange={handleImportMalXml} className="sr-only" />
+                </label>
+                {trackerFeedback && (
+                  <span
+                    className={`text-xs font-semibold ${
+                      trackerFeedback.kind === 'ok' ? 'text-emerald-400' : 'text-amber-400'
+                    }`}
+                  >
+                    {trackerFeedback.text}
                   </span>
-                </div>
-              ))}
+                )}
+              </div>
             </div>
           </div>
         </div>

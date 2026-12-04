@@ -106,6 +106,7 @@ export function MangaReader({
   const t = useTranslations('manga');
   const tAl = useTranslations('anilistSync');
   const tList = useTranslations('list');
+  const tDc = useTranslations('discord.presence');
   const requestedLang = preferredLang.trim().toLowerCase() || locale;
 
   const {
@@ -115,7 +116,10 @@ export function MangaReader({
     updateAniListMangaEntry,
     syncAniListMangaProgress,
     isMangaFav,
-    toggleMangaFav
+    toggleMangaFav,
+    rpcEnabled,
+    rpcShowBrowsing,
+    updatePresence
   } = useAuth();
 
   const readerTopRef = useRef<HTMLDivElement>(null);
@@ -277,6 +281,38 @@ export function MangaReader({
     if (!activeChapterId) return null;
     return langChaptersDesc.find((c) => c.id === activeChapterId) || chapters.find((c) => c.id === activeChapterId) || null;
   }, [langChaptersDesc, chapters, activeChapterId]);
+
+  useEffect(() => {
+    if (!rpcEnabled) return;
+    if (viewMode === 'reader' && activeChapter) {
+      updatePresence({
+        mode: 'reading',
+        mangaId,
+        details: mangaTitle,
+        state: t('chapterNum', { ch: activeChapter.chapter }),
+        chapter: activeChapter.chapter,
+        cover: mangaCover || undefined,
+        url: typeof window !== 'undefined' ? window.location.href : undefined
+      });
+      return;
+    }
+    if (rpcShowBrowsing) {
+      updatePresence({
+        mode: 'reading',
+        mangaId,
+        details: mangaTitle,
+        state: t('chaptersList'),
+        cover: mangaCover || undefined,
+        url: typeof window !== 'undefined' ? window.location.href : undefined
+      });
+    } else {
+      updatePresence({
+        mode: 'idle',
+        details: 'Anime Loft',
+        state: tDc('browsingHidden')
+      });
+    }
+  }, [viewMode, activeChapter, mangaId, mangaTitle, mangaCover, rpcEnabled, rpcShowBrowsing, updatePresence, t, tDc]);
 
   const openChapter = useCallback((ch: MangaChapterItem) => {
     setActiveChapterId(ch.id);
