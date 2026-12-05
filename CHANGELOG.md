@@ -2,6 +2,23 @@
 
 All notable releases and upgrades for **Anime Loft** are documented in this file.
 
+## [2.6.1] - 2026-12-05
+
+### Added
+- **Living Ambient Backdrop & 4 New Themes**: GPU-composited particle & aurora canvas (`AmbientBackdrop`) honoring `prefers-reduced-motion`, plus `Emerald`, `Sunset`, `Midnight`, and `Crimson` themes (10 total) and animated PC/TV/Mobile welcome stage.
+- **Daily `#1`–`#6` Spotlights & Inline YouTube Trailers**: Luminous gradient daily spotlight headings, `#1`–`#6` ranking badges on slides and desktop thumbnails, and an inline trailer modal on hero slides.
+- **HLS 1 / 2 / 3 Preset Switcher**: Dedicated one-tap **HLS 1 · EN Full**, **HLS 2 · {LOCALE} Dub**, and **HLS 3 · {LOCALE} Sub** selectors integrated with site language synchronization.
+- **Full Manga Chapter Pagination, Fallback Provider & Reader Enhancements**: `/api/v1/manga/[id]` paginates up to 2,000 MangaDex chapters, verifies strict AniList ID matching, and automatically merges complete third-party chapter feeds (`Solo Leveling`, `Vinland Saga`, `Frieren`, `Jujutsu Kaisen`) whenever MangaDex lacks chapters; added Year & Status filters, sticky top reading progress bar, persisted page brightness dimmer (`60%`–`110%`), and **IndexedDB Offline Manga Chapter Downloads** synced with My List.
+- **Anime & Manga Release Bell Alerts**: `/api/releases` and `ReleaseBell` now notify both upcoming simulcast anime episodes and recently updated releasing manga chapters in your library.
+- **Discrete `+18` Parental Gate**: Removed exposed adult toggles from main Settings and browse defaults; `+18` access is unlocked exclusively via a 5-tap gesture on the Settings version footer modal.
+- **Universal Status Selector & Episode `⋮` Menus**: Local + AniList two-way status tracking (`Assistindo`, `Planejando`, `Pausado`, `Reassistindo`, `Completado`, `Dropado`) for all users across anime detail pages, player, and My List, plus `⋮` quick-action menus on episode cards.
+- **Mascot Sync, 3 New Accessories & Community Links**: Added **Glasses**, **Ribbon**, and **Halo** accessories (10 total), fixed mobile/TV sprite-name desync, updated CTA label to `"Recomendar anime"`, and added Discord SVG & GitHub icons across companion dock and Settings.
+
+### Fixed
+- **Pure Black Video Startup & Subtitle Layering**: Removed blurry cover poster flash on video startup, normalized 3-letter ISO subtitle codes, and enabled crisp automatic `'opaque'` hardsub-masking black bands for non-English translations so translated subtitles never collide over burned-in English captions.
+- **YouTube-Style Scrubber Thumbnails & Continuity**: Added CORS headers on `/api/v1/stream-proxy` and proxied scrubber canvas extraction for reliable frame previews without stale frames or static covers, plus immediate continuity persistence on pause/seek and cleaner `<640px` mobile player controls.
+- **Clean Manga Catalog Cards**: Stripped extra clutter badges and chapter counts from `/manga` cover cards to highlight crisp covers, titles, and release years.
+
 ## [2.6.0] - 2026-12-04
 
 ### Added

@@ -1,17 +1,27 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Check, HardDriveDownload, LayoutGrid, LayoutList, Play } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  HardDriveDownload,
+  LayoutGrid,
+  LayoutList,
+  MoreVertical,
+  Play
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { listOfflineEpisodesForAnime } from '@/lib/offline-episodes';
-import { ANILIST_STATUSES, useAuth } from './auth-provider';
+import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import type { EpisodeMetaItem } from '@/lib/episodes';
 
 const CHUNK_SIZE = 100;
+const QUICK_STATUSES: AniListStatus[] = ['CURRENT', 'PLANNING', 'PAUSED', 'COMPLETED'];
 
 export function AnimeDetailTabs({
   animeId,
+  animeTitle = '',
   totalEpisodes,
   animeCover,
   animeBanner,
@@ -25,6 +35,7 @@ export function AnimeDetailTabs({
   moreLikeThisSection
 }: {
   animeId: number;
+  animeTitle?: string;
   totalEpisodes: number | null;
   animeCover?: string;
   animeBanner?: string | null;
@@ -40,7 +51,15 @@ export function AnimeDetailTabs({
   const tt = useTranslations('tabs');
   const td = useTranslations('detail');
   const tp = useTranslations('player');
-  const { continueMap, anilistLists } = useAuth();
+  const tAl = useTranslations('anilistSync');
+  const {
+    continueMap,
+    anilistLists,
+    saveContinue,
+    syncAniListProgress,
+    getAnimeStatus,
+    setAnimeStatus
+  } = useAuth();
 
   const savedEntry = continueMap[animeId];
   const anilistProgress = useMemo(() => {
@@ -55,6 +74,7 @@ export function AnimeDetailTabs({
   }, [anilistLists, animeId]);
 
   const watchedUpTo = Math.max(savedEntry?.ep ?? 0, anilistProgress);
+  const activeStatus = getAnimeStatus(animeId);
   const effectiveTotal = Math.max(totalEpisodes ?? 0, 0);
   const hasMultipleEps = effectiveTotal >= 1;
   const maxRenderEps = Math.min(effectiveTotal, 1500);
@@ -62,6 +82,8 @@ export function AnimeDetailTabs({
   const [epView, setEpView] = useState<'grid' | 'list'>('list');
   const [chunkIdx, setChunkIdx] = useState(0);
   const [offlineEpSet, setOfflineEpSet] = useState<Set<number>>(new Set());
+  const [openMenuEp, setOpenMenuEp] = useState<number | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -75,6 +97,24 @@ export function AnimeDetailTabs({
       active = false;
     };
   }, [animeId]);
+
+  useEffect(() => {
+    if (openMenuEp === null) return;
+    function onDocClick(e: MouseEvent) {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
+        setOpenMenuEp(null);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpenMenuEp(null);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [openMenuEp]);
 
   const chunks = useMemo(() => {
     if (maxRenderEps <= CHUNK_SIZE) return [];
@@ -98,8 +138,32 @@ export function AnimeDetailTabs({
 
   const fallbackThumb = animeBanner || animeCover || '';
 
+  function markWatchedUpTo(epNum: number) {
+    saveContinue({
+      id: animeId,
+      title: animeTitle || `Anime #${animeId}`,
+      cover: animeCover || '',
+      ep: epNum,
+      updated: Date.now()
+    });
+    syncAniListProgress(animeId, epNum).catch(() => {});
+    setOpenMenuEp(null);
+  }
+
+  function changeAnimeStatus(st: AniListStatus, epNum: number) {
+    setAnimeStatus({
+      mediaId: animeId,
+      status: st,
+      title: animeTitle || `Anime #${animeId}`,
+      cover: animeCover || '',
+      ep: Math.max(watchedUpTo, epNum),
+      totalEpisodes
+    });
+    setOpenMenuEp(null);
+  }
+
   return (
-    <div className="mt-7 space-y-10">
+    <div ref={menuContainerRef} className="mt-7 space-y-10">
       {/* Directly visible Synopsis + Genres */}
       {hasOverview && <section>{overviewSection}</section>}
 
@@ -112,9 +176,9 @@ export function AnimeDetailTabs({
               {(savedEntry || anilistProgress > 0) && (
                 <Link
                   href={`/watch/${animeId}?ep=${savedEntry?.ep || anilistProgress}`}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-accent px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
                 >
-                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   <span>{tt('resumeEp', { ep: savedEntry?.ep || anilistProgress })}</span>
                 </Link>
               )}
@@ -126,7 +190,7 @@ export function AnimeDetailTabs({
                   value={chunkIdx}
                   onChange={(e) => setChunkIdx(Number(e.target.value))}
                   aria-label={tt('episodes')}
-                  className="loft-select min-h-[36px] rounded-xl border border-line/25 bg-surface px-3 py-1 text-xs font-semibold tabular-nums text-text outline-none hover:border-accent-hi/50"
+                  className="loft-select min-h-[40px] rounded-xl border border-line/25 bg-surface px-3 py-1 text-xs font-semibold tabular-nums text-text outline-none hover:border-accent-hi/50"
                 >
                   {chunks.map((c, idx) => (
                     <option key={c.label} value={idx} className="bg-surface text-text">
@@ -146,22 +210,22 @@ export function AnimeDetailTabs({
                   onClick={() => setEpView('list')}
                   aria-label="List"
                   aria-pressed={epView === 'list'}
-                  className={`grid h-8 w-8 place-items-center rounded-lg transition-colors ${
+                  className={`grid h-9 w-9 place-items-center rounded-lg transition-colors ${
                     epView === 'list' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
-                  <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
+                  <LayoutList className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setEpView('grid')}
                   aria-label="Grid"
                   aria-pressed={epView === 'grid'}
-                  className={`grid h-8 w-8 place-items-center rounded-lg transition-colors ${
+                  className={`grid h-9 w-9 place-items-center rounded-lg transition-colors ${
                     epView === 'grid' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
-                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                  <LayoutGrid className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -180,7 +244,7 @@ export function AnimeDetailTabs({
                     href={`/watch/${animeId}?ep=${n}`}
                     data-nav-card="true"
                     title={meta?.title ? `EP ${n}: ${meta.title}` : `${tp('episode')} ${n}`}
-                    className={`group relative flex min-h-[42px] items-center justify-center gap-1 rounded-xl border font-mono text-xs font-bold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
+                    className={`group relative flex min-h-[44px] items-center justify-center gap-1 rounded-xl border font-mono text-xs font-bold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
                       isCurrent
                         ? 'border-accent-hi bg-accent text-white shadow-md'
                         : isWatched
@@ -207,12 +271,12 @@ export function AnimeDetailTabs({
                 const isOffline = offlineEpSet.has(n);
                 const meta = episodeMetaMap?.[n];
                 const thumbSrc = meta?.thumbnail || fallbackThumb;
+                const menuOpen = openMenuEp === n;
+
                 return (
-                  <Link
+                  <div
                     key={n}
-                    href={`/watch/${animeId}?ep=${n}`}
-                    data-nav-card="true"
-                    className={`group flex min-h-[78px] items-center gap-3 overflow-hidden rounded-xl border p-2.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
+                    className={`group relative flex min-h-[82px] items-center gap-2 rounded-xl border p-2.5 transition-all ${
                       isCurrent
                         ? 'border-accent-hi bg-accent/15 text-text shadow-sm'
                         : isWatched
@@ -220,77 +284,132 @@ export function AnimeDetailTabs({
                           : 'border-line/20 bg-surface/90 text-muted hover:border-accent-hi hover:bg-raised hover:text-text'
                     }`}
                   >
-                    <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-card ring-1 ring-line/15 sm:w-32">
-                      {thumbSrc && (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={thumbSrc}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            const img = e.currentTarget;
-                            if (animeCover && img.src !== animeCover) {
-                              img.src = animeCover;
-                            } else {
-                              img.style.display = 'none';
-                            }
-                          }}
-                          className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-                            meta?.thumbnail ? '' : 'opacity-75'
-                          }`}
-                        />
-                      )}
-                      <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-                      <span className="pointer-events-none absolute bottom-1 start-1.5 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-white backdrop-blur-sm">
-                        EP {String(n).padStart(2, '0')}
-                      </span>
-                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                        <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-white shadow-lg">
-                          <Play className="h-3.5 w-3.5 fill-current ps-0.5" aria-hidden="true" />
-                        </span>
-                      </span>
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent-hi">
-                        <span>
-                          {tp('episode')} {n}
-                        </span>
-                        {meta?.length && <span className="tabular-nums text-muted">· {meta.length}m</span>}
-                        {isWatched && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-400">
-                            <Check className="h-3 w-3" aria-hidden="true" />
-                            <span>{td('watched')}</span>
-                          </span>
-                        )}
-                        {isOffline && <HardDriveDownload className="h-3 w-3 text-emerald-400" aria-hidden="true" />}
-                      </div>
-                      <span className="mt-0.5 block truncate text-xs font-semibold text-text">
-                        {meta?.title || `${tp('episode')} ${n}`}
-                      </span>
-                      {meta?.overview && (
-                        <span className="mt-0.5 line-clamp-1 text-[11px] text-muted">{meta.overview}</span>
-                      )}
-                    </div>
-
-                    <span
-                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${
-                        isCurrent
-                          ? 'bg-accent text-white'
-                          : isWatched
-                            ? 'bg-emerald-500/20 text-emerald-400 group-hover:bg-accent group-hover:text-white'
-                            : 'bg-raised text-muted group-hover:bg-accent group-hover:text-white'
-                      }`}
+                    <Link
+                      href={`/watch/${animeId}?ep=${n}`}
+                      data-nav-card="true"
+                      className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                     >
-                      {isWatched && !isCurrent ? (
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-card ring-1 ring-line/15 sm:w-32">
+                        {thumbSrc && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={thumbSrc}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              const img = e.currentTarget;
+                              if (animeCover && img.src !== animeCover) {
+                                img.src = animeCover;
+                              } else {
+                                img.style.display = 'none';
+                              }
+                            }}
+                            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                              meta?.thumbnail ? '' : 'opacity-75'
+                            }`}
+                          />
+                        )}
+                        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                        <span className="pointer-events-none absolute bottom-1 start-1.5 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-white backdrop-blur-sm">
+                          EP {String(n).padStart(2, '0')}
+                        </span>
+                        <span className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
+                          <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-white shadow-lg">
+                            <Play className="h-3.5 w-3.5 fill-current ps-0.5" aria-hidden="true" />
+                          </span>
+                        </span>
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent-hi">
+                          <span>
+                            {tp('episode')} {n}
+                          </span>
+                          {meta?.length && <span className="tabular-nums text-muted">· {meta.length}m</span>}
+                          {isWatched && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-400">
+                              <Check className="h-3 w-3" aria-hidden="true" />
+                              <span>{td('watched')}</span>
+                            </span>
+                          )}
+                          {isOffline && <HardDriveDownload className="h-3 w-3 text-emerald-400" aria-hidden="true" />}
+                        </div>
+                        <span className="mt-0.5 block truncate text-xs font-semibold text-text">
+                          {meta?.title || `${tp('episode')} ${n}`}
+                        </span>
+                        {meta?.overview && (
+                          <span className="mt-0.5 line-clamp-1 text-[11px] text-muted">{meta.overview}</span>
+                        )}
+                      </div>
+                    </Link>
+
+                    {/* Independent 3-Dot Episode Quick-Action Menu */}
+                    <div className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenuEp((cur) => (cur === n ? null : n))}
+                        aria-label={td('episodeActions')}
+                        aria-expanded={menuOpen}
+                        aria-haspopup="menu"
+                        className="grid h-10 w-10 place-items-center rounded-xl text-muted transition-colors hover:bg-card hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                      >
+                        <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      {menuOpen && (
+                        <div
+                          role="menu"
+                          className="absolute end-0 top-[calc(100%+6px)] z-40 w-56 rounded-2xl border border-line/25 bg-surface/95 p-1.5 text-text shadow-2xl backdrop-blur-xl"
+                        >
+                          <Link
+                            href={`/watch/${animeId}?ep=${n}`}
+                            role="menuitem"
+                            onClick={() => setOpenMenuEp(null)}
+                            className="flex min-h-[38px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                            <span>
+                              {tp('episode')} {n}
+                            </span>
+                          </Link>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => markWatchedUpTo(n)}
+                            className="flex min-h-[38px] w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/15"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{td('markWatchedUpTo', { ep: n })}</span>
+                          </button>
+
+                          <div className="my-1 border-t border-line/15 pt-1">
+                            <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                              {td('statusLabel')}
+                            </p>
+                            {QUICK_STATUSES.map((st) => (
+                              <button
+                                key={st}
+                                type="button"
+                                role="menuitem"
+                                onClick={() => changeAnimeStatus(st, n)}
+                                className={`flex min-h-[34px] w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                                  activeStatus === st
+                                    ? 'bg-accent/20 font-semibold text-accent-hi'
+                                    : 'text-text/90 hover:bg-raised'
+                                }`}
+                              >
+                                <span>{tAl(`statuses.${st}`)}</span>
+                                {activeStatus === st && <Check className="h-3 w-3" aria-hidden="true" />}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       )}
-                    </span>
-                  </Link>
+                    </div>
+                  </div>
                 );
               })}
             </div>

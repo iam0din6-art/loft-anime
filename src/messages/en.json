@@ -19,7 +19,8 @@
     "featured": "Featured",
     "watchNow": "Watch now",
     "details": "Details",
-    "featuredDaily": "Today’s Picks · {date}"
+    "featuredDaily": "Today’s Picks · {date}",
+    "trailer": "Watch Trailer"
   },
   "rows": {
     "trending": "Trending now",
@@ -102,8 +103,6 @@
     "deviceTv": "TV",
     "deviceMobile": "Mobile",
     "content": "Content & privacy",
-    "show18": "Show 18+ titles",
-    "show18Sub": "Adult titles stay hidden unless you turn this on.",
     "defaultServer": "Default server",
     "anilist": "AniList",
     "signIn": "Sign in with AniList",
@@ -136,7 +135,10 @@
       "visor": "Cyber Visor",
       "headphones": "Headphones",
       "beret": "Artist Beret",
-      "crown": "Mini Crown"
+      "crown": "Mini Crown",
+      "glasses": "Round Glasses",
+      "ribbon": "Hair Ribbon",
+      "halo": "Star Halo"
     },
     "tabs": {
       "appearance": "Appearance",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "OAuth token (optional)",
     "trackerSyncedCount": "{n} synced",
     "trackerSyncError": "Could not sync this account. Check the username or try XML import.",
-    "trackerImportMalXml": "Import MAL XML"
+    "trackerImportMalXml": "Import MAL XML",
+    "emerald": "Emerald",
+    "sunset": "Sunset",
+    "midnight": "Midnight",
+    "crimson": "Crimson",
+    "github": "GitHub (Open Source)",
+    "parentalTitle": "Parental Controls (18+)",
+    "parentalDesc": "This gate stays hidden to keep younger audiences safe. Enabling unlocks 18+ anime and manga across browse, search, and reader tabs.",
+    "parentalHint": "You can lock this again anytime by tapping the footer version 5 times.",
+    "parentalUnlock": "Enable 18+",
+    "parentalLock": "Lock 18+",
+    "parentalCancel": "Cancel"
   },
   "player": {
     "prev": "Prev",
@@ -284,7 +297,11 @@
     "partyChatTitle": "Live Room Chat",
     "partyChatPlaceholder": "Say something to the room…",
     "partyChatEmpty": "No messages yet. Say hi or send a reaction!",
-    "partyChatSend": "Send message"
+    "partyChatSend": "Send message",
+    "hlsEnglish": "HLS 1 · Full English",
+    "hlsLocaleDub": "HLS 2 · {lang} Dub",
+    "hlsLocaleSub": "HLS 3 · {lang} Sub",
+    "markWatched": "Mark as watched"
   },
   "sorts": {
     "popular": "Popular",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "Saved locally on this device.",
     "postReview": "Post review",
     "noReviewsYet": "No reviews yet. Be the first to share your thoughts!",
-    "guestReviewer": "Loft Viewer"
+    "guestReviewer": "Loft Viewer",
+    "statusLabel": "Set status",
+    "statusUnset": "Remove status",
+    "markWatchedUpTo": "Mark watched up to EP {ep}",
+    "episodeActions": "Episode actions"
   },
   "actions": {
     "surprise": "Surprise me"
   },
   "mascot": {
     "minimize": "Minimize",
-    "recommend": "Recommend one",
+    "recommend": "Recommend anime",
     "thinking": "Scanning archive…",
     "shortcuts": "S / Search · Arrows Cards · K Kubo · Esc Close",
     "nextTip": "Next tip",
@@ -476,7 +497,8 @@
     "seeSchedule": "Schedule",
     "ep": "EP {ep}",
     "aired": "Aired",
-    "empty": "No new episodes in the next 24h for your Watching or Favorites list."
+    "empty": "No new episodes in the next 24h for your Watching or Favorites list.",
+    "mangaUpdate": "New chapter / recently updated"
   },
   "offline": {
     "tabLabel": "Offline Downloads",
@@ -582,7 +604,17 @@
     "readBadge": "Read",
     "searchChapter": "Filter chapter…",
     "syncAnilist": "Save to AniList",
-    "syncedAnilist": "Ch. {ch} saved!"
+    "syncedAnilist": "Ch. {ch} saved!",
+    "yearLabel": "Year",
+    "allYears": "All years",
+    "statusLabel": "Status",
+    "allStatuses": "All statuses",
+    "statusOngoing": "Ongoing",
+    "statusCompleted": "Completed",
+    "statusHiatus": "Hiatus",
+    "brightness": "Page brightness",
+    "downloadChapter": "Save offline",
+    "offlineReady": "Saved offline"
   },
   "footerLegal": "Non-profit open-source metadata interface (MIT). Zero video or manga files hosted on our servers — all media originates from public third-party APIs and external hosts."
 }

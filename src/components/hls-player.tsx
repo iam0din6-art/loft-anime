@@ -74,9 +74,44 @@ function getLangRegex(code: string): RegExp {
   return LANG_MATCH_MAP[short] || LANG_MATCH_MAP.en;
 }
 
+const ISO3_TO_ISO2: Record<string, string> = {
+  por: 'pt',
+  pob: 'pt',
+  eng: 'en',
+  spa: 'es',
+  fre: 'fr',
+  fra: 'fr',
+  ger: 'de',
+  deu: 'de',
+  jpn: 'ja',
+  kor: 'ko',
+  rus: 'ru',
+  chi: 'zh',
+  zho: 'zh',
+  zht: 'zh',
+  ara: 'ar',
+  hin: 'hi',
+  ben: 'bn',
+  ita: 'it',
+  ind: 'id',
+  vie: 'vi',
+  tur: 'tr',
+  pol: 'pl',
+  tha: 'th'
+};
+
+function normalizeLangIso(lang?: string): string {
+  const raw = (lang || '').trim().toLowerCase();
+  if (!raw) return '';
+  const token = raw.split(/[-_]/)[0];
+  if (ISO3_TO_ISO2[raw]) return ISO3_TO_ISO2[raw];
+  if (ISO3_TO_ISO2[token]) return ISO3_TO_ISO2[token];
+  return token.slice(0, 2);
+}
+
 export function formatSubtitleDisplayLabel(label: string, lang?: string): string {
   const clean = (label || '').trim();
-  const iso = (lang || '').toLowerCase().slice(0, 2);
+  const iso = normalizeLangIso(lang);
   const prettyMap: Record<string, string> = {
     pt: 'Português (BR)',
     en: 'English',
@@ -101,11 +136,12 @@ export function formatSubtitleDisplayLabel(label: string, lang?: string): string
     const suffix = clean.match(/\((\d+)\)\s*$/);
     return suffix ? `${prettyMap[iso]} (${suffix[1]})` : prettyMap[iso];
   }
-  return clean
-    .replace(/\s*\(-\s*[^)]+\)\)/g, '')
-    .replace(/Portuguese\s*\(Brazil\)/i, 'Português (BR)')
-    .replace(/Spanish\s*\(Latin America\)/i, 'Español (LATAM)')
-    .trim() || 'Subtitles';
+  const stripped = clean
+    .replace(/\s*\(-\s*.*\)\s*$/i, '')
+    .replace(/Portuguese\s*\([^)]*\)/i, 'Português (BR)')
+    .replace(/Spanish\s*\([^)]*\)/i, 'Español')
+    .trim();
+  return stripped || 'Subtitles';
 }
 
 function formatTime(sec: number): string {
@@ -133,8 +169,8 @@ function cleanCueText(raw: string): string {
 export function HlsVideoPlayer({
   src,
   forceHls = false,
-  poster,
-  previewFallback,
+  poster: _poster,
+  previewFallback: _previewFallback,
   tracks = [],
   skipIntervals = [],
   aniSkipMode = 'button',
@@ -264,6 +300,8 @@ export function HlsVideoPlayer({
   autoSyncDubRef.current = autoSyncDub;
   const appliedInitialSeekRef = useRef(false);
   const mediaRecoveryCountRef = useRef(0);
+  const lastSavedProgressTimeRef = useRef(-1);
+  const hasExplicitSubStyleRef = useRef(false);
 
   const isHlsSource = useMemo(() => {
     if (forceHls) return true;
@@ -296,7 +334,10 @@ export function HlsVideoPlayer({
       setSubPos(savedSubPos);
     }
     if (savedSubStyle === 'outline' || savedSubStyle === 'soft' || savedSubStyle === 'opaque') {
+      hasExplicitSubStyleRef.current = true;
       setSubStyle(savedSubStyle);
+    } else if (preferredLang && normalizeLangIso(preferredLang) !== 'en') {
+      setSubStyle('opaque');
     }
     if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1 && localStorage.getItem('loft_hls_volume') !== null) {
       setVolume(savedVol);
@@ -534,7 +575,13 @@ export function HlsVideoPlayer({
 
     const preferredIdx = orderedTracks.findIndex((tr) => matchTrack(tr, rx));
     const fallbackIdx = orderedTracks.findIndex((tr) => matchTrack(tr, LANG_MATCH_MAP.en));
-    setActiveTrack(preferredIdx >= 0 ? preferredIdx : fallbackIdx >= 0 ? fallbackIdx : 0);
+    const chosenIdx = preferredIdx >= 0 ? preferredIdx : fallbackIdx >= 0 ? fallbackIdx : 0;
+    setActiveTrack(chosenIdx);
+    if (!hasExplicitSubStyleRef.current) {
+      const tr = orderedTracks[chosenIdx];
+      const trIso = normalizeLangIso(tr?.lang) || (LANG_MATCH_MAP.en.test(tr?.label || '') ? 'en' : '');
+      setSubStyle(trIso === 'en' ? 'outline' : 'opaque');
+    }
   }, [orderedTracks, preferredLang, autoSyncSubs]);
 
   const readActiveCues = useCallback(() => {
@@ -729,17 +776,25 @@ export function HlsVideoPlayer({
   }
 
   function cycleSubStyle() {
+    hasExplicitSubStyleRef.current = true;
     setSubStyle((prev) => {
-      const next: SubAppearance = prev === 'outline' ? 'soft' : prev === 'soft' ? 'opaque' : 'outline';
+      const next: SubAppearance = prev === 'opaque' ? 'outline' : prev === 'outline' ? 'soft' : 'opaque';
       localStorage.setItem('loft_sub_style', next);
       return next;
     });
   }
 
-  const resolvedFallbackPoster = previewFallback || poster || '';
+  const previewSafeSrc = useMemo(() => {
+    if (!src) return '';
+    if (src.startsWith('/') || src.startsWith('blob:')) return src;
+    if (/^https:\/\//i.test(src)) {
+      return `/api/v1/stream-proxy?url=${encodeURIComponent(src)}`;
+    }
+    return src;
+  }, [src]);
 
   const initScrubberPreviewEngine = useCallback(() => {
-    if (previewInitStartedRef.current || !src) return;
+    if (previewInitStartedRef.current || !previewSafeSrc) return;
     const pv = previewVideoRef.current;
     if (!pv) return;
     previewInitStartedRef.current = true;
@@ -770,16 +825,16 @@ export function HlsVideoPlayer({
         }
         phls.startLoad(0);
       });
-      phls.loadSource(src);
+      phls.loadSource(previewSafeSrc);
       phls.attachMedia(pv);
       return;
     }
 
     if (!isHlsSource) {
-      pv.src = src;
+      pv.src = previewSafeSrc;
       pv.load();
     }
-  }, [isHlsSource, src]);
+  }, [isHlsSource, previewSafeSrc]);
 
   const findNearestCachedFrame = useCallback((targetSec: number): string | null => {
     const cache = previewCacheRef.current;
@@ -868,7 +923,7 @@ export function HlsVideoPlayer({
         pct: pct * 100,
         time: hoverTime,
         chapter: hitSkip ? hitSkip.type : null,
-        frameUrl: frameUrl || hoverPreview?.frameUrl || resolvedFallbackPoster || null
+        frameUrl: frameUrl || null
       });
     },
     [
@@ -877,9 +932,7 @@ export function HlsVideoPlayer({
       skipIntervals,
       findNearestCachedFrame,
       currentTime,
-      isHlsSource,
-      hoverPreview?.frameUrl,
-      resolvedFallbackPoster
+      isHlsSource
     ]
   );
 
@@ -911,13 +964,26 @@ export function HlsVideoPlayer({
     >
       <video
         ref={videoRef}
-        poster={poster}
         playsInline
         crossOrigin="anonymous"
         onClick={togglePlay}
         onTouchEnd={handleTouchTap}
         onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          setPlaying(false);
+          const v = videoRef.current;
+          if (v && v.currentTime > 1) {
+            lastSavedProgressTimeRef.current = v.currentTime;
+            onProgress?.(v.currentTime, v.duration || 0);
+          }
+        }}
+        onSeeked={() => {
+          const v = videoRef.current;
+          if (v && v.currentTime > 1) {
+            lastSavedProgressTimeRef.current = v.currentTime;
+            onProgress?.(v.currentTime, v.duration || 0);
+          }
+        }}
         onTimeUpdate={() => {
           const v = videoRef.current;
           if (!v) return;
@@ -930,7 +996,8 @@ export function HlsVideoPlayer({
             nearEndFiredRef.current = true;
             onNearEnd?.();
           }
-          if (Math.floor(v.currentTime) % 5 === 0) {
+          if (Math.abs(v.currentTime - lastSavedProgressTimeRef.current) >= 3) {
+            lastSavedProgressTimeRef.current = v.currentTime;
             onProgress?.(v.currentTime, v.duration || 0);
           }
         }}
@@ -975,16 +1042,16 @@ export function HlsVideoPlayer({
         className="pointer-events-none hidden"
       />
 
-      {/* Cinema-Grade Subtitle Overlay (crisp Netflix/Crunchyroll broadcast style, zero cramped dark box clutter) */}
+      {/* Cinema-Grade Subtitle Overlay with full hardsub masking band for non-English translations */}
       {captionLines.length > 0 && (
         <div
           aria-live="polite"
-          className={`pointer-events-none absolute inset-x-4 z-20 flex flex-col items-center text-center transition-all duration-200 sm:inset-x-12 ${
+          className={`pointer-events-none absolute inset-x-2 z-20 flex flex-col items-center text-center transition-all duration-200 sm:inset-x-10 ${
             subPos === 'top'
-              ? 'top-3 sm:top-5'
+              ? 'top-2 sm:top-4'
               : showControls || !playing
                 ? 'bottom-20 sm:bottom-24'
-                : 'bottom-4 sm:bottom-7'
+                : 'bottom-3 sm:bottom-6'
           }`}
         >
           <p
@@ -996,12 +1063,12 @@ export function HlsVideoPlayer({
                   }
                 : undefined
             }
-            className={`max-w-[92%] whitespace-pre-line font-sans font-bold tracking-[0.012em] leading-[1.35] text-white sm:max-w-[82%] ${
+            className={`whitespace-pre-line font-sans font-bold tracking-[0.012em] leading-[1.35] text-white ${
               subStyle === 'opaque'
-                ? 'rounded-lg bg-black/95 px-5 py-2 text-[15px] shadow-[0_8px_28px_rgba(0,0,0,0.9)] sm:text-xl md:text-[22px]'
+                ? 'w-full max-w-[94%] rounded-xl bg-black/95 px-5 py-2.5 text-[15px] shadow-[0_10px_32px_rgba(0,0,0,0.96)] sm:max-w-[82%] sm:text-xl md:text-[22px]'
                 : subStyle === 'soft'
-                  ? 'rounded-md bg-black/55 px-4 py-1 text-[15px] backdrop-blur-[2px] sm:text-xl md:text-[22px]'
-                  : 'px-2 py-0.5 text-[16px] sm:text-xl md:text-2xl'
+                  ? 'max-w-[92%] rounded-md bg-black/65 px-4 py-1 text-[15px] backdrop-blur-[2px] sm:max-w-[82%] sm:text-xl md:text-[22px]'
+                  : 'max-w-[92%] px-2 py-0.5 text-[16px] sm:max-w-[82%] sm:text-xl md:text-2xl'
             }`}
           >
             {captionLines.join('\n')}
@@ -1140,15 +1207,19 @@ export function HlsVideoPlayer({
               className="pointer-events-none absolute bottom-7 z-30 -translate-x-1/2 overflow-hidden rounded-xl border border-line/40 bg-surface p-1 shadow-[0_14px_34px_rgba(0,0,0,0.88)]"
               style={{ left: `${Math.max(10, Math.min(90, hoverPreview.pct))}%` }}
             >
-              <div className="relative h-20 w-36 overflow-hidden rounded-lg bg-black">
-                {(hoverPreview.frameUrl || resolvedFallbackPoster) && (
+              <div className="relative flex h-20 w-36 items-center justify-center overflow-hidden rounded-lg bg-black">
+                {hoverPreview.frameUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
-                    src={hoverPreview.frameUrl || resolvedFallbackPoster}
+                    src={hoverPreview.frameUrl}
                     alt=""
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
                   />
+                ) : (
+                  <div className="flex flex-col items-center gap-1 text-[10px] font-mono text-white/60">
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border border-white/25 border-t-accent-hi" />
+                  </div>
                 )}
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-2 py-1">
                   <span className="font-mono text-[11px] font-bold tabular-nums text-white">
@@ -1288,11 +1359,11 @@ export function HlsVideoPlayer({
                 value={muted ? 0 : volume}
                 aria-label={labels.volume || 'Volume'}
                 onChange={(e) => changeVolume(Number(e.target.value))}
-                className="h-1.5 w-16 cursor-pointer accent-[rgb(var(--c-accent-hi))] sm:w-20"
+                className="hidden h-1.5 w-16 cursor-pointer accent-[rgb(var(--c-accent-hi))] sm:block sm:w-20"
               />
             </div>
 
-            <span className="px-1 text-xs font-medium tabular-nums text-white/85">
+            <span className="px-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
           </div>

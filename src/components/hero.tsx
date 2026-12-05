@@ -38,7 +38,8 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
         format: m.format,
         year: m.seasonYear,
         episodesText: m.episodes ? tc('episodes', { n: m.episodes }) : null,
-        score: m.averageScore ? (m.averageScore / 10).toFixed(1) : null
+        score: m.averageScore ? (m.averageScore / 10).toFixed(1) : null,
+        trailerYoutubeId: m.trailer?.site === 'youtube' && m.trailer.id ? m.trailer.id : null
       };
     })
   );
@@ -49,7 +50,8 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
       labels={{
         featured: t('featuredDaily', { date: dayBadge }),
         watchNow: t('watchNow'),
-        details: t('details')
+        details: t('details'),
+        trailer: t('trailer')
       }}
     />
   );

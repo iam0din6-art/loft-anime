@@ -9,6 +9,7 @@ import { getMedia, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, 
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { FavoriteButton } from '@/components/favorite-button';
+import { AnimeStatusSelector } from '@/components/anime-status-selector';
 import { CoverImage } from '@/components/cover-image';
 import { TrailerButton } from '@/components/trailer-button';
 import { AnimeCard } from '@/components/anime-card';
@@ -130,20 +131,20 @@ export default async function AnimePage({
   const hasMoreLikeThis = recommendations.length > 0;
 
   const overviewSection = (
-    <div className="space-y-4">
+    <div className="space-y-4 rounded-2xl border border-line/15 bg-surface/75 p-4 backdrop-blur-md md:p-5">
       {desc && (
-        <p className="max-w-4xl whitespace-pre-line text-pretty text-sm leading-relaxed text-muted md:text-[15px]">
+        <p className="max-w-4xl whitespace-pre-line text-pretty text-sm leading-relaxed text-text/85 md:text-[15px]">
           {desc}
         </p>
       )}
 
       {!!m.genres?.length && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 border-t border-line/10 pt-3">
           {m.genres.map((g) => (
             <Link
               key={g}
               href={`/browse?genre=${encodeURIComponent(g)}`}
-              className="rounded-xl border border-line/20 bg-surface px-3.5 py-1.5 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi hover:bg-raised hover:text-accent-hi"
+              className="rounded-xl border border-line/20 bg-raised/70 px-3.5 py-1.5 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi hover:bg-raised hover:text-accent-hi"
             >
               {g}
             </Link>
@@ -271,6 +272,7 @@ export default async function AnimePage({
                   <TrailerButton youtubeId={m.trailer.id} label={tt('detail.trailer')} />
                 )}
                 <FavoriteButton id={m.id} title={title} cover={cover} />
+                <AnimeStatusSelector animeId={m.id} title={title} cover={cover} totalEpisodes={m.episodes} />
                 {hasFranchise && (
                   <a
                     href="#watch-order"
@@ -314,6 +316,7 @@ export default async function AnimePage({
 
           <AnimeDetailTabs
             animeId={m.id}
+            animeTitle={title}
             totalEpisodes={m.episodes}
             animeCover={cover}
             animeBanner={banner}

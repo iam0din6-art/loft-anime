@@ -19,7 +19,8 @@
     "featured": "精选",
     "watchNow": "立即观看",
     "details": "详情",
-    "featuredDaily": "今日精选 · {date}"
+    "featuredDaily": "今日精选 · {date}",
+    "trailer": "观看预告片"
   },
   "rows": {
     "trending": "正在热门",
@@ -102,8 +103,6 @@
     "deviceTv": "电视",
     "deviceMobile": "手机",
     "content": "内容与隐私",
-    "show18": "显示 18+ 标题",
-    "show18Sub": "除非开启，否则成人标题会被隐藏。",
     "defaultServer": "默认服务器",
     "anilist": "AniList",
     "signIn": "使用 AniList 登录",
@@ -136,7 +135,10 @@
       "visor": "赛博眼镜",
       "headphones": "耳机",
       "beret": "贝雷帽",
-      "crown": "小皇冠"
+      "crown": "小皇冠",
+      "glasses": "圆框眼镜",
+      "ribbon": "经典发带",
+      "halo": "星光光环"
     },
     "tabs": {
       "appearance": "外观",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "OAuth 令牌（可选）",
     "trackerSyncedCount": "已同步 {n} 项",
     "trackerSyncError": "同步失败，请检查用户名或尝试导入 MAL XML。",
-    "trackerImportMalXml": "导入 MAL XML"
+    "trackerImportMalXml": "导入 MAL XML",
+    "emerald": "翡翠绿",
+    "sunset": "日落橙",
+    "midnight": "午夜蓝",
+    "crimson": "绯红",
+    "github": "GitHub (开源)",
+    "parentalTitle": "家长控制 (18+)",
+    "parentalDesc": "此入口默认隐藏以保护未成年人。启用后将在目录和阅读器中解锁 18+ 内容。",
+    "parentalHint": "连续点击底部版本号 5 次即可随时重新锁定。",
+    "parentalUnlock": "启用 18+",
+    "parentalLock": "锁定 18+",
+    "parentalCancel": "取消"
   },
   "player": {
     "prev": "上一集",
@@ -284,7 +297,11 @@
     "partyChatTitle": "房间实时聊天",
     "partyChatPlaceholder": "发送消息到房间…",
     "partyChatEmpty": "暂无消息，发个表情或问候吧！",
-    "partyChatSend": "发送"
+    "partyChatSend": "发送",
+    "hlsEnglish": "HLS 1 · 英文原版",
+    "hlsLocaleDub": "HLS 2 · {lang} 配音",
+    "hlsLocaleSub": "HLS 3 · {lang} 字幕",
+    "markWatched": "标记为已看"
   },
   "sorts": {
     "popular": "热门",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "保存在当前设备本地。",
     "postReview": "发布短评",
     "noReviewsYet": "暂无短评，快来抢沙发！",
-    "guestReviewer": "Loft 观众"
+    "guestReviewer": "Loft 观众",
+    "statusLabel": "设置状态",
+    "statusUnset": "从列表移除",
+    "markWatchedUpTo": "标记已看至第 {ep} 集",
+    "episodeActions": "剧集操作"
   },
   "actions": {
     "surprise": "随机推荐"
   },
   "mascot": {
     "minimize": "最小化",
-    "recommend": "推荐一个",
+    "recommend": "推荐动画",
     "thinking": "正在检索片库…",
     "shortcuts": "S / 搜索 · 方向键 选卡 · K 渚咲 · Esc 关闭",
     "nextTip": "下一条提示",
@@ -476,7 +497,8 @@
     "seeSchedule": "放送表",
     "ep": "第 {ep} 集",
     "aired": "已更新",
-    "empty": "你的在看或收藏列表中未来24小时内暂无新集数。"
+    "empty": "你的在看或收藏列表中未来24小时内暂无新集数。",
+    "mangaUpdate": "新章节 / 最近更新"
   },
   "offline": {
     "tabLabel": "离线缓存",
@@ -582,7 +604,17 @@
     "readBadge": "已读",
     "searchChapter": "筛选章节…",
     "syncAnilist": "保存到 AniList",
-    "syncedAnilist": "已保存第 {ch} 话！"
+    "syncedAnilist": "已保存第 {ch} 话！",
+    "yearLabel": "年份",
+    "allYears": "全部年份",
+    "statusLabel": "状态",
+    "allStatuses": "全部状态",
+    "statusOngoing": "连载中",
+    "statusCompleted": "已完结",
+    "statusHiatus": "休刊中",
+    "brightness": "页面亮度",
+    "downloadChapter": "离线保存",
+    "offlineReady": "已离线保存"
   },
   "footerLegal": "非营利开源前端项目（MIT）。服务器不托管任何视频或漫画文件，所有数据均来自公共 API 与第三方源。"
 }

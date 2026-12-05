@@ -133,7 +133,8 @@ export function Player({
     token,
     anilistLists,
     syncAniListProgress,
-    updateAniListEntry,
+    getAnimeStatus,
+    setAnimeStatus,
     rpcEnabled,
     updatePresence
   } = useAuth();
@@ -200,9 +201,52 @@ export function Player({
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
   const [autoSyncDub, setAutoSyncDub] = useState(true);
   const [preferredSubLang, setPreferredSubLang] = useState(locale);
+  const [hlsPreset, setHlsPreset] = useState<1 | 2 | 3>(locale === 'en' ? 1 : 3);
   const autoSyncedEpRef = useRef<Set<number>>(new Set());
   const hostTokenRef = useRef<string>('');
   const serverMenuRef = useRef<HTMLDivElement>(null);
+
+  const applyHlsPreset = useCallback(
+    (preset: 1 | 2 | 3) => {
+      setHlsPreset(preset);
+      setOfflineMode(false);
+      setCustomStreamUrl('');
+      setManualOverride(false);
+      setDubFallbackNotice(false);
+      setEngine('hls');
+      localStorage.setItem('loft_player_engine', 'hls');
+
+      if (preset === 1) {
+        setHlsSourceIdx(0);
+        setAudio('sub');
+        setPreferredSubLang('en');
+        setAutoSyncSubs(true);
+        localStorage.setItem('loft_audio', 'sub');
+        localStorage.setItem('loft_pref_sub_lang', 'en');
+        localStorage.setItem('loft_auto_sync_subs', '1');
+        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: 'en' } }));
+      } else if (preset === 2) {
+        setHlsSourceIdx(hlsSources.length > 1 ? 1 : 0);
+        setAudio('dub');
+        setPreferredSubLang(locale);
+        setAutoSyncDub(true);
+        setAutoSyncSubs(true);
+        localStorage.setItem('loft_audio', 'dub');
+        localStorage.setItem('loft_auto_sync_dub', '1');
+        localStorage.setItem('loft_pref_sub_lang', locale);
+      } else {
+        setHlsSourceIdx(hlsSources.length > 2 ? 2 : hlsSources.length > 1 ? 1 : 0);
+        setAudio('sub');
+        setPreferredSubLang(locale);
+        setAutoSyncSubs(true);
+        localStorage.setItem('loft_audio', 'sub');
+        localStorage.setItem('loft_pref_sub_lang', locale);
+        localStorage.setItem('loft_auto_sync_subs', '1');
+        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: locale } }));
+      }
+    },
+    [hlsSources.length, locale]
+  );
 
   useEffect(() => {
     if (!showServerMenu && epMenuOpen === null) return;
@@ -300,19 +344,17 @@ export function Player({
     };
   }, [anime.id, ep]);
 
-  const { currentAniListStatus, watchedUpTo } = useMemo(() => {
-    let foundStatus: AniListStatus = 'CURRENT';
+  const activeListStatus = getAnimeStatus(anime.id) || 'CURRENT';
+
+  const { watchedUpTo } = useMemo(() => {
     let maxProgress = continueMap[String(anime.id)]?.ep ?? 0;
     for (const st of ANILIST_STATUSES) {
       const hit = anilistLists[st]?.find((item) => item.mediaId === anime.id);
-      if (hit) {
-        foundStatus = st;
-        if (typeof hit.progress === 'number') {
-          maxProgress = Math.max(maxProgress, hit.progress);
-        }
+      if (hit && typeof hit.progress === 'number') {
+        maxProgress = Math.max(maxProgress, hit.progress);
       }
     }
-    return { currentAniListStatus: foundStatus, watchedUpTo: maxProgress };
+    return { watchedUpTo: maxProgress };
   }, [anilistLists, anime.id, continueMap]);
 
   const savedContinueTime = useMemo(() => {
@@ -1335,14 +1377,14 @@ export function Player({
 
           {/* Sleek Segmented Theater Transport Dock (overflow-visible so API switcher menu never clips) */}
           <div className="relative z-30 divide-y divide-line/15 rounded-2xl border border-line/20 bg-surface/95 shadow-xl backdrop-blur-md">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl px-4 py-3">
+            <div className="flex flex-col gap-3 rounded-t-2xl px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
               {/* Cohesive Segmented Episode Transport Control */}
-              <div className="inline-flex flex-wrap items-center overflow-hidden rounded-xl border border-line/25 bg-card shadow-inner">
+              <div className="inline-flex w-full items-center justify-between overflow-hidden rounded-xl border border-line/25 bg-card shadow-inner sm:w-auto sm:justify-start">
                 <button
                   type="button"
                   onClick={() => go(-1)}
                   disabled={!hasPrevEp}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 border-e border-line/15 px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-35 sm:text-sm"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 border-e border-line/15 px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-35 sm:min-h-[40px] sm:px-3.5 sm:text-sm"
                 >
                   <ChevronLeft className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                   <span>{t('prev')}</span>
@@ -1354,7 +1396,7 @@ export function Player({
                     min={1}
                     value={ep}
                     onChange={(e) => setEp(Math.min(maxEp, Math.max(1, Number(e.target.value) || 1)))}
-                    className="min-h-[40px] w-20 border-e border-line/15 bg-transparent px-3 py-1.5 text-center font-mono text-sm font-bold tabular-nums text-accent-hi outline-none"
+                    className="min-h-[42px] w-20 flex-1 border-e border-line/15 bg-transparent px-3 py-1.5 text-center font-mono text-sm font-bold tabular-nums text-accent-hi outline-none sm:min-h-[40px] sm:flex-none"
                     aria-label={t('episode')}
                   />
                 ) : (
@@ -1362,7 +1404,7 @@ export function Player({
                     value={ep}
                     onChange={(e) => setEp(Number(e.target.value))}
                     aria-label={t('episode')}
-                    className="loft-select min-h-[40px] cursor-pointer border-e border-line/15 bg-transparent py-1.5 ps-3.5 text-xs font-bold tabular-nums text-text outline-none transition-colors hover:bg-raised sm:text-sm"
+                    className="loft-select min-h-[42px] flex-1 cursor-pointer border-e border-line/15 bg-transparent py-1.5 ps-3.5 text-xs font-bold tabular-nums text-text outline-none transition-colors hover:bg-raised sm:min-h-[40px] sm:flex-none sm:text-sm"
                   >
                     {Array.from({ length: total }, (_, i) => (
                       <option key={i + 1} value={i + 1} className="bg-surface text-text">
@@ -1376,7 +1418,7 @@ export function Player({
                   type="button"
                   onClick={() => go(1)}
                   disabled={!hasNextEp}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 bg-accent px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:pointer-events-none disabled:opacity-40 sm:text-sm"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 bg-accent px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:pointer-events-none disabled:opacity-40 sm:min-h-[40px] sm:px-4 sm:text-sm"
                 >
                   <span>{t('next')}</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -1405,54 +1447,60 @@ export function Player({
                   </span>
                 )}
 
+                <select
+                  value={activeListStatus}
+                  disabled={statusSaving}
+                  onChange={async (e) => {
+                    const nextStatus = e.target.value as AniListStatus;
+                    setStatusSaving(true);
+                    const ok = await setAnimeStatus({
+                      mediaId: anime.id,
+                      status: nextStatus,
+                      title: anime.title,
+                      cover: anime.cover,
+                      ep,
+                      totalEpisodes: unknownEpisodes ? null : episodes
+                    });
+                    setStatusSaving(false);
+                    if (ok && token) {
+                      setAnilistSynced(true);
+                      setTimeout(() => setAnilistSynced(false), 3000);
+                    }
+                  }}
+                  aria-label="Status"
+                  className="loft-select min-h-[40px] rounded-xl border border-line/20 bg-card py-1.5 ps-3 text-xs font-semibold text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi disabled:opacity-50"
+                >
+                  {ANILIST_STATUSES.map((st) => (
+                    <option key={st} value={st} className="bg-surface text-text">
+                      {tAl(`statuses.${st}`)}
+                    </option>
+                  ))}
+                </select>
+
                 {token && (
-                  <>
-                    <select
-                      value={currentAniListStatus}
-                      disabled={statusSaving}
-                      onChange={async (e) => {
-                        const nextStatus = e.target.value as AniListStatus;
-                        setStatusSaving(true);
-                        const ok = await updateAniListEntry(anime.id, nextStatus, ep);
-                        setStatusSaving(false);
-                        if (ok) {
-                          setAnilistSynced(true);
-                          setTimeout(() => setAnilistSynced(false), 3000);
-                        }
-                      }}
-                      aria-label="AniList status"
-                      className="loft-select min-h-[40px] rounded-xl border border-line/20 bg-card py-1.5 ps-3 text-xs font-semibold text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi disabled:opacity-50"
-                    >
-                      {ANILIST_STATUSES.map((st) => (
-                        <option key={st} value={st} className="bg-surface text-text">
-                          {tAl(`statuses.${st}`)}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const ok = await syncAniListProgress(anime.id, ep);
-                        if (ok) {
-                          setAnilistSynced(true);
-                          setTimeout(() => setAnilistSynced(false), 3000);
-                        }
-                      }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised"
-                    >
-                      {anilistSynced ? (
-                        <>
-                          <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                          <span>{t('syncedAnilist', { ep })}</span>
-                        </>
-                      ) : (
-                        <>
-                          <CloudUpload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                          <span>{t('syncAnilist')}</span>
-                        </>
-                      )}
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await syncAniListProgress(anime.id, ep);
+                      if (ok) {
+                        setAnilistSynced(true);
+                        setTimeout(() => setAnilistSynced(false), 3000);
+                      }
+                    }}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised"
+                  >
+                    {anilistSynced ? (
+                      <>
+                        <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                        <span>{t('syncedAnilist', { ep })}</span>
+                      </>
+                    ) : (
+                      <>
+                        <CloudUpload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                        <span>{t('syncAnilist')}</span>
+                      </>
+                    )}
+                  </button>
                 )}
 
                 <button
@@ -1481,8 +1529,8 @@ export function Player({
               </div>
             </div>
 
-            {/* Quiet Secondary Strip: Interactive API / Server Switcher, Offline Ready & Subtitle Upload */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-b-2xl bg-card/45 px-4 py-2.5 text-xs">
+            {/* Quiet Secondary Strip: Interactive API / Server Switcher, HLS 1/2/3 Language Tiers, Offline Ready & Subtitle Upload */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-b-2xl bg-card/45 px-3 py-2.5 text-xs sm:px-4">
               <div className="relative flex flex-wrap items-center gap-2">
                 <div ref={serverMenuRef} className="relative">
                   <button
@@ -1490,7 +1538,7 @@ export function Player({
                     onClick={() => setShowServerMenu((v) => !v)}
                     aria-expanded={showServerMenu}
                     aria-haspopup="menu"
-                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3.5 py-1.5 font-semibold text-text transition-colors ${
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 font-semibold text-text transition-colors sm:px-3.5 ${
                       showServerMenu
                         ? 'border-accent-hi bg-raised ring-1 ring-accent-hi/50'
                         : 'border-line/25 bg-surface hover:border-accent-hi/50 hover:bg-raised'
@@ -1500,7 +1548,7 @@ export function Player({
                     <span>
                       {t('servers')}:{' '}
                       {engine === 'hls'
-                        ? `Theater HD${hlsSources.length > 1 ? ` (${hlsSourceIdx + 1}/${hlsSources.length})` : ''}`
+                        ? `HLS ${hlsPreset}`
                         : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label || t('servers')}
                     </span>
                     <ChevronDown
@@ -1518,19 +1566,20 @@ export function Player({
                         Theater HD ({t('auto')})
                       </p>
                       <div className="space-y-0.5">
-                        {hlsSources.map((srcItem, idx) => {
-                          const active = !offlineMode && engine === 'hls' && hlsSourceIdx === idx && !customStreamUrl;
+                        {(
+                          [
+                            { id: 1 as const, label: t('hlsEnglish') },
+                            { id: 2 as const, label: t('hlsLocaleDub', { lang: locale.toUpperCase() }) },
+                            { id: 3 as const, label: t('hlsLocaleSub', { lang: locale.toUpperCase() }) }
+                          ]
+                        ).map((preset) => {
+                          const active = !offlineMode && engine === 'hls' && hlsPreset === preset.id && !customStreamUrl;
                           return (
                             <button
-                              key={srcItem.url}
+                              key={preset.id}
                               type="button"
                               onClick={() => {
-                                setOfflineMode(false);
-                                setCustomStreamUrl('');
-                                setHlsSourceIdx(idx);
-                                setManualOverride(false);
-                                setEngine('hls');
-                                localStorage.setItem('loft_player_engine', 'hls');
+                                applyHlsPreset(preset.id);
                                 setShowServerMenu(false);
                               }}
                               className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
@@ -1539,7 +1588,7 @@ export function Player({
                             >
                               <span className="inline-flex items-center gap-2">
                                 <TvMinimalPlay className={`h-3.5 w-3.5 ${active ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
-                                <span>HLS Stream {idx + 1} · 1080p</span>
+                                <span>{preset.label}</span>
                               </span>
                               {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                             </button>
@@ -1597,6 +1646,32 @@ export function Player({
                       </div>
                     </div>
                   )}
+                </div>
+
+                {/* Direct 1-tap HLS 1 / HLS 2 / HLS 3 language presets */}
+                <div className="inline-flex overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5">
+                  {(
+                    [
+                      { id: 1 as const, short: 'HLS 1 · EN', title: t('hlsEnglish') },
+                      { id: 2 as const, short: `HLS 2 · DUB`, title: t('hlsLocaleDub', { lang: locale.toUpperCase() }) },
+                      { id: 3 as const, short: `HLS 3 · ${locale.toUpperCase()}`, title: t('hlsLocaleSub', { lang: locale.toUpperCase() }) }
+                    ]
+                  ).map((p) => {
+                    const active = engine === 'hls' && hlsPreset === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => applyHlsPreset(p.id)}
+                        title={p.title}
+                        className={`min-h-[32px] whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                          active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:bg-raised hover:text-text'
+                        }`}
+                      >
+                        {p.short}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {offlinePlayable?.playUrl && (
@@ -1980,7 +2055,7 @@ export function Player({
 
                       {epMenuOpen === n && (
                         <div
-                          className={`absolute end-0 z-40 w-44 overflow-hidden rounded-xl border border-line/25 bg-surface p-1 shadow-2xl ${
+                          className={`absolute end-0 z-40 w-52 overflow-hidden rounded-xl border border-line/25 bg-surface p-1 shadow-2xl ${
                             openUpward ? 'bottom-9' : 'top-9'
                           }`}
                         >
@@ -1994,6 +2069,26 @@ export function Player({
                           >
                             <Play className="h-3.5 w-3.5 text-accent-hi" />
                             <span>{t('episode')} {n}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              saveContinue({
+                                id: anime.id,
+                                title: anime.title,
+                                cover: anime.cover,
+                                ep: n,
+                                time: 0,
+                                duration: 0,
+                                updated: Date.now()
+                              });
+                              if (token) await syncAniListProgress(anime.id, n);
+                              setEpMenuOpen(null);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-text hover:bg-raised"
+                          >
+                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            <span>{t('markWatched')}</span>
                           </button>
                           <button
                             type="button"

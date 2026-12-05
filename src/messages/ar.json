@@ -19,7 +19,8 @@
     "featured": "مختارات",
     "watchNow": "شاهد الآن",
     "details": "التفاصيل",
-    "featuredDaily": "اختيارات اليوم · {date}"
+    "featuredDaily": "اختيارات اليوم · {date}",
+    "trailer": "شاهد الإعلان"
   },
   "rows": {
     "trending": "الأكثر رواجًا الآن",
@@ -102,8 +103,6 @@
     "deviceTv": "تلفزيون",
     "deviceMobile": "هاتف",
     "content": "المحتوى والخصوصية",
-    "show18": "إظهار العناوين +18",
-    "show18Sub": "تبقى العناوين للبالغين مخفية ما لم تقم بتفعيل هذا.",
     "defaultServer": "الخادم الافتراضي",
     "anilist": "AniList",
     "signIn": "تسجيل الدخول باستخدام AniList",
@@ -136,7 +135,10 @@
       "visor": "نظارة سايبر",
       "headphones": "سماعات رأس",
       "beret": "قبعة بيريه",
-      "crown": "تاج صغير"
+      "crown": "تاج صغير",
+      "glasses": "نظارات دائرية",
+      "ribbon": "شريط شعر",
+      "halo": "هالة نجمية"
     },
     "tabs": {
       "appearance": "المظهر",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "رمز OAuth (اختياري)",
     "trackerSyncedCount": "تمت مزامنة {n}",
     "trackerSyncError": "تعذرت المزامنة. تحقق من اسم المستخدم أو استورد XML.",
-    "trackerImportMalXml": "استيراد MAL XML"
+    "trackerImportMalXml": "استيراد MAL XML",
+    "emerald": "زمردي",
+    "sunset": "غروب",
+    "midnight": "منتصف الليل",
+    "crimson": "قرمزي",
+    "github": "GitHub (مفتوح المصدر)",
+    "parentalTitle": "الرقابة الأبوية (+18)",
+    "parentalDesc": "تظل هذه البوابة مخفية لحماية الجمهور الأصغر سناً. التفعيل يفتح الأنمي والمانجا +18.",
+    "parentalHint": "يمكنك القفل مجدداً في أي وقت بالضغط 5 مرات على رقم الإصدار.",
+    "parentalUnlock": "تفعيل +18",
+    "parentalLock": "قفل +18",
+    "parentalCancel": "إلغاء"
   },
   "player": {
     "prev": "السابق",
@@ -284,7 +297,11 @@
     "partyChatTitle": "دردشة الغرفة المباشرة",
     "partyChatPlaceholder": "اكتب رسالة للغرفة…",
     "partyChatEmpty": "لا توجد رسائل بعد. أرسل تحية!",
-    "partyChatSend": "إرسال"
+    "partyChatSend": "إرسال",
+    "hlsEnglish": "HLS 1 · إنجليزي كامل",
+    "hlsLocaleDub": "HLS 2 · مدبلج ({lang})",
+    "hlsLocaleSub": "HLS 3 · مترجم ({lang})",
+    "markWatched": "تحديد كمشاهد"
   },
   "sorts": {
     "popular": "شائع",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "محفوظ محليًا على هذا الجهاز.",
     "postReview": "نشر التقييم",
     "noReviewsYet": "لا توجد تقييمات بعد. كن أول من يشارك!",
-    "guestReviewer": "مشاهد Loft"
+    "guestReviewer": "مشاهد Loft",
+    "statusLabel": "تعيين الحالة",
+    "statusUnset": "إزالة من القائمة",
+    "markWatchedUpTo": "تحديد حتى الحلقة {ep}",
+    "episodeActions": "خيارات الحلقة"
   },
   "actions": {
     "surprise": "فاجئني"
   },
   "mascot": {
     "minimize": "تصغير",
-    "recommend": "أوصِ بواحد",
+    "recommend": "اقترح أنمي",
     "thinking": "جارٍ البحث في الأرشيف…",
     "shortcuts": "S / بحث · الأسهم للبطاقات · K كوبو · Esc إغلاق",
     "nextTip": "النصيحة التالية",
@@ -476,7 +497,8 @@
     "seeSchedule": "الجدول",
     "ep": "ح {ep}",
     "aired": "عُرضت",
-    "empty": "لا توجد حلقات جديدة خلال الـ 24 ساعة القادمة في قائمة المشاهدة أو المفضلة."
+    "empty": "لا توجد حلقات جديدة خلال الـ 24 ساعة القادمة في قائمة المشاهدة أو المفضلة.",
+    "mangaUpdate": "فصل جديد / محدّث حديثاً"
   },
   "offline": {
     "tabLabel": "التنزيلات",
@@ -582,7 +604,17 @@
     "readBadge": "مقروء",
     "searchChapter": "تصفية الفصل…",
     "syncAnilist": "حفظ في AniList",
-    "syncedAnilist": "تم حفظ الفصل {ch}!"
+    "syncedAnilist": "تم حفظ الفصل {ch}!",
+    "yearLabel": "السنة",
+    "allYears": "كل السنوات",
+    "statusLabel": "الحالة",
+    "allStatuses": "كل الحالات",
+    "statusOngoing": "مستمر",
+    "statusCompleted": "مكتمل",
+    "statusHiatus": "متوقف مؤقتاً",
+    "brightness": "سطوع الصفحة",
+    "downloadChapter": "حفظ بدون إنترنت",
+    "offlineReady": "محفوظ بدون إنترنت"
   },
   "footerLegal": "واجهة مفتوحة المصدر غير ربحية (MIT). لا نستضيف أي ملفات فيديو أو مانجا على خوادمنا — جميع البيانات من واجهات عامة ومصادر خارجية."
 }

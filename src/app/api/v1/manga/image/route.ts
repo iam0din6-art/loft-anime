@@ -6,13 +6,30 @@ export const fetchCache = 'force-no-store';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 
+function isMangaDexHost(host: string): boolean {
+  const lower = host.toLowerCase();
+  return lower === 'uploads.mangadex.org' || lower.endsWith('.mangadex.network') || lower.endsWith('.mangadex.org');
+}
+
 function isAllowedMangaImageHost(host: string): boolean {
   const lower = host.toLowerCase();
   return (
-    lower === 'uploads.mangadex.org' ||
-    lower.endsWith('.mangadex.network') ||
-    lower.endsWith('.mangadex.org') ||
-    lower.endsWith('.anilist.co')
+    isMangaDexHost(lower) ||
+    lower.endsWith('.anilist.co') ||
+    lower === 'weebcentral.com' ||
+    lower.endsWith('.weebcentral.com') ||
+    lower === 'planeptune.us' ||
+    lower.endsWith('.planeptune.us') ||
+    lower === 'lastation.us' ||
+    lower.endsWith('.lastation.us') ||
+    lower === 'lowee.us' ||
+    lower.endsWith('.lowee.us') ||
+    lower === 'leanbox.us' ||
+    lower.endsWith('.leanbox.us') ||
+    lower === 'compsci88.com' ||
+    lower.endsWith('.compsci88.com') ||
+    lower.endsWith('.mangalife.us') ||
+    lower.endsWith('.mangasee123.com')
   );
 }
 
@@ -24,6 +41,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Blocked or invalid image URL' }, { status: 400 });
   }
 
+  const referer = isMangaDexHost(parsed.hostname) ? 'https://mangadex.org/' : 'https://weebcentral.com/';
+
   try {
     const upstream = await fetch(parsed.toString(), {
       method: 'GET',
@@ -31,8 +50,8 @@ export async function GET(req: NextRequest) {
       redirect: 'follow',
       signal: AbortSignal.timeout(12000),
       headers: {
-        Referer: 'https://mangadex.org/',
-        'User-Agent': 'AnimeLoft/2.0'
+        Referer: referer,
+        'User-Agent': 'Mozilla/5.0 (compatible; AnimeLoft/2.0)'
       }
     });
 

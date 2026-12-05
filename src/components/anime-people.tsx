@@ -25,7 +25,7 @@ export function AnimePeople({
   if (!studio && !validStaff.length && !validChars.length) return null;
 
   return (
-    <div className="mt-10 space-y-8">
+    <div className="mt-10 space-y-8 rounded-2xl border border-line/15 bg-surface/55 p-4 backdrop-blur-md md:p-6">
       {/* Studio Link Row */}
       {studio && (
         <div>
@@ -35,12 +35,12 @@ export function AnimePeople({
           {studioId ? (
             <Link
               href={`/browse?studio=${studioId}`}
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-line/25 bg-surface px-4 py-1.5 text-sm font-semibold text-accent-hi transition-colors hover:border-accent-hi hover:bg-raised"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-accent-hi/35 bg-accent/10 px-4 py-2 text-sm font-bold text-accent-hi transition-colors hover:border-accent-hi hover:bg-accent/20"
             >
               <span>{studio}</span>
             </Link>
           ) : (
-            <span className="inline-flex min-h-[38px] items-center rounded-xl border border-line/25 bg-surface px-4 py-1.5 text-sm font-semibold text-text">
+            <span className="inline-flex min-h-[42px] items-center rounded-xl border border-line/25 bg-surface px-4 py-2 text-sm font-bold text-text">
               {studio}
             </span>
           )}
@@ -60,9 +60,9 @@ export function AnimePeople({
               return (
                 <div
                   key={`${person.id}-${s.role || ''}`}
-                  className="flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-surface/85 p-2.5 transition-colors hover:border-line/40"
+                  className="flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-card/80 p-2.5 transition-colors hover:border-accent-hi/40"
                 >
-                  <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-card">
+                  <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-raised">
                     {img && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -90,13 +90,13 @@ export function AnimePeople({
         <section>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-text">{t('charactersTitle')}</h2>
-            <div className="inline-flex overflow-hidden rounded-xl border border-line/25 bg-surface p-0.5">
+            <div className="inline-flex overflow-hidden rounded-xl border border-line/25 bg-card p-0.5">
               {(['JP', 'EN'] as const).map((lang) => (
                 <button
                   key={lang}
                   type="button"
                   onClick={() => setVaLang(lang)}
-                  className={`min-h-[32px] rounded-lg px-3 font-mono text-xs font-bold transition-colors ${
+                  className={`min-h-[36px] rounded-lg px-3.5 font-mono text-xs font-bold transition-colors ${
                     vaLang === lang ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
                   }`}
                 >

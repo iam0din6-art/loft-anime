@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CalendarClock } from 'lucide-react';
+import { Bell, BookOpen, CalendarClock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { useAuth } from './auth-provider';
@@ -14,14 +14,40 @@ interface ReleaseItem {
   cover: string;
 }
 
+interface MangaReleaseItem {
+  mediaId: number;
+  title: string;
+  cover: string;
+  chapters: number | null;
+  updatedAt: number;
+}
+
 export function ReleaseBell() {
   const locale = useLocale();
   const t = useTranslations('releases');
-  const { favs, continueMap, anilistLists } = useAuth();
+  const { favs, mangaFavs, continueMap, anilistLists, anilistMangaLists, localStatuses } = useAuth();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ReleaseItem[]>([]);
+  const [mangaItems, setMangaItems] = useState<MangaReleaseItem[]>([]);
+  const [mangaHistoryIds, setMangaHistoryIds] = useState<number[]>([]);
   const [seenKey, setSeenKey] = useState('');
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('loft_manga_progress');
+      if (raw) {
+        const map = JSON.parse(raw) as Record<string, unknown>;
+        setMangaHistoryIds(
+          Object.keys(map)
+            .map((k) => Number(k))
+            .filter((n) => Number.isInteger(n) && n > 0)
+        );
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const trackedIds = useMemo(() => {
     const set = new Set<number>();
@@ -29,29 +55,50 @@ export function ReleaseBell() {
     for (const c of Object.values(continueMap)) set.add(c.id);
     for (const e of anilistLists.CURRENT ?? []) set.add(e.mediaId);
     for (const e of anilistLists.REPEATING ?? []) set.add(e.mediaId);
+    for (const l of Object.values(localStatuses)) {
+      if (l.status === 'CURRENT' || l.status === 'REPEATING' || l.status === 'PLANNING') {
+        set.add(l.mediaId);
+      }
+    }
     return Array.from(set).slice(0, 45);
-  }, [favs, continueMap, anilistLists.CURRENT, anilistLists.REPEATING]);
+  }, [favs, continueMap, anilistLists.CURRENT, anilistLists.REPEATING, localStatuses]);
+
+  const trackedMangaIds = useMemo(() => {
+    const set = new Set<number>();
+    for (const f of mangaFavs) set.add(f.id);
+    for (const id of mangaHistoryIds) set.add(id);
+    for (const e of anilistMangaLists.CURRENT ?? []) set.add(e.mediaId);
+    for (const e of anilistMangaLists.REPEATING ?? []) set.add(e.mediaId);
+    return Array.from(set).slice(0, 20);
+  }, [mangaFavs, mangaHistoryIds, anilistMangaLists.CURRENT, anilistMangaLists.REPEATING]);
 
   useEffect(() => {
     setSeenKey(localStorage.getItem('loft_releases_seen') || '');
   }, []);
 
   useEffect(() => {
-    if (!trackedIds.length) {
+    if (!trackedIds.length && !trackedMangaIds.length) {
       setItems([]);
+      setMangaItems([]);
       return;
     }
     let alive = true;
-    fetch(`/api/releases?ids=${trackedIds.join(',')}`)
+    const params = new URLSearchParams();
+    if (trackedIds.length) params.set('ids', trackedIds.join(','));
+    if (trackedMangaIds.length) params.set('mangaIds', trackedMangaIds.join(','));
+
+    fetch(`/api/releases?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { items?: ReleaseItem[] } | null) => {
-        if (alive && Array.isArray(d?.items)) setItems(d.items);
+      .then((d: { items?: ReleaseItem[]; mangaItems?: MangaReleaseItem[] } | null) => {
+        if (!alive || !d) return;
+        if (Array.isArray(d.items)) setItems(d.items);
+        if (Array.isArray(d.mangaItems)) setMangaItems(d.mangaItems);
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [trackedIds]);
+  }, [trackedIds, trackedMangaIds]);
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
@@ -70,8 +117,12 @@ export function ReleaseBell() {
     };
   }, []);
 
-  const latestSignature = items.map((x) => `${x.mediaId}:${x.episode}`).join(',');
-  const hasUnread = items.length > 0 && latestSignature !== seenKey;
+  const latestSignature = [
+    ...items.map((x) => `${x.mediaId}:${x.episode}`),
+    ...mangaItems.map((m) => `m:${m.mediaId}:${m.updatedAt}`)
+  ].join(',');
+  const hasAny = items.length > 0 || mangaItems.length > 0;
+  const hasUnread = hasAny && latestSignature !== seenKey;
   const nowSec = Math.floor(Date.now() / 1000);
 
   function toggleOpen() {
@@ -103,7 +154,7 @@ export function ReleaseBell() {
       </button>
 
       {open && (
-        <div className="absolute end-0 top-12 z-50 w-[min(320px,calc(100vw-24px))] rounded-2xl border border-line/20 bg-surface/95 p-3 shadow-2xl backdrop-blur-xl">
+        <div className="absolute end-0 top-12 z-50 w-[min(330px,calc(100vw-24px))] rounded-2xl border border-line/20 bg-surface/95 p-3 shadow-2xl backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between border-b border-line/15 pb-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text">
               <Bell className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
@@ -118,7 +169,7 @@ export function ReleaseBell() {
             </Link>
           </div>
 
-          {items.length > 0 ? (
+          {hasAny ? (
             <div className="no-scrollbar flex max-h-72 flex-col gap-2 overflow-y-auto">
               {items.map((item) => {
                 const aired = item.airingAt <= nowSec;
@@ -155,6 +206,32 @@ export function ReleaseBell() {
                   </Link>
                 );
               })}
+
+              {mangaItems.map((m) => (
+                <Link
+                  key={`manga-${m.mediaId}`}
+                  href={`/manga/${m.mediaId}`}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl border border-line/10 bg-raised/45 p-2 transition-colors hover:border-accent-hi/50 hover:bg-raised"
+                >
+                  {m.cover && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={m.cover}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="h-12 w-9 shrink-0 rounded-md object-cover"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-text">{m.title}</p>
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-sky-400">
+                      <BookOpen className="h-3 w-3" aria-hidden="true" />
+                      <span>{t('mangaUpdate')}</span>
+                    </p>
+                  </div>
+                </Link>
+              ))}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2 py-5 text-center text-xs text-muted">

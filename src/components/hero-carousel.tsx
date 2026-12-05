@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Info, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Film, Info, Play, X } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { CoverImage } from './cover-image';
 import { FavoriteButton } from './favorite-button';
@@ -18,6 +18,7 @@ export interface HeroSlide {
   year: number | null;
   episodesText: string | null;
   score: string | null;
+  trailerYoutubeId?: string | null;
 }
 
 export function HeroCarousel({
@@ -25,19 +26,29 @@ export function HeroCarousel({
   labels
 }: {
   slides: HeroSlide[];
-  labels: { featured: string; watchNow: string; details: string };
+  labels: { featured: string; watchNow: string; details: string; trailer: string };
 }) {
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [trailerId, setTrailerId] = useState<string | null>(null);
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (paused || slides.length <= 1) return;
+    if (!trailerId) return;
+    function onEscape() {
+      setTrailerId(null);
+    }
+    window.addEventListener('loft:escape', onEscape);
+    return () => window.removeEventListener('loft:escape', onEscape);
+  }, [trailerId]);
+
+  useEffect(() => {
+    if (paused || trailerId || slides.length <= 1) return;
     const timer = setInterval(() => {
       setIdx((i) => (i + 1) % slides.length);
     }, 7500);
     return () => clearInterval(timer);
-  }, [paused, slides.length]);
+  }, [paused, trailerId, slides.length]);
 
   if (!slides.length) return null;
   const m = slides[idx] || slides[0];
@@ -135,8 +146,13 @@ export function HeroCarousel({
 
         <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-4 p-4 pt-14 md:flex-row md:items-end md:justify-between md:p-10">
           <div className="flex max-w-2xl flex-col gap-2 text-white">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-white/90 md:text-xs">
-              <span className="uppercase tracking-wider text-accent-hi">{labels.featured}</span>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-white/90 md:text-xs">
+              <span className="font-display text-sm font-extrabold tabular-nums text-amber-300 drop-shadow-[0_0_12px_rgba(252,211,77,0.7)] md:text-base">
+                #{idx + 1}
+              </span>
+              <span className="bg-gradient-to-r from-accent-hi via-white to-accent-hi bg-clip-text uppercase tracking-wider text-transparent drop-shadow-[0_0_16px_rgb(var(--c-accent-hi)/0.7)]">
+                {labels.featured}
+              </span>
               {m.format && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -193,6 +209,16 @@ export function HeroCarousel({
                 <Info className="h-4 w-4" aria-hidden="true" />
                 {labels.details}
               </Link>
+              {m.trailerYoutubeId && (
+                <button
+                  type="button"
+                  onClick={() => setTrailerId(m.trailerYoutubeId || null)}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-black/55 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-accent-hi hover:bg-accent/25"
+                >
+                  <Film className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                  <span>{labels.trailer}</span>
+                </button>
+              )}
               <div className="hidden sm:block">
                 <FavoriteButton id={m.id} title={m.title} cover={m.cover} />
               </div>
@@ -208,8 +234,8 @@ export function HeroCarousel({
                     key={s.id}
                     type="button"
                     onClick={() => setIdx(i)}
-                    aria-label={s.title}
-                    title={s.title}
+                    aria-label={`#${i + 1} ${s.title}`}
+                    title={`#${i + 1} · ${s.title}`}
                     className={`relative h-14 w-10 overflow-hidden rounded-xl transition-all ${
                       active
                         ? 'scale-105 ring-2 ring-accent-hi shadow-lg'
@@ -222,6 +248,13 @@ export function HeroCarousel({
                       fallbackTitle={s.title}
                       className="h-full w-full object-cover"
                     />
+                    <span
+                      className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent py-0.5 text-center font-mono text-[10px] font-extrabold tabular-nums ${
+                        active ? 'text-amber-300' : 'text-white/90'
+                      }`}
+                    >
+                      #{i + 1}
+                    </span>
                   </button>
                 );
               })}
@@ -232,15 +265,49 @@ export function HeroCarousel({
         {slides.length > 1 && !prefersReducedMotion && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2.5px] bg-white/10">
             <motion.div
-              key={`${m.id}-${idx}-${paused ? 'p' : 'r'}`}
+              key={`${m.id}-${idx}-${paused || trailerId ? 'p' : 'r'}`}
               initial={{ scaleX: 0 }}
-              animate={{ scaleX: paused ? 0 : 1 }}
-              transition={{ duration: paused ? 0.15 : 7.5, ease: 'linear' }}
+              animate={{ scaleX: paused || trailerId ? 0 : 1 }}
+              transition={{ duration: paused || trailerId ? 0.15 : 7.5, ease: 'linear' }}
               className="h-full w-full origin-left bg-gradient-to-r from-accent via-accent-hi to-accent"
             />
           </div>
         )}
       </div>
+
+      {trailerId && (
+        <div
+          data-loft-modal="true"
+          role="dialog"
+          aria-modal="true"
+          aria-label={labels.trailer}
+          className="fixed inset-0 z-[95] grid place-items-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setTrailerId(null)}
+        >
+          <div
+            className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setTrailerId(null)}
+              aria-label="Close trailer"
+              className="absolute end-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white hover:bg-black"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <div className="aspect-video w-full">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${trailerId}?autoplay=1`}
+                title={labels.trailer}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

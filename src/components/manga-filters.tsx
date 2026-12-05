@@ -10,6 +10,8 @@ export interface MangaFilterState {
   format: string;
   genre: string;
   lang: string;
+  year: string;
+  status: string;
   sort: string;
   q: string;
   adult: string;
@@ -38,6 +40,9 @@ const MANGA_LANG_OPTIONS = [
 ] as const;
 
 const QUICK_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Romance', 'Psychological', 'Slice of Life'];
+
+const CURRENT_YEAR = new Date().getFullYear();
+const MANGA_YEARS = Array.from({ length: CURRENT_YEAR - 1979 }, (_, i) => CURRENT_YEAR - i);
 
 export function MangaFilters({
   genres,
@@ -77,18 +82,20 @@ export function MangaFilters({
       value.format ||
       value.genre ||
       value.lang ||
+      value.year ||
+      value.status ||
       value.q ||
       value.adult ||
       (value.sort && value.sort !== 'POPULARITY_DESC')
   );
 
   const selectCls =
-    'loft-select min-h-[42px] w-full min-w-0 truncate cursor-pointer rounded-xl border border-line/20 bg-card px-3 py-1.5 font-sans text-[13px] font-semibold text-text outline-none transition-colors hover:border-accent-hi/50 focus-visible:ring-2 focus-visible:ring-accent-hi';
+    'loft-select min-h-[44px] w-full min-w-0 truncate cursor-pointer rounded-xl border border-line/20 bg-card px-3 py-1.5 font-sans text-[13px] font-semibold text-text outline-none transition-colors hover:border-accent-hi/50 focus-visible:ring-2 focus-visible:ring-accent-hi';
   const labelCls = 'block truncate text-[10px] font-bold uppercase tracking-wider text-muted';
 
   return (
     <section className="mb-6 space-y-3">
-      {/* Origin Switcher + +18 + Search Input */}
+      {/* Origin Switcher + Discrete Adult Tab (only if unlocked) + Search Input */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex flex-wrap gap-1 rounded-xl border border-line/20 bg-surface/90 p-1 shadow-sm">
@@ -99,7 +106,7 @@ export function MangaFilters({
                   key={tab.id || 'all'}
                   type="button"
                   onClick={() => go({ country: tab.id, adult: '' })}
-                  className={`min-h-[36px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
+                  className={`min-h-[38px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
                     active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -113,7 +120,7 @@ export function MangaFilters({
             <button
               type="button"
               onClick={() => go({ adult: value.adult === '1' ? '' : '1', genre: value.adult === '1' ? '' : value.genre })}
-              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors ${
                 value.adult === '1'
                   ? 'border-red-400 bg-red-600 text-white shadow-md'
                   : 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
@@ -132,12 +139,12 @@ export function MangaFilters({
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={t('searchPlaceholder')}
-              className="min-h-[42px] w-full rounded-xl border border-line/20 bg-surface/90 pe-3 ps-9 text-sm text-text outline-none transition-colors focus-visible:border-accent-hi"
+              className="min-h-[44px] w-full rounded-xl border border-line/20 bg-surface/90 pe-3 ps-9 text-sm text-text outline-none transition-colors focus-visible:border-accent-hi"
             />
           </div>
           <button
             type="submit"
-            className="min-h-[42px] shrink-0 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+            className="min-h-[44px] shrink-0 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
           >
             {t('searchBtn')}
           </button>
@@ -146,7 +153,7 @@ export function MangaFilters({
 
       {/* Unified Glass Filter Panel matching Anime FilterBar */}
       <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/90 p-3.5 shadow-lg backdrop-blur-xl md:p-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <label className="space-y-1.5">
             <span className={labelCls}>{tb('format')}</span>
             <select
@@ -197,6 +204,38 @@ export function MangaFilters({
           </label>
 
           <label className="space-y-1.5">
+            <span className={labelCls}>{t('yearLabel')}</span>
+            <select
+              value={value.year}
+              aria-label={t('yearLabel')}
+              onChange={(e) => go({ year: e.target.value })}
+              className={selectCls}
+            >
+              <option value="">{t('allYears')}</option>
+              {MANGA_YEARS.map((y) => (
+                <option key={y} value={String(y)}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('statusLabel')}</span>
+            <select
+              value={value.status}
+              aria-label={t('statusLabel')}
+              onChange={(e) => go({ status: e.target.value })}
+              className={selectCls}
+            >
+              <option value="">{t('allStatuses')}</option>
+              <option value="RELEASING">{t('statusOngoing')}</option>
+              <option value="FINISHED">{t('statusCompleted')}</option>
+              <option value="HIATUS">{t('statusHiatus')}</option>
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
             <span className={labelCls}>{tb('sortBy')}</span>
             <select
               value={value.sort}
@@ -222,7 +261,7 @@ export function MangaFilters({
                   key={g}
                   type="button"
                   onClick={() => go({ genre: active ? '' : g })}
-                  className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                  className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
                     active
                       ? 'border-accent-hi bg-accent text-white shadow-sm'
                       : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
@@ -240,7 +279,7 @@ export function MangaFilters({
                     key={g}
                     type="button"
                     onClick={() => go({ genre: active ? '' : g, adult: g === 'Hentai' && !active ? '1' : g === 'Hentai' && active ? '' : value.adult })}
-                    className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
+                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
                       active
                         ? 'border-red-400 bg-red-600 text-white'
                         : 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
@@ -259,7 +298,7 @@ export function MangaFilters({
                 setSearchText('');
                 router.push('/manga', { scroll: false });
               }}
-              className="inline-flex min-h-[32px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-raised px-3 py-1 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
+              className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-raised px-3 py-1 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{tb('reset')}</span>

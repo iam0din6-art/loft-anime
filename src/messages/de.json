@@ -19,7 +19,8 @@
     "featured": "Empfohlen",
     "watchNow": "Jetzt ansehen",
     "details": "Details",
-    "featuredDaily": "Empfehlungen heute · {date}"
+    "featuredDaily": "Empfehlungen heute · {date}",
+    "trailer": "Trailer ansehen"
   },
   "rows": {
     "trending": "Gerade beliebt",
@@ -102,8 +103,6 @@
     "deviceTv": "TV",
     "deviceMobile": "Mobil",
     "content": "Inhalt & Datenschutz",
-    "show18": "18+-Titel anzeigen",
-    "show18Sub": "Inhalte für Erwachsene bleiben verborgen, bis du dies aktivierst.",
     "defaultServer": "Standard-Server",
     "anilist": "AniList",
     "signIn": "Mit AniList anmelden",
@@ -136,7 +135,10 @@
       "visor": "Cyber-Brille",
       "headphones": "Kopfhörer",
       "beret": "Barett",
-      "crown": "Krone"
+      "crown": "Krone",
+      "glasses": "Runde Brille",
+      "ribbon": "Haarschleife",
+      "halo": "Sternen-Halo"
     },
     "tabs": {
       "appearance": "Design",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "OAuth-Token (optional)",
     "trackerSyncedCount": "{n} synchronisiert",
     "trackerSyncError": "Synchronisierung fehlgeschlagen. Prüfe den Namen oder importiere XML.",
-    "trackerImportMalXml": "MAL-XML importieren"
+    "trackerImportMalXml": "MAL-XML importieren",
+    "emerald": "Smaragd",
+    "sunset": "Sonnenuntergang",
+    "midnight": "Mitternacht",
+    "crimson": "Karmesin",
+    "github": "GitHub (Open Source)",
+    "parentalTitle": "Jugendschutz (18+)",
+    "parentalDesc": "Dieser Bereich bleibt zum Schutz jüngerer Nutzer verborgen. Aktivieren schaltet 18+-Anime und -Manga frei.",
+    "parentalHint": "Zum erneuten Sperren 5-mal auf die Versionszeile tippen.",
+    "parentalUnlock": "18+ aktivieren",
+    "parentalLock": "18+ sperren",
+    "parentalCancel": "Abbrechen"
   },
   "player": {
     "prev": "Zurück",
@@ -284,7 +297,11 @@
     "partyChatTitle": "Raum-Chat",
     "partyChatPlaceholder": "Nachricht an den Raum senden…",
     "partyChatEmpty": "Noch keine Nachrichten. Sag Hallo!",
-    "partyChatSend": "Senden"
+    "partyChatSend": "Senden",
+    "hlsEnglish": "HLS 1 · Englisch Voll",
+    "hlsLocaleDub": "HLS 2 · Synchro ({lang})",
+    "hlsLocaleSub": "HLS 3 · Untertitel ({lang})",
+    "markWatched": "Als gesehen markieren"
   },
   "sorts": {
     "popular": "Beliebt",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "Lokal auf diesem Gerät gespeichert.",
     "postReview": "Bewertung posten",
     "noReviewsYet": "Noch keine Bewertungen. Sei der Erste!",
-    "guestReviewer": "Loft-Zuschauer"
+    "guestReviewer": "Loft-Zuschauer",
+    "statusLabel": "Status festlegen",
+    "statusUnset": "Status entfernen",
+    "markWatchedUpTo": "Bis EP {ep} gesehen",
+    "episodeActions": "Episodenaktionen"
   },
   "actions": {
     "surprise": "Überrasch mich"
   },
   "mascot": {
     "minimize": "Minimieren",
-    "recommend": "Empfiehl mir einen",
+    "recommend": "Anime empfehlen",
     "thinking": "Durchsuche Katalog…",
     "shortcuts": "S / Suche · Pfeile Karten · K Kubo · Esc Schließen",
     "nextTip": "Nächster Tipp",
@@ -476,7 +497,8 @@
     "seeSchedule": "Sendeplan",
     "ep": "EP {ep}",
     "aired": "Erschienen",
-    "empty": "Keine neuen Episoden in den nächsten 24h für deine Listen."
+    "empty": "Keine neuen Episoden in den nächsten 24h für deine Listen.",
+    "mangaUpdate": "Neues Kapitel / aktualisiert"
   },
   "offline": {
     "tabLabel": "Offline-Downloads",
@@ -582,7 +604,17 @@
     "readBadge": "Gelesen",
     "searchChapter": "Kapitel filtern…",
     "syncAnilist": "Auf AniList speichern",
-    "syncedAnilist": "Kap. {ch} gespeichert!"
+    "syncedAnilist": "Kap. {ch} gespeichert!",
+    "yearLabel": "Jahr",
+    "allYears": "Alle Jahre",
+    "statusLabel": "Status",
+    "allStatuses": "Alle Status",
+    "statusOngoing": "Laufend",
+    "statusCompleted": "Abgeschlossen",
+    "statusHiatus": "Pausiert",
+    "brightness": "Seitenhelligkeit",
+    "downloadChapter": "Offline speichern",
+    "offlineReady": "Offline gespeichert"
   },
   "footerLegal": "Gemeinnützige Open-Source-Oberfläche (MIT). Keine Video- oder Manga-Dateien auf unseren Servern — alle Inhalte stammen aus öffentlichen APIs."
 }

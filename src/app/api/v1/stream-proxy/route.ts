@@ -244,6 +244,8 @@ export async function GET(req: NextRequest) {
           headers: {
             'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8',
             'Cache-Control': 'no-store',
+            'Access-Control-Allow-Origin': '*',
+            'Cross-Origin-Resource-Policy': 'cross-origin',
             'X-Content-Type-Options': 'nosniff'
           }
         });
@@ -254,6 +256,8 @@ export async function GET(req: NextRequest) {
           headers: {
             'Content-Type': 'text/vtt; charset=utf-8',
             'Cache-Control': 'public, max-age=1800',
+            'Access-Control-Allow-Origin': '*',
+            'Cross-Origin-Resource-Policy': 'cross-origin',
             'X-Content-Type-Options': 'nosniff'
           }
         });
@@ -263,6 +267,8 @@ export async function GET(req: NextRequest) {
         headers: {
           'Content-Type': contentType.split(';')[0] || 'application/octet-stream',
           'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
           'X-Content-Type-Options': 'nosniff'
         }
       });
@@ -280,6 +286,8 @@ export async function GET(req: NextRequest) {
         headers: {
           'Content-Type': 'text/vtt; charset=utf-8',
           'Cache-Control': 'public, max-age=1800',
+          'Access-Control-Allow-Origin': '*',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
           'X-Content-Type-Options': 'nosniff'
         }
       });
@@ -318,6 +326,8 @@ export async function GET(req: NextRequest) {
     const outHeaders = new Headers({
       'Content-Type': outMime,
       'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
       'X-Content-Type-Options': 'nosniff'
     });
     const acceptRanges = upstream.headers.get('accept-ranges');

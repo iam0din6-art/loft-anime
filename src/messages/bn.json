@@ -19,7 +19,8 @@
     "featured": "নির্বাচিত",
     "watchNow": "এখনই দেখুন",
     "details": "বিস্তারিত",
-    "featuredDaily": "আজকের বাছাই · {date}"
+    "featuredDaily": "আজকের বাছাই · {date}",
+    "trailer": "ট্রেলার দেখুন"
   },
   "rows": {
     "trending": "এখন ট্রেন্ডিং",
@@ -102,8 +103,6 @@
     "deviceTv": "টিভি",
     "deviceMobile": "মোবাইল",
     "content": "বিষয়বস্তু ও গোপনীয়তা",
-    "show18": "+18 শিরোনাম দেখান",
-    "show18Sub": "আপনি চালু না করলে প্রাপ্তবয়স্ক শিরোনাম লুকানো থাকে।",
     "defaultServer": "ডিফল্ট সার্ভার",
     "anilist": "AniList",
     "signIn": "AniList দিয়ে সাইন ইন করুন",
@@ -136,7 +135,10 @@
       "visor": "সাইবার গ্লাস",
       "headphones": "হেডফোন",
       "beret": "বেরেট টুপি",
-      "crown": "মিনি মুকুট"
+      "crown": "মিনি মুকুট",
+      "glasses": "গোল চশমা",
+      "ribbon": "হেয়ার রিবন",
+      "halo": "স্টার হ্যালো"
     },
     "tabs": {
       "appearance": "চেহারা",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "OAuth টোকেন (ঐচ্ছিক)",
     "trackerSyncedCount": "{n}টি সিঙ্ক হয়েছে",
     "trackerSyncError": "সিঙ্ক করা যায়নি। ইউজারনেম যাচাই করুন বা XML ইম্পোর্ট করুন।",
-    "trackerImportMalXml": "MAL XML ইম্পোর্ট"
+    "trackerImportMalXml": "MAL XML ইম্পোর্ট",
+    "emerald": "এমেরাল্ড",
+    "sunset": "সানসেট",
+    "midnight": "মিডনাইট",
+    "crimson": "ক্রিমসন",
+    "github": "GitHub (ওপেন সোর্স)",
+    "parentalTitle": "প্যারেন্টাল কন্ট্রোল (18+)",
+    "parentalDesc": "ছোট দর্শকদের সুরক্ষার জন্য এটি লুকানো থাকে। চালু করলে ১৮+ অ্যানিমে ও মাঙ্গা দেখা যাবে।",
+    "parentalHint": "ফুটারের ভার্সনে ৫ বার ট্যাপ করে যেকোনো সময় আবার লক করতে পারবেন।",
+    "parentalUnlock": "১৮+ চালু করুন",
+    "parentalLock": "১৮+ লক করুন",
+    "parentalCancel": "বাতিল"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -284,7 +297,11 @@
     "partyChatTitle": "রুম লাইভ চ্যাট",
     "partyChatPlaceholder": "রুমে বার্তা লিখুন…",
     "partyChatEmpty": "এখনো কোনো বার্তা নেই। হ্যালো বলুন!",
-    "partyChatSend": "পাঠান"
+    "partyChatSend": "পাঠান",
+    "hlsEnglish": "HLS 1 · সম্পূর্ণ ইংরেজি",
+    "hlsLocaleDub": "HLS 2 · ডাব ({lang})",
+    "hlsLocaleSub": "HLS 3 · সাবটাইটেল ({lang})",
+    "markWatched": "দেখা হয়েছে চিহ্নিত করুন"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "এই ডিভাইসে স্থানীয়ভাবে সংরক্ষিত।",
     "postReview": "রিভিউ পোস্ট করুন",
     "noReviewsYet": "এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!",
-    "guestReviewer": "লফট দর্শক"
+    "guestReviewer": "লফট দর্শক",
+    "statusLabel": "স্ট্যাটাস সেট করুন",
+    "statusUnset": "তালিকা থেকে সরান",
+    "markWatchedUpTo": "পর্ব {ep} পর্যন্ত দেখা হয়েছে",
+    "episodeActions": "পর্বের অপশন"
   },
   "actions": {
     "surprise": "আমাকে অবাক করো"
   },
   "mascot": {
     "minimize": "ছোট করুন",
-    "recommend": "একটি সুপারিশ করো",
+    "recommend": "অ্যানিমে সাজেস্ট করুন",
     "thinking": "তালিকা খুঁজছি…",
     "shortcuts": "S / খুঁজুন · তীর কার্ড · K কুবো · Esc বন্ধ",
     "nextTip": "পরবর্তী টিপ",
@@ -476,7 +497,8 @@
     "seeSchedule": "সময়সূচী",
     "ep": "EP {ep}",
     "aired": "প্রচারিত",
-    "empty": "আপনার দেখার তালিকা বা পছন্দের তালিকায় আগামী ২৪ ঘণ্টায় কোনো নতুন পর্ব নেই।"
+    "empty": "আপনার দেখার তালিকা বা পছন্দের তালিকায় আগামী ২৪ ঘণ্টায় কোনো নতুন পর্ব নেই।",
+    "mangaUpdate": "নতুন অধ্যায় / সম্প্রতি আপডেট"
   },
   "offline": {
     "tabLabel": "অফলাইন ডাউনলোড",
@@ -582,7 +604,17 @@
     "readBadge": "পড়া হয়েছে",
     "searchChapter": "অধ্যায় খুঁজুন…",
     "syncAnilist": "AniList-এ সেভ করুন",
-    "syncedAnilist": "অধ্যায় {ch} সেভ হয়েছে!"
+    "syncedAnilist": "অধ্যায় {ch} সেভ হয়েছে!",
+    "yearLabel": "বছর",
+    "allYears": "সব বছর",
+    "statusLabel": "অবস্থা",
+    "allStatuses": "সব অবস্থা",
+    "statusOngoing": "চলমান",
+    "statusCompleted": "সমাপ্ত",
+    "statusHiatus": "বিরতিতে",
+    "brightness": "পৃষ্ঠার উজ্জ্বলতা",
+    "downloadChapter": "অফলাইনে সংরক্ষণ",
+    "offlineReady": "অফলাইনে সংরক্ষিত"
   },
   "footerLegal": "অলাভজনক ওপেন-সোর্স ইন্টারফেস (MIT)। আমাদের সার্ভারে কোনো ভিডিও বা মাঙ্গা ফাইল হোস্ট করা হয় না — সব ডেটা পাবলিক API থেকে আসে।"
 }

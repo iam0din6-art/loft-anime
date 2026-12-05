@@ -7,10 +7,12 @@ import {
   Bookmark,
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Cloud,
   Columns2,
+  Download,
   ExternalLink,
   Globe,
   Heart,
@@ -19,10 +21,18 @@ import {
   Rows3,
   Search,
   Sparkles,
+  Sun,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import {
+  createOfflineMangaPageUrls,
+  deleteOfflineMangaChapter,
+  downloadMangaChapterOffline,
+  getOfflineMangaChapter,
+  listOfflineMangaChaptersForSeries
+} from '@/lib/offline-manga';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 
 interface MangaChapterItem {
@@ -123,6 +133,7 @@ export function MangaReader({
   } = useAuth();
 
   const readerTopRef = useRef<HTMLDivElement>(null);
+  const readerViewportRef = useRef<HTMLDivElement>(null);
   const isWebtoonDefault = countryOfOrigin === 'KR' || countryOfOrigin === 'CN';
   const [viewMode, setViewMode] = useState<'overview' | 'reader'>(initialChapterId ? 'reader' : 'overview');
 
@@ -143,9 +154,14 @@ export function MangaReader({
   const [readerMode, setReaderMode] = useState<'webtoon' | 'single'>(isWebtoonDefault ? 'webtoon' : 'single');
   const [pageIdx, setPageIdx] = useState(0);
   const [zoomPct, setZoomPct] = useState<number>(100);
+  const [brightnessPct, setBrightnessPct] = useState<number>(100);
+  const [scrollReadPct, setScrollReadPct] = useState<number>(0);
 
   const [savedProgress, setSavedProgress] = useState<MangaProgressRecord | null>(null);
   const [readChapterIds, setReadChapterIds] = useState<Set<string>>(new Set());
+  const [offlineChapterIds, setOfflineChapterIds] = useState<Set<string>>(new Set());
+  const [downloadingChapterId, setDownloadingChapterId] = useState<string | null>(null);
+  const [downloadPct, setDownloadPct] = useState(0);
   const [aniStatusSaving, setAniStatusSaving] = useState(false);
   const [aniSyncedLabel, setAniSyncedLabel] = useState<string | null>(null);
 
@@ -180,10 +196,60 @@ export function MangaReader({
           setReadChapterIds(new Set(parsedRead[String(mangaId)]));
         }
       }
+      const savedBrightness = Number(localStorage.getItem('loft_manga_brightness'));
+      if (Number.isFinite(savedBrightness) && savedBrightness >= 60 && savedBrightness <= 110) {
+        setBrightnessPct(savedBrightness);
+      }
     } catch {
       /* ignore storage errors */
     }
   }, [mangaId]);
+
+  useEffect(() => {
+    let alive = true;
+    async function syncOfflineList() {
+      const saved = await listOfflineMangaChaptersForSeries(mangaId);
+      if (alive) {
+        setOfflineChapterIds(new Set(saved.map((x) => x.chapterId)));
+      }
+    }
+    syncOfflineList();
+    window.addEventListener('loft:offline-manga-updated', syncOfflineList);
+    return () => {
+      alive = false;
+      window.removeEventListener('loft:offline-manga-updated', syncOfflineList);
+    };
+  }, [mangaId]);
+
+  const handleToggleOfflineChapter = useCallback(
+    async (ch: MangaChapterItem) => {
+      if (downloadingChapterId) return;
+      if (offlineChapterIds.has(ch.id)) {
+        await deleteOfflineMangaChapter(mangaId, ch.id);
+        return;
+      }
+      setDownloadingChapterId(ch.id);
+      setDownloadPct(0);
+      try {
+        await downloadMangaChapterOffline({
+          mangaId,
+          chapterId: ch.id,
+          mangaTitle,
+          chapterNum: ch.chapter,
+          chapterTitle: ch.title,
+          cover: mangaCover,
+          lang: ch.lang,
+          onProgress: (pct) => setDownloadPct(pct)
+        });
+      } catch {
+        /* ignore failed offline fetch */
+      } finally {
+        setDownloadingChapterId(null);
+        setDownloadPct(0);
+      }
+    },
+    [downloadingChapterId, offlineChapterIds, mangaId, mangaTitle, mangaCover]
+  );
 
   // Fetch chapter index (does NOT load chapter images until reader opens)
   useEffect(() => {
@@ -206,13 +272,23 @@ export function MangaReader({
           setLanguages(langs);
           setChapters(list);
 
+          const countByLang = new Map<string, number>();
+          for (const c of list) {
+            countByLang.set(c.lang, (countByLang.get(c.lang) || 0) + 1);
+          }
+          const maxLangCount = Math.max(0, ...countByLang.values());
+          const prefLangMatch = preferredLang
+            ? langs.find((l) => l.toLowerCase() === preferredLang.toLowerCase()) ||
+              langs.find((l) => l.toLowerCase().startsWith(preferredLang.toLowerCase().slice(0, 2)))
+            : null;
+          const prefCount = prefLangMatch ? countByLang.get(prefLangMatch) || 0 : 0;
+          const prefIsComplete =
+            Boolean(prefLangMatch) && (prefCount >= 12 || prefCount >= maxLangCount * 0.4);
+
           const initialCh = initialChapterId ? list.find((c) => c.id === initialChapterId) : null;
           const exactMatch =
             initialCh?.lang ||
-            (preferredLang
-              ? langs.find((l) => l.toLowerCase() === preferredLang.toLowerCase()) ||
-                langs.find((l) => l.toLowerCase().startsWith(preferredLang.toLowerCase().slice(0, 2)))
-              : null) ||
+            (prefIsComplete ? prefLangMatch : null) ||
             langs[0] ||
             '';
           setSelectedLang(exactMatch);
@@ -381,25 +457,44 @@ export function MangaReader({
       });
     }
 
-    fetch(`/api/v1/manga/chapter/${encodeURIComponent(activeChapter.id)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { pages?: string[]; dataSaverPages?: string[] } | null) => {
-        if (!alive || !d) return;
-        setHighPages(Array.isArray(d.pages) ? d.pages : []);
-        setSaverPages(Array.isArray(d.dataSaverPages) ? d.dataSaverPages : []);
-      })
-      .catch(() => {
+    let revokeOfflineUrls: (() => void) | null = null;
+
+    (async () => {
+      try {
+        const offlineRec = await getOfflineMangaChapter(mangaId, activeChapter.id);
+        if (!alive) return;
+        if (offlineRec && offlineRec.pages.length > 0) {
+          const { urls, revoke } = createOfflineMangaPageUrls(offlineRec);
+          revokeOfflineUrls = revoke;
+          setHighPages(urls);
+          setSaverPages(urls);
+          setLoadingPages(false);
+          return;
+        }
+
+        const r = await fetch(`/api/v1/manga/chapter/${encodeURIComponent(activeChapter.id)}`);
+        const d = (r.ok ? await r.json() : null) as { pages?: string[]; dataSaverPages?: string[] } | null;
+        if (!alive) return;
+        if (d) {
+          setHighPages(Array.isArray(d.pages) ? d.pages : []);
+          setSaverPages(Array.isArray(d.dataSaverPages) ? d.dataSaverPages : []);
+        } else {
+          setHighPages([]);
+          setSaverPages([]);
+        }
+      } catch {
         if (alive) {
           setHighPages([]);
           setSaverPages([]);
         }
-      })
-      .finally(() => {
+      } finally {
         if (alive) setLoadingPages(false);
-      });
+      }
+    })();
 
     return () => {
       alive = false;
+      if (revokeOfflineUrls) revokeOfflineUrls();
     };
   }, [
     viewMode,
@@ -442,6 +537,48 @@ export function MangaReader({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [viewMode, readerMode, stepPage]);
+
+  useEffect(() => {
+    if (viewMode !== 'reader') return;
+    if (readerMode === 'single') {
+      const pct = pages.length > 0 ? Math.round(((pageIdx + 1) / pages.length) * 100) : 0;
+      setScrollReadPct(pct);
+      return;
+    }
+
+    let rafId = 0;
+    const updateScrollProgress = () => {
+      rafId = 0;
+      const el = readerViewportRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const totalScrollable = Math.max(1, el.offsetHeight - window.innerHeight * 0.75);
+      const passed = Math.max(0, window.innerHeight * 0.25 - rect.top);
+      const pct = Math.max(0, Math.min(100, Math.round((passed / totalScrollable) * 100)));
+      setScrollReadPct(pct);
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateScrollProgress);
+    };
+
+    updateScrollProgress();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [viewMode, readerMode, pageIdx, pages.length, activeChapter?.id]);
+
+  const updateBrightness = useCallback((nextVal: number) => {
+    const clamped = Math.max(60, Math.min(110, nextVal));
+    setBrightnessPct(clamped);
+    try {
+      localStorage.setItem('loft_manga_brightness', String(clamped));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, []);
 
   const handleStatusChange = async (nextStatus: AniListStatus) => {
     if (!isAniListConnected) return;
@@ -594,11 +731,14 @@ export function MangaReader({
                     aria-label={t('languageLabel')}
                     className="bg-transparent text-xs font-semibold text-text outline-none"
                   >
-                    {languages.map((l) => (
-                      <option key={l} value={l} className="bg-[#0d101c] text-white">
-                        {labelLang(l)}
-                      </option>
-                    ))}
+                    {languages.map((l) => {
+                      const cnt = chapters.filter((c) => c.lang === l).length;
+                      return (
+                        <option key={l} value={l} className="bg-[#0d101c] text-white">
+                          {labelLang(l)} ({cnt})
+                        </option>
+                      );
+                    })}
                   </select>
                 </label>
               )}
@@ -640,20 +780,25 @@ export function MangaReader({
                 pubDate
               ].filter(Boolean);
 
+              const isOfflineReady = offlineChapterIds.has(c.id);
+              const isDownloadingThis = downloadingChapterId === c.id;
+
               return (
-                <button
+                <div
                   key={c.id}
-                  type="button"
-                  onClick={() => openChapter(c)}
-                  className={`group flex w-full items-center justify-between gap-4 px-4 py-3.5 text-start transition-colors sm:px-5 ${
+                  className={`group flex items-center justify-between gap-2 px-4 py-3 transition-colors sm:px-5 ${
                     isCurrent
                       ? 'bg-accent/10 hover:bg-accent/15'
                       : isRead
-                        ? 'opacity-70 hover:bg-raised/60 hover:opacity-100'
+                        ? 'opacity-75 hover:bg-raised/60 hover:opacity-100'
                         : 'hover:bg-raised/70'
                   }`}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => openChapter(c)}
+                    className="flex min-w-0 flex-1 items-center gap-3.5 text-start"
+                  >
                     <span
                       className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-bold tabular-nums transition-colors ${
                         isCurrent
@@ -681,9 +826,9 @@ export function MangaReader({
                         {metaParts.join(' · ')}
                       </p>
                     </div>
-                  </div>
+                  </button>
 
-                  <div className="flex shrink-0 items-center gap-2.5">
+                  <div className="flex shrink-0 items-center gap-2">
                     {isCurrent && (
                       <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-accent-hi">
                         <Play className="h-3 w-3 fill-current" aria-hidden="true" />
@@ -693,15 +838,42 @@ export function MangaReader({
                     {isRead && (
                       <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-muted">
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{t('readBadge')}</span>
+                        <span className="hidden sm:inline">{t('readBadge')}</span>
                       </span>
                     )}
-                    <ChevronRight
-                      className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent-hi"
-                      aria-hidden="true"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => handleToggleOfflineChapter(c)}
+                      disabled={Boolean(downloadingChapterId) && !isDownloadingThis}
+                      aria-label={isOfflineReady ? t('offlineReady') : t('downloadChapter')}
+                      title={isOfflineReady ? t('offlineReady') : t('downloadChapter')}
+                      className={`inline-flex h-10 min-w-[40px] items-center justify-center gap-1 rounded-xl border px-2 text-xs font-bold tabular-nums transition-colors ${
+                        isOfflineReady
+                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
+                          : 'border-line/15 bg-raised/70 text-muted hover:border-accent-hi/50 hover:text-accent-hi'
+                      }`}
+                    >
+                      {isDownloadingThis ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-hi" aria-hidden="true" />
+                          <span>{downloadPct}%</span>
+                        </>
+                      ) : isOfflineReady ? (
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openChapter(c)}
+                      aria-label={t('chapterNum', { ch: c.chapter })}
+                      className="grid h-10 w-8 place-items-center text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent-hi"
+                    >
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -709,13 +881,33 @@ export function MangaReader({
       ) : (
         /* ----------------------------- Distraction-Free Reader View ----------------------------- */
         <div className="space-y-4">
+          {/* Sticky Top Reading Progress Bar */}
+          <div className="sticky top-0 z-30 -mx-1 rounded-xl border border-line/15 bg-surface/90 px-3 py-2 backdrop-blur-md shadow-md">
+            <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold tabular-nums text-muted">
+              <span className="truncate text-text">
+                {activeChapter ? t('chapterNum', { ch: activeChapter.chapter }) : mangaTitle}
+              </span>
+              <span>
+                {readerMode === 'single' && pages.length > 0
+                  ? `${pageIdx + 1} / ${pages.length} · ${scrollReadPct}%`
+                  : `${scrollReadPct}%`}
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-accent to-accent-hi transition-[width] duration-200 ease-out"
+                style={{ width: `${scrollReadPct}%` }}
+              />
+            </div>
+          </div>
+
           {/* Reader Control Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/20 bg-surface p-3.5 shadow-xl">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={closeReaderToChapters}
-                className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-card"
+                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-card"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t('backToChapters')}</span>
@@ -726,7 +918,7 @@ export function MangaReader({
                 disabled={!prevChapter}
                 onClick={() => prevChapter && openChapter(prevChapter)}
                 aria-label={t('prevChapter')}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-line/20 bg-raised text-text transition-colors hover:bg-card disabled:opacity-35"
+                className="grid h-11 w-11 place-items-center rounded-xl border border-line/20 bg-raised text-text transition-colors hover:bg-card disabled:opacity-35"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -777,11 +969,14 @@ export function MangaReader({
                     aria-label={t('languageLabel')}
                     className="bg-transparent text-xs font-semibold text-text outline-none"
                   >
-                    {languages.map((l) => (
-                      <option key={l} value={l} className="bg-[#0d101c] text-white">
-                        {labelLang(l)}
-                      </option>
-                    ))}
+                    {languages.map((l) => {
+                      const cnt = chapters.filter((c) => c.lang === l).length;
+                      return (
+                        <option key={l} value={l} className="bg-[#0d101c] text-white">
+                          {labelLang(l)} ({cnt})
+                        </option>
+                      );
+                    })}
                   </select>
                 </label>
               )}
@@ -841,12 +1036,12 @@ export function MangaReader({
                 <span>{highQuality ? 'HD Max' : 'Eco'}</span>
               </button>
 
-              <div className="inline-flex items-center gap-1 rounded-xl border border-line/20 bg-raised px-1.5 py-1">
+              <div className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line/20 bg-raised px-1.5 py-1">
                 <button
                   type="button"
                   onClick={() => setZoomPct((z) => Math.max(70, z - 15))}
                   aria-label="Zoom out"
-                  className="grid h-7 w-7 place-items-center rounded-lg text-muted hover:bg-card hover:text-text"
+                  className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-card hover:text-text"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
@@ -857,20 +1052,76 @@ export function MangaReader({
                   type="button"
                   onClick={() => setZoomPct((z) => Math.min(140, z + 15))}
                   aria-label="Zoom in"
-                  className="grid h-7 w-7 place-items-center rounded-lg text-muted hover:bg-card hover:text-text"
+                  className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-card hover:text-text"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
                 </button>
               </div>
 
-              {mangadexId && (
+              <label
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text"
+                title={t('brightness')}
+              >
+                <Sun className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+                <input
+                  type="range"
+                  min={60}
+                  max={110}
+                  step={5}
+                  value={brightnessPct}
+                  aria-label={t('brightness')}
+                  onChange={(e) => updateBrightness(Number(e.target.value))}
+                  className="h-1.5 w-16 cursor-pointer accent-accent sm:w-20"
+                />
+                <span className="min-w-[32px] text-[11px] font-bold tabular-nums text-muted">
+                  {brightnessPct}%
+                </span>
+              </label>
+
+              {activeChapter && (
+                <button
+                  type="button"
+                  onClick={() => handleToggleOfflineChapter(activeChapter)}
+                  disabled={Boolean(downloadingChapterId) && downloadingChapterId !== activeChapter.id}
+                  aria-label={offlineChapterIds.has(activeChapter.id) ? t('offlineReady') : t('downloadChapter')}
+                  title={offlineChapterIds.has(activeChapter.id) ? t('offlineReady') : t('downloadChapter')}
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold tabular-nums transition-colors ${
+                    offlineChapterIds.has(activeChapter.id)
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
+                      : 'border-line/20 bg-raised text-text hover:border-accent-hi/50 hover:text-accent-hi'
+                  }`}
+                >
+                  {downloadingChapterId === activeChapter.id ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-hi" aria-hidden="true" />
+                      <span>{downloadPct}%</span>
+                    </>
+                  ) : offlineChapterIds.has(activeChapter.id) ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">{t('offlineReady')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">{t('downloadChapter')}</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {activeChapter?.id && (
                 <a
-                  href={`https://mangadex.org/chapter/${activeChapter?.id || ''}`}
+                  href={
+                    activeChapter.id.startsWith('wc:')
+                      ? `https://weebcentral.com/chapters/${activeChapter.id.slice(3)}`
+                      : `https://mangadex.org/chapter/${activeChapter.id}`
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t('openMangaDex')}
                   title={t('openMangaDex')}
-                  className="grid h-10 w-10 place-items-center rounded-xl border border-line/20 bg-raised text-muted transition-colors hover:text-text"
+                  className="grid h-11 w-11 place-items-center rounded-xl border border-line/20 bg-raised text-muted transition-colors hover:text-text"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </a>
@@ -879,7 +1130,11 @@ export function MangaReader({
           </div>
 
           {/* Pages Viewport */}
-          <div className="overflow-hidden rounded-2xl border border-line/20 bg-[#06070d] p-2 sm:p-4">
+          <div
+            ref={readerViewportRef}
+            style={{ filter: `brightness(${brightnessPct}%)` }}
+            className="overflow-hidden rounded-2xl border border-line/20 bg-[#06070d] p-2 transition-[filter] duration-150 sm:p-4"
+          >
             {loadingPages ? (
               <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 text-white/70">
                 <Loader2 className="h-7 w-7 animate-spin text-accent-hi" aria-hidden="true" />

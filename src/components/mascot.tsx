@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowUp, ChevronRight, Download, EyeOff, Minus, Shirt, Sparkles, Users } from 'lucide-react';
+import { ArrowUp, ChevronRight, Download, EyeOff, Github, Minus, Shirt, Sparkles, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
@@ -434,7 +434,21 @@ export function Mascot() {
       });
     }
 
+    function syncFromStorage() {
+      const nextComp = localStorage.getItem('loft_companion');
+      if (isValidCompanionId(nextComp)) setCompanionId(nextComp);
+      const nextStyle = localStorage.getItem('loft_kubo_style') || localStorage.getItem('loft_yuki_style');
+      if (isValidKuboStyle(nextStyle)) setKuboStyle(nextStyle);
+    }
+    function onStorage(e: StorageEvent) {
+      if (!e.key || e.key === 'loft_companion' || e.key === 'loft_kubo_style' || e.key === 'loft_yuki_style') {
+        syncFromStorage();
+      }
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('focus', syncFromStorage);
+    window.addEventListener('storage', onStorage);
     window.addEventListener('loft:escape', onEscape);
     window.addEventListener('loft:toggle-mascot', onToggleMascot);
     window.addEventListener('loft:toggle-yuki', onToggleMascot);
@@ -447,6 +461,8 @@ export function Mascot() {
     return () => {
       clearInterval(timer);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('focus', syncFromStorage);
+      window.removeEventListener('storage', onStorage);
       window.removeEventListener('loft:escape', onEscape);
       window.removeEventListener('loft:toggle-mascot', onToggleMascot);
       window.removeEventListener('loft:toggle-yuki', onToggleMascot);
@@ -653,34 +669,48 @@ export function Mascot() {
                 {loading ? t('thinking') : renderLine(lines[idx % lines.length])}
               </motion.p>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <button
                   type="button"
                   onClick={recommend}
                   disabled={loading}
-                  className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-sm transition-colors hover:bg-accent-hi disabled:opacity-50"
+                  className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-accent-hi disabled:opacity-50"
                 >
                   <Sparkles className={`h-3.5 w-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
                   <span className="truncate">{loading ? t('thinking') : t('recommend')}</span>
                 </button>
-                {isInstallable && !isInstalled && (
-                  <button
-                    type="button"
-                    onClick={install}
-                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-2.5 py-1 text-[11.5px] font-semibold text-accent-hi transition-colors hover:border-accent-hi/50 hover:bg-card"
+                <div className="flex items-center gap-1.5">
+                  {isInstallable && !isInstalled && (
+                    <button
+                      type="button"
+                      onClick={install}
+                      className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-2.5 py-1 text-[11px] font-semibold text-accent-hi transition-colors hover:border-accent-hi/50 hover:bg-card"
+                    >
+                      <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{ti('prompt')}</span>
+                    </button>
+                  )}
+                  <a
+                    href="https://discord.gg/3qeKkseWSs"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-2.5 py-1 text-[11px] font-semibold text-text transition-colors hover:border-indigo-400/60 hover:text-indigo-300"
                   >
-                    <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{ti('prompt')}</span>
-                  </button>
-                )}
-                <a
-                  href="https://discord.gg/3qeKkseWSs"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-xl border border-line/25 bg-raised px-2.5 py-1 text-[11.5px] font-semibold text-text transition-colors hover:border-indigo-400/50 hover:text-indigo-300"
-                >
-                  Discord
-                </a>
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 shrink-0 text-[#5865F2]" aria-hidden="true">
+                      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+                    </svg>
+                    <span>Discord</span>
+                  </a>
+                  <a
+                    href={process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/joaopassos985/anime-loft'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-2.5 py-1 text-[11px] font-semibold text-text transition-colors hover:border-accent-hi/60 hover:text-accent-hi"
+                  >
+                    <Github className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>GitHub</span>
+                  </a>
+                </div>
               </div>
 
               <p className="mt-2.5 border-t border-line/20 pt-2 text-[10.5px] font-medium leading-tight text-muted">

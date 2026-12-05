@@ -19,7 +19,8 @@
     "featured": "注目作品",
     "watchNow": "今すぐ観る",
     "details": "詳細",
-    "featuredDaily": "本日の注目 · {date}"
+    "featuredDaily": "本日の注目 · {date}",
+    "trailer": "予告編を見る"
   },
   "rows": {
     "trending": "トレンド",
@@ -102,8 +103,6 @@
     "deviceTv": "TV",
     "deviceMobile": "モバイル",
     "content": "コンテンツとプライバシー",
-    "show18": "18+ 作品を表示",
-    "show18Sub": "オフの場合、成人向け作品は非表示になります。",
     "defaultServer": "デフォルトサーバー",
     "anilist": "AniList",
     "signIn": "AniList でログイン",
@@ -136,7 +135,10 @@
       "visor": "サイバー眼鏡",
       "headphones": "ヘッドホン",
       "beret": "ベレー帽",
-      "crown": "ミニ王冠"
+      "crown": "ミニ王冠",
+      "glasses": "丸メガネ",
+      "ribbon": "ヘアリボン",
+      "halo": "スターヘイロー"
     },
     "tabs": {
       "appearance": "外観",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "OAuthトークン（任意）",
     "trackerSyncedCount": "{n}件同期済み",
     "trackerSyncError": "同期できませんでした。ユーザー名を確認するかXMLをインポートしてください。",
-    "trackerImportMalXml": "MAL XMLをインポート"
+    "trackerImportMalXml": "MAL XMLをインポート",
+    "emerald": "エメラルド",
+    "sunset": "サンセット",
+    "midnight": "ミッドナイト",
+    "crimson": "クリムゾン",
+    "github": "GitHub (オープンソース)",
+    "parentalTitle": "ペアレンタルコントロール (18+)",
+    "parentalDesc": "若年層保護のため通常は非表示です。有効にすると18+アニメ・マンガが表示されます。",
+    "parentalHint": "下部のバージョン表記を5回タップするといつでも再ロックできます。",
+    "parentalUnlock": "18+を有効にする",
+    "parentalLock": "18+をロック",
+    "parentalCancel": "キャンセル"
   },
   "player": {
     "prev": "前の話",
@@ -284,7 +297,11 @@
     "partyChatTitle": "ルームチャット",
     "partyChatPlaceholder": "メッセージを送信…",
     "partyChatEmpty": "まだメッセージはありません。",
-    "partyChatSend": "送信"
+    "partyChatSend": "送信",
+    "hlsEnglish": "HLS 1 · 英語フル",
+    "hlsLocaleDub": "HLS 2 · {lang} 吹替",
+    "hlsLocaleSub": "HLS 3 · {lang} 字幕",
+    "markWatched": "視聴済みにする"
   },
   "sorts": {
     "popular": "人気順",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "この端末にローカル保存されます。",
     "postReview": "レビューを投稿",
     "noReviewsYet": "まだレビューはありません。最初の感想を書きましょう！",
-    "guestReviewer": "Loft視聴者"
+    "guestReviewer": "Loft視聴者",
+    "statusLabel": "ステータス設定",
+    "statusUnset": "リストから削除",
+    "markWatchedUpTo": "第{ep}話まで視聴済みにする",
+    "episodeActions": "エピソード操作"
   },
   "actions": {
     "surprise": "おまかせ再生"
   },
   "mascot": {
     "minimize": "折りたたむ",
-    "recommend": "おすすめを教えて",
+    "recommend": "アニメをおすすめ",
     "thinking": "カタログを検索中…",
     "shortcuts": "S / 検索 · 矢印 カード · K 渚咲 · Esc 閉じる",
     "nextTip": "次のヒント",
@@ -476,7 +497,8 @@
     "seeSchedule": "放送予定",
     "ep": "第{ep}話",
     "aired": "配信済み",
-    "empty": "視聴中・お気に入り作品の今後24時間の新着エピソードはありません。"
+    "empty": "視聴中・お気に入り作品の今後24時間の新着エピソードはありません。",
+    "mangaUpdate": "新着チャプター・更新あり"
   },
   "offline": {
     "tabLabel": "オフライン保存",
@@ -582,7 +604,17 @@
     "readBadge": "既読",
     "searchChapter": "話数で検索…",
     "syncAnilist": "AniListに保存",
-    "syncedAnilist": "第{ch}話を保存！"
+    "syncedAnilist": "第{ch}話を保存！",
+    "yearLabel": "年",
+    "allYears": "すべての年",
+    "statusLabel": "状態",
+    "allStatuses": "すべて",
+    "statusOngoing": "連載中",
+    "statusCompleted": "完結",
+    "statusHiatus": "休載中",
+    "brightness": "ページの明るさ",
+    "downloadChapter": "オフライン保存",
+    "offlineReady": "保存済み"
   },
   "footerLegal": "非営利オープンソースUI（MITライセンス）。動画や漫画ファイルは一切サーバーに保存せず、公開APIと外部プロバイダーを参照しています。"
 }

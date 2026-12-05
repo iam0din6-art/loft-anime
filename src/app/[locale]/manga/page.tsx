@@ -1,4 +1,4 @@
-import { BookOpen, ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -8,12 +8,6 @@ import { coverOf, getGenres, getMangaBrowse, serverAdultEnabled, titleOf } from 
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
-
-function originBadge(country: string | null): string {
-  if (country === 'KR') return 'Manhwa';
-  if (country === 'CN') return 'Manhua';
-  return 'Mangá';
-}
 
 export default async function MangaBrowsePage({
   params: { locale },
@@ -32,6 +26,8 @@ export default async function MangaBrowsePage({
     format: searchParams.format || '',
     genre: searchParams.genre || '',
     lang: searchParams.lang || '',
+    year: searchParams.year || '',
+    status: searchParams.status || '',
     sort: searchParams.sort || 'POPULARITY_DESC',
     q: searchParams.q || '',
     adult: adultEnabled && searchParams.adult === '1' ? '1' : ''
@@ -51,6 +47,8 @@ export default async function MangaBrowsePage({
         format: value.format || null,
         genre: value.genre || null,
         lang: value.lang || null,
+        year: value.year || null,
+        status: value.status || null,
         sort: value.sort,
         search: value.q || null,
         adultOnly: value.adult === '1'
@@ -107,7 +105,6 @@ export default async function MangaBrowsePage({
                 {result.media.map((m) => {
                   const title = titleOf(m, locale);
                   const cover = coverOf(m);
-                  const score = m.averageScore ? (m.averageScore / 10).toFixed(1) : null;
                   return (
                     <Link
                       key={m.id}
@@ -124,20 +121,9 @@ export default async function MangaBrowsePage({
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                         />
 
-                        <span className="absolute start-2 top-2 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
-                          {originBadge(m.countryOfOrigin)}
-                        </span>
-
-                        {m.isAdult && (
+                        {adultEnabled && m.isAdult && (
                           <span className="absolute bottom-2 start-2 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                             18+
-                          </span>
-                        )}
-
-                        {score && (
-                          <span className="absolute bottom-2 end-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white backdrop-blur-sm">
-                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-                            <span>{score}</span>
                           </span>
                         )}
                       </div>
@@ -145,10 +131,11 @@ export default async function MangaBrowsePage({
                         <h3 className="clamp-2 text-[13px] font-semibold leading-snug text-text transition-colors group-hover:text-accent-hi">
                           {title}
                         </h3>
-                        <p className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-muted">
-                          {m.startDate?.year && <span>{m.startDate.year}</span>}
-                          {m.chapters ? <span>· {m.chapters} cap.</span> : null}
-                        </p>
+                        {m.startDate?.year && (
+                          <p className="mt-1 font-mono text-[11px] tabular-nums text-muted">
+                            {m.startDate.year}
+                          </p>
+                        )}
                       </div>
                     </Link>
                   );

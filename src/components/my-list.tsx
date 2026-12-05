@@ -33,6 +33,11 @@ import {
   getOfflineStorageStats,
   listOfflineEpisodes
 } from '@/lib/offline-episodes';
+import {
+  type OfflineMangaChapterSummary,
+  deleteOfflineMangaChapter,
+  listOfflineMangaChapters
+} from '@/lib/offline-manga';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
 
@@ -77,6 +82,7 @@ export function MyList() {
   const tAl = useTranslations('anilistSync');
   const tSet = useTranslations('settings');
   const tOff = useTranslations('offline');
+  const tManga = useTranslations('manga');
   const {
     libraryReady,
     favs,
@@ -98,6 +104,7 @@ export function MyList() {
     anilistAuthError,
     anilistLists,
     anilistMangaLists,
+    localStatuses,
     refreshAniListLibrary
   } = useAuth();
 
@@ -107,6 +114,7 @@ export function MyList() {
   const [clientIdMissingErr, setClientIdMissingErr] = useState(false);
   const [originUrl, setOriginUrl] = useState('');
   const [offlineItems, setOfflineItems] = useState<OfflineEpisodeSummary[]>([]);
+  const [offlineMangaItems, setOfflineMangaItems] = useState<OfflineMangaChapterSummary[]>([]);
   const [offlineTotalBytes, setOfflineTotalBytes] = useState(0);
   const [mangaHistory, setMangaHistory] = useState<LocalMangaHistoryItem[]>([]);
   const [externalEntries, setExternalEntries] = useState<SyncedTrackerItem[]>([]);
@@ -125,16 +133,24 @@ export function MyList() {
   useEffect(() => {
     let alive = true;
     async function loadOffline() {
-      const [items, stats] = await Promise.all([listOfflineEpisodes(), getOfflineStorageStats()]);
+      const [items, stats, mangaChs] = await Promise.all([
+        listOfflineEpisodes(),
+        getOfflineStorageStats(),
+        listOfflineMangaChapters()
+      ]);
       if (!alive) return;
       setOfflineItems(items);
-      setOfflineTotalBytes(stats.totalBytes);
+      setOfflineMangaItems(mangaChs);
+      const mangaBytes = mangaChs.reduce((acc, m) => acc + (m.sizeBytes || 0), 0);
+      setOfflineTotalBytes(stats.totalBytes + mangaBytes);
     }
     loadOffline();
     window.addEventListener('loft:offline-updated', loadOffline);
+    window.addEventListener('loft:offline-manga-updated', loadOffline);
     return () => {
       alive = false;
       window.removeEventListener('loft:offline-updated', loadOffline);
+      window.removeEventListener('loft:offline-manga-updated', loadOffline);
     };
   }, []);
 
@@ -214,7 +230,44 @@ export function MyList() {
 
   const isAniListConnected = Boolean(token && viewer);
 
-  const activeListsMap = mediaMode === 'manga' ? anilistMangaLists : anilistLists;
+  const mergedAnimeLists = useMemo(() => {
+    const out = {
+      CURRENT: [...(anilistLists.CURRENT || [])],
+      REPEATING: [...(anilistLists.REPEATING || [])],
+      PLANNING: [...(anilistLists.PLANNING || [])],
+      PAUSED: [...(anilistLists.PAUSED || [])],
+      DROPPED: [...(anilistLists.DROPPED || [])],
+      COMPLETED: [...(anilistLists.COMPLETED || [])]
+    };
+    const seen = new Set<number>();
+    for (const st of ANILIST_STATUSES) {
+      for (const e of out[st]) seen.add(e.mediaId);
+    }
+    for (const loc of Object.values(localStatuses)) {
+      if (seen.has(loc.mediaId)) continue;
+      out[loc.status].push({
+        id: loc.mediaId,
+        mediaId: loc.mediaId,
+        status: loc.status,
+        progress: typeof loc.ep === 'number' ? loc.ep : continueMap[String(loc.mediaId)]?.ep ?? 0,
+        score: 0,
+        updatedAt: Math.floor(loc.updatedAt / 1000),
+        title: loc.title,
+        cover: loc.cover,
+        episodes: loc.totalEpisodes ?? null,
+        format: null,
+        seasonYear: null,
+        averageScore: null,
+        isAdult: false
+      });
+    }
+    for (const st of ANILIST_STATUSES) {
+      out[st].sort((a, b) => b.updatedAt - a.updatedAt);
+    }
+    return out;
+  }, [anilistLists, localStatuses, continueMap]);
+
+  const activeListsMap = mediaMode === 'manga' ? anilistMangaLists : mergedAnimeLists;
   const activeFavsCount = mediaMode === 'manga' ? mangaFavs.length : favs.length;
   const activeHistoryCount = mediaMode === 'manga' ? mangaHistory.length : historyItems.length;
 
@@ -450,7 +503,7 @@ export function MyList() {
             </button>
           )}
 
-          {isAniListConnected &&
+          {(mediaMode === 'anime' || isAniListConnected) &&
             ANILIST_STATUSES.map((st) => {
               const Icon = STATUS_ICONS[st];
               const count = activeListsMap[st]?.length ?? 0;
@@ -684,11 +737,16 @@ export function MyList() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/20 bg-surface/70 px-4 py-3 text-xs">
             <div className="flex items-center gap-2 font-semibold text-text">
               <HardDriveDownload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-              <span>{tOff('storageUsed', { size: formatBytes(offlineTotalBytes), count: offlineItems.length })}</span>
+              <span>
+                {tOff('storageUsed', {
+                  size: formatBytes(offlineTotalBytes),
+                  count: offlineItems.length + offlineMangaItems.length
+                })}
+              </span>
             </div>
           </div>
 
-          {!offlineItems.length ? (
+          {!offlineItems.length && !offlineMangaItems.length ? (
             <div className="py-16 text-center text-muted">
               <p className="mx-auto mb-4 max-w-md text-sm">{tOff('emptyVault')}</p>
               <Link
@@ -699,71 +757,125 @@ export function MyList() {
               </Link>
             </div>
           ) : (
-            <div className="divide-y divide-line/15 overflow-hidden rounded-2xl border border-line/20 bg-surface/80">
-              {offlineItems.map((item) => (
-                <div key={item.key} className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <Link
-                      href={`/watch/${item.animeId}?ep=${item.ep}`}
-                      className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-line/20 bg-card"
-                    >
-                      <CoverImage src={item.cover} fallbackTitle={item.animeTitle} className="h-full w-full object-cover" />
-                    </Link>
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={`/watch/${item.animeId}?ep=${item.ep}`}
-                        className="block truncate text-sm font-semibold text-text hover:text-accent-hi"
-                      >
-                        {item.animeTitle}
-                      </Link>
-                      <p className="mt-0.5 truncate text-xs font-medium text-muted">
-                        EP {String(item.ep).padStart(2, '0')}
-                        {item.epTitle ? ` · ${item.epTitle}` : ''}
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-medium tabular-nums text-muted">
-                        <span>{formatBytes(item.sizeBytes)}</span>
-                        {item.kind === 'subtitles-only' && (
-                          <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-sky-400">
-                            {tOff('subsOnlyTag')}
-                          </span>
-                        )}
-                        {item.subtitleCount > 0 && (
-                          <span className="inline-flex items-center gap-1">
-                            <Captions className="h-3 w-3 text-accent-hi" aria-hidden="true" />
-                            {item.subtitleCount}
-                          </span>
-                        )}
+            <div className="space-y-4">
+              {offlineItems.length > 0 && (
+                <div className="divide-y divide-line/15 overflow-hidden rounded-2xl border border-line/20 bg-surface/80">
+                  {offlineItems.map((item) => (
+                    <div key={item.key} className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Link
+                          href={`/watch/${item.animeId}?ep=${item.ep}`}
+                          className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-line/20 bg-card"
+                        >
+                          <CoverImage src={item.cover} fallbackTitle={item.animeTitle} className="h-full w-full object-cover" />
+                        </Link>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/watch/${item.animeId}?ep=${item.ep}`}
+                            className="block truncate text-sm font-semibold text-text hover:text-accent-hi"
+                          >
+                            {item.animeTitle}
+                          </Link>
+                          <p className="mt-0.5 truncate text-xs font-medium text-muted">
+                            EP {String(item.ep).padStart(2, '0')}
+                            {item.epTitle ? ` · ${item.epTitle}` : ''}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-medium tabular-nums text-muted">
+                            <span>{formatBytes(item.sizeBytes)}</span>
+                            {item.kind === 'subtitles-only' && (
+                              <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-sky-400">
+                                {tOff('subsOnlyTag')}
+                              </span>
+                            )}
+                            {item.subtitleCount > 0 && (
+                              <span className="inline-flex items-center gap-1">
+                                <Captions className="h-3 w-3 text-accent-hi" aria-hidden="true" />
+                                {item.subtitleCount}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/watch/${item.animeId}?ep=${item.ep}`}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                          <span>{tOff('watchOffline')}</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => exportOfflineEpisodeToDevice(item.animeId, item.ep)}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-card"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{tOff('exportFile')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteOfflineEpisode(item.animeId, item.ep)}
+                          aria-label={tOff('deleteOffline')}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500/10 px-3 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={`/watch/${item.animeId}?ep=${item.ep}`}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                      <span>{tOff('watchOffline')}</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => exportOfflineEpisodeToDevice(item.animeId, item.ep)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-card"
-                    >
-                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{tOff('exportFile')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteOfflineEpisode(item.animeId, item.ep)}
-                      aria-label={tOff('deleteOffline')}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500/10 px-3 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              )}
+
+              {offlineMangaItems.length > 0 && (
+                <div className="divide-y divide-line/15 overflow-hidden rounded-2xl border border-line/20 bg-surface/80">
+                  {offlineMangaItems.map((m) => (
+                    <div key={m.key} className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Link
+                          href={`/manga/${m.mangaId}?ch=${encodeURIComponent(m.chapterId)}`}
+                          className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-line/20 bg-card"
+                        >
+                          <CoverImage src={m.cover} preferHighRes={false} fallbackTitle={m.mangaTitle} className="h-full w-full object-cover" />
+                        </Link>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/manga/${m.mangaId}?ch=${encodeURIComponent(m.chapterId)}`}
+                            className="block truncate text-sm font-semibold text-text hover:text-accent-hi"
+                          >
+                            {m.mangaTitle}
+                          </Link>
+                          <p className="mt-0.5 truncate text-xs font-medium text-muted">
+                            {tAl('readChProgress', { ch: m.chapterNum })}
+                            {m.chapterTitle ? ` · ${m.chapterTitle}` : ''}
+                          </p>
+                          <p className="mt-1 text-[11px] font-medium tabular-nums text-muted">
+                            {formatBytes(m.sizeBytes)} · {tManga('pagesCount', { n: m.pageCount })}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/manga/${m.mangaId}?ch=${encodeURIComponent(m.chapterId)}`}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+                        >
+                          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{tOff('watchOffline')}</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => deleteOfflineMangaChapter(m.mangaId, m.chapterId)}
+                          aria-label={tOff('deleteOffline')}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500/10 px-3 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

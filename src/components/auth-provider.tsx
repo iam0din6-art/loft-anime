@@ -70,6 +70,16 @@ export interface ContinueItem {
   updated: number;
 }
 
+export interface LocalStatusEntry {
+  mediaId: number;
+  status: AniListStatus;
+  title: string;
+  cover: string;
+  ep?: number;
+  totalEpisodes?: number | null;
+  updatedAt: number;
+}
+
 interface AuthContextValue {
   // AniList OAuth & Two-Way Sync
   token: string | null;
@@ -108,6 +118,16 @@ interface AuthContextValue {
   favs: FavItem[];
   mangaFavs: FavItem[];
   continueMap: Record<string, ContinueItem>;
+  localStatuses: Record<string, LocalStatusEntry>;
+  getAnimeStatus: (mediaId: number) => AniListStatus | null;
+  setAnimeStatus: (entry: {
+    mediaId: number;
+    status: AniListStatus | null;
+    title: string;
+    cover: string;
+    ep?: number;
+    totalEpisodes?: number | null;
+  }) => Promise<boolean>;
   isFav: (id: number) => boolean;
   toggleFav: (item: { id: number; title: string; cover: string }) => boolean;
   removeFav: (id: number) => void;
@@ -164,6 +184,9 @@ const AuthContext = createContext<AuthContextValue>({
   favs: [],
   mangaFavs: [],
   continueMap: {},
+  localStatuses: {},
+  getAnimeStatus: () => null,
+  setAnimeStatus: async () => false,
   isFav: () => false,
   toggleFav: () => false,
   removeFav: () => {},
@@ -185,6 +208,7 @@ const LS_FAVS = 'loft_favs';
 const LS_MANGA_FAVS = 'loft_manga_favs';
 const LS_MANGA_PROGRESS = 'loft_manga_progress';
 const LS_CONTINUE = 'loft_continue';
+const LS_LOCAL_STATUSES = 'loft_local_statuses';
 const LS_RPC = 'loft_discord_rpc';
 const LS_RPC_BROWSING = 'loft_discord_rpc_browsing';
 const LS_RPC_KEY = 'loft_rpc_sync_key';
@@ -259,6 +283,23 @@ function writeLocalContinue(map: Record<string, ContinueItem>) {
   }
 }
 
+function readLocalStatuses(): Record<string, LocalStatusEntry> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LS_LOCAL_STATUSES) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalStatuses(map: Record<string, LocalStatusEntry>) {
+  try {
+    localStorage.setItem(LS_LOCAL_STATUSES, JSON.stringify(map));
+  } catch {
+    /* ignore */
+  }
+}
+
 function pickTitle(t?: { english?: string | null; romaji?: string | null; native?: string | null }): string {
   return t?.english || t?.romaji || t?.native || 'Untitled';
 }
@@ -293,10 +334,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [favs, setFavs] = useState<FavItem[]>([]);
   const [mangaFavs, setMangaFavs] = useState<FavItem[]>([]);
   const [continueMap, setContinueMap] = useState<Record<string, ContinueItem>>({});
+  const [localStatuses, setLocalStatuses] = useState<Record<string, LocalStatusEntry>>({});
 
   const favsRef = useRef<FavItem[]>([]);
   const mangaFavsRef = useRef<FavItem[]>([]);
   const continueRef = useRef<Record<string, ContinueItem>>({});
+  const localStatusesRef = useRef<Record<string, LocalStatusEntry>>({});
   const tokenRef = useRef<string | null>(null);
   const anilistFavIdsRef = useRef<Set<number>>(new Set());
   const anilistMangaFavIdsRef = useRef<Set<number>>(new Set());
@@ -314,6 +357,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [continueMap]);
 
   useEffect(() => {
+    localStatusesRef.current = localStatuses;
+  }, [localStatuses]);
+
+  useEffect(() => {
     tokenRef.current = token;
   }, [token]);
 
@@ -322,12 +369,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const localFavs = readLocalFavs();
     const localMangaFavs = readLocalMangaFavs();
     const localCont = readLocalContinue();
+    const localStat = readLocalStatuses();
     favsRef.current = localFavs;
     mangaFavsRef.current = localMangaFavs;
     continueRef.current = localCont;
+    localStatusesRef.current = localStat;
     setFavs(localFavs);
     setMangaFavs(localMangaFavs);
     setContinueMap(localCont);
+    setLocalStatuses(localStat);
     setLibraryReady(true);
 
     const initialRpc = localStorage.getItem(LS_RPC) === '1';
@@ -1273,16 +1323,69 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [token, fetchAniListAll]
   );
 
+  const getAnimeStatus = useCallback(
+    (mediaId: number): AniListStatus | null => {
+      for (const st of ANILIST_STATUSES) {
+        if (anilistLists[st]?.some((e) => e.mediaId === mediaId)) {
+          return st;
+        }
+      }
+      return localStatuses[String(mediaId)]?.status ?? null;
+    },
+    [anilistLists, localStatuses]
+  );
+
+  const setAnimeStatus = useCallback(
+    async (entry: {
+      mediaId: number;
+      status: AniListStatus | null;
+      title: string;
+      cover: string;
+      ep?: number;
+      totalEpisodes?: number | null;
+    }): Promise<boolean> => {
+      const key = String(entry.mediaId);
+      const next = { ...localStatusesRef.current };
+      if (entry.status === null) {
+        delete next[key];
+      } else {
+        const prev = next[key];
+        next[key] = {
+          mediaId: entry.mediaId,
+          status: entry.status,
+          title: entry.title || prev?.title || 'Anime',
+          cover: entry.cover || prev?.cover || '',
+          ep: typeof entry.ep === 'number' ? entry.ep : prev?.ep,
+          totalEpisodes:
+            typeof entry.totalEpisodes !== 'undefined' ? entry.totalEpisodes : prev?.totalEpisodes ?? null,
+          updatedAt: Date.now()
+        };
+      }
+      localStatusesRef.current = next;
+      setLocalStatuses(next);
+      writeLocalStatuses(next);
+
+      if (tokenRef.current && entry.status !== null) {
+        return updateAniListEntry(entry.mediaId, entry.status, entry.ep);
+      }
+      return true;
+    },
+    [updateAniListEntry]
+  );
+
   const clearLibrary = useCallback(() => {
     favsRef.current = [];
     mangaFavsRef.current = [];
     continueRef.current = {};
+    localStatusesRef.current = {};
     setFavs([]);
     setMangaFavs([]);
     setContinueMap({});
+    setLocalStatuses({});
     localStorage.removeItem(LS_FAVS);
     localStorage.removeItem(LS_MANGA_FAVS);
     localStorage.removeItem(LS_CONTINUE);
+    localStorage.removeItem(LS_LOCAL_STATUSES);
   }, []);
 
   return (
@@ -1320,6 +1423,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         favs,
         mangaFavs,
         continueMap,
+        localStatuses,
+        getAnimeStatus,
+        setAnimeStatus,
         isFav,
         toggleFav,
         removeFav,

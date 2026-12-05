@@ -74,6 +74,54 @@
   --c-accent-hi: 244 114 182;
 }
 
+[data-theme='emerald'] {
+  --c-bg: 5 13 11;
+  --c-surface: 9 22 18;
+  --c-card: 13 30 24;
+  --c-raised: 19 43 34;
+  --c-line: 52 211 153;
+  --c-text: 240 253 248;
+  --c-muted: 148 184 170;
+  --c-accent: 16 185 129;
+  --c-accent-hi: 52 211 153;
+}
+
+[data-theme='sunset'] {
+  --c-bg: 15 9 13;
+  --c-surface: 24 14 20;
+  --c-card: 33 19 27;
+  --c-raised: 46 27 38;
+  --c-line: 251 146 60;
+  --c-text: 255 247 240;
+  --c-muted: 204 166 154;
+  --c-accent: 234 88 12;
+  --c-accent-hi: 251 146 60;
+}
+
+[data-theme='midnight'] {
+  --c-bg: 6 9 20;
+  --c-surface: 11 16 34;
+  --c-card: 16 23 48;
+  --c-raised: 24 34 66;
+  --c-line: 96 165 250;
+  --c-text: 241 245 255;
+  --c-muted: 154 170 206;
+  --c-accent: 37 99 235;
+  --c-accent-hi: 96 165 250;
+}
+
+[data-theme='crimson'] {
+  --c-bg: 14 6 9;
+  --c-surface: 22 10 15;
+  --c-card: 30 14 21;
+  --c-raised: 43 20 30;
+  --c-line: 244 63 94;
+  --c-text: 255 241 244;
+  --c-muted: 196 154 166;
+  --c-accent: 225 29 72;
+  --c-accent-hi: 251 113 133;
+}
+
 [data-theme='light'] {
   --c-bg: 245 247 251;
   --c-surface: 255 255 255;
@@ -100,15 +148,16 @@
     min-height: 100vh;
     overflow-x: hidden;
     background-image:
-      radial-gradient(60% 42% at 50% -10%, color-mix(in srgb, rgb(var(--c-accent)) 14%, transparent), transparent),
-      radial-gradient(40% 30% at 100% 0%, color-mix(in srgb, rgb(var(--c-accent-hi)) 9%, transparent), transparent);
+      radial-gradient(65% 44% at 50% -10%, color-mix(in srgb, rgb(var(--c-accent)) 18%, transparent), transparent),
+      radial-gradient(45% 34% at 96% 4%, color-mix(in srgb, rgb(var(--c-accent-hi)) 12%, transparent), transparent),
+      radial-gradient(40% 30% at 8% 82%, color-mix(in srgb, rgb(var(--c-accent)) 8%, transparent), transparent);
     background-attachment: fixed;
     background-repeat: no-repeat;
   }
 
   main.min-h-screen {
     padding-top: 0.5rem;
-    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
   @media (min-width: 768px) {
     main.min-h-screen {
@@ -238,6 +287,54 @@
   border-radius: 0.75rem;
 }
 
+/* ---------- Atmospheric Backdrop Glints ---------- */
+@keyframes loftAuroraDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(2%, -1.5%, 0) scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+.loft-aurora-top {
+  position: absolute;
+  inset-inline: -15%;
+  top: -18rem;
+  height: 36rem;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(var(--c-accent) / 0.22) 0%,
+    rgb(var(--c-accent-hi) / 0.1) 42%,
+    transparent 74%
+  );
+  filter: blur(56px);
+  animation: loftAuroraDrift 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.loft-aurora-side {
+  position: absolute;
+  right: -12rem;
+  bottom: -10rem;
+  width: 30rem;
+  height: 30rem;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at center,
+    rgb(var(--c-accent-hi) / 0.16) 0%,
+    rgb(var(--c-accent) / 0.06) 45%,
+    transparent 72%
+  );
+  filter: blur(64px);
+  animation: loftAuroraDrift 24s ease-in-out infinite reverse;
+  will-change: transform, opacity;
+}
+
 /* ---------- Device adaptation (PC / TV / Mobile) ---------- */
 [data-device='tv'] {
   font-size: 120%;
@@ -253,6 +350,11 @@
 [data-device='tv'] .wrap {
   padding-left: 2.5rem;
   padding-right: 2.5rem;
+}
+[data-device='tv'] button:focus-visible,
+[data-device='tv'] a:focus-visible {
+  transform: scale(1.03);
+  box-shadow: 0 0 0 3px rgb(var(--c-accent-hi) / 0.45);
 }
 
 [data-device='mobile'] .card-grid {
@@ -271,6 +373,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .loft-aurora-top,
+  .loft-aurora-side {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

@@ -19,7 +19,8 @@
     "featured": "À la une",
     "watchNow": "Regarder",
     "details": "Détails",
-    "featuredDaily": "Sélection du Jour · {date}"
+    "featuredDaily": "Sélection du Jour · {date}",
+    "trailer": "Voir la bande-annonce"
   },
   "rows": {
     "trending": "Tendances",
@@ -102,8 +103,6 @@
     "deviceTv": "TV",
     "deviceMobile": "Mobile",
     "content": "Contenu et confidentialité",
-    "show18": "Afficher les titres +18",
-    "show18Sub": "Les titres adultes restent masqués sauf si vous activez ceci.",
     "defaultServer": "Serveur par défaut",
     "anilist": "AniList",
     "signIn": "Se connecter avec AniList",
@@ -136,7 +135,10 @@
       "visor": "Lunettes Cyber",
       "headphones": "Casque Audio",
       "beret": "Béret",
-      "crown": "Couronne"
+      "crown": "Couronne",
+      "glasses": "Lunettes Rondes",
+      "ribbon": "Ruban Classique",
+      "halo": "Halo Étoilé"
     },
     "tabs": {
       "appearance": "Apparence",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "Jeton OAuth (optionnel)",
     "trackerSyncedCount": "{n} synchronisés",
     "trackerSyncError": "Échec de synchronisation. Vérifiez l’identifiant ou importez un XML.",
-    "trackerImportMalXml": "Importer XML MAL"
+    "trackerImportMalXml": "Importer XML MAL",
+    "emerald": "Émeraude",
+    "sunset": "Crépuscule",
+    "midnight": "Minuit",
+    "crimson": "Cramoisi",
+    "github": "GitHub (Open Source)",
+    "parentalTitle": "Contrôle Parental (18+)",
+    "parentalDesc": "Cette option reste masquée pour protéger les plus jeunes. L’activer déverrouille les animes et mangas 18+ dans le catalogue.",
+    "parentalHint": "Vous pouvez reverrouiller à tout moment en appuyant 5 fois sur la version.",
+    "parentalUnlock": "Activer 18+",
+    "parentalLock": "Verrouiller 18+",
+    "parentalCancel": "Annuler"
   },
   "player": {
     "prev": "Préc.",
@@ -284,7 +297,11 @@
     "partyChatTitle": "Chat du Salon",
     "partyChatPlaceholder": "Envoyer un message au salon…",
     "partyChatEmpty": "Aucun message pour l’instant. Dites bonjour !",
-    "partyChatSend": "Envoyer"
+    "partyChatSend": "Envoyer",
+    "hlsEnglish": "HLS 1 · Anglais Complet",
+    "hlsLocaleDub": "HLS 2 · Doublé ({lang})",
+    "hlsLocaleSub": "HLS 3 · Sous-titré ({lang})",
+    "markWatched": "Marquer comme vu"
   },
   "sorts": {
     "popular": "Populaires",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "Enregistré localement sur cet appareil.",
     "postReview": "Publier l’avis",
     "noReviewsYet": "Aucun avis pour le moment. Soyez le premier !",
-    "guestReviewer": "Spectateur du Loft"
+    "guestReviewer": "Spectateur du Loft",
+    "statusLabel": "Définir le statut",
+    "statusUnset": "Retirer de la liste",
+    "markWatchedUpTo": "Marquer vu jusqu’à EP {ep}",
+    "episodeActions": "Actions de l’épisode"
   },
   "actions": {
     "surprise": "Surprenez-moi"
   },
   "mascot": {
     "minimize": "Réduire",
-    "recommend": "Recommander",
+    "recommend": "Recommander un anime",
     "thinking": "Analyse du catalogue…",
     "shortcuts": "S / Chercher · Flèches Cartes · K Kubo · Esc Fermer",
     "nextTip": "Conseil suivant",
@@ -476,7 +497,8 @@
     "seeSchedule": "Agenda",
     "ep": "EP {ep}",
     "aired": "Disponible",
-    "empty": "Aucun nouvel épisode dans les prochaines 24h pour vos listes En cours ou Favoris."
+    "empty": "Aucun nouvel épisode dans les prochaines 24h pour vos listes En cours ou Favoris.",
+    "mangaUpdate": "Nouveau chapitre / mis à jour"
   },
   "offline": {
     "tabLabel": "Hors ligne",
@@ -582,7 +604,17 @@
     "readBadge": "Lu",
     "searchChapter": "Filtrer chapitre…",
     "syncAnilist": "Enregistrer sur AniList",
-    "syncedAnilist": "Ch. {ch} enregistré !"
+    "syncedAnilist": "Ch. {ch} enregistré !",
+    "yearLabel": "Année",
+    "allYears": "Toutes les années",
+    "statusLabel": "Statut",
+    "allStatuses": "Tous les statuts",
+    "statusOngoing": "En cours",
+    "statusCompleted": "Terminé",
+    "statusHiatus": "En pause",
+    "brightness": "Luminosité de page",
+    "downloadChapter": "Sauver hors ligne",
+    "offlineReady": "Enregistré hors ligne"
   },
   "footerLegal": "Interface open-source à but non lucratif (MIT). Aucun fichier vidéo ou manga hébergé sur nos serveurs — toutes les données proviennent d’APIs publiques."
 }

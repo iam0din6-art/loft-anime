@@ -28,6 +28,7 @@ export interface Media {
   genres: string[];
   isAdult: boolean;
   description?: string | null;
+  trailer?: { id: string; site: string } | null;
 }
 
 const MEDIA_FIELDS = `
@@ -67,9 +68,9 @@ export const POPULAR_STUDIOS: { id: number; name: string }[] = [
 ];
 
 const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
-  trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) } }
-  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) } }
-  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) } }
+  trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) trailer { id site } } }
+  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) trailer { id site } } }
+  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) trailer { id site } } }
   top: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC __ADULT__) { ${MEDIA_FIELDS} } }
   movies: Page(perPage: 20) { media(type: ANIME, format: MOVIE, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
   upcoming: Page(perPage: 20) { media(type: ANIME, status: NOT_YET_RELEASED, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
@@ -723,6 +724,8 @@ export interface MangaBrowseVars {
   format?: string | null;
   genre?: string | null;
   lang?: string | null;
+  year?: string | null;
+  status?: string | null;
   sort?: string;
   search?: string | null;
   adultOnly?: boolean;
@@ -740,6 +743,13 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   }
 
   const cleanLang = vars.lang?.trim().toLowerCase() || '';
+  const yearNum = vars.year ? Number(vars.year) : 0;
+  const validYear = Number.isInteger(yearNum) && yearNum >= 1950 && yearNum <= 2100 ? yearNum : 0;
+  const cleanStatus =
+    vars.status && ['RELEASING', 'FINISHED', 'HIATUS', 'NOT_YET_RELEASED'].includes(vars.status)
+      ? vars.status
+      : null;
+
   const nsfw = clause ? 'sfw' : 'nsfw';
   const cacheKey = `manga:${nsfw}:${JSON.stringify(vars)}`;
   const { hit, fresh } = getCached<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
@@ -767,6 +777,11 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
         mdParams.append('originalLanguage[]', 'zh');
         mdParams.append('originalLanguage[]', 'zh-hk');
       }
+      if (validYear) mdParams.set('year', String(validYear));
+      if (cleanStatus === 'RELEASING') mdParams.append('status[]', 'ongoing');
+      else if (cleanStatus === 'FINISHED') mdParams.append('status[]', 'completed');
+      else if (cleanStatus === 'HIATUS') mdParams.append('status[]', 'hiatus');
+
       if (vars.search?.trim()) mdParams.set('title', vars.search.trim());
       if (vars.sort === 'SCORE_DESC') mdParams.set('order[rating]', 'desc');
       else if (vars.sort === 'TRENDING_DESC') mdParams.set('order[latestUploadedChapter]', 'desc');
@@ -801,6 +816,11 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
         const extraArgs: string[] = ['type: MANGA', 'id_in: $ids'];
         if (vars.format) extraArgs.push(`format: ${vars.format}`);
         if (vars.genre) extraArgs.push(`genre: ${JSON.stringify(vars.genre)}`);
+        if (validYear) {
+          extraArgs.push(`startDate_greater: ${validYear}0000`);
+          extraArgs.push(`startDate_lesser: ${validYear}9999`);
+        }
+        if (cleanStatus) extraArgs.push(`status: ${cleanStatus}`);
         if (clause) extraArgs.push(clause);
         else if (vars.adultOnly) extraArgs.push('isAdult: true');
 
@@ -830,6 +850,11 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   if (vars.country) args.push(`countryOfOrigin: ${JSON.stringify(vars.country)}`);
   if (vars.format) args.push(`format: ${vars.format}`);
   if (vars.genre) args.push(`genre: ${JSON.stringify(vars.genre)}`);
+  if (validYear) {
+    args.push(`startDate_greater: ${validYear}0000`);
+    args.push(`startDate_lesser: ${validYear}9999`);
+  }
+  if (cleanStatus) args.push(`status: ${cleanStatus}`);
   if (vars.search?.trim()) {
     args.push('search: $q');
     args.push('sort: [SEARCH_MATCH]');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   Check,
@@ -10,10 +10,12 @@ import {
   ExternalLink,
   FastForward,
   Gamepad2,
+  Github,
   Globe,
   Heart,
   Keyboard,
   Link2,
+  Lock,
   Monitor,
   Palette,
   PlaySquare,
@@ -67,6 +69,10 @@ const THEME_OPTIONS: { id: Theme; bg: string; accent: string }[] = [
   { id: 'animeflix', bg: '#09090c', accent: '#e50914' },
   { id: 'oled', bg: '#000000', accent: '#38cbf8' },
   { id: 'sakura', bg: '#0d0914', accent: '#e11d74' },
+  { id: 'emerald', bg: '#050d0b', accent: '#10b981' },
+  { id: 'sunset', bg: '#0f090d', accent: '#ea580c' },
+  { id: 'midnight', bg: '#060914', accent: '#2563eb' },
+  { id: 'crimson', bg: '#0e0609', accent: '#e11d48' },
   { id: 'light', bg: '#f5f7fb', accent: '#4f46e5' }
 ];
 
@@ -140,6 +146,8 @@ export function Settings() {
   const [cacheCleared, setCacheCleared] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showTrackers, setShowTrackers] = useState(false);
+  const [showParentalModal, setShowParentalModal] = useState(false);
+  const parentalTapRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
   const [copiedRpc, setCopiedRpc] = useState(false);
   const [copiedRpcKey, setCopiedRpcKey] = useState(false);
   const [syncCodeInput, setSyncCodeInput] = useState('');
@@ -315,11 +323,22 @@ export function Settings() {
     document.documentElement.setAttribute('data-theme', next);
   }
 
-  function toggleNsfw() {
-    const next = !nsfw;
+  function setNsfwCookie(next: boolean) {
     setNsfw(next);
     document.cookie = `loft_nsfw=${next ? '1' : '0'}; path=/; max-age=31536000`;
+    setShowParentalModal(false);
     router.refresh();
+  }
+
+  function handleVersionFooterTap() {
+    const now = Date.now();
+    const prev = parentalTapRef.current;
+    const count = now - prev.lastAt < 2500 ? prev.count + 1 : 1;
+    parentalTapRef.current = { count, lastAt: now };
+    if (count >= 5) {
+      parentalTapRef.current = { count: 0, lastAt: 0 };
+      setShowParentalModal(true);
+    }
   }
 
   function togglePrivacyHome() {
@@ -844,16 +863,8 @@ setInterval(pollRelay, POLL_MS);
             </div>
           </Card>
 
-          <Card title={t('content')} Icon={ShieldAlert}>
+          <Card title={t('content')} Icon={Lock}>
             <label className="flex cursor-pointer items-center justify-between gap-3">
-              <span className="text-sm">
-                {t('show18')}
-                <span className="block text-xs text-muted">{t('show18Sub')}</span>
-              </span>
-              <input type="checkbox" checked={nsfw} onChange={toggleNsfw} className={switchCls} />
-            </label>
-
-            <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-line/15 pt-3">
               <span className="text-sm">
                 {t('privacyMode')}
                 <span className="block text-xs text-muted">{t('privacyModeSub')}</span>
@@ -1576,17 +1587,37 @@ setInterval(pollRelay, POLL_MS);
           </Card>
 
           <Card title={t('community')} Icon={Heart}>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               <a
                 href="https://discord.gg/3qeKkseWSs"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[40px] items-center rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4]"
               >
-                Discord
+                <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+                </svg>
+                <span>Discord</span>
+              </a>
+
+              <a
+                href={process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/joaopassos985/anime-loft'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-raised px-4 py-2 text-sm font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card"
+              >
+                <Github className="h-4 w-4" aria-hidden="true" />
+                <span>{t('github')}</span>
               </a>
             </div>
-            <p className="text-xs text-muted">{t('version', { v: version })}</p>
+
+            <button
+              type="button"
+              onClick={handleVersionFooterTap}
+              className="w-fit select-none text-start text-xs text-muted/85 transition-colors hover:text-text"
+            >
+              {t('version', { v: version })}
+            </button>
           </Card>
         </div>
       )}
@@ -1727,6 +1758,54 @@ setInterval(pollRelay, POLL_MS);
                   </span>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Discrete Parental Gate (18+ Verification Modal) */}
+      {showParentalModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('parentalTitle')}
+        >
+          <div className="w-full max-w-sm space-y-4 rounded-2xl border border-line/25 bg-surface p-5 text-text shadow-2xl">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-bold text-text">
+                <ShieldAlert className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <span>{t('parentalTitle')}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowParentalModal(false)}
+                className="grid h-8 w-8 place-items-center rounded-lg bg-raised text-muted hover:text-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-muted">{t('parentalDesc')}</p>
+            <p className="rounded-xl border border-line/15 bg-raised/50 px-3 py-2 text-[11px] text-muted">
+              {t('parentalHint')}
+            </p>
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowParentalModal(false)}
+                className="min-h-[40px] rounded-xl border border-line/20 bg-raised px-4 text-xs font-semibold text-text hover:bg-card"
+              >
+                {t('parentalCancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setNsfwCookie(!nsfw)}
+                className={`min-h-[40px] rounded-xl px-4 text-xs font-bold text-white transition-colors ${
+                  nsfw ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-red-600 hover:bg-red-500'
+                }`}
+              >
+                {nsfw ? t('parentalLock') : t('parentalUnlock')}
+              </button>
             </div>
           </div>
         </div>

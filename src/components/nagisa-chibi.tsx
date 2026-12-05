@@ -1,6 +1,16 @@
 'use client';
 
-export type KuboStyle = 'classic' | 'scarf' | 'cat' | 'visor' | 'headphones' | 'beret' | 'crown';
+export type KuboStyle =
+  | 'classic'
+  | 'scarf'
+  | 'cat'
+  | 'visor'
+  | 'headphones'
+  | 'beret'
+  | 'crown'
+  | 'glasses'
+  | 'ribbon'
+  | 'halo';
 export type CompanionId = 'nagisa' | 'sora' | 'ren' | 'mochi';
 export type ChibiSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -11,7 +21,10 @@ export const KUBO_STYLES: readonly KuboStyle[] = [
   'visor',
   'headphones',
   'beret',
-  'crown'
+  'crown',
+  'glasses',
+  'ribbon',
+  'halo'
 ] as const;
 
 export interface CompanionMeta {
@@ -128,6 +141,7 @@ export function NagisaChibi({
       {/* Crisp cel-shaded Chibi Companion transparent PNG (strictly locked 193:289 proportions) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        key={meta.src}
         src={meta.src}
         alt={meta.name}
         width={193}
@@ -141,6 +155,7 @@ export function NagisaChibi({
       {/* Landmark-calibrated Accessory Overlay matching each companion's crown, eyes & neck */}
       {accessory !== 'classic' && (
         <svg
+          key={`${meta.id}-${accessory}`}
           viewBox="0 0 193 289"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -203,6 +218,33 @@ export function NagisaChibi({
               <path d="M78 96 H112" stroke="#38cbf8" strokeWidth="3.5" strokeLinecap="round" />
               <path d="M48 89 L60 89" stroke="#e0f2fe" strokeWidth="2.4" strokeLinecap="round" />
               <path d="M118 89 L130 89" stroke="#e0f2fe" strokeWidth="2.4" strokeLinecap="round" />
+            </g>
+          )}
+
+          {/* Round Anime Glasses centered directly over eyes */}
+          {accessory === 'glasses' && (
+            <g transform={`translate(${dxEye}, ${dyEye})`}>
+              <path d="M28 95 L43 97" stroke="#e2e8f0" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M162 95 L147 97" stroke="#e2e8f0" strokeWidth="2.6" strokeLinecap="round" />
+              <circle
+                cx="60"
+                cy="98"
+                r="17"
+                fill="rgba(224, 242, 254, 0.14)"
+                stroke="#f59e0b"
+                strokeWidth="3"
+              />
+              <circle
+                cx="130"
+                cy="98"
+                r="17"
+                fill="rgba(224, 242, 254, 0.14)"
+                stroke="#f59e0b"
+                strokeWidth="3"
+              />
+              <path d="M77 97 Q95 92 113 97" stroke="#f59e0b" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+              <path d="M51 90 L57 86" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+              <path d="M121 90 L127 86" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
             </g>
           )}
 
@@ -278,6 +320,51 @@ export function NagisaChibi({
               <circle cx="0" cy="-1" r="3.2" fill="#e11d48" />
               <circle cx="-12.5" cy="2.5" r="2.3" fill="#38cbf8" />
               <circle cx="12.5" cy="2.5" r="2.3" fill="#38cbf8" />
+            </g>
+          )}
+
+          {/* Cute Hair Ribbon clipped cleanly on top-right of hair crown */}
+          {accessory === 'ribbon' && (
+            <g transform={`translate(${meta.crownX + 32}, ${meta.crownY + 18}) rotate(22)`}>
+              <path
+                d="M0 0 L-16 -10 C-21 -3, -21 7, -14 11 Z"
+                fill="#f43f5e"
+                stroke="#4c0519"
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M0 0 L16 -10 C21 -3, 21 7, 14 11 Z"
+                fill="#f43f5e"
+                stroke="#4c0519"
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="0" cy="0" r="5" fill="#fda4af" stroke="#4c0519" strokeWidth="2.4" />
+            </g>
+          )}
+
+          {/* Glowing Angel Halo floating cleanly above crown */}
+          {accessory === 'halo' && (
+            <g transform={`translate(${meta.crownX}, ${meta.crownY - 11})`}>
+              <ellipse
+                cx="0"
+                cy="0"
+                rx="32"
+                ry="8"
+                fill="none"
+                stroke="#fde047"
+                strokeWidth="4.5"
+              />
+              <ellipse
+                cx="0"
+                cy="0"
+                rx="32"
+                ry="8"
+                fill="none"
+                stroke="#fef9c3"
+                strokeWidth="1.6"
+              />
             </g>
           )}
         </svg>

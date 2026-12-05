@@ -19,7 +19,8 @@
     "featured": "В центре внимания",
     "watchNow": "Смотреть",
     "details": "Подробнее",
-    "featuredDaily": "Выбор дня · {date}"
+    "featuredDaily": "Выбор дня · {date}",
+    "trailer": "Смотреть трейлер"
   },
   "rows": {
     "trending": "В тренде сейчас",
@@ -102,8 +103,6 @@
     "deviceTv": "ТВ",
     "deviceMobile": "Телефон",
     "content": "Контент и приватность",
-    "show18": "Показывать 18+ тайтлы",
-    "show18Sub": "Контент для взрослых скрыт, пока вы сами не включите его.",
     "defaultServer": "Сервер по умолчанию",
     "anilist": "AniList",
     "signIn": "Войти через AniList",
@@ -136,7 +135,10 @@
       "visor": "Кибер-очки",
       "headphones": "Наушники",
       "beret": "Берет",
-      "crown": "Корона"
+      "crown": "Корона",
+      "glasses": "Круглые очки",
+      "ribbon": "Бантик",
+      "halo": "Звёздный нимб"
     },
     "tabs": {
       "appearance": "Вид",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "OAuth-токен (необяз.)",
     "trackerSyncedCount": "{n} синхронизировано",
     "trackerSyncError": "Не удалось синхронизировать. Проверьте имя или импортируйте XML.",
-    "trackerImportMalXml": "Импорт MAL XML"
+    "trackerImportMalXml": "Импорт MAL XML",
+    "emerald": "Изумрудная",
+    "sunset": "Закат",
+    "midnight": "Полночь",
+    "crimson": "Малиновая",
+    "github": "GitHub (Open Source)",
+    "parentalTitle": "Родительский контроль (18+)",
+    "parentalDesc": "Этот переключатель скрыт для защиты юной аудитории. Включение откроет аниме и мангу 18+.",
+    "parentalHint": "Вы можете снова заблокировать его, нажав 5 раз на версию внизу.",
+    "parentalUnlock": "Включить 18+",
+    "parentalLock": "Заблокировать 18+",
+    "parentalCancel": "Отмена"
   },
   "player": {
     "prev": "Пред.",
@@ -284,7 +297,11 @@
     "partyChatTitle": "Чат комнаты",
     "partyChatPlaceholder": "Написать в чат…",
     "partyChatEmpty": "Сообщений пока нет. Поздоровайтесь!",
-    "partyChatSend": "Отправить"
+    "partyChatSend": "Отправить",
+    "hlsEnglish": "HLS 1 · Полный EN",
+    "hlsLocaleDub": "HLS 2 · Озвучка ({lang})",
+    "hlsLocaleSub": "HLS 3 · Субтитры ({lang})",
+    "markWatched": "Отметить просмотренным"
   },
   "sorts": {
     "popular": "Популярные",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "Сохраняется локально на устройстве.",
     "postReview": "Опубликовать",
     "noReviewsYet": "Отзывов пока нет. Будьте первым!",
-    "guestReviewer": "Зритель Loft"
+    "guestReviewer": "Зритель Loft",
+    "statusLabel": "Задать статус",
+    "statusUnset": "Убрать из списка",
+    "markWatchedUpTo": "Отметить до {ep} серии",
+    "episodeActions": "Действия с серией"
   },
   "actions": {
     "surprise": "Удиви меня"
   },
   "mascot": {
     "minimize": "Свернуть",
-    "recommend": "Порекомендуй",
+    "recommend": "Посоветовать аниме",
     "thinking": "Ищу в каталоге…",
     "shortcuts": "S / Поиск · Стрелки Карточки · K Кубо · Esc Закрыть",
     "nextTip": "Следующий совет",
@@ -476,7 +497,8 @@
     "seeSchedule": "Расписание",
     "ep": "Сер. {ep}",
     "aired": "Вышла",
-    "empty": "Нет новых серий в ближайшие 24 часа для ваших списков Смотрю и Избранное."
+    "empty": "Нет новых серий в ближайшие 24 часа для ваших списков Смотрю и Избранное.",
+    "mangaUpdate": "Новая глава / обновлено"
   },
   "offline": {
     "tabLabel": "Офлайн-загрузки",
@@ -582,7 +604,17 @@
     "readBadge": "Прочитано",
     "searchChapter": "Найти главу…",
     "syncAnilist": "Сохранить в AniList",
-    "syncedAnilist": "Гл. {ch} сохранена!"
+    "syncedAnilist": "Гл. {ch} сохранена!",
+    "yearLabel": "Год",
+    "allYears": "Все годы",
+    "statusLabel": "Статус",
+    "allStatuses": "Все статусы",
+    "statusOngoing": "Выходит",
+    "statusCompleted": "Завершена",
+    "statusHiatus": "Пауза",
+    "brightness": "Яркость страницы",
+    "downloadChapter": "Сохранить офлайн",
+    "offlineReady": "Сохранено офлайн"
   },
   "footerLegal": "Некоммерческий open-source интерфейс (MIT). Видео и манга не хранятся на сервере — все данные поступают из публичных API и внешних источников."
 }

@@ -19,7 +19,8 @@
     "featured": "विशेष",
     "watchNow": "अभी देखें",
     "details": "विवरण",
-    "featuredDaily": "आज की पसंद · {date}"
+    "featuredDaily": "आज की पसंद · {date}",
+    "trailer": "ट्रेलर देखें"
   },
   "rows": {
     "trending": "अभी ट्रेंडिंग",
@@ -102,8 +103,6 @@
     "deviceTv": "टीवी",
     "deviceMobile": "मोबाइल",
     "content": "सामग्री और गोपनीयता",
-    "show18": "18+ शीर्षक दिखाएं",
-    "show18Sub": "तब तक वयस्कल शीर्षक छिपे रहते हैं।",
     "defaultServer": "डिफ़ॉल्ट सर्वर",
     "anilist": "AniList",
     "signIn": "AniList से साइन इन करें",
@@ -136,7 +135,10 @@
       "visor": "साइबर वाइज़र",
       "headphones": "हेडफ़ोन",
       "beret": "आर्टिस्ट बेरेट",
-      "crown": "मिनी क्राउन"
+      "crown": "मिनी क्राउन",
+      "glasses": "गोल चश्मा",
+      "ribbon": "हेयर रिबन",
+      "halo": "स्टार हेलो"
     },
     "tabs": {
       "appearance": "दिखावट",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "OAuth टोकन (वैकल्पिक)",
     "trackerSyncedCount": "{n} सिंक हुए",
     "trackerSyncError": "सिंक विफल। यूज़रनेम जांचें या MAL XML इम्पोर्ट करें।",
-    "trackerImportMalXml": "MAL XML इम्पोर्ट"
+    "trackerImportMalXml": "MAL XML इम्पोर्ट",
+    "emerald": "एमराल्ड",
+    "sunset": "सनसेट",
+    "midnight": "मिडनाइट",
+    "crimson": "क्रिमसन",
+    "github": "GitHub (ओपन सोर्स)",
+    "parentalTitle": "पैरेंटल कंट्रोल (18+)",
+    "parentalDesc": "युवा दर्शकों की सुरक्षा के लिए यह विकल्प छिपा रहता है। सक्षम करने पर 18+ एनीमे और मंगा अनलॉक हो जाते हैं।",
+    "parentalHint": "नीचे वर्ज़न पर 5 बार टैप करके आप इसे कभी भी फिर से लॉक कर सकते हैं।",
+    "parentalUnlock": "18+ चालू करें",
+    "parentalLock": "18+ लॉक करें",
+    "parentalCancel": "रद्द करें"
   },
   "player": {
     "prev": "पिछला",
@@ -284,7 +297,11 @@
     "partyChatTitle": "रूम लाइव चैट",
     "partyChatPlaceholder": "रूम में संदेश भेजें…",
     "partyChatEmpty": "अभी कोई संदेश नहीं। नमस्ते कहें!",
-    "partyChatSend": "भेजें"
+    "partyChatSend": "भेजें",
+    "hlsEnglish": "HLS 1 · पूर्ण अंग्रेज़ी",
+    "hlsLocaleDub": "HLS 2 · डब ({lang})",
+    "hlsLocaleSub": "HLS 3 · सबटाइटल ({lang})",
+    "markWatched": "देखा हुआ चिह्नित करें"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "इस डिवाइस पर स्थानीय रूप से सहेजा गया।",
     "postReview": "समीक्षा पोस्ट करें",
     "noReviewsYet": "अभी तक कोई समीक्षा नहीं है। पहले समीक्षक बनें!",
-    "guestReviewer": "लॉफ्ट दर्शक"
+    "guestReviewer": "लॉफ्ट दर्शक",
+    "statusLabel": "स्थिति चुनें",
+    "statusUnset": "सूची से हटाएं",
+    "markWatchedUpTo": "EP {ep} तक देखा हुआ चिह्नित करें",
+    "episodeActions": "एपिसोड विकल्प"
   },
   "actions": {
     "surprise": "मुझे चौंकाओ"
   },
   "mascot": {
     "minimize": "छोटा करें",
-    "recommend": "एक सुझाएं",
+    "recommend": "एनीमे सुझाएं",
     "thinking": "कैटलॉग देख रही हूँ…",
     "shortcuts": "S / खोजें · तीर कार्ड · K कुबो · Esc बंद",
     "nextTip": "अगला सुझाव",
@@ -476,7 +497,8 @@
     "seeSchedule": "शेड्यूल",
     "ep": "EP {ep}",
     "aired": "प्रसारित",
-    "empty": "आपकी सूची या पसंदीदा में अगले 24 घंटों में कोई नया एपिसोड नहीं है।"
+    "empty": "आपकी सूची या पसंदीदा में अगले 24 घंटों में कोई नया एपिसोड नहीं है।",
+    "mangaUpdate": "नया अध्याय / हाल ही में अपडेट"
   },
   "offline": {
     "tabLabel": "ऑफ़लाइन डाउनलोड",
@@ -582,7 +604,17 @@
     "readBadge": "पढ़ा गया",
     "searchChapter": "अध्याय खोजें…",
     "syncAnilist": "AniList में सहेजें",
-    "syncedAnilist": "अध्याय {ch} सहेजा गया!"
+    "syncedAnilist": "अध्याय {ch} सहेजा गया!",
+    "yearLabel": "वर्ष",
+    "allYears": "सभी वर्ष",
+    "statusLabel": "स्थिति",
+    "allStatuses": "सभी स्थितियाँ",
+    "statusOngoing": "जारी",
+    "statusCompleted": "पूर्ण",
+    "statusHiatus": "विराम पर",
+    "brightness": "पेज की चमक",
+    "downloadChapter": "ऑफ़लाइन सहेजें",
+    "offlineReady": "ऑफ़लाइन सहेजा गया"
   },
   "footerLegal": "गैर-लाभकारी ओपन-सोर्स इंटरफ़ेस (MIT)। हमारे सर्वर पर कोई वीडियो या मंगा फ़ाइल होस्ट नहीं की जाती — सभी डेटा पब्लिक API से आता है।"
 }

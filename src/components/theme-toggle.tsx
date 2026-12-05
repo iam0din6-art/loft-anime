@@ -1,11 +1,33 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Contrast, Flame, Flower2, Moon, Sparkles, Sun } from 'lucide-react';
+import { Contrast, Flame, Flower2, Gem, Leaf, Moon, Palette, Sparkles, Sun, Sunset } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-export type Theme = 'dark' | 'anilili' | 'animeflix' | 'oled' | 'sakura' | 'light';
-const ORDER: Theme[] = ['dark', 'anilili', 'animeflix', 'oled', 'sakura', 'light'];
+export type Theme =
+  | 'dark'
+  | 'anilili'
+  | 'animeflix'
+  | 'oled'
+  | 'sakura'
+  | 'emerald'
+  | 'sunset'
+  | 'midnight'
+  | 'crimson'
+  | 'light';
+
+const ORDER: Theme[] = [
+  'dark',
+  'anilili',
+  'animeflix',
+  'oled',
+  'sakura',
+  'emerald',
+  'sunset',
+  'midnight',
+  'crimson',
+  'light'
+];
 
 export function ThemeToggle() {
   const t = useTranslations('nav');
@@ -43,6 +65,14 @@ export function ThemeToggle() {
         <Flame className="h-4 w-4 text-accent-hi" aria-hidden="true" />
       ) : theme === 'anilili' ? (
         <Sparkles className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+      ) : theme === 'emerald' ? (
+        <Leaf className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+      ) : theme === 'sunset' ? (
+        <Sunset className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+      ) : theme === 'midnight' ? (
+        <Gem className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+      ) : theme === 'crimson' ? (
+        <Palette className="h-4 w-4 text-accent-hi" aria-hidden="true" />
       ) : (
         <Sun className="h-4 w-4" aria-hidden="true" />
       )}

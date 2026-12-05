@@ -5,14 +5,64 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const WC_CH_RE = /^wc:([0-9a-zA-Z]{16,40})$/;
 
 export async function GET(_req: NextRequest, { params }: { params: { chapterId: string } }) {
   const chapterId = (params.chapterId || '').trim();
-  if (!UUID_RE.test(chapterId)) {
+  const wcMatch = WC_CH_RE.exec(chapterId);
+
+  if (!UUID_RE.test(chapterId) && !wcMatch) {
     return NextResponse.json({ error: 'Invalid chapter ID' }, { status: 400 });
   }
 
   try {
+    if (wcMatch) {
+      const wcId = wcMatch[1];
+      const wcRes = await fetch(
+        `https://weebcentral.com/chapters/${encodeURIComponent(wcId)}/images?is_prev=False&current_page=1&reading_style=long_strip`,
+        {
+          cache: 'no-store',
+          headers: {
+            'User-Agent': 'Mozilla/5.0',
+            Referer: `https://weebcentral.com/chapters/${encodeURIComponent(wcId)}`
+          },
+          signal: AbortSignal.timeout(8000)
+        }
+      );
+
+      if (!wcRes.ok) {
+        return NextResponse.json({ error: 'Chapter server unavailable' }, { status: 502 });
+      }
+
+      const html = await wcRes.text();
+      const pages: string[] = [];
+      const seen = new Set<string>();
+
+      for (const m of html.matchAll(/<img[^>]+src="(https:\/\/[^"]+)"/g)) {
+        const raw = m[1];
+        if (raw.includes('/static/')) continue;
+        const safe = isSafeExternalHttpsUrl(raw);
+        if (!safe || seen.has(safe.toString())) continue;
+        seen.add(safe.toString());
+        pages.push(`/api/v1/manga/image?url=${encodeURIComponent(safe.toString())}`);
+      }
+
+      if (!pages.length) {
+        return NextResponse.json({ error: 'No pages returned' }, { status: 502 });
+      }
+
+      return NextResponse.json(
+        {
+          chapterId,
+          pages,
+          dataSaverPages: pages
+        },
+        {
+          headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200' }
+        }
+      );
+    }
+
     const res = await fetch(`https://api.mangadex.org/at-home/server/${encodeURIComponent(chapterId)}`, {
       cache: 'no-store',
       headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/2.0' },

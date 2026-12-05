@@ -19,7 +19,8 @@
     "featured": "추천",
     "watchNow": "지금 보기",
     "details": "상세 정보",
-    "featuredDaily": "오늘의 추천 · {date}"
+    "featuredDaily": "오늘의 추천 · {date}",
+    "trailer": "예고편 보기"
   },
   "rows": {
     "trending": "지금 인기",
@@ -102,8 +103,6 @@
     "deviceTv": "TV",
     "deviceMobile": "모바일",
     "content": "콘텐츠 및 개인정보",
-    "show18": "18+ 작품 표시",
-    "show18Sub": "켜지 않으면 성인 작품은 숨겨집니다.",
     "defaultServer": "기본 서버",
     "anilist": "AniList",
     "signIn": "AniList로 로그인",
@@ -136,7 +135,10 @@
       "visor": "사이버 안경",
       "headphones": "헤드폰",
       "beret": "베레모",
-      "crown": "미니 왕관"
+      "crown": "미니 왕관",
+      "glasses": "동글이 안경",
+      "ribbon": "헤어 리본",
+      "halo": "별 헤일로"
     },
     "tabs": {
       "appearance": "테마",
@@ -212,7 +214,18 @@
     "trackerSimklTokenPlaceholder": "OAuth 토큰 (선택)",
     "trackerSyncedCount": "{n}개 동기화됨",
     "trackerSyncError": "동기화하지 못했습니다. 사용자 이름을 확인하거나 XML을 가져오세요.",
-    "trackerImportMalXml": "MAL XML 가져오기"
+    "trackerImportMalXml": "MAL XML 가져오기",
+    "emerald": "에메랄드",
+    "sunset": "선셋",
+    "midnight": "미드나잇",
+    "crimson": "크림슨",
+    "github": "GitHub (오픈 소스)",
+    "parentalTitle": "자녀 보호 설정 (18+)",
+    "parentalDesc": "청소년 보호를 위해 기본으로 숨겨져 있습니다. 활성화하면 18+ 애니와 만화가 표시됩니다.",
+    "parentalHint": "하단 버전 문구를 5번 탭하면 언제든 다시 잠글 수 있습니다.",
+    "parentalUnlock": "18+ 활성화",
+    "parentalLock": "18+ 잠금",
+    "parentalCancel": "취소"
   },
   "player": {
     "prev": "이전화",
@@ -284,7 +297,11 @@
     "partyChatTitle": "방 실시간 채팅",
     "partyChatPlaceholder": "메시지 입력…",
     "partyChatEmpty": "아직 메시지가 없습니다. 인사를 건네보세요!",
-    "partyChatSend": "전송"
+    "partyChatSend": "전송",
+    "hlsEnglish": "HLS 1 · 영어 전체",
+    "hlsLocaleDub": "HLS 2 · {lang} 더빙",
+    "hlsLocaleSub": "HLS 3 · {lang} 자막",
+    "markWatched": "시청 완료로 표시"
   },
   "sorts": {
     "popular": "인기순",
@@ -354,14 +371,18 @@
     "reviewDeviceHint": "이 기기에 로컬로 저장됩니다.",
     "postReview": "리뷰 등록",
     "noReviewsYet": "아직 리뷰가 없습니다. 첫 리뷰를 작성해 보세요!",
-    "guestReviewer": "Loft 시청자"
+    "guestReviewer": "Loft 시청자",
+    "statusLabel": "상태 설정",
+    "statusUnset": "목록에서 제거",
+    "markWatchedUpTo": "{ep}화까지 시청 완료",
+    "episodeActions": "에피소드 메뉴"
   },
   "actions": {
     "surprise": "랜덤 추천"
   },
   "mascot": {
     "minimize": "최소화",
-    "recommend": "하나 추천해 줘",
+    "recommend": "애니 추천받기",
     "thinking": "목록 탐색 중…",
     "shortcuts": "S / 검색 · 방향키 카드 · K 쿠보 · Esc 닫기",
     "nextTip": "다음 팁",
@@ -476,7 +497,8 @@
     "seeSchedule": "편성표",
     "ep": "{ep}화",
     "aired": "방영됨",
-    "empty": "시청 중 또는 즐겨찾기 목록에 향후 24시간 내 새 에피소드가 없습니다."
+    "empty": "시청 중 또는 즐겨찾기 목록에 향후 24시간 내 새 에피소드가 없습니다.",
+    "mangaUpdate": "새 챕터 / 최근 업데이트"
   },
   "offline": {
     "tabLabel": "오프라인 저장",
@@ -582,7 +604,17 @@
     "readBadge": "읽음",
     "searchChapter": "화수 검색…",
     "syncAnilist": "AniList 저장",
-    "syncedAnilist": "{ch}화 저장됨!"
+    "syncedAnilist": "{ch}화 저장됨!",
+    "yearLabel": "연도",
+    "allYears": "전체 연도",
+    "statusLabel": "상태",
+    "allStatuses": "전체 상태",
+    "statusOngoing": "연재 중",
+    "statusCompleted": "완결",
+    "statusHiatus": "휴재",
+    "brightness": "페이지 밝기",
+    "downloadChapter": "오프라인 저장",
+    "offlineReady": "저장됨"
   },
   "footerLegal": "비영리 오픈소스 인터페이스(MIT). 서버에 영상이나 만화 파일을 저장하지 않으며 공개 API와 외부 소스를 연결합니다."
 }
