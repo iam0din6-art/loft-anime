@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(
     {
       name: 'Anime Loft Serverless API',
-      version: '2.6.0',
+      version: '2.6.1',
       serverless: true,
       description:
         'Open-source, zero-hosting serverless anime & manga metadata aggregator, WebVTT subtitles normalizer, AniSkip timestamps, Watch Party sync, and multi-tracker bridge.',

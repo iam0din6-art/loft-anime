@@ -1,0 +1,27 @@
+name: Feature Request
+description: Suggest a new feature, theme, or platform enhancement for Anime Loft
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature idea
+      description: What would you like to see added or improved in Anime Loft?
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Target Platform
+      options:
+        - All Platforms (PC, Mobile & TV)
+        - PC / Desktop
+        - Mobile (Android / iOS)
+        - TV / Remote Control
+        - Serverless API / Packaging
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional context
+      description: Any details, references, or screenshots that help explain the idea.

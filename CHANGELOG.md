@@ -13,6 +13,7 @@ All notable releases and upgrades for **Anime Loft** are documented in this file
 - **Discrete `+18` Parental Gate**: Removed exposed adult toggles from main Settings and browse defaults; `+18` access is unlocked exclusively via a 5-tap gesture on the Settings version footer modal.
 - **Universal Status Selector & Episode `⋮` Menus**: Local + AniList two-way status tracking (`Assistindo`, `Planejando`, `Pausado`, `Reassistindo`, `Completado`, `Dropado`) for all users across anime detail pages, player, and My List, plus `⋮` quick-action menus on episode cards.
 - **Mascot Sync, 3 New Accessories & Community Links**: Added **Glasses**, **Ribbon**, and **Halo** accessories (10 total), fixed mobile/TV sprite-name desync, updated CTA label to `"Recomendar anime"`, and added Discord SVG & GitHub icons across companion dock and Settings.
+- **Universal Android Mobile & Android TV APK Pipeline**: Automated Capacitor Android + `LEANBACK_LAUNCHER` TV APK generation (`AnimeLoft-Universal-Mobile-TV.apk`), 320x180 TV banner & mipmap icon pipeline, in-app Releases download link in Settings, and standardized GitHub Issue/PR templates.
 
 ### Fixed
 - **Pure Black Video Startup & Subtitle Layering**: Removed blurry cover poster flash on video startup, normalized 3-letter ISO subtitle codes, and enabled crisp automatic `'opaque'` hardsub-masking black bands for non-English translations so translated subtitles never collide over burned-in English captions.

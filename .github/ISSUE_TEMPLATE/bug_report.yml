@@ -1,0 +1,51 @@
+name: Bug Report
+description: Report a playback, manga reader, translation, or UI issue in Anime Loft
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **Anime Loft**! Please describe what happened clearly so we can reproduce and fix it quickly.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / Device
+      options:
+        - PC (Desktop Browser)
+        - PC (PWA Installed)
+        - Mobile Browser (Android / iOS)
+        - Android APK (Phone / Tablet)
+        - Android TV / Google TV / Fire TV
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Anime Player (HLS 1 / 2 / 3 or Embeds)
+        - Subtitles / Hardsub Masking / Scrubber
+        - Manga Catalog & Reader
+        - Offline Downloads (Anime / Manga)
+        - AniList / MAL / Kitsu / Simkl / Discord RPC
+        - UI / Theme / Companion Dock
+        - Build / CI / APK Packaging
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Include the anime/manga title or route (e.g. `/pt/watch/154587/1` or `/pt/manga/105398`).
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See error ...

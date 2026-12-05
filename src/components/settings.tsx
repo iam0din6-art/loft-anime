@@ -223,7 +223,7 @@ export function Settings() {
     }
 
     setClientInput(clientId);
-    setVersion('2.6.0');
+    setVersion('2.6.1');
     setOriginUrl(window.location.origin);
   }, [clientId]);
 

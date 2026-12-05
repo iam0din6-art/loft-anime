@@ -1,16 +1,30 @@
 <div align="center">
 
+<img src="./public/assets/og.png" alt="Anime Loft Banner" width="760" />
+
 # 🌸 Anime Loft
 
 **Every season, every story. A quiet loft to watch it all.**
 
-A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and discovery web app with responsive multi-device layouts (`PC`, `Mobile`, `TV`), a dynamic ambient particle backdrop, **10 curated visual themes**, a built-in serverless API (`/api/v1`), **HLS 1 / 2 / 3** stream tiering, Watch Party sync rooms + live chat, offline episode vault, local + two-way AniList / MyAnimeList / Kitsu / Simkl tracking, automatic Discord Rich Presence (+ desktop IPC bridge), discrete parental gate, and selectable interactive chibi companions.
+A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and discovery web app with responsive multi-device layouts (`PC`, `Mobile`, `TV`), a dynamic ambient particle backdrop, **10 curated visual themes**, a built-in serverless API (`/api/v1`), **HLS 1 / 2 / 3** stream tiering, Watch Party sync rooms + live chat, offline episode & manga vault, local + two-way AniList / MyAnimeList / Kitsu / Simkl tracking, automatic Discord Rich Presence (+ desktop IPC bridge), discrete parental gate, universal **Android Mobile & TV APK** builds, and selectable interactive chibi companions.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0193e9.svg)](./LICENSE)
 [![Next.js 14](https://img.shields.io/badge/Next.js-14-000000.svg)](https://nextjs.org/)
+[![Android & TV APK](https://img.shields.io/badge/Android%20%26%20TV-Universal%20APK-3DDC84.svg)](./.github/workflows/build-shells.yml)
+[![Languages](https://img.shields.io/badge/Languages-12%20Locales-6366f1.svg)](#%EF%B8%8F-tech-stack)
 [![Non-Hosting Notice](https://img.shields.io/badge/Policy-DMCA%20Safe%20Harbor-10b981.svg)](./DMCA.md)
 
 </div>
+
+---
+
+## 📱 Supported Platforms
+
+| Platform | Delivery | Highlights |
+| :--- | :--- | :--- |
+| **PC (Windows · macOS · Linux)** | Web / Installable PWA | Windowed desktop mode, keyboard shortcuts, Discord IPC bridge, offline vault |
+| **Mobile (Android · iOS)** | PWA + Universal `.apk` | Mobile transport controls, touch scrubbing, IndexedDB offline episodes & manga |
+| **TV (Android TV · Google TV · Fire TV)** | TV Web Mode + Universal `.apk` | `LEANBACK_LAUNCHER` home banner, D-pad remote focus, overscan-safe cinema UI |
 
 ---
 
