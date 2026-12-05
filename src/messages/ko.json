@@ -93,7 +93,12 @@
     "favorited": "즐겨찾기됨",
     "externalTrackersTab": "외부 트래커",
     "allProviders": "전체",
-    "externalEmpty": "이 트래커에 동기화된 작품이 없습니다."
+    "externalEmpty": "이 트래커에 동기화된 작품이 없습니다.",
+    "statsTitle": "라이브러리 통계",
+    "statsAnime": "등록된 애니",
+    "statsEpisodes": "시청 에피소드",
+    "statsHours": "시청 시간",
+    "statsChapters": "읽은 챕터"
   },
   "settings": {
     "appearance": "화면 스타일",

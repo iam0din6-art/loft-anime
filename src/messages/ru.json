@@ -93,7 +93,12 @@
     "favorited": "В избранном",
     "externalTrackersTab": "Внешние трекеры",
     "allProviders": "Все",
-    "externalEmpty": "Нет синхронизированных записей для этого трекера."
+    "externalEmpty": "Нет синхронизированных записей для этого трекера.",
+    "statsTitle": "Статистика библиотеки",
+    "statsAnime": "Аниме в списке",
+    "statsEpisodes": "Просмотрено серий",
+    "statsHours": "Время просмотра",
+    "statsChapters": "Прочитано глав"
   },
   "settings": {
     "appearance": "Оформление",

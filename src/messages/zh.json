@@ -93,7 +93,12 @@
     "favorited": "已收藏",
     "externalTrackersTab": "外部追踪列表",
     "allProviders": "全部",
-    "externalEmpty": "该追踪器暂无同步条目。"
+    "externalEmpty": "该追踪器暂无同步条目。",
+    "statsTitle": "资料库统计",
+    "statsAnime": "追番总数",
+    "statsEpisodes": "已看集数",
+    "statsHours": "观看时长",
+    "statsChapters": "已读章节"
   },
   "settings": {
     "appearance": "外观",

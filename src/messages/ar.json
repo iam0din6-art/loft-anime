@@ -93,7 +93,12 @@
     "favorited": "في المفضلة",
     "externalTrackersTab": "المتتبعات الخارجية",
     "allProviders": "الكل",
-    "externalEmpty": "لا توجد عناصر متزامنة لهذا المتتبع بعد."
+    "externalEmpty": "لا توجد عناصر متزامنة لهذا المتتبع بعد.",
+    "statsTitle": "إحصائيات المكتبة",
+    "statsAnime": "أنمي في القائمة",
+    "statsEpisodes": "حلقات مشاهدة",
+    "statsHours": "وقت المشاهدة",
+    "statsChapters": "فصول مقروءة"
   },
   "settings": {
     "appearance": "المظهر",

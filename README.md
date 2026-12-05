@@ -89,6 +89,24 @@ npm start
 
 ---
 
+## 🌐 Production Deployment & OAuth Checklist
+
+Before publishing to **Vercel** (or self-hosting) and releasing on **GitHub**:
+
+1. **Environment Variables (`.env.local` / Vercel Dashboard)**:
+   - `NEXT_PUBLIC_SITE_URL` & `APP_URL`: Your public deployment origin (e.g. `https://your-domain.vercel.app`)
+   - `NEXT_PUBLIC_GITHUB_URL`: Public URL of your GitHub repository
+   - `NEXT_PUBLIC_ANILIST_CLIENT_ID` & `ANILIST_CLIENT_ID`: From [anilist.co/settings/developer](https://anilist.co/settings/developer)
+   - `DISCORD_CLIENT_ID` & `DISCORD_CLIENT_SECRET`: From [Discord Developer Portal](https://discord.com/developers/applications)
+   - `ANIWATCH_API_URL` *(optional)*: Self-hosted AniWatch/Consumet API endpoint for zero-config `.m3u8` resolution
+2. **OAuth Redirect URLs**:
+   - **AniList**: Add `https://your-domain.vercel.app/pt/settings` (and `/en/settings` if using English default)
+   - **Discord**: Add `https://your-domain.vercel.app/api/auth/discord/callback`
+3. **Android TWA / Capacitor Packaging**:
+   - Replace `animeloft.example.com` inside `capacitor.config.json` and `twa-manifest.json` with your production domain before running `.github/workflows/build-shells.yml` or Bubblewrap.
+
+---
+
 <div align="center">
 Made with ♥ in Brazil · Private & Non-Profit · Open Source under MIT
 </div>

@@ -93,7 +93,12 @@
     "favorited": "お気に入り済み",
     "externalTrackersTab": "外部トラッカー",
     "allProviders": "すべて",
-    "externalEmpty": "このトラッカーに同期済みの作品はありません。"
+    "externalEmpty": "このトラッカーに同期済みの作品はありません。",
+    "statsTitle": "ライブラリ統計",
+    "statsAnime": "登録アニメ数",
+    "statsEpisodes": "視聴エピソード",
+    "statsHours": "視聴時間",
+    "statsChapters": "読了チャプター"
   },
   "settings": {
     "appearance": "外観",

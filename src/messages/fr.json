@@ -93,7 +93,12 @@
     "favorited": "En favoris",
     "externalTrackersTab": "Trackers Externes",
     "allProviders": "Tous",
-    "externalEmpty": "Aucun titre synchronisé pour ce tracker."
+    "externalEmpty": "Aucun titre synchronisé pour ce tracker.",
+    "statsTitle": "Statistiques de la Bibliothèque",
+    "statsAnime": "Animes suivis",
+    "statsEpisodes": "Épisodes vus",
+    "statsHours": "Temps de visionnage",
+    "statsChapters": "Chapitres lus"
   },
   "settings": {
     "appearance": "Apparence",

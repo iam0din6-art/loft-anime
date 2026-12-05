@@ -93,7 +93,12 @@
     "favorited": "Favorited",
     "externalTrackersTab": "External Trackers",
     "allProviders": "All",
-    "externalEmpty": "No synced entries for this tracker yet."
+    "externalEmpty": "No synced entries for this tracker yet.",
+    "statsTitle": "Library Statistics",
+    "statsAnime": "Anime tracked",
+    "statsEpisodes": "Episodes watched",
+    "statsHours": "Watch time",
+    "statsChapters": "Chapters read"
   },
   "settings": {
     "appearance": "Appearance",

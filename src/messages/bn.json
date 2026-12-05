@@ -93,7 +93,12 @@
     "favorited": "প্রিয়তে",
     "externalTrackersTab": "বাহ্যিক ট্র্যাকার",
     "allProviders": "সব",
-    "externalEmpty": "এই ট্র্যাকারে এখনো কোনো সিঙ্ক করা এন্ট্রি নেই।"
+    "externalEmpty": "এই ট্র্যাকারে এখনো কোনো সিঙ্ক করা এন্ট্রি নেই।",
+    "statsTitle": "লাইব্রেরি পরিসংখ্যান",
+    "statsAnime": "তালিকায় অ্যানিমে",
+    "statsEpisodes": "দেখা পর্ব",
+    "statsHours": "দেখার সময়",
+    "statsChapters": "পড়া অধ্যায়"
   },
   "settings": {
     "appearance": "চেহারা",

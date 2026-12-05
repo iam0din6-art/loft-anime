@@ -93,7 +93,12 @@
     "favorited": "पसंदीदा में",
     "externalTrackersTab": "बाहरी ट्रैकर्स",
     "allProviders": "सभी",
-    "externalEmpty": "इस ट्रैकर के लिए अभी कोई सिंक एंट्री नहीं है।"
+    "externalEmpty": "इस ट्रैकर के लिए अभी कोई सिंक एंट्री नहीं है।",
+    "statsTitle": "लाइब्रेरी आँकड़े",
+    "statsAnime": "सूची में एनीमे",
+    "statsEpisodes": "देखे गए एपिसोड",
+    "statsHours": "देखने का समय",
+    "statsChapters": "पढ़े गए अध्याय"
   },
   "settings": {
     "appearance": "दिखावाट",

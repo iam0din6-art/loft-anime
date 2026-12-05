@@ -117,6 +117,7 @@ export function MyList() {
   const [offlineMangaItems, setOfflineMangaItems] = useState<OfflineMangaChapterSummary[]>([]);
   const [offlineTotalBytes, setOfflineTotalBytes] = useState(0);
   const [mangaHistory, setMangaHistory] = useState<LocalMangaHistoryItem[]>([]);
+  const [localReadChaptersCount, setLocalReadChaptersCount] = useState(0);
   const [externalEntries, setExternalEntries] = useState<SyncedTrackerItem[]>([]);
   const [externalFilter, setExternalFilter] = useState<'all' | 'mal' | 'kitsu' | 'simkl'>('all');
 
@@ -206,8 +207,21 @@ export function MyList() {
         .filter((x) => Number.isInteger(x.id) && x.id > 0)
         .sort((a, b) => b.updatedAt - a.updatedAt);
       setMangaHistory(list);
+
+      const readRaw = localStorage.getItem('loft_manga_read_chs');
+      if (readRaw) {
+        const readMap = JSON.parse(readRaw) as Record<string, string[]>;
+        const totalLocal = Object.values(readMap).reduce(
+          (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+          0
+        );
+        setLocalReadChaptersCount(totalLocal);
+      } else {
+        setLocalReadChaptersCount(0);
+      }
     } catch {
       setMangaHistory([]);
+      setLocalReadChaptersCount(0);
     }
   }, [anilistMangaLists, mediaMode]);
 
@@ -270,6 +284,44 @@ export function MyList() {
   const activeListsMap = mediaMode === 'manga' ? anilistMangaLists : mergedAnimeLists;
   const activeFavsCount = mediaMode === 'manga' ? mangaFavs.length : favs.length;
   const activeHistoryCount = mediaMode === 'manga' ? mangaHistory.length : historyItems.length;
+
+  const activityStats = useMemo(() => {
+    const epProgressByAnime = new Map<number, number>();
+    const animeIds = new Set<number>();
+
+    for (const f of favs) animeIds.add(f.id);
+    for (const c of Object.values(continueMap)) {
+      animeIds.add(c.id);
+      epProgressByAnime.set(c.id, Math.max(epProgressByAnime.get(c.id) || 0, c.ep || 0));
+    }
+    for (const st of ANILIST_STATUSES) {
+      for (const e of mergedAnimeLists[st]) {
+        animeIds.add(e.mediaId);
+        epProgressByAnime.set(e.mediaId, Math.max(epProgressByAnime.get(e.mediaId) || 0, e.progress || 0));
+      }
+    }
+
+    let totalEpisodes = 0;
+    for (const ep of epProgressByAnime.values()) totalEpisodes += ep;
+    const totalHours = Math.round((totalEpisodes * 24) / 60);
+
+    const chProgressByManga = new Map<number, number>();
+    for (const st of ANILIST_STATUSES) {
+      for (const e of anilistMangaLists[st] || []) {
+        chProgressByManga.set(e.mediaId, Math.max(chProgressByManga.get(e.mediaId) || 0, e.progress || 0));
+      }
+    }
+    let aniChapters = 0;
+    for (const ch of chProgressByManga.values()) aniChapters += ch;
+    const totalChapters = Math.max(aniChapters, localReadChaptersCount);
+
+    return {
+      totalAnime: animeIds.size,
+      totalEpisodes,
+      totalHours,
+      totalChapters
+    };
+  }, [favs, continueMap, mergedAnimeLists, anilistMangaLists, localReadChaptersCount]);
 
   const filteredExternalEntries = useMemo(
     () =>
@@ -390,6 +442,59 @@ export function MyList() {
           </div>
         )}
       </div>
+
+      {/* Watch & Read Activity Stats */}
+      {(activityStats.totalAnime > 0 || activityStats.totalEpisodes > 0 || activityStats.totalChapters > 0) && (
+        <div aria-label={t('statsTitle')} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/75 px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
+              <Tv className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-lg font-bold leading-tight tabular-nums text-text">
+                {activityStats.totalAnime}
+              </p>
+              <p className="truncate text-[11px] font-medium text-muted">{t('statsAnime')}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/75 px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400">
+              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-lg font-bold leading-tight tabular-nums text-text">
+                {activityStats.totalEpisodes}
+              </p>
+              <p className="truncate text-[11px] font-medium text-muted">{t('statsEpisodes')}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/75 px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-400">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-lg font-bold leading-tight tabular-nums text-text">
+                ~{activityStats.totalHours}h
+              </p>
+              <p className="truncate text-[11px] font-medium text-muted">{t('statsHours')}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/75 px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-400">
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-lg font-bold leading-tight tabular-nums text-text">
+                {activityStats.totalChapters}
+              </p>
+              <p className="truncate text-[11px] font-medium text-muted">{t('statsChapters')}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Media Switcher (Anime / Manga) */}
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -20,11 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-      - run: npm ci
-      - run: npm run typecheck
+      - run: npm install --no-audit --no-fund
       - run: npm run lint
       - run: npm run build
+      - run: npm run typecheck
 
   package-android-twa:
     name: Package Android TWA (Bubblewrap Config)
