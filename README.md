@@ -102,8 +102,10 @@ Before publishing to **Vercel** (or self-hosting) and releasing on **GitHub**:
 2. **OAuth Redirect URLs**:
    - **AniList**: Add `https://your-domain.vercel.app/pt/settings` (and `/en/settings` if using English default)
    - **Discord**: Add `https://your-domain.vercel.app/api/auth/discord/callback`
-3. **Android TWA / Capacitor Packaging**:
-   - Replace `animeloft.example.com` inside `capacitor.config.json` and `twa-manifest.json` with your production domain before running `.github/workflows/build-shells.yml` or Bubblewrap.
+3. **Android Mobile & Android TV Universal APK (GitHub Actions)**:
+   - In GitHub **Settings → Secrets and variables → Actions → Variables**, add `ANIMELOFT_SITE_URL` with your production URL (e.g. `https://your-domain.vercel.app`) — or run `.github/workflows/build-shells.yml` manually via **Run workflow** with `site_url`.
+   - Each run compiles and uploads **`AnimeLoft-Universal-Mobile-TV.apk`** (compatible with both Android phones/tablets and Android TV / Google TV / Fire TV `LEANBACK_LAUNCHER`), and pushes to `v*` tags attach the `.apk` directly to **GitHub Releases**.
+   - *(Optional for consistent update signing across releases)*: Add GitHub Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
 
 ---
 

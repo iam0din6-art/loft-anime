@@ -29,3 +29,13 @@ next-env.d.ts
 # archives & backups
 *.tar.gz
 *.zip
+
+# android / capacitor shell builds
+/android
+/capacitor-www
+/dist-apk
+*.apk
+*.aab
+*.keystore
+*.jks
+twa-manifest.resolved.json

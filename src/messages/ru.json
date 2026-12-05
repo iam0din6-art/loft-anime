@@ -230,7 +230,10 @@
     "parentalHint": "Вы можете снова заблокировать его, нажав 5 раз на версию внизу.",
     "parentalUnlock": "Включить 18+",
     "parentalLock": "Заблокировать 18+",
-    "parentalCancel": "Отмена"
+    "parentalCancel": "Отмена",
+    "apkTitle": "Универсальный APK (Android и Android TV)",
+    "apkSub": "Единый установщик для смартфонов и планшетов Android, Android TV, Google TV и Fire TV.",
+    "apkBtn": "Скачать APK"
   },
   "player": {
     "prev": "Пред.",

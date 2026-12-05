@@ -230,7 +230,10 @@
     "parentalHint": "يمكنك القفل مجدداً في أي وقت بالضغط 5 مرات على رقم الإصدار.",
     "parentalUnlock": "تفعيل +18",
     "parentalLock": "قفل +18",
-    "parentalCancel": "إلغاء"
+    "parentalCancel": "إلغاء",
+    "apkTitle": "ملف APK شامل (Android و Android TV)",
+    "apkSub": "مثبّت موحد لهواتف وأجهزة Android اللوحية و Android TV و Google TV و Fire TV.",
+    "apkBtn": "تحميل APK"
   },
   "player": {
     "prev": "السابق",

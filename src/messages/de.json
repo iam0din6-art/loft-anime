@@ -230,7 +230,10 @@
     "parentalHint": "Zum erneuten Sperren 5-mal auf die Versionszeile tippen.",
     "parentalUnlock": "18+ aktivieren",
     "parentalLock": "18+ sperren",
-    "parentalCancel": "Abbrechen"
+    "parentalCancel": "Abbrechen",
+    "apkTitle": "Universelle APK (Android & Android TV)",
+    "apkSub": "Einzelner Installer für Android-Smartphones, Tablets, Android TV, Google TV und Fire TV.",
+    "apkBtn": "APK herunterladen"
   },
   "player": {
     "prev": "Zurück",

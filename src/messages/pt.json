@@ -230,7 +230,10 @@
     "parentalHint": "Você pode bloquear novamente a qualquer momento tocando 5 vezes na versão no rodapé.",
     "parentalUnlock": "Ativar +18",
     "parentalLock": "Bloquear +18",
-    "parentalCancel": "Cancelar"
+    "parentalCancel": "Cancelar",
+    "apkTitle": "APK Universal (Android e Android TV)",
+    "apkSub": "Instalador único para celulares Android, tablets, Android TV, Google TV e Fire TV Stick.",
+    "apkBtn": "Baixar APK"
   },
   "player": {
     "prev": "Anterior",

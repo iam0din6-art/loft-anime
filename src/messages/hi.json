@@ -230,7 +230,10 @@
     "parentalHint": "नीचे वर्ज़न पर 5 बार टैप करके आप इसे कभी भी फिर से लॉक कर सकते हैं।",
     "parentalUnlock": "18+ चालू करें",
     "parentalLock": "18+ लॉक करें",
-    "parentalCancel": "रद्द करें"
+    "parentalCancel": "रद्द करें",
+    "apkTitle": "यूनिवर्सल APK (Android और Android TV)",
+    "apkSub": "Android स्मार्टफोन, टैबलेट, Android TV, Google TV और Fire TV के लिए एकल इंस्टॉलर।",
+    "apkBtn": "APK डाउनलोड करें"
   },
   "player": {
     "prev": "पिछला",

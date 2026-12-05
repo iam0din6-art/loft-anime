@@ -230,7 +230,10 @@
     "parentalHint": "ফুটারের ভার্সনে ৫ বার ট্যাপ করে যেকোনো সময় আবার লক করতে পারবেন।",
     "parentalUnlock": "১৮+ চালু করুন",
     "parentalLock": "১৮+ লক করুন",
-    "parentalCancel": "বাতিল"
+    "parentalCancel": "বাতিল",
+    "apkTitle": "ইউনিভার্সাল APK (Android ও Android TV)",
+    "apkSub": "Android স্মার্টফোন, ট্যাবলেট, Android TV, Google TV এবং Fire TV-র জন্য একক ইনস্টলার।",
+    "apkBtn": "APK ডাউনলোড করুন"
   },
   "player": {
     "prev": "পূর্ববর্তী",

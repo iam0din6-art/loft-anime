@@ -230,7 +230,10 @@
     "parentalHint": "Vous pouvez reverrouiller à tout moment en appuyant 5 fois sur la version.",
     "parentalUnlock": "Activer 18+",
     "parentalLock": "Verrouiller 18+",
-    "parentalCancel": "Annuler"
+    "parentalCancel": "Annuler",
+    "apkTitle": "APK Universel (Android & Android TV)",
+    "apkSub": "Installeur unique pour smartphones Android, tablettes, Android TV, Google TV et Fire TV.",
+    "apkBtn": "Télécharger APK"
   },
   "player": {
     "prev": "Préc.",

@@ -230,7 +230,10 @@
     "parentalHint": "连续点击底部版本号 5 次即可随时重新锁定。",
     "parentalUnlock": "启用 18+",
     "parentalLock": "锁定 18+",
-    "parentalCancel": "取消"
+    "parentalCancel": "取消",
+    "apkTitle": "通用 APK（Android 与 Android TV）",
+    "apkSub": "适用于 Android 手机、平板、Android TV、Google TV 和 Fire TV 的统一安装包。",
+    "apkBtn": "下载 APK"
   },
   "player": {
     "prev": "上一集",

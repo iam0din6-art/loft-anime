@@ -230,7 +230,10 @@
     "parentalHint": "You can lock this again anytime by tapping the footer version 5 times.",
     "parentalUnlock": "Enable 18+",
     "parentalLock": "Lock 18+",
-    "parentalCancel": "Cancel"
+    "parentalCancel": "Cancel",
+    "apkTitle": "Universal APK (Android & Android TV)",
+    "apkSub": "Single installer for Android smartphones, tablets, Android TV, Google TV, and Fire TV.",
+    "apkBtn": "Download APK"
   },
   "player": {
     "prev": "Prev",

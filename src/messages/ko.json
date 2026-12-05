@@ -230,7 +230,10 @@
     "parentalHint": "하단 버전 문구를 5번 탭하면 언제든 다시 잠글 수 있습니다.",
     "parentalUnlock": "18+ 활성화",
     "parentalLock": "18+ 잠금",
-    "parentalCancel": "취소"
+    "parentalCancel": "취소",
+    "apkTitle": "유니버설 APK (Android 및 Android TV)",
+    "apkSub": "Android 스마트폰, 태블릿, Android TV, Google TV, Fire TV용 단일 설치 파일입니다.",
+    "apkBtn": "APK 다운로드"
   },
   "player": {
     "prev": "이전화",

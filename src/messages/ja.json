@@ -230,7 +230,10 @@
     "parentalHint": "下部のバージョン表記を5回タップするといつでも再ロックできます。",
     "parentalUnlock": "18+を有効にする",
     "parentalLock": "18+をロック",
-    "parentalCancel": "キャンセル"
+    "parentalCancel": "キャンセル",
+    "apkTitle": "ユニバーサルAPK (Android & Android TV)",
+    "apkSub": "Androidスマホ、タブレット、Android TV、Google TV、Fire TV向けの単一インストーラー。",
+    "apkBtn": "APKをダウンロード"
   },
   "player": {
     "prev": "前の話",

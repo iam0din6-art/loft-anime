@@ -4,14 +4,19 @@
   "webDir": "public",
   "server": {
     "url": "https://animeloft.example.com/pt",
+    "errorPath": "offline.html",
     "cleartext": false,
     "allowNavigation": [
+      "animeloft.example.com",
+      "*.vercel.app",
       "graphql.anilist.co",
       "anilist.co",
       "discord.com",
       "api.mangadex.org",
       "kitsu.io",
-      "api.jikan.moe"
+      "api.jikan.moe",
+      "www.youtube.com",
+      "www.youtube-nocookie.com"
     ]
   },
   "android": {
@@ -22,7 +27,7 @@
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 800,
+      "launchShowDuration": 700,
       "backgroundColor": "#07080f",
       "showSpinner": false
     }

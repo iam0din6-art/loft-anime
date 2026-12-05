@@ -1543,6 +1543,28 @@ setInterval(pollRelay, POLL_MS);
             {!isInstalled && !isInstallable && (
               <p className="text-xs text-muted">{isIOS ? t('iosGuide') : t('desktopGuide')}</p>
             )}
+
+            <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-line/20 bg-raised/35 p-3.5 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
+                  <Smartphone className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold text-text">{t('apkTitle')}</p>
+                  <p className="text-xs leading-relaxed text-muted">{t('apkSub')}</p>
+                </div>
+              </div>
+              <a
+                href={`${(process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/joaopassos985/anime-loft').replace(/\/+$/, '')}/releases`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl border border-line/25 bg-surface px-3.5 py-2 text-xs font-bold text-text transition-colors hover:border-accent-hi/50 hover:bg-card"
+              >
+                <Download className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                <span>{t('apkBtn')}</span>
+                <ExternalLink className="h-3 w-3 text-muted" aria-hidden="true" />
+              </a>
+            </div>
           </Card>
 
           <Card title={t('apiTitle')} Icon={Server}>
