@@ -303,6 +303,21 @@
       "applyPresetBtn": "적용",
       "presetApplied": "스타일이 적용되었습니다!",
       "presetInvalid": "올바르지 않은 코드입니다."
+    },
+    "holidayLabel": "기념일 및 시즌 이벤트",
+    "holidayDesc": "12월 24일 23시, 새해 및 주요 기념일에 자동 실행됩니다.",
+    "holidayOptions": {
+      "auto": "자동 (달력 기준)",
+      "christmas": "미리보기: 크리스마스",
+      "newyear": "미리보기: 새해 (불꽃놀이 & 응원 메시지)",
+      "carnival": "미리보기: 카니발",
+      "junina": "미리보기: 페스타 주니나",
+      "valentines": "미리보기: 발렌타인",
+      "childrens": "미리보기: 어린이날",
+      "halloween": "미리보기: 할로윈",
+      "tanabata": "미리보기: 칠석",
+      "lunar": "미리보기: 설날",
+      "off": "끄기"
     }
   },
   "player": {
@@ -762,5 +777,31 @@
     "overflowDetected": "가로 넘침 감지",
     "errorsCaught": "오류",
     "autoRepairs": "자동 복구"
+  },
+  "holidays": {
+    "shuffleQuote": "다른 메시지",
+    "dismiss": "닫기",
+    "titles": {
+      "christmas": "메리 크리스마스 · Anime Loft",
+      "newyear": "새해 복 많이 받으세요",
+      "carnival": "카니발 축제",
+      "valentines": "발렌타인 & 우정의 날",
+      "junina": "여름 등불 축제",
+      "tanabata": "칠석 별 축제",
+      "childrens": "어린이날",
+      "halloween": "할로윈 나이트",
+      "lunar": "음력 새해 인사"
+    },
+    "messages": {
+      "christmas": "반짝이는 조명과 산타 썰매, 따뜻한 크리스마스 분위기를 즐겨보세요.",
+      "newyear": "행복한 새해 되세요!",
+      "carnival": "화려한 색종이 조각과 신나는 축제 분위기!",
+      "valentines": "사랑과 따뜻한 우정을 함께 기념해요.",
+      "junina": "알록달록 깃발과 포근한 축제 분위기.",
+      "tanabata": "별빛 아래 소원을 빌어보세요.",
+      "childrens": "꿈과 모험의 이야기가 가득한 하루.",
+      "halloween": "미스터리 애니메이션을 감상하기 좋은 밤입니다.",
+      "lunar": "행운과 평온이 가득한 새해가 되길 바랍니다."
+    }
   }
 }

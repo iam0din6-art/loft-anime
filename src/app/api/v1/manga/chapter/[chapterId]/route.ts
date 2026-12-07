@@ -6,16 +6,62 @@ export const fetchCache = 'force-no-store';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WC_CH_RE = /^wc:([0-9a-zA-Z]{16,40})$/;
+const MP_CH_RE = /^mp:([0-9-]+\/[a-z0-9-]+)$/i;
 
 export async function GET(_req: NextRequest, { params }: { params: { chapterId: string } }) {
   const chapterId = (params.chapterId || '').trim();
   const wcMatch = WC_CH_RE.exec(chapterId);
+  const mpMatch = MP_CH_RE.exec(chapterId);
 
-  if (!UUID_RE.test(chapterId) && !wcMatch) {
+  if (!UUID_RE.test(chapterId) && !wcMatch && !mpMatch) {
     return NextResponse.json({ error: 'Invalid chapter ID' }, { status: 400 });
   }
 
   try {
+    if (mpMatch) {
+      const mpPath = mpMatch[1];
+      const mpRes = await fetch(`https://mangapill.com/chapters/${mpPath}`, {
+        cache: 'no-store',
+        headers: {
+          'User-Agent': 'Mozilla/5.0',
+          Referer: 'https://mangapill.com/'
+        },
+        signal: AbortSignal.timeout(8000)
+      });
+
+      if (!mpRes.ok) {
+        return NextResponse.json({ error: 'Chapter server unavailable' }, { status: 502 });
+      }
+
+      const html = await mpRes.text();
+      const pages: string[] = [];
+      const seen = new Set<string>();
+
+      for (const m of html.matchAll(/(?:data-src|src)="(https:\/\/[^"]+)"/g)) {
+        const raw = m[1];
+        if (!raw.includes('/mangap/') && !raw.includes('readdetectiveconan') && !raw.includes('mangapill')) continue;
+        const safe = isSafeExternalHttpsUrl(raw);
+        if (!safe || seen.has(safe.toString())) continue;
+        seen.add(safe.toString());
+        pages.push(`/api/v1/manga/image?url=${encodeURIComponent(safe.toString())}`);
+      }
+
+      if (!pages.length) {
+        return NextResponse.json({ error: 'No pages returned' }, { status: 502 });
+      }
+
+      return NextResponse.json(
+        {
+          chapterId,
+          pages,
+          dataSaverPages: pages
+        },
+        {
+          headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200' }
+        }
+      );
+    }
+
     if (wcMatch) {
       const wcId = wcMatch[1];
       const wcRes = await fetch(

@@ -303,6 +303,21 @@
       "applyPresetBtn": "Apply",
       "presetApplied": "Visual preset applied!",
       "presetInvalid": "Invalid preset code."
+    },
+    "holidayLabel": "Commemorative Dates & Events",
+    "holidayDesc": "Auto-triggers Dec 24 (23:00+), New Year fireworks, Brazil & global holidays — or preview anytime.",
+    "holidayOptions": {
+      "auto": "Automatic (Local Calendar & 23:00 Christmas Eve)",
+      "christmas": "Preview: Christmas (Lights, Reindeer, Santa & Tree)",
+      "newyear": "Preview: New Year (Fireworks & Motivational Quote)",
+      "carnival": "Preview: Carnival (Confetti & Samba Vibe)",
+      "junina": "Preview: Festa Junina / São João (Paper Flags)",
+      "valentines": "Preview: Valentine’s / Dia dos Namorados (Hearts)",
+      "childrens": "Preview: Children’s Day (Oct 12 / May 5)",
+      "halloween": "Preview: Halloween (Oct 31 Pumpkin & Mist)",
+      "tanabata": "Preview: Tanabata (Starry Sky)",
+      "lunar": "Preview: Lunar New Year (Lantern Sparkles)",
+      "off": "Off"
     }
   },
   "player": {
@@ -762,5 +777,31 @@
     "overflowDetected": "Overflow Found",
     "errorsCaught": "Errors",
     "autoRepairs": "Auto-Repairs"
+  },
+  "holidays": {
+    "shuffleQuote": "Another wish",
+    "dismiss": "Dismiss",
+    "titles": {
+      "christmas": "Merry Christmas · Anime Loft",
+      "newyear": "Happy New Year · Wishes for You",
+      "carnival": "Carnival Celebration",
+      "valentines": "Love & Friendship Day",
+      "junina": "São João Festival",
+      "tanabata": "Tanabata Star Festival",
+      "childrens": "Children’s Day · Keep Dreaming",
+      "halloween": "Spooky Anime Night",
+      "lunar": "Happy Lunar New Year"
+    },
+    "messages": {
+      "christmas": "Christmas Eve magic is in the air — twinkling lights, sleigh bells, and cozy winter warmth across every screen.",
+      "newyear": "Happy New Year! May every episode bring joy.",
+      "carnival": "Rhythm, bright confetti, and joyful energy across the loft!",
+      "valentines": "Celebrate love, warmth, and timeless anime romances together.",
+      "junina": "Colorful flags up above and warm cozy glow to enjoy your favorite series.",
+      "tanabata": "Make a wish upon the summer stars and enjoy tonight’s sky.",
+      "childrens": "Celebrating the stories that keep imagination, adventure, and wonder alive.",
+      "halloween": "Pick a thrilling mystery or supernatural classic under the October moon.",
+      "lunar": "Wishing prosperity, bright lanterns, and peaceful nights ahead."
+    }
   }
 }

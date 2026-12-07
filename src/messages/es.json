@@ -303,6 +303,21 @@
       "applyPresetBtn": "Aplicar",
       "presetApplied": "¡Estilo visual aplicado!",
       "presetInvalid": "Código visual no válido."
+    },
+    "holidayLabel": "Fechas Conmemorativas y Eventos",
+    "holidayDesc": "Se activa automáticamente el 24/12 desde las 23h, Año Nuevo y fiestas.",
+    "holidayOptions": {
+      "auto": "Automático (Calendario local)",
+      "christmas": "Vista previa: Navidad (Luces, Renos y Papá Noel)",
+      "newyear": "Vista previa: Año Nuevo (Fuegos y Frase Motivacional)",
+      "carnival": "Vista previa: Carnaval",
+      "junina": "Vista previa: San Juan",
+      "valentines": "Vista previa: San Valentín",
+      "childrens": "Vista previa: Día del Niño",
+      "halloween": "Vista previa: Halloween",
+      "tanabata": "Vista previa: Tanabata",
+      "lunar": "Vista previa: Año Nuevo Lunar",
+      "off": "Desactivado"
     }
   },
   "player": {
@@ -762,5 +777,31 @@
     "overflowDetected": "Corte Detectado",
     "errorsCaught": "Errores",
     "autoRepairs": "Auto-Reparaciones"
+  },
+  "holidays": {
+    "shuffleQuote": "Otro mensaje",
+    "dismiss": "Cerrar",
+    "titles": {
+      "christmas": "Feliz Navidad · Anime Loft",
+      "newyear": "Feliz Año Nuevo · Mensaje para ti",
+      "carnival": "Fiesta de Carnaval",
+      "valentines": "Día del Amor y la Amistad",
+      "junina": "Festival de San Juan",
+      "tanabata": "Festival de las Estrellas",
+      "childrens": "Día de la Niñez",
+      "halloween": "Noche de Halloween",
+      "lunar": "Feliz Año Nuevo Lunar"
+    },
+    "messages": {
+      "christmas": "Luces navideñas, renos, Papá Noel y regalos para celebrar juntos estas fiestas.",
+      "newyear": "¡Feliz Año Nuevo!",
+      "carnival": "¡Confeti de colores y alegría en cada rincón del loft!",
+      "valentines": "Celebra el amor, la amistad y los mejores romances.",
+      "junina": "Banderines de colores y ambiente cálido para disfrutar tus series.",
+      "tanabata": "Pide un deseo bajo el cielo estrellado.",
+      "childrens": "Celebrando las historias que mantienen viva la imaginación.",
+      "halloween": "Elige un misterio sobrenatural para esta noche de octubre.",
+      "lunar": "Prosperidad y noches luminosas en este nuevo ciclo."
+    }
   }
 }

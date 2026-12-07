@@ -303,6 +303,21 @@
       "applyPresetBtn": "適用",
       "presetApplied": "スタイルを適用しました！",
       "presetInvalid": "無効なコードです。"
+    },
+    "holidayLabel": "季節のイベント・祝日",
+    "holidayDesc": "12月24日23時・年末年始・各地のお祭りで自動点灯（プレビュー可）。",
+    "holidayOptions": {
+      "auto": "自動（カレンダー連動）",
+      "christmas": "プレビュー：クリスマス",
+      "newyear": "プレビュー：お正月（花火と応援メッセージ）",
+      "carnival": "プレビュー：カーニバル",
+      "junina": "プレビュー：フラッグ祭り",
+      "valentines": "プレビュー：バレンタイン",
+      "childrens": "プレビュー：こどもの日",
+      "halloween": "プレビュー：ハロウィン",
+      "tanabata": "プレビュー：七夕",
+      "lunar": "プレビュー：旧正月",
+      "off": "オフ"
     }
   },
   "player": {
@@ -762,5 +777,31 @@
     "overflowDetected": "はみ出し検出",
     "errorsCaught": "エラー",
     "autoRepairs": "自動修復"
+  },
+  "holidays": {
+    "shuffleQuote": "別のメッセージ",
+    "dismiss": "閉じる",
+    "titles": {
+      "christmas": "メリークリスマス · Anime Loft",
+      "newyear": "あけましておめでとう · あなたへ",
+      "carnival": "カーニバル祝祭",
+      "valentines": "バレンタイン＆友情の日",
+      "junina": "初夏のお祭り",
+      "tanabata": "七夕・星まつり",
+      "childrens": "こどもの日",
+      "halloween": "ハロウィンナイト",
+      "lunar": "旧正月おめでとう"
+    },
+    "messages": {
+      "christmas": "クリスマスイブ23時からのイルミネーション、トナカイとサンタクロースの冬の贈り物。",
+      "newyear": "新年おめでとうございます！",
+      "carnival": "色とりどりの紙吹雪と楽しいお祝いムード！",
+      "valentines": "大切な人とのあたたかな時間をお楽しみください。",
+      "junina": "カラフルな飾りと穏やかな夜のひととき。",
+      "tanabata": "天の川に願いを込めて。",
+      "childrens": "いつまでも冒険心と夢を大切に。",
+      "halloween": "今夜はちょっと不思議なミステリー作品もおすすめ。",
+      "lunar": "穏やかで実りある一年になりますように。"
+    }
   }
 }

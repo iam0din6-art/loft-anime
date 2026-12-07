@@ -15,6 +15,7 @@ import { DiscordPresenceTracker } from '@/components/discord-presence-tracker';
 import { OfflineIndicator } from '@/components/offline-indicator';
 import { AmbientBackdrop } from '@/components/ambient-backdrop';
 import { GuardianSentinel, LoftGuardianModal, MaintenanceBanner } from '@/components/loft-guardian';
+import { HolidayBanner } from '@/components/holiday-banner';
 import '../globals.css';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -111,6 +112,7 @@ export default async function LocaleLayout({
           <NextIntlClientProvider messages={messages}>
             <AmbientBackdrop />
             <MaintenanceBanner />
+            <HolidayBanner />
             {children}
             <KeyboardNavigation />
             <DiscordPresenceTracker />

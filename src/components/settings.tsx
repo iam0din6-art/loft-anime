@@ -57,6 +57,7 @@ import { GuardianTrigger } from './loft-guardian';
 import { PersonalStudioCard } from './personal-studio-card';
 import type { Theme } from './theme-toggle';
 import { SEASON_OPTIONS, type SeasonPref, applySeasonPref, getSavedSeasonPref } from '@/lib/season';
+import { HOLIDAY_OPTIONS, type HolidayPref, applyHolidayPref, getSavedHolidayPref } from '@/lib/holidays';
 import { SITE_VERSION } from '@/lib/site-status';
 
 type SettingsTab = 'appearance' | 'player' | 'accounts' | 'apps';
@@ -132,6 +133,7 @@ export function Settings() {
   const [tab, setTab] = useState<SettingsTab>('appearance');
   const [theme, setTheme] = useState<Theme>('dark');
   const [seasonPref, setSeasonPref] = useState<SeasonPref>('auto');
+  const [holidayPref, setHolidayPref] = useState<HolidayPref>('auto');
   const [device, setDevice] = useState<'pc' | 'tv' | 'mobile'>('pc');
   const [companionId, setCompanionId] = useState<CompanionId>('nagisa');
   const [kuboStyle, setKuboStyle] = useState<KuboStyle>('classic');
@@ -182,6 +184,7 @@ export function Settings() {
       savedTheme && THEME_OPTIONS.some((x) => x.id === savedTheme) ? savedTheme : 'dark'
     );
     setSeasonPref(getSavedSeasonPref());
+    setHolidayPref(getSavedHolidayPref());
     const dev = localStorage.getItem('loft_device');
     setDevice(dev === 'tv' || dev === 'mobile' ? dev : 'pc');
     const comp = localStorage.getItem('loft_companion');
@@ -795,6 +798,31 @@ setInterval(pollRelay, POLL_MS);
                   </button>
                 );
               })}
+            </div>
+
+            <div className="mt-2 flex flex-col gap-2 border-t border-line/15 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  {t('holidayLabel')}
+                </span>
+                <span className="text-[11px] text-muted">{t('holidayDesc')}</span>
+              </div>
+              <select
+                value={holidayPref}
+                aria-label={t('holidayLabel')}
+                onChange={(e) => {
+                  const next = e.target.value as HolidayPref;
+                  setHolidayPref(next);
+                  applyHolidayPref(next);
+                }}
+                className={selectField}
+              >
+                {HOLIDAY_OPTIONS.map((hp) => (
+                  <option key={hp} value={hp} className="bg-surface text-text">
+                    {t(`holidayOptions.${hp}`)}
+                  </option>
+                ))}
+              </select>
             </div>
           </Card>
 

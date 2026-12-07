@@ -303,6 +303,21 @@
       "applyPresetBtn": "应用",
       "presetApplied": "视觉预设已应用！",
       "presetInvalid": "无效的预设代码。"
+    },
+    "holidayLabel": "节日与纪念日特效",
+    "holidayDesc": "平安夜23点、跨年烟花与全球节日自动触发，也可随时预览。",
+    "holidayOptions": {
+      "auto": "自动（日历同步）",
+      "christmas": "预览：圣诞节（彩灯、驯鹿与圣诞老人）",
+      "newyear": "预览：元旦（烟花与励志寄语）",
+      "carnival": "预览：狂欢节",
+      "junina": "预览：仲夏彩旗节",
+      "valentines": "预览：情人节",
+      "childrens": "预览：儿童节",
+      "halloween": "预览：万圣节",
+      "tanabata": "预览：七夕",
+      "lunar": "预览：农历新年",
+      "off": "关闭"
     }
   },
   "player": {
@@ -762,5 +777,31 @@
     "overflowDetected": "检测到溢出",
     "errorsCaught": "异常数",
     "autoRepairs": "自动修复"
+  },
+  "holidays": {
+    "shuffleQuote": "换一条寄语",
+    "dismiss": "关闭",
+    "titles": {
+      "christmas": "圣诞快乐 · Anime Loft",
+      "newyear": "新年快乐 · 专属寄语",
+      "carnival": "狂欢节庆典",
+      "valentines": "情人节与友谊日",
+      "junina": "仲夏彩旗节",
+      "tanabata": "七夕星夜",
+      "childrens": "儿童节快乐",
+      "halloween": "万圣节之夜",
+      "lunar": "农历新年快乐"
+    },
+    "messages": {
+      "christmas": "平安夜灯光闪烁、驯鹿雪橇划过夜空，祝你度过温暖的圣诞节！",
+      "newyear": "新年快乐！",
+      "carnival": "五彩纸屑飞舞，用欢快的心情追番吧！",
+      "valentines": "分享爱意、友情与温暖动人的番剧时光。",
+      "junina": "彩色小旗迎风飘扬，惬意观影好时光。",
+      "tanabata": "对着夏日星空许下心愿吧。",
+      "childrens": "愿你的好奇心与冒险精神永远闪耀。",
+      "halloween": "十月月色下最适合看一场悬疑或奇幻佳作。",
+      "lunar": "祝你新年万事顺意、平安喜乐。"
+    }
   }
 }

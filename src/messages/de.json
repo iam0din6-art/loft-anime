@@ -303,6 +303,21 @@
       "applyPresetBtn": "Anwenden",
       "presetApplied": "Design angewendet!",
       "presetInvalid": "Ungültiger Design-Code."
+    },
+    "holidayLabel": "Feiertage & Events",
+    "holidayDesc": "Startet automatisch am 24.12. ab 23 Uhr, an Silvester und weiteren Festen.",
+    "holidayOptions": {
+      "auto": "Automatisch (Kalender)",
+      "christmas": "Vorschau: Weihnachten",
+      "newyear": "Vorschau: Neujahr (Feuerwerk)",
+      "carnival": "Vorschau: Karneval",
+      "junina": "Vorschau: Johannisfest",
+      "valentines": "Vorschau: Valentinstag",
+      "childrens": "Vorschau: Kindertag",
+      "halloween": "Vorschau: Halloween",
+      "tanabata": "Vorschau: Tanabata",
+      "lunar": "Vorschau: Mond-Neujahr",
+      "off": "Aus"
     }
   },
   "player": {
@@ -762,5 +777,31 @@
     "overflowDetected": "Überlauf erkannt",
     "errorsCaught": "Fehler",
     "autoRepairs": "Auto-Reparaturen"
+  },
+  "holidays": {
+    "shuffleQuote": "Nächster Spruch",
+    "dismiss": "Schließen",
+    "titles": {
+      "christmas": "Frohe Weihnachten · Anime Loft",
+      "newyear": "Frohes Neues Jahr · Für dich",
+      "carnival": "Karneval-Stimmung",
+      "valentines": "Tag der Liebe & Freundschaft",
+      "junina": "Johannis-Festival",
+      "tanabata": "Tanabata-Sternenfest",
+      "childrens": "Kindertag",
+      "halloween": "Halloween-Nacht",
+      "lunar": "Mond-Neujahr"
+    },
+    "messages": {
+      "christmas": "Weihnachtslichter, Rentierschlitten und festlicher Glanz im gesamten Loft.",
+      "newyear": "Frohes Neues Jahr!",
+      "carnival": "Bunte Konfetti-Stimmung für deine Lieblingsserien!",
+      "valentines": "Feiere Liebe, Freundschaft und zeitlose Geschichten.",
+      "junina": "Bunte Wimpel und gemütliche Feststimmung.",
+      "tanabata": "Wünsch dir etwas unter dem Sternenhimmel.",
+      "childrens": "Für alle Geschichten voller Fantasie und Abenteuer.",
+      "halloween": "Zeit für Mystery- und Gruselklassiker im Oktober.",
+      "lunar": "Viel Glück und Harmonie im neuen Jahr."
+    }
   }
 }

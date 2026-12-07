@@ -303,6 +303,21 @@
       "applyPresetBtn": "Aplicar",
       "presetApplied": "Visual aplicado com sucesso!",
       "presetInvalid": "Código visual inválido."
+    },
+    "holidayLabel": "Datas Comemorativas e Eventos",
+    "holidayDesc": "Ativa sozinho dia 24/12 às 23h, Ano Novo, Carnaval, São João e mais — ou teste agora.",
+    "holidayOptions": {
+      "auto": "Automático (Calendário e Natal dia 24 às 23h)",
+      "christmas": "Prévia: Natal (Pisca-pisca, Papai Noel, Renas e Árvore)",
+      "newyear": "Prévia: Ano Novo (Fogos e Mensagem Motivacional)",
+      "carnival": "Prévia: Carnaval (Confetes festivos)",
+      "junina": "Prévia: Festa Junina / São João (Bandeirinhas)",
+      "valentines": "Prévia: Dia dos Namorados / Valentine (Corações)",
+      "childrens": "Prévia: Dia das Crianças (12/10)",
+      "halloween": "Prévia: Halloween (31/10)",
+      "tanabata": "Prévia: Tanabata (Estrelas)",
+      "lunar": "Prévia: Ano Novo Lunar",
+      "off": "Desligado"
     }
   },
   "player": {
@@ -762,5 +777,31 @@
     "overflowDetected": "Corte na tela",
     "errorsCaught": "Erros",
     "autoRepairs": "Auto-Reparos"
+  },
+  "holidays": {
+    "shuffleQuote": "Outra mensagem",
+    "dismiss": "Fechar",
+    "titles": {
+      "christmas": "Feliz Natal · Anime Loft",
+      "newyear": "Feliz Ano Novo · Mensagem Especial",
+      "carnival": "Clima de Carnaval no Loft",
+      "valentines": "Dia dos Namorados & Amizade",
+      "junina": "Arraiá do Anime Loft · São João",
+      "tanabata": "Festival das Estrelas (Tanabata)",
+      "childrens": "Dia das Crianças · Sonhe Sempre",
+      "halloween": "Noite de Halloween",
+      "lunar": "Feliz Ano Novo Lunar"
+    },
+    "messages": {
+      "christmas": "A magia da véspera e do Natal chegou — pisca-pisca no topo, trenó com renas no céu, árvore e presentes!",
+      "newyear": "Feliz Ano Novo!",
+      "carnival": "Cores, confetes e energia contagiante para curtir suas histórias favoritas!",
+      "valentines": "Que nunca falte carinho, amizade sincera e um bom romance para aquecer o coração.",
+      "junina": "Bandeirinhas no alto e clima quentinho de festa junina para maratonar tranquilo!",
+      "tanabata": "Faça um pedido às estrelas desta noite iluminada.",
+      "childrens": "Celebrando a imaginação, aventura e a criança que vive em cada fã de anime.",
+      "halloween": "Escolha um suspense ou clássico sobrenatural perfeito para a lua de outubro.",
+      "lunar": "Prosperidade, paz e lanternas douradas iluminando seu novo ciclo."
+    }
   }
 }

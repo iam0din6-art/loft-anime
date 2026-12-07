@@ -11,10 +11,21 @@ function isMangaDexHost(host: string): boolean {
   return lower === 'uploads.mangadex.org' || lower.endsWith('.mangadex.network') || lower.endsWith('.mangadex.org');
 }
 
+function isMangaPillHost(host: string): boolean {
+  const lower = host.toLowerCase();
+  return (
+    lower === 'mangapill.com' ||
+    lower.endsWith('.mangapill.com') ||
+    lower === 'readdetectiveconan.com' ||
+    lower.endsWith('.readdetectiveconan.com')
+  );
+}
+
 function isAllowedMangaImageHost(host: string): boolean {
   const lower = host.toLowerCase();
   return (
     isMangaDexHost(lower) ||
+    isMangaPillHost(lower) ||
     lower.endsWith('.anilist.co') ||
     lower === 'weebcentral.com' ||
     lower.endsWith('.weebcentral.com') ||
@@ -41,7 +52,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Blocked or invalid image URL' }, { status: 400 });
   }
 
-  const referer = isMangaDexHost(parsed.hostname) ? 'https://mangadex.org/' : 'https://weebcentral.com/';
+  const referer = isMangaDexHost(parsed.hostname)
+    ? 'https://mangadex.org/'
+    : isMangaPillHost(parsed.hostname)
+      ? 'https://mangapill.com/'
+      : 'https://weebcentral.com/';
 
   try {
     const upstream = await fetch(parsed.toString(), {

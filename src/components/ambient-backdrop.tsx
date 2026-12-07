@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from '@/i18n/navigation';
 import { type SeasonId, getSavedSeasonPref, resolveSeason } from '@/lib/season';
 import { type ParticlesLevel, loadPersonalization } from '@/lib/personalization';
+import { type HolidayId, getSavedHolidayPref, resolveHoliday } from '@/lib/holidays';
 
 interface Particle {
   x: number;
@@ -20,6 +21,17 @@ interface Particle {
   tintIdx: number;
 }
 
+interface FireworkSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  rgb: string;
+  size: number;
+}
+
 function drawBranchedSnowflake(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -34,21 +46,29 @@ function drawBranchedSnowflake(
   ctx.rotate(rot);
   ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
   ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(0.9, r * 0.24);
-  const arm = r * 1.95;
-  const branchPos = arm * 0.56;
-  const branchLen = arm * 0.34;
+  ctx.lineWidth = Math.max(1, r * 0.23);
+  const arm = r * 2.05;
+  const branchPos = arm * 0.52;
+  const branchLen = arm * 0.36;
 
   for (let i = 0; i < 6; i++) {
     ctx.rotate(Math.PI / 3);
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(arm, 0);
-    if (r >= 2.7) {
+    if (r >= 2.4) {
       ctx.moveTo(branchPos, 0);
-      ctx.lineTo(branchPos + branchLen * 0.65, -branchLen * 0.55);
+      ctx.lineTo(branchPos + branchLen * 0.65, -branchLen * 0.58);
       ctx.moveTo(branchPos, 0);
-      ctx.lineTo(branchPos + branchLen * 0.65, branchLen * 0.55);
+      ctx.lineTo(branchPos + branchLen * 0.65, branchLen * 0.58);
+    }
+    if (r >= 3.8) {
+      const tipPos = arm * 0.78;
+      const tipLen = arm * 0.2;
+      ctx.moveTo(tipPos, 0);
+      ctx.lineTo(tipPos + tipLen * 0.6, -tipLen * 0.55);
+      ctx.moveTo(tipPos, 0);
+      ctx.lineTo(tipPos + tipLen * 0.6, tipLen * 0.55);
     }
     ctx.stroke();
   }
@@ -64,7 +84,7 @@ function drawSakuraPetal(
   rgb: string,
   alpha: number
 ) {
-  const s = r * 1.35;
+  const s = r * 1.45;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
@@ -86,7 +106,7 @@ function drawAutumnLeaf(
   rgb: string,
   alpha: number
 ) {
-  const s = r * 1.45;
+  const s = r * 1.5;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
@@ -107,11 +127,53 @@ function drawAutumnLeaf(
   ctx.restore();
 }
 
+function drawHeart(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number,
+  rgb: string,
+  alpha: number
+) {
+  const s = r * 1.25;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot * 0.25);
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.35);
+  ctx.bezierCurveTo(-s * 1.1, -s * 0.5, -s * 0.4, -s * 1.2, 0, -s * 0.45);
+  ctx.bezierCurveTo(s * 0.4, -s * 1.2, s * 1.1, -s * 0.5, 0, s * 0.35);
+  ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawConfetti(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number,
+  rgb: string,
+  alpha: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+  ctx.fillRect(-r * 1.1, -r * 0.55, r * 2.2, r * 1.1);
+  ctx.restore();
+}
+
+const FESTIVE_PALETTE = ['251, 191, 36', '244, 63, 94', '56, 189, 248', '52, 211, 153', '192, 132, 252'];
+
 export function AmbientBackdrop() {
   const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const disabled = pathname.startsWith('/watch');
   const [activeSeason, setActiveSeason] = useState<SeasonId>(() => resolveSeason(getSavedSeasonPref()));
+  const [activeHoliday, setActiveHoliday] = useState<HolidayId | null>(() => resolveHoliday(getSavedHolidayPref()));
   const [introActive, setIntroActive] = useState(false);
   const [seasonalDecor, setSeasonalDecor] = useState(true);
   const [wallpaperUrl, setWallpaperUrl] = useState('');
@@ -134,9 +196,11 @@ export function AmbientBackdrop() {
     let isLight = false;
     let isCafe = false;
     let season: SeasonId = resolveSeason(getSavedSeasonPref());
+    let holiday: HolidayId | null = resolveHoliday(getSavedHolidayPref());
     let particlesLevel: ParticlesLevel = loadPersonalization().particles;
     let introTimer: number | null = null;
     let gustUntil = 0;
+    let nextFireworkAt = 0;
 
     function syncThemeAndSeason(triggerGust = false) {
       const cs = getComputedStyle(document.documentElement);
@@ -155,6 +219,14 @@ export function AmbientBackdrop() {
       }
       setActiveSeason(season);
 
+      holiday = resolveHoliday(getSavedHolidayPref());
+      setActiveHoliday(holiday);
+      if (holiday) {
+        document.documentElement.setAttribute('data-holiday', holiday);
+      } else {
+        document.documentElement.removeAttribute('data-holiday');
+      }
+
       const pState = loadPersonalization();
       particlesLevel = pState.particles;
       setSeasonalDecor(pState.seasonalDecor);
@@ -168,32 +240,66 @@ export function AmbientBackdrop() {
 
     const particles: Particle[] = [];
     const gustParticles: Particle[] = [];
+    const fireworkSparks: FireworkSpark[] = [];
 
     function makeParticle(randomY = false, isGust = false): Particle {
-      const depth = 0.55 + Math.random() * 0.75;
+      const depth = 0.6 + Math.random() * 0.8;
+      const isSnow = season === 'winter' || holiday === 'christmas';
       return {
         x: isGust ? -40 + Math.random() * (width + 80) : Math.random() * (width || 1200),
         y: isGust ? -20 - Math.random() * (height * 0.45) : randomY ? Math.random() * (height || 800) : -20,
-        r: isGust ? 2 + Math.random() * 3.1 : 1.3 + Math.random() * 2.8 * depth,
-        vx: isGust ? 1.1 + Math.random() * 2.1 : (Math.random() - 0.5) * 0.42 * depth,
-        vy: isGust ? 1.7 + Math.random() * 2.2 : (0.4 + Math.random() * 0.75) * depth,
-        alpha: isGust ? 0.42 + Math.random() * 0.45 : 0.28 + Math.random() * 0.46,
+        r: isSnow
+          ? isGust
+            ? 2.4 + Math.random() * 3.6
+            : 1.6 + Math.random() * 3.5 * depth
+          : isGust
+            ? 2 + Math.random() * 3.1
+            : 1.4 + Math.random() * 2.8 * depth,
+        vx: isGust ? 1.1 + Math.random() * 2.1 : (Math.random() - 0.5) * 0.44 * depth,
+        vy: isGust ? 1.7 + Math.random() * 2.2 : (0.42 + Math.random() * 0.78) * depth,
+        alpha: isGust ? 0.46 + Math.random() * 0.45 : 0.32 + Math.random() * 0.48,
         phase: Math.random() * Math.PI * 2,
-        hi: Math.random() > 0.38,
+        hi: Math.random() > 0.35,
         rot: Math.random() * Math.PI * 2,
         vrot: (Math.random() - 0.5) * 0.036,
         depth,
-        tintIdx: Math.floor(Math.random() * 3)
+        tintIdx: Math.floor(Math.random() * 5)
       };
+    }
+
+    function spawnFireworkBurst(cx?: number, cy?: number) {
+      if (fireworkSparks.length > 260) return;
+      const originX = cx ?? width * (0.14 + Math.random() * 0.72);
+      const originY = cy ?? height * (0.12 + Math.random() * 0.38);
+      const baseRgb = FESTIVE_PALETTE[Math.floor(Math.random() * FESTIVE_PALETTE.length)];
+      const count = 26 + Math.floor(Math.random() * 14);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+        const speed = 1.6 + Math.random() * 2.9;
+        fireworkSparks.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 48 + Math.random() * 24,
+          rgb: Math.random() > 0.28 ? baseRgb : '255, 255, 255',
+          size: 1.6 + Math.random() * 1.5
+        });
+      }
     }
 
     function startSeasonalGust() {
       if (reduced) return;
       gustUntil = performance.now() + 2800;
       gustParticles.length = 0;
-      const count = Math.min(64, Math.max(28, Math.floor((width || 1000) / 22)));
+      const count = Math.min(72, Math.max(32, Math.floor((width || 1000) / 20)));
       for (let i = 0; i < count; i++) {
         gustParticles.push(makeParticle(false, true));
+      }
+      if (holiday === 'newyear') {
+        spawnFireworkBurst(width * 0.28, height * 0.24);
+        spawnFireworkBurst(width * 0.72, height * 0.22);
       }
       setIntroActive(true);
       if (introTimer) window.clearTimeout(introTimer);
@@ -212,9 +318,10 @@ export function AmbientBackdrop() {
       ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const multiplier =
-        particlesLevel === 'off' ? 0 : particlesLevel === 'subtle' ? 0.45 : particlesLevel === 'rich' ? 1.65 : 1;
-      const baseCount = Math.min(118, Math.max(52, Math.floor((width * height) / 14500)));
-      const targetCount = Math.round(baseCount * multiplier);
+        particlesLevel === 'off' ? 0 : particlesLevel === 'subtle' ? 0.48 : particlesLevel === 'rich' ? 1.7 : 1.08;
+      const seasonBoost = season === 'winter' || holiday === 'christmas' ? 1.25 : 1;
+      const baseCount = Math.min(130, Math.max(58, Math.floor((width * height) / 13000)));
+      const targetCount = Math.round(baseCount * multiplier * seasonBoost);
       while (particles.length < targetCount) {
         particles.push(makeParticle(true));
       }
@@ -241,11 +348,16 @@ export function AmbientBackdrop() {
     });
     themeObs.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-season']
+      attributeFilter: ['data-theme', 'data-season', 'data-holiday']
     });
 
     function onSeasonChanged() {
       syncThemeAndSeason(loadPersonalization().entranceEffect);
+      resize();
+    }
+    function onHolidayChanged() {
+      syncThemeAndSeason(loadPersonalization().entranceEffect);
+      resize();
     }
     function onReplayEntrance() {
       syncThemeAndSeason(true);
@@ -255,8 +367,20 @@ export function AmbientBackdrop() {
       resize();
     }
     window.addEventListener('loft:season-changed', onSeasonChanged);
+    window.addEventListener('loft:holiday-changed', onHolidayChanged);
     window.addEventListener('loft:replay-entrance', onReplayEntrance);
     window.addEventListener('loft:personalization-changed', onPersonalizationChanged);
+
+    // Re-evaluate Dec 24 23:00 rollover once per minute
+    const clockInterval = window.setInterval(() => {
+      if (getSavedHolidayPref() === 'auto') {
+        const nextHol = resolveHoliday('auto');
+        if (nextHol !== holiday) {
+          syncThemeAndSeason(true);
+          resize();
+        }
+      }
+    }, 60000);
 
     function onMotionChange(e: MediaQueryListEvent) {
       reduced = e.matches;
@@ -268,31 +392,50 @@ export function AmbientBackdrop() {
 
     function renderParticle(p: Particle, a: number) {
       if (!ctx) return;
-      if (season === 'winter') {
+
+      if (holiday === 'valentines') {
+        const heartPalette = ['244, 63, 94', '251, 113, 133', '244, 114, 182'];
+        drawHeart(ctx, p.x, p.y, p.r, p.rot, heartPalette[p.tintIdx % 3], a * 0.88);
+        return;
+      }
+      if (holiday === 'carnival' || holiday === 'newyear' || holiday === 'childrens') {
+        if (p.tintIdx % 2 === 0) {
+          drawConfetti(ctx, p.x, p.y, p.r, p.rot, FESTIVE_PALETTE[p.tintIdx % FESTIVE_PALETTE.length], a * 0.92);
+          return;
+        }
+      }
+
+      if (season === 'winter' || holiday === 'christmas') {
         const snowPalette = ['240, 249, 255', '224, 242, 254', '255, 255, 255'];
-        const snowRgb = snowPalette[p.tintIdx] || '240, 249, 255';
-        if (p.r > 2.2) {
+        const snowRgb = snowPalette[p.tintIdx % 3] || '240, 249, 255';
+        if (p.r > 2.0) {
           drawBranchedSnowflake(ctx, p.x, p.y, p.r, p.rot, snowRgb, a);
         } else {
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * 0.95, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${snowRgb}, ${a.toFixed(3)})`;
           ctx.fill();
         }
       } else if (season === 'spring') {
         const petalPalette = ['251, 207, 232', '244, 114, 182', '253, 242, 248'];
-        const petalRgb = petalPalette[p.tintIdx] || '251, 207, 232';
+        const petalRgb = petalPalette[p.tintIdx % 3] || '251, 207, 232';
         drawSakuraPetal(ctx, p.x, p.y, p.r, p.rot, petalRgb, a * 0.92);
       } else if (season === 'autumn') {
         const leafPalette = ['251, 146, 60', '234, 88, 12', '245, 158, 11'];
-        const leafRgb = leafPalette[p.tintIdx] || '251, 146, 60';
+        const leafRgb = leafPalette[p.tintIdx % 3] || '251, 146, 60';
         drawAutumnLeaf(ctx, p.x, p.y, p.r, p.rot, leafRgb, a * 0.9);
       } else {
-        const rgb = isCafe ? (p.hi ? '245, 182, 96' : '217, 119, 6') : p.hi ? accentHi : accent;
-        if (p.r > 2.1) {
+        // Summer: golden sun-motes & beach sea-glass sparkles
+        const summerPalette = ['251, 191, 36', '56, 189, 248', '253, 224, 71'];
+        const rgb = isCafe
+          ? p.hi
+            ? '245, 182, 96'
+            : '217, 119, 6'
+          : summerPalette[p.tintIdx % 3] || accentHi || accent;
+        if (p.r > 2.0) {
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * 2.7, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${rgb}, ${(a * 0.2).toFixed(3)})`;
+          ctx.arc(p.x, p.y, p.r * 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
           ctx.fill();
         }
         ctx.beginPath();
@@ -310,7 +453,13 @@ export function AmbientBackdrop() {
       ctx.clearRect(0, 0, width, height);
 
       const opacityScale = isLight ? 0.56 : 1;
-      const falling = season === 'winter' || season === 'spring' || season === 'autumn';
+      const falling =
+        season === 'winter' ||
+        season === 'spring' ||
+        season === 'autumn' ||
+        holiday === 'christmas' ||
+        holiday === 'carnival' ||
+        holiday === 'newyear';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -319,28 +468,53 @@ export function AmbientBackdrop() {
           p.rot += p.vrot * dt;
 
           if (falling) {
-            const sway = Math.sin(p.phase) * (season === 'spring' ? 0.55 : season === 'autumn' ? 0.62 : 0.38);
-            const speedY = season === 'winter' ? p.vy * 0.88 : season === 'spring' ? p.vy * 0.92 : p.vy * 1.05;
+            const sway = Math.sin(p.phase) * (season === 'spring' ? 0.58 : season === 'autumn' ? 0.62 : 0.42);
+            const speedY = season === 'winter' ? p.vy * 0.92 : season === 'spring' ? p.vy * 0.92 : p.vy * 1.05;
             p.x += (p.vx + sway) * dt;
             p.y += speedY * dt;
-            if (p.y > height + 20) {
-              p.y = -18;
+            if (p.y > height + 22) {
+              p.y = -20;
               p.x = Math.random() * width;
             }
           } else {
-            p.x += (p.vx + Math.sin(p.phase) * 0.2) * dt;
-            p.y -= (0.22 + (p.vy % 0.44)) * dt;
-            if (p.y < -18) {
-              p.y = height + 18;
+            p.x += (p.vx + Math.sin(p.phase) * 0.22) * dt;
+            p.y -= (0.24 + (p.vy % 0.45)) * dt;
+            if (p.y < -20) {
+              p.y = height + 20;
               p.x = Math.random() * width;
             }
           }
-          if (p.x < -20) p.x = width + 20;
-          if (p.x > width + 20) p.x = -20;
+          if (p.x < -22) p.x = width + 22;
+          if (p.x > width + 22) p.x = -22;
         }
 
         const twinkle = 0.72 + 0.28 * Math.sin(p.phase);
         renderParticle(p, p.alpha * twinkle * opacityScale);
+      }
+
+      // New Year Fireworks bursts
+      if (!reduced && (holiday === 'newyear' || holiday === 'tanabata') && particlesLevel !== 'off') {
+        if (now >= nextFireworkAt) {
+          spawnFireworkBurst();
+          nextFireworkAt = now + (holiday === 'newyear' ? 1400 + Math.random() * 1400 : 3200);
+        }
+        for (let i = fireworkSparks.length - 1; i >= 0; i--) {
+          const sp = fireworkSparks[i];
+          sp.life += dt;
+          if (sp.life >= sp.maxLife) {
+            fireworkSparks.splice(i, 1);
+            continue;
+          }
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.vy += 0.032 * dt;
+          sp.vx *= 0.985;
+          const fade = Math.max(0, 1 - sp.life / sp.maxLife);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.size * (0.6 + fade * 0.5), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${sp.rgb}, ${(fade * 0.85 * opacityScale).toFixed(3)})`;
+          ctx.fill();
+        }
       }
 
       // Render non-blocking seasonal entrance flurry ("nevasca de leve")
@@ -352,18 +526,20 @@ export function AmbientBackdrop() {
           gp.phase += 0.04 * dt;
           gp.rot += gp.vrot * 1.8 * dt;
           gp.x += (gp.vx + Math.sin(gp.phase) * 0.9) * dt;
-          gp.y += (season === 'summer' ? -gp.vy * 0.85 : gp.vy) * dt;
+          gp.y += (season === 'summer' && !holiday ? -gp.vy * 0.85 : gp.vy) * dt;
           renderParticle(gp, gp.alpha * fade * opacityScale);
         }
       } else if (gustParticles.length > 0) {
         gustParticles.length = 0;
       }
 
-      if (isCafe && !reduced) {
-        ctx.strokeStyle = `rgba(245, 182, 96, ${(0.08 * opacityScale).toFixed(3)})`;
+      if ((isCafe || season === 'autumn') && !reduced && particlesLevel !== 'off') {
+        const rainAlpha = isCafe ? 0.08 : 0.035;
+        ctx.strokeStyle = `rgba(245, 182, 96, ${(rainAlpha * opacityScale).toFixed(3)})`;
         ctx.lineWidth = 1;
-        const rainShift = (now * 0.25) % 90;
-        for (let r = 0; r < 16; r++) {
+        const rainShift = (now * 0.24) % 90;
+        const streaks = isCafe ? 16 : 8;
+        for (let r = 0; r < streaks; r++) {
           const rx = ((r * 137) % Math.max(400, width)) + 10;
           const ry = ((r * 89 + rainShift * (1.2 + (r % 3) * 0.25)) % (height + 80)) - 40;
           ctx.beginPath();
@@ -391,9 +567,11 @@ export function AmbientBackdrop() {
 
     return () => {
       cancelAnimationFrame(raf);
+      window.clearInterval(clockInterval);
       if (introTimer) window.clearTimeout(introTimer);
       themeObs.disconnect();
       window.removeEventListener('loft:season-changed', onSeasonChanged);
+      window.removeEventListener('loft:holiday-changed', onHolidayChanged);
       window.removeEventListener('loft:replay-entrance', onReplayEntrance);
       window.removeEventListener('loft:personalization-changed', onPersonalizationChanged);
       motionQuery.removeEventListener('change', onMotionChange);
@@ -421,53 +599,171 @@ export function AmbientBackdrop() {
         <div className="loft-aurora-side" />
         <canvas ref={canvasRef} className="block h-full w-full" />
 
-        {/* Subtle, zero-interference bottom corner seasonal snow/petals silhouettes */}
-        {seasonalDecor && activeSeason === 'winter' && (
+        {/* SEASONAL NON-BLOCKING CORNER ARTWORK */}
+        {seasonalDecor && (activeSeason === 'winter' || activeHoliday === 'christmas') && (
           <>
-            <svg
-              viewBox="0 0 240 64"
-              className="pointer-events-none fixed bottom-0 start-0 h-14 w-52 opacity-50 sm:h-16 sm:w-64"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0 64 L0 26 Q38 8 84 28 T168 38 Q208 42 240 64 Z"
-                fill="rgba(224,242,254,0.16)"
-              />
-              <path
-                d="M0 64 L0 40 Q48 26 98 44 T192 54 Q218 56 240 64 Z"
-                fill="rgba(248,250,255,0.22)"
-              />
+            <svg viewBox="0 0 240 64" className="pointer-events-none fixed bottom-0 start-0 h-14 w-52 opacity-55 sm:h-16 sm:w-64" preserveAspectRatio="none">
+              <path d="M0 64 L0 24 Q38 6 84 26 T168 38 Q208 42 240 64 Z" fill="rgba(224,242,254,0.18)" />
+              <path d="M0 64 L0 40 Q48 26 98 44 T192 54 Q218 56 240 64 Z" fill="rgba(248,250,255,0.24)" />
             </svg>
-            <svg
-              viewBox="0 0 240 64"
-              className="pointer-events-none fixed bottom-0 end-0 h-14 w-52 -scale-x-100 opacity-50 sm:h-16 sm:w-64"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0 64 L0 26 Q38 8 84 28 T168 38 Q208 42 240 64 Z"
-                fill="rgba(224,242,254,0.16)"
-              />
-              <path
-                d="M0 64 L0 40 Q48 26 98 44 T192 54 Q218 56 240 64 Z"
-                fill="rgba(248,250,255,0.22)"
-              />
+            <svg viewBox="0 0 240 64" className="pointer-events-none fixed bottom-0 end-0 h-14 w-52 -scale-x-100 opacity-55 sm:h-16 sm:w-64" preserveAspectRatio="none">
+              <path d="M0 64 L0 24 Q38 6 84 26 T168 38 Q208 42 240 64 Z" fill="rgba(224,242,254,0.18)" />
+              <path d="M0 64 L0 40 Q48 26 98 44 T192 54 Q218 56 240 64 Z" fill="rgba(248,250,255,0.24)" />
             </svg>
           </>
         )}
+
+        {/* Spring: Cherry Blossom (Cerejeiras) branches framing corners */}
+        {seasonalDecor && activeSeason === 'spring' && (
+          <>
+            <svg viewBox="0 0 260 150" className="pointer-events-none fixed end-0 top-14 h-36 w-56 opacity-55 sm:h-44 sm:w-64">
+              <path d="M260 18 Q185 36 125 68 Q95 82 48 92" stroke="rgba(120,70,82,0.55)" strokeWidth="4" fill="none" strokeLinecap="round" />
+              <path d="M185 36 Q155 18 122 14" stroke="rgba(120,70,82,0.45)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <circle cx="220" cy="28" r="14" fill="rgba(244,114,182,0.34)" />
+              <circle cx="194" cy="36" r="17" fill="rgba(251,207,232,0.42)" />
+              <circle cx="164" cy="50" r="13" fill="rgba(244,114,182,0.36)" />
+              <circle cx="128" cy="20" r="11" fill="rgba(251,207,232,0.4)" />
+              <circle cx="105" cy="72" r="14" fill="rgba(244,114,182,0.35)" />
+              <circle cx="60" cy="90" r="10" fill="rgba(251,207,232,0.42)" />
+            </svg>
+            <svg viewBox="0 0 240 120" className="pointer-events-none fixed bottom-0 start-0 h-28 w-48 opacity-45 sm:h-32 sm:w-56">
+              <path d="M0 105 Q65 88 128 62 Q155 52 185 34" stroke="rgba(120,70,82,0.5)" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+              <circle cx="38" cy="96" r="15" fill="rgba(244,114,182,0.34)" />
+              <circle cx="78" cy="82" r="13" fill="rgba(251,207,232,0.4)" />
+              <circle cx="128" cy="60" r="14" fill="rgba(244,114,182,0.35)" />
+              <circle cx="174" cy="40" r="10" fill="rgba(251,207,232,0.4)" />
+            </svg>
+          </>
+        )}
+
+        {/* Summer: Beach ocean horizon waves & palm silhouette (Praia & Férias) */}
+        {seasonalDecor && activeSeason === 'summer' && (
+          <>
+            <svg viewBox="0 0 360 56" className="pointer-events-none fixed inset-x-0 bottom-0 h-12 w-full opacity-45" preserveAspectRatio="none">
+              <path d="M0 56 L0 32 Q60 14 120 32 T240 32 T360 32 L360 56 Z" fill="rgba(56,189,248,0.16)" />
+              <path d="M0 56 L0 42 Q80 28 160 42 T320 40 L360 44 L360 56 Z" fill="rgba(251,191,36,0.16)" />
+            </svg>
+            <svg viewBox="0 0 140 160" className="pointer-events-none fixed bottom-0 start-0 h-32 w-28 opacity-30 sm:h-40 sm:w-36">
+              <path d="M22 160 Q32 105 46 62" stroke="rgba(16,185,129,0.55)" strokeWidth="4.5" fill="none" />
+              <path d="M46 62 Q15 48 6 64 Q26 62 46 62 Z" fill="rgba(52,211,153,0.45)" />
+              <path d="M46 62 Q38 26 18 22 Q40 42 46 62 Z" fill="rgba(16,185,129,0.48)" />
+              <path d="M46 62 Q78 24 98 36 Q72 48 46 62 Z" fill="rgba(52,211,153,0.45)" />
+              <path d="M46 62 Q88 58 106 78 Q74 70 46 62 Z" fill="rgba(16,185,129,0.45)" />
+            </svg>
+          </>
+        )}
+
+        {/* Autumn: Steaming Coffee Cup & Start of the Chill (Café & Início do Frio) */}
+        {seasonalDecor && activeSeason === 'autumn' && (
+          <svg viewBox="0 0 140 140" className="pointer-events-none fixed bottom-2 end-3 h-24 w-24 opacity-40 sm:h-28 sm:w-28">
+            <path d="M44 54 Q38 40 46 28 Q52 18 46 8" stroke="rgba(251,191,36,0.55)" strokeWidth="2.5" fill="none" strokeLinecap="round" className="loft-coffee-steam" />
+            <path d="M64 52 Q58 38 66 26 Q72 16 66 6" stroke="rgba(245,158,11,0.5)" strokeWidth="2.5" fill="none" strokeLinecap="round" className="loft-coffee-steam" />
+            <path d="M30 66 L82 66 L76 106 Q74 116 56 116 Q38 116 36 106 Z" fill="rgba(217,119,6,0.34)" stroke="rgba(251,191,36,0.55)" strokeWidth="2" />
+            <path d="M81 74 Q98 74 98 88 Q98 100 79 100" fill="none" stroke="rgba(251,191,36,0.55)" strokeWidth="3" strokeLinecap="round" />
+            <ellipse cx="56" cy="120" rx="34" ry="5" fill="rgba(245,158,11,0.28)" />
+          </svg>
+        )}
+
+        {/* HOLIDAY OVERLAYS */}
+        {/* Christmas Eve (23h+) & Dec 25: Flying Santa & Reindeer Sleigh + Corner Tree & Gifts */}
+        {activeHoliday === 'christmas' && (
+          <>
+            <div className="loft-santa-flight pointer-events-none fixed top-20 start-0 h-16 w-48 opacity-45">
+              <svg viewBox="0 0 220 64" className="h-full w-full">
+                {/* Sleigh + Santa */}
+                <path d="M12 46 Q24 54 48 52 L56 42 L20 42 Z" fill="rgba(239,68,68,0.8)" />
+                <circle cx="32" cy="34" r="6" fill="rgba(254,226,226,0.9)" />
+                <path d="M26 32 L38 32 L32 22 Z" fill="rgba(239,68,68,0.9)" />
+                {/* Reins */}
+                <path d="M54 44 L175 34" stroke="rgba(251,191,36,0.6)" strokeWidth="1.2" />
+                {/* Reindeer silhouettes */}
+                <g fill="rgba(245,158,11,0.85)">
+                  <ellipse cx="102" cy="38" rx="9" ry="5" />
+                  <circle cx="112" cy="31" r="3.5" />
+                  <ellipse cx="140" cy="34" rx="9" ry="5" />
+                  <circle cx="150" cy="27" r="3.5" />
+                  <ellipse cx="178" cy="32" rx="9" ry="5" />
+                  <circle cx="188" cy="25" r="3.5" />
+                  <circle cx="192" cy="25" r="2" fill="rgba(239,68,68,0.95)" />
+                </g>
+              </svg>
+            </div>
+
+            {/* Corner Christmas Tree & Gifts */}
+            <svg viewBox="0 0 140 160" className="pointer-events-none fixed bottom-2 start-2 h-28 w-24 opacity-45 sm:h-36 sm:w-32">
+              <polygon points="56,18 28,62 84,62" fill="rgba(16,185,129,0.55)" />
+              <polygon points="56,42 20,92 92,92" fill="rgba(16,185,129,0.62)" />
+              <polygon points="56,70 12,124 100,124" fill="rgba(5,150,105,0.68)" />
+              <rect x="48" y="124" width="16" height="22" fill="rgba(146,64,14,0.7)" />
+              <circle cx="56" cy="14" r="5" fill="rgba(251,191,36,0.95)" />
+              <circle cx="44" cy="54" r="3" fill="rgba(239,68,68,0.9)" />
+              <circle cx="68" cy="80" r="3" fill="rgba(251,191,36,0.9)" />
+              <circle cx="38" cy="108" r="3" fill="rgba(56,189,248,0.9)" />
+              {/* Gift boxes */}
+              <rect x="86" y="126" width="22" height="20" rx="2" fill="rgba(239,68,68,0.75)" />
+              <rect x="95" y="126" width="4" height="20" fill="rgba(251,191,36,0.9)" />
+              <rect x="112" y="132" width="18" height="14" rx="2" fill="rgba(59,130,246,0.75)" />
+              <rect x="119" y="132" width="4" height="14" fill="rgba(251,191,36,0.9)" />
+            </svg>
+          </>
+        )}
+
+        {/* Halloween corner pumpkin & bats */}
+        {activeHoliday === 'halloween' && (
+          <svg viewBox="0 0 140 120" className="pointer-events-none fixed bottom-2 end-3 h-24 w-28 opacity-50">
+            <ellipse cx="70" cy="84" rx="34" ry="26" fill="rgba(234,88,12,0.55)" />
+            <rect x="65" y="50" width="10" height="12" rx="2" fill="rgba(22,101,52,0.8)" />
+            <polygon points="52,78 60,72 62,82" fill="rgba(253,224,71,0.85)" />
+            <polygon points="88,78 80,72 78,82" fill="rgba(253,224,71,0.85)" />
+            <path d="M52 94 Q70 104 88 94" stroke="rgba(253,224,71,0.85)" strokeWidth="4" fill="none" strokeLinecap="round" />
+          </svg>
+        )}
       </div>
+
+      {/* Top Twinkling Christmas Lights (Pisca-pisca) OR Festa Junina Flags */}
+      {activeHoliday === 'christmas' && (
+        <div aria-hidden="true" className="loft-holiday-lights pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-around overflow-hidden px-2">
+          {Array.from({ length: 18 }).map((_, idx) => (
+            <span
+              key={idx}
+              className="loft-light-bulb"
+              style={{ animationDelay: `${(idx % 4) * 0.4}s` }}
+            />
+          ))}
+        </div>
+      )}
+
+      {activeHoliday === 'junina' && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-between overflow-hidden px-1">
+          {Array.from({ length: 20 }).map((_, idx) => (
+            <span
+              key={idx}
+              className="h-4 w-3.5 opacity-80"
+              style={{
+                backgroundColor: ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#ec4899'][idx % 5],
+                clipPath: 'polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%)'
+              }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Gentle non-blocking entrance breeze shimmer halo */}
       {introActive && (
         <div
           aria-hidden="true"
           className={`pointer-events-none fixed inset-0 z-[55] transition-opacity duration-1000 ${
-            activeSeason === 'winter'
-              ? 'shadow-[inset_0_0_95px_rgba(186,230,253,0.34)]'
-              : activeSeason === 'spring'
-                ? 'shadow-[inset_0_0_95px_rgba(244,114,182,0.24)]'
-                : activeSeason === 'autumn'
-                  ? 'shadow-[inset_0_0_95px_rgba(249,115,22,0.24)]'
-                  : 'shadow-[inset_0_0_95px_rgba(251,191,36,0.22)]'
+            activeHoliday === 'christmas'
+              ? 'shadow-[inset_0_0_105px_rgba(239,68,68,0.28)]'
+              : activeHoliday === 'newyear'
+                ? 'shadow-[inset_0_0_105px_rgba(251,191,36,0.34)]'
+                : activeSeason === 'winter'
+                  ? 'shadow-[inset_0_0_95px_rgba(186,230,253,0.36)]'
+                  : activeSeason === 'spring'
+                    ? 'shadow-[inset_0_0_95px_rgba(244,114,182,0.26)]'
+                    : activeSeason === 'autumn'
+                      ? 'shadow-[inset_0_0_95px_rgba(249,115,22,0.26)]'
+                      : 'shadow-[inset_0_0_95px_rgba(56,189,248,0.26)]'
           }`}
         />
       )}

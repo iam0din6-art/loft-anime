@@ -303,6 +303,21 @@
       "applyPresetBtn": "Appliquer",
       "presetApplied": "Style appliqué !",
       "presetInvalid": "Code de style invalide."
+    },
+    "holidayLabel": "Fêtes et Événements",
+    "holidayDesc": "S’active automatiquement le 24/12 dès 23h, au Nouvel An et lors des fêtes.",
+    "holidayOptions": {
+      "auto": "Automatique (Calendrier)",
+      "christmas": "Aperçu : Noël",
+      "newyear": "Aperçu : Nouvel An",
+      "carnival": "Aperçu : Carnaval",
+      "junina": "Aperçu : Saint-Jean",
+      "valentines": "Aperçu : Saint-Valentin",
+      "childrens": "Aperçu : Journée des Enfants",
+      "halloween": "Aperçu : Halloween",
+      "tanabata": "Aperçu : Tanabata",
+      "lunar": "Aperçu : Nouvel An Lunaire",
+      "off": "Désactivé"
     }
   },
   "player": {
@@ -762,5 +777,31 @@
     "overflowDetected": "Débordement",
     "errorsCaught": "Erreurs",
     "autoRepairs": "Auto-Réparations"
+  },
+  "holidays": {
+    "shuffleQuote": "Autre message",
+    "dismiss": "Fermer",
+    "titles": {
+      "christmas": "Joyeux Noël · Anime Loft",
+      "newyear": "Bonne Année · Vœux pour vous",
+      "carnival": "Carnaval Festif",
+      "valentines": "Saint-Valentin & Amitié",
+      "junina": "Fête de la Saint-Jean",
+      "tanabata": "Festival de Tanabata",
+      "childrens": "Journée des Enfants",
+      "halloween": "Nuit d’Halloween",
+      "lunar": "Nouvel An Lunaire"
+    },
+    "messages": {
+      "christmas": "Guirlandes scintillantes, traîneau du Père Noël et douce magie de Noël.",
+      "newyear": "Bonne Année !",
+      "carnival": "Confettis et bonne humeur partout sur Anime Loft !",
+      "valentines": "Célébrez l’amour et l’amitié avec vos animés préférés.",
+      "junina": "Banderoles colorées et ambiance chaleureuse.",
+      "tanabata": "Faites un vœu sous les étoiles.",
+      "childrens": "Gardons intacte la magie de l’aventure.",
+      "halloween": "Une soirée parfaite pour un animé fantastique ou mystère.",
+      "lunar": "Paix et prospérité pour cette nouvelle année."
+    }
   }
 }
