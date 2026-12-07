@@ -247,6 +247,62 @@
       "spring": "봄 (벚꽃)",
       "summer": "여름",
       "autumn": "가을"
+    },
+    "studio": {
+      "title": "개인 비주얼 스튜디오",
+      "desc": "사이트 구석구석을 나만의 스타일로 꾸며보세요: 강조 색상, 모서리, 밀도, 글꼴, 배경 이미지.",
+      "reset": "초기화",
+      "nicknameLabel": "닉네임",
+      "nicknamePlaceholder": "예: 민수...",
+      "accentLabel": "맞춤 강조 색상",
+      "accentThemeDefault": "테마 기본",
+      "accentCustomPicker": "색상 선택",
+      "radiusLabel": "모서리 둥글기",
+      "radiusOpts": {
+        "sharp": "각짐",
+        "rounded": "기본",
+        "soft": "부드럽게"
+      },
+      "densityLabel": "그리드 밀도",
+      "densityOpts": {
+        "cozy": "여유롭게",
+        "balanced": "기본",
+        "compact": "촘촘하게"
+      },
+      "cardStyleLabel": "카드 스타일",
+      "cardStyleOpts": {
+        "glass": "글래스",
+        "minimal": "깔끔함",
+        "framed": "프레임"
+      },
+      "fontStyleLabel": "서체 스타일",
+      "fontStyleOpts": {
+        "modern": "모던",
+        "editorial": "에디토리얼",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "계절 입자 강도",
+      "particlesOpts": {
+        "off": "끄기",
+        "subtle": "약하게",
+        "normal": "보통",
+        "rich": "풍부하게"
+      },
+      "seasonalDecorToggle": "모서리 및 표지 계절 장식 표시",
+      "mascotVisibleToggle": "플로팅 마스코트 표시",
+      "wallpaperLabel": "사용자 지정 배경 이미지 (https://)",
+      "wallpaperClear": "지우기",
+      "wallpaperOpacity": "배경 투명도",
+      "compactHeaderToggle": "컴팩트 상단 내비게이션 바",
+      "entranceEffectToggle": "입장 애니메이션 및 계절 바람 효과",
+      "replayEntranceBtn": "효과 테스트",
+      "sharePresetLabel": "비주얼 프리셋 코드 공유 및 적용",
+      "copyPresetBtn": "내 스타일 복사",
+      "presetCopied": "복사되었습니다!",
+      "pastePresetPlaceholder": "프리셋 코드 붙여넣기...",
+      "applyPresetBtn": "적용",
+      "presetApplied": "스타일이 적용되었습니다!",
+      "presetInvalid": "올바르지 않은 코드입니다."
     }
   },
   "player": {

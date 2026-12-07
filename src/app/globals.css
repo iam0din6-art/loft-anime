@@ -490,6 +490,100 @@
     linear-gradient(180deg, rgba(249, 115, 22, 0.28), transparent);
 }
 
+/* ---------- User Personalization Studio Hooks ---------- */
+[data-radius='sharp'] .card-grid > a,
+[data-radius='sharp'] .loft-card-cap,
+[data-radius='sharp'] section.rounded-2xl {
+  border-radius: 6px !important;
+}
+[data-radius='soft'] .card-grid > a,
+[data-radius='soft'] .loft-card-cap,
+[data-radius='soft'] section.rounded-2xl {
+  border-radius: 22px !important;
+}
+
+[data-density='cozy'] .card-grid {
+  gap: 1.35rem !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+@media (min-width: 640px) {
+  [data-density='cozy'] .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 1024px) {
+  [data-density='cozy'] .card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+[data-density='compact'] .card-grid {
+  gap: 0.65rem !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (min-width: 640px) {
+  [data-density='compact'] .card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 1024px) {
+  [data-density='compact'] .card-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  }
+}
+
+[data-card-style='minimal'] .card-grid > a {
+  border-color: transparent !important;
+  background-color: transparent !important;
+}
+[data-card-style='framed'] .card-grid > a {
+  border-width: 1.5px !important;
+  border-color: rgb(var(--c-accent-hi) / 0.36) !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+[data-card-style='framed'] .card-grid > a:hover {
+  border-color: rgb(var(--c-accent-hi) / 0.85) !important;
+  box-shadow: 0 14px 36px rgb(var(--c-accent) / 0.25);
+}
+
+[data-font-style='editorial'] body {
+  font-family: var(--font-outfit), var(--font-jakarta), system-ui, sans-serif;
+}
+[data-font-style='tech'] h1,
+[data-font-style='tech'] h2,
+[data-font-style='tech'] h3,
+[data-font-style='tech'] nav a,
+[data-font-style='tech'] .card-grid h3 {
+  font-family: var(--font-mono), monospace;
+  letter-spacing: -0.02em;
+}
+
+[data-seasonal-decor='off'] .loft-card-cap::after,
+[data-seasonal-decor='off'] .loft-seasonal-header::after,
+[data-seasonal-decor='off'] .loft-seasonal-footer::before {
+  display: none !important;
+}
+
+[data-compact-header='on'] header.loft-seasonal-header nav {
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+
+@keyframes loftPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html:not([data-entrance='off']) main.min-h-screen > section:first-child,
+html:not([data-entrance='off']) main.min-h-screen > div:first-child {
+  animation: loftPageEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loft-aurora-top,
   .loft-aurora-side {

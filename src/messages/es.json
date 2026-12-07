@@ -247,6 +247,62 @@
       "spring": "Primavera",
       "summer": "Verano",
       "autumn": "Otoño"
+    },
+    "studio": {
+      "title": "Estudio Visual Personal",
+      "desc": "Personaliza cada rincón del sitio: color de acento, bordes, densidad, tipografía, fondo personalizado y clima.",
+      "reset": "Restablecer",
+      "nicknameLabel": "Tu apodo",
+      "nicknamePlaceholder": "Ej: Alex, Senpai...",
+      "accentLabel": "Color de acento personalizado",
+      "accentThemeDefault": "Color del tema",
+      "accentCustomPicker": "Elegir color",
+      "radiusLabel": "Bordes y esquinas",
+      "radiusOpts": {
+        "sharp": "Recto",
+        "rounded": "Estándar",
+        "soft": "Suave"
+      },
+      "densityLabel": "Densidad del catálogo",
+      "densityOpts": {
+        "cozy": "Amplio",
+        "balanced": "Estándar",
+        "compact": "Compacto"
+      },
+      "cardStyleLabel": "Estilo de tarjetas",
+      "cardStyleOpts": {
+        "glass": "Cristal",
+        "minimal": "Limpio",
+        "framed": "Marco"
+      },
+      "fontStyleLabel": "Tipografía",
+      "fontStyleOpts": {
+        "modern": "Moderna",
+        "editorial": "Editorial",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "Intensidad de partículas",
+      "particlesOpts": {
+        "off": "Apagado",
+        "subtle": "Suave",
+        "normal": "Normal",
+        "rich": "Intenso"
+      },
+      "seasonalDecorToggle": "Mostrar nieve y detalles estacionales en esquinas y portadas",
+      "mascotVisibleToggle": "Mostrar mascota flotante",
+      "wallpaperLabel": "Fondo de pantalla personalizado (https://)",
+      "wallpaperClear": "Quitar",
+      "wallpaperOpacity": "Opacidad del fondo",
+      "compactHeaderToggle": "Barra superior compacta",
+      "entranceEffectToggle": "Animación y brisa estacional de bienvenida",
+      "replayEntranceBtn": "Probar entrada",
+      "sharePresetLabel": "Compartir o pegar código visual",
+      "copyPresetBtn": "Copiar mi estilo",
+      "presetCopied": "¡Estilo copiado!",
+      "pastePresetPlaceholder": "Pega un código visual...",
+      "applyPresetBtn": "Aplicar",
+      "presetApplied": "¡Estilo visual aplicado!",
+      "presetInvalid": "Código visual no válido."
     }
   },
   "player": {

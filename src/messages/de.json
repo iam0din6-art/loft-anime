@@ -247,6 +247,62 @@
       "spring": "Frühling",
       "summer": "Sommer",
       "autumn": "Herbst"
+    },
+    "studio": {
+      "title": "Persönliches Design-Studio",
+      "desc": "Passe jede Ecke der Seite an: Akzentfarbe, Ecken, Dichte, Typografie, Hintergrundbild und Effekte.",
+      "reset": "Zurücksetzen",
+      "nicknameLabel": "Dein Spitzname",
+      "nicknamePlaceholder": "z. B. Alex...",
+      "accentLabel": "Eigene Akzentfarbe",
+      "accentThemeDefault": "Themenfarbe",
+      "accentCustomPicker": "Farbe wählen",
+      "radiusLabel": "Ecken & Rahmen",
+      "radiusOpts": {
+        "sharp": "Eckig",
+        "rounded": "Standard",
+        "soft": "Weich"
+      },
+      "densityLabel": "Rasterdichte",
+      "densityOpts": {
+        "cozy": "Groß",
+        "balanced": "Standard",
+        "compact": "Kompakt"
+      },
+      "cardStyleLabel": "Kartenstil",
+      "cardStyleOpts": {
+        "glass": "Glas",
+        "minimal": "Minimal",
+        "framed": "Rahmen"
+      },
+      "fontStyleLabel": "Typografie",
+      "fontStyleOpts": {
+        "modern": "Modern",
+        "editorial": "Editorial",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "Partikelintensität",
+      "particlesOpts": {
+        "off": "Aus",
+        "subtle": "Dezent",
+        "normal": "Normal",
+        "rich": "Stark"
+      },
+      "seasonalDecorToggle": "Saisonale Schnee- & Eck-Dekoration anzeigen",
+      "mascotVisibleToggle": "Schwebendes Maskottchen anzeigen",
+      "wallpaperLabel": "Eigenes Hintergrundbild (https://)",
+      "wallpaperClear": "Löschen",
+      "wallpaperOpacity": "Hintergrund-Deckkraft",
+      "compactHeaderToggle": "Kompakte Navigationsleiste",
+      "entranceEffectToggle": "Willkommens-Animation & saisonale Brise",
+      "replayEntranceBtn": "Eingang testen",
+      "sharePresetLabel": "Design-Code teilen oder einfügen",
+      "copyPresetBtn": "Stil kopieren",
+      "presetCopied": "Stil kopiert!",
+      "pastePresetPlaceholder": "Design-Code einfügen...",
+      "applyPresetBtn": "Anwenden",
+      "presetApplied": "Design angewendet!",
+      "presetInvalid": "Ungültiger Design-Code."
     }
   },
   "player": {

@@ -247,6 +247,62 @@
       "spring": "Primavera",
       "summer": "Verão",
       "autumn": "Outono"
+    },
+    "studio": {
+      "title": "Estúdio Visual Pessoal",
+      "desc": "Deixe cada canto do site com a sua cara: cor de destaque, cantos, densidade, tipografia, papel de parede e clima.",
+      "reset": "Restaurar padrão",
+      "nicknameLabel": "Seu apelido",
+      "nicknamePlaceholder": "Ex: João, Senpai...",
+      "accentLabel": "Cor de destaque personalizada",
+      "accentThemeDefault": "Cor do tema",
+      "accentCustomPicker": "Escolher cor",
+      "radiusLabel": "Cantos e bordas",
+      "radiusOpts": {
+        "sharp": "Reto",
+        "rounded": "Padrão",
+        "soft": "Suave"
+      },
+      "densityLabel": "Densidade da grade",
+      "densityOpts": {
+        "cozy": "Amplo",
+        "balanced": "Padrão",
+        "compact": "Compacto"
+      },
+      "cardStyleLabel": "Estilo das capas",
+      "cardStyleOpts": {
+        "glass": "Vidro",
+        "minimal": "Limpo",
+        "framed": "Moldura"
+      },
+      "fontStyleLabel": "Tipografia",
+      "fontStyleOpts": {
+        "modern": "Moderna",
+        "editorial": "Editorial",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "Intensidade das partículas",
+      "particlesOpts": {
+        "off": "Desligado",
+        "subtle": "Leve",
+        "normal": "Normal",
+        "rich": "Intenso"
+      },
+      "seasonalDecorToggle": "Mostrar neve e detalhes das estações nos cantos e capas",
+      "mascotVisibleToggle": "Mostrar mascote flutuante na tela",
+      "wallpaperLabel": "Papel de parede personalizado (URL https://)",
+      "wallpaperClear": "Limpar",
+      "wallpaperOpacity": "Opacidade do fundo",
+      "compactHeaderToggle": "Barra superior compacta",
+      "entranceEffectToggle": "Animação e brisa sazonal ao entrar no site",
+      "replayEntranceBtn": "Testar entrada",
+      "sharePresetLabel": "Compartilhar ou colar código do seu visual",
+      "copyPresetBtn": "Copiar meu visual",
+      "presetCopied": "Visual copiado!",
+      "pastePresetPlaceholder": "Cole o código visual de alguém...",
+      "applyPresetBtn": "Aplicar",
+      "presetApplied": "Visual aplicado com sucesso!",
+      "presetInvalid": "Código visual inválido."
     }
   },
   "player": {

@@ -247,6 +247,62 @@
       "spring": "春季",
       "summer": "夏季",
       "autumn": "秋季"
+    },
+    "studio": {
+      "title": "个人视觉工作室",
+      "desc": "自由定制网站每个角落：强调色、圆角、排版密度、字体、自定义壁纸与季节氛围。",
+      "reset": "恢复默认",
+      "nicknameLabel": "你的昵称",
+      "nicknamePlaceholder": "例如: 小明...",
+      "accentLabel": "自定义强调色",
+      "accentThemeDefault": "跟随主题",
+      "accentCustomPicker": "取色器",
+      "radiusLabel": "圆角与边框",
+      "radiusOpts": {
+        "sharp": "硬朗",
+        "rounded": "默认",
+        "soft": "圆润"
+      },
+      "densityLabel": "卡片网格密度",
+      "densityOpts": {
+        "cozy": "宽松",
+        "balanced": "默认",
+        "compact": "紧凑"
+      },
+      "cardStyleLabel": "封面卡片样式",
+      "cardStyleOpts": {
+        "glass": "磨砂",
+        "minimal": "极简",
+        "framed": "描边"
+      },
+      "fontStyleLabel": "字体风格",
+      "fontStyleOpts": {
+        "modern": "现代",
+        "editorial": "杂志",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "季节粒子强度",
+      "particlesOpts": {
+        "off": "关闭",
+        "subtle": "微弱",
+        "normal": "标准",
+        "rich": "丰富"
+      },
+      "seasonalDecorToggle": "显示边角与封面的季节雪景装饰",
+      "mascotVisibleToggle": "显示悬浮看板娘",
+      "wallpaperLabel": "自定义背景图片链接 (https://)",
+      "wallpaperClear": "清除",
+      "wallpaperOpacity": "背景透明度",
+      "compactHeaderToggle": "紧凑顶部导航栏",
+      "entranceEffectToggle": "进站欢迎动画与季节微风特效",
+      "replayEntranceBtn": "测试入场动画",
+      "sharePresetLabel": "分享或导入视觉预设代码",
+      "copyPresetBtn": "复制我的风格",
+      "presetCopied": "已复制风格！",
+      "pastePresetPlaceholder": "粘贴预设代码...",
+      "applyPresetBtn": "应用",
+      "presetApplied": "视觉预设已应用！",
+      "presetInvalid": "无效的预设代码。"
     }
   },
   "player": {

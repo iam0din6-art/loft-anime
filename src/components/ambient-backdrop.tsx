@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from '@/i18n/navigation';
 import { type SeasonId, getSavedSeasonPref, resolveSeason } from '@/lib/season';
+import { type ParticlesLevel, loadPersonalization } from '@/lib/personalization';
 
 interface Particle {
   x: number;
@@ -112,6 +113,9 @@ export function AmbientBackdrop() {
   const disabled = pathname.startsWith('/watch');
   const [activeSeason, setActiveSeason] = useState<SeasonId>(() => resolveSeason(getSavedSeasonPref()));
   const [introActive, setIntroActive] = useState(false);
+  const [seasonalDecor, setSeasonalDecor] = useState(true);
+  const [wallpaperUrl, setWallpaperUrl] = useState('');
+  const [wallpaperOpacity, setWallpaperOpacity] = useState(20);
 
   useEffect(() => {
     if (disabled) return;
@@ -130,6 +134,7 @@ export function AmbientBackdrop() {
     let isLight = false;
     let isCafe = false;
     let season: SeasonId = resolveSeason(getSavedSeasonPref());
+    let particlesLevel: ParticlesLevel = loadPersonalization().particles;
     let introTimer: number | null = null;
     let gustUntil = 0;
 
@@ -150,7 +155,13 @@ export function AmbientBackdrop() {
       }
       setActiveSeason(season);
 
-      if (triggerGust && !reduced) {
+      const pState = loadPersonalization();
+      particlesLevel = pState.particles;
+      setSeasonalDecor(pState.seasonalDecor);
+      setWallpaperUrl(pState.wallpaperUrl);
+      setWallpaperOpacity(pState.wallpaperOpacity);
+
+      if (triggerGust && !reduced && particlesLevel !== 'off') {
         startSeasonalGust();
       }
     }
@@ -200,7 +211,10 @@ export function AmbientBackdrop() {
       canvas.style.height = `${height}px`;
       ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetCount = Math.min(118, Math.max(52, Math.floor((width * height) / 14500)));
+      const multiplier =
+        particlesLevel === 'off' ? 0 : particlesLevel === 'subtle' ? 0.45 : particlesLevel === 'rich' ? 1.65 : 1;
+      const baseCount = Math.min(118, Math.max(52, Math.floor((width * height) / 14500)));
+      const targetCount = Math.round(baseCount * multiplier);
       while (particles.length < targetCount) {
         particles.push(makeParticle(true));
       }
@@ -213,12 +227,13 @@ export function AmbientBackdrop() {
     resize();
 
     try {
-      if (!window.sessionStorage.getItem('loft_season_intro_v1')) {
+      const pInit = loadPersonalization();
+      if (!window.sessionStorage.getItem('loft_season_intro_v1') && pInit.entranceEffect && particlesLevel !== 'off') {
         window.sessionStorage.setItem('loft_season_intro_v1', '1');
         startSeasonalGust();
       }
     } catch {
-      startSeasonalGust();
+      if (particlesLevel !== 'off') startSeasonalGust();
     }
 
     const themeObs = new MutationObserver(() => {
@@ -230,9 +245,18 @@ export function AmbientBackdrop() {
     });
 
     function onSeasonChanged() {
+      syncThemeAndSeason(loadPersonalization().entranceEffect);
+    }
+    function onReplayEntrance() {
       syncThemeAndSeason(true);
     }
+    function onPersonalizationChanged() {
+      syncThemeAndSeason(false);
+      resize();
+    }
     window.addEventListener('loft:season-changed', onSeasonChanged);
+    window.addEventListener('loft:replay-entrance', onReplayEntrance);
+    window.addEventListener('loft:personalization-changed', onPersonalizationChanged);
 
     function onMotionChange(e: MediaQueryListEvent) {
       reduced = e.matches;
@@ -370,6 +394,8 @@ export function AmbientBackdrop() {
       if (introTimer) window.clearTimeout(introTimer);
       themeObs.disconnect();
       window.removeEventListener('loft:season-changed', onSeasonChanged);
+      window.removeEventListener('loft:replay-entrance', onReplayEntrance);
+      window.removeEventListener('loft:personalization-changed', onPersonalizationChanged);
       motionQuery.removeEventListener('change', onMotionChange);
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -381,12 +407,22 @@ export function AmbientBackdrop() {
   return (
     <>
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        {wallpaperUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={wallpaperUrl}
+            alt=""
+            onError={() => setWallpaperUrl('')}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+            style={{ opacity: Math.max(0.08, Math.min(0.45, wallpaperOpacity / 100)) }}
+          />
+        )}
         <div className="loft-aurora-top" />
         <div className="loft-aurora-side" />
         <canvas ref={canvasRef} className="block h-full w-full" />
 
         {/* Subtle, zero-interference bottom corner seasonal snow/petals silhouettes */}
-        {activeSeason === 'winter' && (
+        {seasonalDecor && activeSeason === 'winter' && (
           <>
             <svg
               viewBox="0 0 240 64"

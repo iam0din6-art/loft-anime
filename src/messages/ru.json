@@ -247,6 +247,62 @@
       "spring": "Весна",
       "summer": "Лето",
       "autumn": "Осень"
+    },
+    "studio": {
+      "title": "Персональная студия стиля",
+      "desc": "Настройте каждый уголок сайта: цвет акцента, скругление, плотность сетки, шрифт, фон и эффекты.",
+      "reset": "Сбросить",
+      "nicknameLabel": "Ваш никнейм",
+      "nicknamePlaceholder": "Напр.: Алекс...",
+      "accentLabel": "Свой цвет акцента",
+      "accentThemeDefault": "Цвет темы",
+      "accentCustomPicker": "Выбрать",
+      "radiusLabel": "Скругление углов",
+      "radiusOpts": {
+        "sharp": "Острые",
+        "rounded": "Баланс",
+        "soft": "Мягкие"
+      },
+      "densityLabel": "Плотность сетки",
+      "densityOpts": {
+        "cozy": "Крупно",
+        "balanced": "Обычно",
+        "compact": "Компактно"
+      },
+      "cardStyleLabel": "Стиль карточек",
+      "cardStyleOpts": {
+        "glass": "Стекло",
+        "minimal": "Чистый",
+        "framed": "Рамка"
+      },
+      "fontStyleLabel": "Шрифт",
+      "fontStyleOpts": {
+        "modern": "Модерн",
+        "editorial": "Журнал",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "Интенсивность частиц",
+      "particlesOpts": {
+        "off": "Выкл",
+        "subtle": "Легко",
+        "normal": "Норма",
+        "rich": "Много"
+      },
+      "seasonalDecorToggle": "Сезонный снег и декор на обложках и углах",
+      "mascotVisibleToggle": "Показывать маскота",
+      "wallpaperLabel": "Свой фон (ссылка https://)",
+      "wallpaperClear": "Очистить",
+      "wallpaperOpacity": "Прозрачность фона",
+      "compactHeaderToggle": "Компактная верхняя панель",
+      "entranceEffectToggle": "Приветственная анимация и сезонный порыв при входе",
+      "replayEntranceBtn": "Проверить вход",
+      "sharePresetLabel": "Поделиться или применить код стиля",
+      "copyPresetBtn": "Скопировать стиль",
+      "presetCopied": "Стиль скопирован!",
+      "pastePresetPlaceholder": "Вставьте код стиля...",
+      "applyPresetBtn": "Применить",
+      "presetApplied": "Стиль применён!",
+      "presetInvalid": "Некорректный код."
     }
   },
   "player": {

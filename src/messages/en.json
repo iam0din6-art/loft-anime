@@ -247,6 +247,62 @@
       "spring": "Spring",
       "summer": "Summer",
       "autumn": "Autumn"
+    },
+    "studio": {
+      "title": "Personal Visual Studio",
+      "desc": "Customize every corner of the site: accent colors, borders, density, typography, background wallpaper, and atmosphere.",
+      "reset": "Reset defaults",
+      "nicknameLabel": "Your nickname",
+      "nicknamePlaceholder": "e.g. Joao, Senpai...",
+      "accentLabel": "Custom accent color",
+      "accentThemeDefault": "Theme color",
+      "accentCustomPicker": "Pick color",
+      "radiusLabel": "Corners & borders",
+      "radiusOpts": {
+        "sharp": "Sharp",
+        "rounded": "Balanced",
+        "soft": "Soft"
+      },
+      "densityLabel": "Catalog grid density",
+      "densityOpts": {
+        "cozy": "Cozy",
+        "balanced": "Default",
+        "compact": "Compact"
+      },
+      "cardStyleLabel": "Cover card style",
+      "cardStyleOpts": {
+        "glass": "Glass",
+        "minimal": "Clean",
+        "framed": "Framed"
+      },
+      "fontStyleLabel": "Typography style",
+      "fontStyleOpts": {
+        "modern": "Modern",
+        "editorial": "Editorial",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "Seasonal particle density",
+      "particlesOpts": {
+        "off": "Off",
+        "subtle": "Subtle",
+        "normal": "Normal",
+        "rich": "Rich"
+      },
+      "seasonalDecorToggle": "Show corner & cover seasonal snow/details",
+      "mascotVisibleToggle": "Show floating mascot companion",
+      "wallpaperLabel": "Custom background image (https://)",
+      "wallpaperClear": "Clear",
+      "wallpaperOpacity": "Background opacity",
+      "compactHeaderToggle": "Compact top navigation bar",
+      "entranceEffectToggle": "Welcome entrance animation & seasonal gust",
+      "replayEntranceBtn": "Test entrance",
+      "sharePresetLabel": "Share or apply visual preset code",
+      "copyPresetBtn": "Copy my style",
+      "presetCopied": "Style copied!",
+      "pastePresetPlaceholder": "Paste visual preset code...",
+      "applyPresetBtn": "Apply",
+      "presetApplied": "Visual preset applied!",
+      "presetInvalid": "Invalid preset code."
     }
   },
   "player": {

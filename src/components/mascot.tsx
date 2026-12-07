@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { openLoftGuardian } from './loft-guardian';
+import { loadPersonalization } from '@/lib/personalization';
 import {
   COMPANIONS,
   type CompanionId,
@@ -358,19 +359,23 @@ export function Mascot() {
   const [animeGenres, setAnimeGenres] = useState<string[]>([]);
   const [companionId, setCompanionId] = useState<CompanionId>('nagisa');
   const [kuboStyle, setKuboStyle] = useState<KuboStyle>('classic');
+  const [nickname, setNickname] = useState('');
   const companionMeta = getCompanionMeta(companionId);
 
   const pageCtx = detectContext(pathname);
   const lines = useMemo(() => {
     const base = LINES[locale] || LINES.en;
+    const personalizedBase = nickname
+      ? [`${nickname} — ${base[0]}`, ...base.slice(1)]
+      : base;
     const genreDict = GENRE_REACTIONS[locale] || GENRE_REACTIONS.en;
     const matchedGenre = animeGenres.find((g) => Boolean(genreDict[g]));
     const genreTip = matchedGenre ? genreDict[matchedGenre] : null;
     const ctxTip = CONTEXT_TIPS[locale]?.[pageCtx] ?? CONTEXT_TIPS.en?.[pageCtx];
-    if (genreTip && ctxTip) return [genreTip, ctxTip, ...base];
-    if (genreTip) return [genreTip, ...base];
-    return ctxTip ? [ctxTip, ...base] : base;
-  }, [locale, pageCtx, animeGenres]);
+    if (genreTip && ctxTip) return [genreTip, ctxTip, ...personalizedBase];
+    if (genreTip) return [genreTip, ...personalizedBase];
+    return ctxTip ? [ctxTip, ...personalizedBase] : personalizedBase;
+  }, [locale, pageCtx, animeGenres, nickname]);
 
   useEffect(() => {
     setIdx(0);
@@ -389,7 +394,9 @@ export function Mascot() {
     if (isValidCompanionId(savedCompanion)) {
       setCompanionId(savedCompanion);
     }
-    setHidden(savedHidden);
+    const pInit = loadPersonalization();
+    setNickname(pInit.nickname);
+    setHidden(savedHidden || !pInit.mascotVisible);
     setBubbleOpen(savedBubble !== null ? savedBubble === '0' : !isSmallOrTv);
 
     const timer = setInterval(() => {
@@ -448,6 +455,12 @@ export function Mascot() {
       }
     }
 
+    function onPersonalizationChanged() {
+      const pNext = loadPersonalization();
+      setNickname(pNext.nickname);
+      setHidden(localStorage.getItem('loft_mascot_hidden') === '1' || !pNext.mascotVisible);
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('focus', syncFromStorage);
     window.addEventListener('storage', onStorage);
@@ -458,6 +471,7 @@ export function Mascot() {
     window.addEventListener('loft:kubo-style', onMascotStyle);
     window.addEventListener('loft:yuki-style', onMascotStyle);
     window.addEventListener('loft:companion', onCompanionChange);
+    window.addEventListener('loft:personalization-changed', onPersonalizationChanged);
     onScroll();
 
     return () => {
@@ -472,6 +486,7 @@ export function Mascot() {
       window.removeEventListener('loft:kubo-style', onMascotStyle);
       window.removeEventListener('loft:yuki-style', onMascotStyle);
       window.removeEventListener('loft:companion', onCompanionChange);
+      window.removeEventListener('loft:personalization-changed', onPersonalizationChanged);
     };
   }, []);
 

@@ -247,6 +247,62 @@
       "spring": "Printemps",
       "summer": "Été",
       "autumn": "Automne"
+    },
+    "studio": {
+      "title": "Studio Visuel Personnel",
+      "desc": "Personnalisez chaque recoin du site : couleur, arrondis, densité, typographie, fond et atmosphère.",
+      "reset": "Réinitialiser",
+      "nicknameLabel": "Votre pseudo",
+      "nicknamePlaceholder": "Ex : Alex, Senpai...",
+      "accentLabel": "Couleur d’accent personnalisée",
+      "accentThemeDefault": "Couleur du thème",
+      "accentCustomPicker": "Choisir",
+      "radiusLabel": "Coins et bordures",
+      "radiusOpts": {
+        "sharp": "Droit",
+        "rounded": "Standard",
+        "soft": "Doux"
+      },
+      "densityLabel": "Densité de la grille",
+      "densityOpts": {
+        "cozy": "Aéré",
+        "balanced": "Standard",
+        "compact": "Compact"
+      },
+      "cardStyleLabel": "Style des cartes",
+      "cardStyleOpts": {
+        "glass": "Verre",
+        "minimal": "Épuré",
+        "framed": "Cadre"
+      },
+      "fontStyleLabel": "Typographie",
+      "fontStyleOpts": {
+        "modern": "Moderne",
+        "editorial": "Éditorial",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "Intensité des particules",
+      "particlesOpts": {
+        "off": "Désactivé",
+        "subtle": "Léger",
+        "normal": "Normal",
+        "rich": "Riche"
+      },
+      "seasonalDecorToggle": "Afficher la neige et détails saisonniers",
+      "mascotVisibleToggle": "Afficher la mascotte flottante",
+      "wallpaperLabel": "Fond d’écran personnalisé (https://)",
+      "wallpaperClear": "Effacer",
+      "wallpaperOpacity": "Opacité du fond",
+      "compactHeaderToggle": "Barre de navigation compacte",
+      "entranceEffectToggle": "Animation et brise d’accueil saisonnière",
+      "replayEntranceBtn": "Tester l’entrée",
+      "sharePresetLabel": "Partager ou coller un code de style",
+      "copyPresetBtn": "Copier mon style",
+      "presetCopied": "Style copié !",
+      "pastePresetPlaceholder": "Coller un code de style...",
+      "applyPresetBtn": "Appliquer",
+      "presetApplied": "Style appliqué !",
+      "presetInvalid": "Code de style invalide."
     }
   },
   "player": {

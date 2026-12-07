@@ -247,6 +247,62 @@
       "spring": "वसंत",
       "summer": "गर्मी",
       "autumn": "पतझड़"
+    },
+    "studio": {
+      "title": "पर्सनल विज़ुअल स्टूडियो",
+      "desc": "साइट के हर कोने को अपने हिसाब से कस्टमाइज़ करें: रंग, बॉर्डर, ग्रिड डेंसिटी, फ़ॉन्ट और वॉलपेपर।",
+      "reset": "रीसेट करें",
+      "nicknameLabel": "आपका उपनाम",
+      "nicknamePlaceholder": "जैसे: आरव...",
+      "accentLabel": "कस्टम एक्सेंट रंग",
+      "accentThemeDefault": "थीम रंग",
+      "accentCustomPicker": "रंग चुनें",
+      "radiusLabel": "कोने और बॉर्डर",
+      "radiusOpts": {
+        "sharp": "तीखा",
+        "rounded": "संतुलित",
+        "soft": "मुलायम"
+      },
+      "densityLabel": "कैटलॉग ग्रिड डेंसिटी",
+      "densityOpts": {
+        "cozy": "आरामदायक",
+        "balanced": "डिफ़ॉल्ट",
+        "compact": "कॉम्पैक्ट"
+      },
+      "cardStyleLabel": "कवर कार्ड स्टाइल",
+      "cardStyleOpts": {
+        "glass": "ग्लास",
+        "minimal": "क्लीन",
+        "framed": "फ़्रेम्ड"
+      },
+      "fontStyleLabel": "टाइपोग्राफी",
+      "fontStyleOpts": {
+        "modern": "मॉडर्न",
+        "editorial": "एडिटोरियल",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "सीज़नल पार्टिकल स्तर",
+      "particlesOpts": {
+        "off": "बंद",
+        "subtle": "हल्का",
+        "normal": "सामान्य",
+        "rich": "अधिक"
+      },
+      "seasonalDecorToggle": "कोनों और कवर पर सीज़नल सजावट दिखाएँ",
+      "mascotVisibleToggle": "फ्लोटिंग मैस्कॉट दिखाएँ",
+      "wallpaperLabel": "कस्टम बैकग्राउंड इमेज (https://)",
+      "wallpaperClear": "साफ़ करें",
+      "wallpaperOpacity": "बैकग्राउंड अपारदर्शिता",
+      "compactHeaderToggle": "कॉम्पैक्ट शीर्ष नेविगेशन बार",
+      "entranceEffectToggle": "एंट्रेंस एनीमेशन और सीज़नल हवा प्रभाव",
+      "replayEntranceBtn": "एंट्रेंस टेस्ट करें",
+      "sharePresetLabel": "विज़ुअल प्रीसेट कोड शेयर या लागू करें",
+      "copyPresetBtn": "मेरा स्टाइल कॉपी करें",
+      "presetCopied": "स्टाइल कॉपी हुआ!",
+      "pastePresetPlaceholder": "प्रीसेट कोड पेस्ट करें...",
+      "applyPresetBtn": "लागू करें",
+      "presetApplied": "स्टाइल लागू हो गया!",
+      "presetInvalid": "अमान्य प्रीसेट कोड।"
     }
   },
   "player": {

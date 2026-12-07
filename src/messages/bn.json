@@ -247,6 +247,62 @@
       "spring": "বসন্ত",
       "summer": "গ্রীষ্ম",
       "autumn": "শরৎ"
+    },
+    "studio": {
+      "title": "পার্সোনাল ভিজ্যুয়াল স্টুডিও",
+      "desc": "সাইটের প্রতিটি কোণা নিজের মতো সাজান: অ্যাকসেন্ট রঙ, বর্ডার, গ্রিড ডেনসিটি, ফন্ট ও ওয়ালপেপার।",
+      "reset": "ডিফল্ট রিসেট",
+      "nicknameLabel": "আপনার ডাকনাম",
+      "nicknamePlaceholder": "যেমন: অয়ন...",
+      "accentLabel": "কাস্টম অ্যাকসেন্ট রঙ",
+      "accentThemeDefault": "থিম রঙ",
+      "accentCustomPicker": "রঙ বাছুন",
+      "radiusLabel": "কোণা ও বর্ডার",
+      "radiusOpts": {
+        "sharp": "ধারালো",
+        "rounded": "স্বাভাবিক",
+        "soft": "মসৃণ"
+      },
+      "densityLabel": "ক্যাটালগ গ্রিড ঘনত্ব",
+      "densityOpts": {
+        "cozy": "বড়",
+        "balanced": "ডিফল্ট",
+        "compact": "কমপ্যাক্ট"
+      },
+      "cardStyleLabel": "কভার কার্ড স্টাইল",
+      "cardStyleOpts": {
+        "glass": "গ্লাস",
+        "minimal": "ক্লিন",
+        "framed": "ফ্রেমড"
+      },
+      "fontStyleLabel": "টাইপোগ্রাফি",
+      "fontStyleOpts": {
+        "modern": "মডার্ন",
+        "editorial": "এডিটোরিয়াল",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "মৌসুমি পার্টিকেল মাত্রা",
+      "particlesOpts": {
+        "off": "বন্ধ",
+        "subtle": "হালকা",
+        "normal": "স্বাভাবিক",
+        "rich": "বেশি"
+      },
+      "seasonalDecorToggle": "কোণা ও কভারে মৌসুমি তুষার ও সাজসজ্জা দেখান",
+      "mascotVisibleToggle": "ভাসমান মাসকট দেখান",
+      "wallpaperLabel": "কাস্টম ব্যাকগ্রাউন্ড ছবি (https://)",
+      "wallpaperClear": "মুছুন",
+      "wallpaperOpacity": "ব্যাকগ্রাউন্ড স্বচ্ছতা",
+      "compactHeaderToggle": "কম্প্যাক্ট টপ নেভিগেশন বার",
+      "entranceEffectToggle": "প্রবেশ অ্যানিমেশন ও মৌসুমি বাতাস ইফেক্ট",
+      "replayEntranceBtn": "এন্ট্রান্স টেস্ট",
+      "sharePresetLabel": "ভিজ্যুয়াল প্রিসেট কোড শেয়ার বা ব্যবহার করুন",
+      "copyPresetBtn": "আমার স্টাইল কপি করুন",
+      "presetCopied": "কপি হয়েছে!",
+      "pastePresetPlaceholder": "প্রিসেট কোড পেস্ট করুন...",
+      "applyPresetBtn": "প্রয়োগ করুন",
+      "presetApplied": "স্টাইল প্রয়োগ হয়েছে!",
+      "presetInvalid": "অবৈধ কোড।"
     }
   },
   "player": {

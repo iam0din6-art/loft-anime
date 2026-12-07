@@ -54,6 +54,7 @@ import {
 import { ShortcutsModal } from './shortcuts-modal';
 import { SubtitleDemoStage } from './subtitle-demo-stage';
 import { GuardianTrigger } from './loft-guardian';
+import { PersonalStudioCard } from './personal-studio-card';
 import type { Theme } from './theme-toggle';
 import { SEASON_OPTIONS, type SeasonPref, applySeasonPref, getSavedSeasonPref } from '@/lib/season';
 import { SITE_VERSION } from '@/lib/site-status';
@@ -757,6 +758,8 @@ setInterval(pollRelay, POLL_MS);
               ))}
             </div>
           </Card>
+
+          <PersonalStudioCard />
 
           <Card title={t('seasonLabel')} Icon={Snowflake}>
             <p className="text-xs text-muted">{t('seasonDesc')}</p>

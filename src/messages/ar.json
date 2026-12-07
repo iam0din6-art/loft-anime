@@ -247,6 +247,62 @@
       "spring": "الربيع",
       "summer": "الصيف",
       "autumn": "الخريف"
+    },
+    "studio": {
+      "title": "استوديو التخصيص الشخصي",
+      "desc": "خصص كل زاوية في الموقع: لون التمييز، الحواف، الكثافة، الخطوط، الخلفية والمؤثرات الموسمية.",
+      "reset": "إعادة ضبط",
+      "nicknameLabel": "لقبك",
+      "nicknamePlaceholder": "مثال: أحمد...",
+      "accentLabel": "لون تمييز مخصص",
+      "accentThemeDefault": "لون السمة",
+      "accentCustomPicker": "اختر لونًا",
+      "radiusLabel": "زوايا البطاقات",
+      "radiusOpts": {
+        "sharp": "حادة",
+        "rounded": "متوازنة",
+        "soft": "ناعمة"
+      },
+      "densityLabel": "كثافة الشبكة",
+      "densityOpts": {
+        "cozy": "مريحة",
+        "balanced": "افتراضية",
+        "compact": "مكثفة"
+      },
+      "cardStyleLabel": "نمط البطاقات",
+      "cardStyleOpts": {
+        "glass": "زجاجي",
+        "minimal": "بسيط",
+        "framed": "مؤطر"
+      },
+      "fontStyleLabel": "نمط الخط",
+      "fontStyleOpts": {
+        "modern": "حديث",
+        "editorial": "تحريري",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "كثافة الجزيئات الموسمية",
+      "particlesOpts": {
+        "off": "إيقاف",
+        "subtle": "خفيف",
+        "normal": "عادي",
+        "rich": "غني"
+      },
+      "seasonalDecorToggle": "إظهار الثلج والزينة الموسمية على الزوايا والأغلفة",
+      "mascotVisibleToggle": "إظهار التميمة العائمة",
+      "wallpaperLabel": "رابط خلفية مخصصة (https://)",
+      "wallpaperClear": "مسح",
+      "wallpaperOpacity": "شفافية الخلفية",
+      "compactHeaderToggle": "شريط تنقل علوي مدمج",
+      "entranceEffectToggle": "رسوم الترحيب والنسيم الموسمي عند الدخول",
+      "replayEntranceBtn": "تجربة الدخول",
+      "sharePresetLabel": "مشاركة أو تطبيق رمز المظهر",
+      "copyPresetBtn": "نسخ مظهري",
+      "presetCopied": "تم نسخ المظهر!",
+      "pastePresetPlaceholder": "الصق رمز المظهر...",
+      "applyPresetBtn": "تطبيق",
+      "presetApplied": "تم تطبيق المظهر!",
+      "presetInvalid": "رمز غير صالح."
     }
   },
   "player": {

@@ -247,6 +247,62 @@
       "spring": "春 (桜)",
       "summer": "夏",
       "autumn": "秋"
+    },
+    "studio": {
+      "title": "パーソナル・ビジュアルスタジオ",
+      "desc": "サイトの隅々まで好みにカスタマイズ：アクセントカラー、角丸、表示密度、フォント、壁紙、季節演出。",
+      "reset": "初期値に戻す",
+      "nicknameLabel": "ニックネーム",
+      "nicknamePlaceholder": "例: ユウ...",
+      "accentLabel": "カスタムアクセントカラー",
+      "accentThemeDefault": "テーマ標準",
+      "accentCustomPicker": "色を選択",
+      "radiusLabel": "角丸スタイル",
+      "radiusOpts": {
+        "sharp": "シャープ",
+        "rounded": "標準",
+        "soft": "丸め"
+      },
+      "densityLabel": "カタログ表示密度",
+      "densityOpts": {
+        "cozy": "ゆったり",
+        "balanced": "標準",
+        "compact": "コンパクト"
+      },
+      "cardStyleLabel": "カードスタイル",
+      "cardStyleOpts": {
+        "glass": "グラス",
+        "minimal": "シンプル",
+        "framed": "フレーム"
+      },
+      "fontStyleLabel": "フォント",
+      "fontStyleOpts": {
+        "modern": "モダン",
+        "editorial": "エディトリアル",
+        "tech": "Tech Mono"
+      },
+      "particlesLabel": "季節パーティクル量",
+      "particlesOpts": {
+        "off": "オフ",
+        "subtle": "控えめ",
+        "normal": "標準",
+        "rich": "リッチ"
+      },
+      "seasonalDecorToggle": "画面端やカバーの季節装飾を表示",
+      "mascotVisibleToggle": "マスコットキャラクターを表示",
+      "wallpaperLabel": "カスタム背景画像 (https://)",
+      "wallpaperClear": "クリア",
+      "wallpaperOpacity": "背景の透明度",
+      "compactHeaderToggle": "コンパクトな上部ナビゲーションバー",
+      "entranceEffectToggle": "サイト入室時の季節アニメーション",
+      "replayEntranceBtn": "演出をテスト",
+      "sharePresetLabel": "ビジュアルプリセットの共有・適用",
+      "copyPresetBtn": "スタイルをコピー",
+      "presetCopied": "コピーしました！",
+      "pastePresetPlaceholder": "プリセットコードを貼り付け...",
+      "applyPresetBtn": "適用",
+      "presetApplied": "スタイルを適用しました！",
+      "presetInvalid": "無効なコードです。"
     }
   },
   "player": {
