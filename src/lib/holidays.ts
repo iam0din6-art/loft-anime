@@ -128,9 +128,12 @@ export function applyHolidayPref(pref: HolidayPref): HolidayId | null {
     } catch {
       /* ignore */
     }
+    const curHol = document.documentElement.getAttribute('data-holiday');
     if (resolved) {
-      document.documentElement.setAttribute('data-holiday', resolved);
-    } else {
+      if (curHol !== resolved) {
+        document.documentElement.setAttribute('data-holiday', resolved);
+      }
+    } else if (curHol !== null) {
       document.documentElement.removeAttribute('data-holiday');
     }
     window.dispatchEvent(new CustomEvent('loft:holiday-changed', { detail: { pref, holiday: resolved } }));

@@ -1642,7 +1642,7 @@ setInterval(pollRelay, POLL_MS);
                 </div>
               </div>
               <a
-                href={`${(process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/joaopassos985/anime-loft').replace(/\/+$/, '')}/releases`}
+                href={`${(process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime').replace(/\/+$/, '')}/releases`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl border border-line/25 bg-surface px-3.5 py-2 text-xs font-bold text-text transition-colors hover:border-accent-hi/50 hover:bg-card"
@@ -1717,7 +1717,7 @@ setInterval(pollRelay, POLL_MS);
               </a>
 
               <a
-                href={process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/joaopassos985/anime-loft'}
+                href={process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-raised px-4 py-2 text-sm font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card"

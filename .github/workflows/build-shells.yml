@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       site_url:
-        description: 'Production origin URL for Android Mobile/TV APK & TWA (e.g. https://animeloft.vercel.app)'
+        description: 'Production origin URL for Android Mobile/TV APK & TWA (e.g. https://loft-anime.vercel.app)'
         required: false
         default: ''
 
@@ -53,25 +53,26 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y imagemagick
 
       - name: Install Capacitor Android shell tools (transient)
-        run: npm install --no-save --no-audit --no-fund @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6
+        run: npm install --no-save --no-audit --no-fund --legacy-peer-deps --no-package-lock @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6
 
       - name: Configure Capacitor & TWA manifests
         run: node scripts/prepare-android-shell.mjs --prepare-config
         env:
-          SITE_URL: ${{ github.event.inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://animeloft.example.com' }}
+          SITE_URL: ${{ github.event.inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://loft-anime.vercel.app' }}
 
       - name: Generate and patch Android Mobile + Android TV project
         run: |
-          npx cap add android
+          rm -rf android
+          npx --yes cap add android
           node scripts/prepare-android-shell.mjs --patch-android
-          npx cap sync android
+          npx --yes cap sync android
 
       - name: Prepare APK signing keystore
         id: keystore
         run: |
           KEYSTORE_FILE="${{ runner.temp }}/animeloft-release.jks"
           if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$KEYSTORE_FILE"
+            printf '%s' "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_FILE"
             echo "key_alias=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_OUTPUT"
             echo "store_pass=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_OUTPUT"
             echo "key_pass=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_OUTPUT"
@@ -125,8 +126,8 @@ jobs:
             echo "- **Target URL:** \`${RESOLVED_URL}\`"
             echo "- **Signing mode:** \`${{ steps.keystore.outputs.mode }}\`"
             echo "- **Targets:** Android Smartphones/Tablets + Android TV / Google TV / Fire TV (\`LEANBACK_LAUNCHER\`)"
-            if [ "${RESOLVED_URL#*animeloft.example.com}" != "$RESOLVED_URL" ]; then
+            if [ -z "${{ vars.ANIMELOFT_SITE_URL }}" ]; then
               echo ""
-              echo "> **Tip:** Set repository variable \`ANIMELOFT_SITE_URL\` (Settings -> Secrets and variables -> Actions -> Variables) to your Vercel URL so the APK points directly to your live site."
+              echo "> **Tip:** Using default \`https://loft-anime.vercel.app\`. Set repository variable \`ANIMELOFT_SITE_URL\` (Settings -> Secrets and variables -> Actions -> Variables) if you move to a custom domain."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

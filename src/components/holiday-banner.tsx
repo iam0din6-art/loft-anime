@@ -32,7 +32,7 @@ export function HolidayBanner() {
     };
   }, []);
 
-  if (!holiday || dismissed || pathname.startsWith('/watch')) return null;
+  if (!holiday || dismissed || pathname?.startsWith('/watch')) return null;
 
   const shortLoc = locale.slice(0, 2).toLowerCase();
   const poolLen = (NEW_YEAR_QUOTES[shortLoc] || NEW_YEAR_QUOTES.en).length;

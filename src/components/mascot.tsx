@@ -731,7 +731,7 @@ export function Mascot() {
                     <span>Discord</span>
                   </a>
                   <a
-                    href={process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/joaopassos985/anime-loft'}
+                    href={process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-2.5 py-1 text-[11px] font-semibold text-text transition-colors hover:border-accent-hi/60 hover:text-accent-hi"

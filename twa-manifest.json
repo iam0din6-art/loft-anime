@@ -1,6 +1,6 @@
 {
   "packageId": "app.animeloft.twa",
-  "host": "animeloft.example.com",
+  "host": "loft-anime.vercel.app",
   "name": "Anime Loft",
   "launcherName": "Anime Loft",
   "display": "standalone",
@@ -42,6 +42,6 @@
   "orientation": "any",
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
-  "appVersionName": "2.6.1",
-  "appVersionCode": 20601
+  "appVersionName": "2.6.3",
+  "appVersionCode": 20603
 }

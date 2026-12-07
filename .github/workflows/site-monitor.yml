@@ -19,7 +19,7 @@ jobs:
     name: Hourly Autonomous Site & API Audit
     runs-on: ubuntu-latest
     env:
-      TARGET_URL: ${{ inputs.site_url || vars.ANIMELOFT_SITE_URL }}
+      TARGET_URL: ${{ inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://loft-anime.vercel.app' }}
 
     steps:
       - name: Check target URL configuration
@@ -28,7 +28,7 @@ jobs:
           if [ -z "$TARGET_URL" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "### Loft Guardian Hourly Supervisor" >> "$GITHUB_STEP_SUMMARY"
-            echo "Set repository variable \`ANIMELOFT_SITE_URL\` (e.g. \`https://animeloft.vercel.app\`) or pass \`site_url\` in manual dispatch to run live hourly 24/7 audits." >> "$GITHUB_STEP_SUMMARY"
+            echo "Set repository variable \`ANIMELOFT_SITE_URL\` (e.g. \`https://loft-anime.vercel.app\`) or pass \`site_url\` in manual dispatch to run live hourly 24/7 audits." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
             echo "Target configured: ${TARGET_URL%/}"

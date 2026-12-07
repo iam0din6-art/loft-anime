@@ -3,11 +3,12 @@
   "appName": "Anime Loft",
   "webDir": "public",
   "server": {
-    "url": "https://animeloft.example.com/pt",
+    "url": "https://loft-anime.vercel.app/pt",
     "errorPath": "offline.html",
     "cleartext": false,
     "allowNavigation": [
-      "animeloft.example.com",
+      "loft-anime.vercel.app",
+      "*.loft-anime.vercel.app",
       "*.vercel.app",
       "graphql.anilist.co",
       "anilist.co",

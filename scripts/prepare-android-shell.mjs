@@ -11,7 +11,7 @@ function readJson(relPath) {
 }
 
 function resolveSiteUrl(rawInput, fallbackUrl) {
-  const raw = String(rawInput || '').trim() || String(fallbackUrl || '').trim() || 'https://animeloft.example.com/pt';
+  const raw = String(rawInput || '').trim() || String(fallbackUrl || '').trim() || 'https://loft-anime.vercel.app/pt';
   const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   const u = new URL(withProto);
   if (!u.pathname || u.pathname === '/') {
@@ -325,8 +325,8 @@ function patchAndroid() {
   }
 
   const twaCfg = readJson('twa-manifest.json');
-  const versionCode = Number(twaCfg.appVersionCode) || 20601;
-  const versionName = String(twaCfg.appVersionName || '2.6.1');
+  const versionCode = Number(twaCfg.appVersionCode) || 20603;
+  const versionName = String(twaCfg.appVersionName || '2.6.3');
 
   patchManifest(path.join(androidDir, 'app/src/main/AndroidManifest.xml'));
   patchBuildGradle(path.join(androidDir, 'app/build.gradle'), versionCode, versionName);

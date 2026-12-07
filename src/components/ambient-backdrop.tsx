@@ -171,9 +171,9 @@ const FESTIVE_PALETTE = ['251, 191, 36', '244, 63, 94', '56, 189, 248', '52, 211
 export function AmbientBackdrop() {
   const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const disabled = pathname.startsWith('/watch');
-  const [activeSeason, setActiveSeason] = useState<SeasonId>(() => resolveSeason(getSavedSeasonPref()));
-  const [activeHoliday, setActiveHoliday] = useState<HolidayId | null>(() => resolveHoliday(getSavedHolidayPref()));
+  const disabled = pathname?.startsWith('/watch') ?? false;
+  const [activeSeason, setActiveSeason] = useState<SeasonId>('winter');
+  const [activeHoliday, setActiveHoliday] = useState<HolidayId | null>(null);
   const [introActive, setIntroActive] = useState(false);
   const [seasonalDecor, setSeasonalDecor] = useState(true);
   const [wallpaperUrl, setWallpaperUrl] = useState('');
@@ -202,39 +202,52 @@ export function AmbientBackdrop() {
     let gustUntil = 0;
     let nextFireworkAt = 0;
 
-    function syncThemeAndSeason(triggerGust = false) {
-      const cs = getComputedStyle(document.documentElement);
-      const rawA = cs.getPropertyValue('--c-accent').trim();
-      const rawHi = cs.getPropertyValue('--c-accent-hi').trim();
-      if (rawA) accent = rawA.split(/\s+/).join(', ');
-      if (rawHi) accentHi = rawHi.split(/\s+/).join(', ');
-      const themeAttr = document.documentElement.getAttribute('data-theme');
-      isLight = themeAttr === 'light';
-      isCafe = themeAttr === 'cafe';
-      const seasonAttr = document.documentElement.getAttribute('data-season');
-      if (seasonAttr === 'winter' || seasonAttr === 'spring' || seasonAttr === 'summer' || seasonAttr === 'autumn') {
-        season = seasonAttr;
-      } else {
-        season = resolveSeason(getSavedSeasonPref());
-      }
-      setActiveSeason(season);
+    let isSyncing = false;
 
-      holiday = resolveHoliday(getSavedHolidayPref());
-      setActiveHoliday(holiday);
-      if (holiday) {
-        document.documentElement.setAttribute('data-holiday', holiday);
-      } else {
-        document.documentElement.removeAttribute('data-holiday');
-      }
+    function syncThemeAndSeason(triggerGust = false, syncDomAttr = true) {
+      if (isSyncing) return;
+      isSyncing = true;
+      try {
+        const cs = getComputedStyle(document.documentElement);
+        const rawA = cs.getPropertyValue('--c-accent').trim();
+        const rawHi = cs.getPropertyValue('--c-accent-hi').trim();
+        if (rawA) accent = rawA.split(/\s+/).join(', ');
+        if (rawHi) accentHi = rawHi.split(/\s+/).join(', ');
+        const themeAttr = document.documentElement.getAttribute('data-theme');
+        isLight = themeAttr === 'light';
+        isCafe = themeAttr === 'cafe';
+        const seasonAttr = document.documentElement.getAttribute('data-season');
+        if (seasonAttr === 'winter' || seasonAttr === 'spring' || seasonAttr === 'summer' || seasonAttr === 'autumn') {
+          season = seasonAttr;
+        } else {
+          season = resolveSeason(getSavedSeasonPref());
+        }
+        setActiveSeason(season);
 
-      const pState = loadPersonalization();
-      particlesLevel = pState.particles;
-      setSeasonalDecor(pState.seasonalDecor);
-      setWallpaperUrl(pState.wallpaperUrl);
-      setWallpaperOpacity(pState.wallpaperOpacity);
+        holiday = resolveHoliday(getSavedHolidayPref());
+        setActiveHoliday(holiday);
+        if (syncDomAttr) {
+          const curHol = document.documentElement.getAttribute('data-holiday');
+          if (holiday) {
+            if (curHol !== holiday) {
+              document.documentElement.setAttribute('data-holiday', holiday);
+            }
+          } else if (curHol !== null) {
+            document.documentElement.removeAttribute('data-holiday');
+          }
+        }
 
-      if (triggerGust && !reduced && particlesLevel !== 'off') {
-        startSeasonalGust();
+        const pState = loadPersonalization();
+        particlesLevel = pState.particles;
+        setSeasonalDecor(pState.seasonalDecor);
+        setWallpaperUrl(pState.wallpaperUrl);
+        setWallpaperOpacity(pState.wallpaperOpacity);
+
+        if (triggerGust && !reduced && particlesLevel !== 'off') {
+          startSeasonalGust();
+        }
+      } finally {
+        isSyncing = false;
       }
     }
 
@@ -344,7 +357,7 @@ export function AmbientBackdrop() {
     }
 
     const themeObs = new MutationObserver(() => {
-      syncThemeAndSeason(false);
+      syncThemeAndSeason(false, false);
     });
     themeObs.observe(document.documentElement, {
       attributes: true,
@@ -447,7 +460,7 @@ export function AmbientBackdrop() {
 
     function drawFrame(now: number) {
       if (!ctx) return;
-      const dt = Math.min(48, now - lastTick) / 16.666;
+      const dt = Math.max(0.1, Math.min(48, now - lastTick)) / 16.666;
       lastTick = now;
 
       ctx.clearRect(0, 0, width, height);
