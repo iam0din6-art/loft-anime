@@ -237,7 +237,17 @@
     "subPreviewTitle": "Vista previa de Subtítulos y HLS 1–5",
     "subPreviewDesc": "Prueba el estilo, posición y los streams limpios sin subtítulos incrustados.",
     "subPreviewOffBadge": "Subtítulos desactivados por defecto (audio limpio)",
-    "testRandomEpisode": "Probar episodio aleatorio"
+    "testRandomEpisode": "Probar episodio aleatorio",
+    "cafe": "Café Lluvioso",
+    "seasonLabel": "Decoración Estacional",
+    "seasonDesc": "Cambia automáticamente entre nieve de invierno, pétalos de primavera, brillo de verano y hojas de otoño.",
+    "seasons": {
+      "auto": "Automático",
+      "winter": "Invierno (Nieve)",
+      "spring": "Primavera",
+      "summer": "Verano",
+      "autumn": "Otoño"
+    }
   },
   "player": {
     "prev": "Anterior",
@@ -317,7 +327,8 @@
     "hlsRaw1": "HLS 4 · Japonés Puro 1 (Sin Sub)",
     "hlsRaw2": "HLS 5 · Japonés Puro 2 (Espejo Limpio)",
     "subLangUnavailable": "Subtítulos {lang} no disponibles para este episodio — elige otro idioma o sube un .SRT/.VTT.",
-    "hlsRawClean": "HLS 1 · Japonés Puro (Sin Subtítulos)"
+    "hlsRawClean": "HLS 1 · Japonés Puro (Sin Subtítulos)",
+    "moreTools": "Más"
   },
   "sorts": {
     "popular": "Popular",
@@ -675,7 +686,7 @@
       "responsiveTitle": "Móvil, Smart TV y 10 Temas",
       "responsiveDesc": "Hero legible en tema Claro, tarjetas sin superposición y mejor foco en TV.",
       "guardianTitle": "Monitor 24/7 y GitHub Watchdog",
-      "guardianDesc": "Comprobación cada 6h con alertas automáticas y herramientas de reparación."
+      "guardianDesc": "Comprobación automática cada 1 hora con alertas en GitHub y auto-reparación de caché."
     },
     "sections": {
       "home": "Inicio",
@@ -685,6 +696,15 @@
       "schedule": "Horario",
       "list": "Mi Lista",
       "accounts": "Ajustes"
-    }
+    },
+    "supervisorTitle": "Supervisor Autónomo (Cada 1 hora)",
+    "supervisorSub": "Audita errores de pantalla, desbordes en móvil y APIs automáticamente cada hora.",
+    "auditNow": "Auditar Ahora",
+    "lastAudit": "Última Revisión",
+    "screenStatus": "Pantalla y Diseño",
+    "screenOk": "Pantalla OK",
+    "overflowDetected": "Corte Detectado",
+    "errorsCaught": "Errores",
+    "autoRepairs": "Auto-Reparaciones"
   }
 }

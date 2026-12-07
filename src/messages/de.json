@@ -237,7 +237,17 @@
     "subPreviewTitle": "Live-Vorschau für Untertitel & HLS 1–5",
     "subPreviewDesc": "Teste Stil, Position und saubere Streams ohne fest eingebrannte Untertitel.",
     "subPreviewOffBadge": "Untertitel standardmäßig aus (sauberer Ton)",
-    "testRandomEpisode": "Zufällige Folge testen"
+    "testRandomEpisode": "Zufällige Folge testen",
+    "cafe": "Gemütliches Café",
+    "seasonLabel": "Saison-Dekor",
+    "seasonDesc": "Wechselt automatisch zwischen Schneeflocken, Kirschblüten, Sommerlicht und Herbstlaub.",
+    "seasons": {
+      "auto": "Auto",
+      "winter": "Winter (Schnee)",
+      "spring": "Frühling",
+      "summer": "Sommer",
+      "autumn": "Herbst"
+    }
   },
   "player": {
     "prev": "Zurück",
@@ -317,7 +327,8 @@
     "hlsRaw1": "HLS 4 · Japanisch Raw 1 (Ohne Untertitel)",
     "hlsRaw2": "HLS 5 · Japanisch Raw 2 (Sauberer Mirror)",
     "subLangUnavailable": "{lang}-Untertitel für diese Folge nicht verfügbar — wähle eine andere Sprache oder lade eine .SRT/.VTT-Datei hoch.",
-    "hlsRawClean": "HLS 1 · Japanisch Pur (Ohne Untertitel)"
+    "hlsRawClean": "HLS 1 · Japanisch Pur (Ohne Untertitel)",
+    "moreTools": "Mehr"
   },
   "sorts": {
     "popular": "Beliebt",
@@ -675,7 +686,7 @@
       "responsiveTitle": "Mobil, Smart TV & 10 Themes",
       "responsiveDesc": "Lesbares Hero-Banner im hellen Theme und optimierter TV-Fokus.",
       "guardianTitle": "24/7 Guardian & GitHub Monitor",
-      "guardianDesc": "Automatische Prüfungen alle 6 Std. mit Issue-Warnung und Repair-Tools."
+      "guardianDesc": "Automatische stündliche Routineprüfungen für Seiten, Layout und APIs."
     },
     "sections": {
       "home": "Start",
@@ -685,6 +696,15 @@
       "schedule": "Sendeplan",
       "list": "Meine Liste",
       "accounts": "Einstellungen"
-    }
+    },
+    "supervisorTitle": "Autonomer Stundenschutz (Alle 1h)",
+    "supervisorSub": "Prüft stündlich automatisch Bildschirmfehler, Mobil-Überlauf und APIs.",
+    "auditNow": "Jetzt prüfen",
+    "lastAudit": "Letzte Prüfung",
+    "screenStatus": "Bildschirm & Layout",
+    "screenOk": "Bildschirm OK",
+    "overflowDetected": "Überlauf erkannt",
+    "errorsCaught": "Fehler",
+    "autoRepairs": "Auto-Reparaturen"
   }
 }

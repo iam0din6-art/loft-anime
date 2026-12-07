@@ -237,7 +237,17 @@
     "subPreviewTitle": "Prévia ao vivo de Legendas & HLS 1–5",
     "subPreviewDesc": "Teste o estilo visual, posição e alternância entre streams limpos sem legenda embutida.",
     "subPreviewOffBadge": "Legendas desativadas por padrão (áudio limpo)",
-    "testRandomEpisode": "Testar anime aleatório"
+    "testRandomEpisode": "Testar anime aleatório",
+    "cafe": "Café & Chuva",
+    "seasonLabel": "Decoração das Estações do Ano",
+    "seasonDesc": "Muda automaticamente flocos de neve, pétalas de sakura, brilho de verão ou folhas no topo dos cards, barra e rodapé.",
+    "seasons": {
+      "auto": "Automático",
+      "winter": "Inverno (Neve)",
+      "spring": "Primavera",
+      "summer": "Verão",
+      "autumn": "Outono"
+    }
   },
   "player": {
     "prev": "Anterior",
@@ -317,7 +327,8 @@
     "hlsRaw1": "HLS 4 · Japonês Puro 1 (Sem Legenda)",
     "hlsRaw2": "HLS 5 · Japonês Puro 2 (Espelho Limpo)",
     "subLangUnavailable": "Legenda {lang} não disponível para este episódio — escolha outro idioma ou envie seu arquivo .SRT/.VTT.",
-    "hlsRawClean": "HLS 1 · Japonês Puro (Sem Legenda)"
+    "hlsRawClean": "HLS 1 · Japonês Puro (Sem Legenda)",
+    "moreTools": "Mais"
   },
   "sorts": {
     "popular": "Popular",
@@ -675,7 +686,7 @@
       "responsiveTitle": "Ajuste em Celular, TV & 10 Temas",
       "responsiveDesc": "Hero legível no tema Claro, cards sem colisão de botões e foco ampliado na Smart TV.",
       "guardianTitle": "Monitor 24/7 & GitHub Watchdog",
-      "guardianDesc": "Verificação automática a cada 6h com criação de alertas e ferramentas de reparo no site."
+      "guardianDesc": "Auditoria automática a cada 1 hora no site e GitHub Actions com criação de alertas e auto-reparo de cache."
     },
     "sections": {
       "home": "Início",
@@ -685,6 +696,15 @@
       "schedule": "Agenda",
       "list": "Minha Lista",
       "accounts": "Configurações"
-    }
+    },
+    "supervisorTitle": "Supervisor Autônomo (A cada 1 hora)",
+    "supervisorSub": "Audita erros de tela, cortes horizontais no celular e APIs automaticamente de hora em hora.",
+    "auditNow": "Auditar Agora",
+    "lastAudit": "Última Checagem",
+    "screenStatus": "Tela & Layout",
+    "screenOk": "Tela OK",
+    "overflowDetected": "Corte na tela",
+    "errorsCaught": "Erros",
+    "autoRepairs": "Auto-Reparos"
   }
 }

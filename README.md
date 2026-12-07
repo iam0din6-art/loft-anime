@@ -6,12 +6,13 @@
 
 **Every season, every story. A quiet loft to watch it all.**
 
-A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and discovery web app with responsive multi-device layouts (`PC`, `Mobile`, `TV`), a dynamic ambient particle backdrop, **10 curated visual themes**, a built-in serverless API (`/api/v1`), **HLS 1 / 2 / 3** stream tiering, Watch Party sync rooms + live chat, offline episode & manga vault, local + two-way AniList / MyAnimeList / Kitsu / Simkl tracking, automatic Discord Rich Presence (+ desktop IPC bridge), discrete parental gate, universal **Android Mobile & TV APK** builds, and selectable interactive chibi companions.
+A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and discovery web app with responsive multi-device layouts (`PC`, `Mobile`, `TV`), a dynamic ambient particle backdrop, **10 curated visual themes**, a built-in serverless API (`/api/v1`), **VidNest-style clean HLS 1–4 streams + 12-language Audio/VTT picker**, **Loft Guardian 24/7 health monitor**, Watch Party sync rooms + live chat, offline episode & manga vault, two-way AniList / MAL / Kitsu / Simkl tracking, automatic Discord Rich Presence, discrete parental gate, universal **Android Mobile & TV APK** builds, and selectable interactive chibi companions.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0193e9.svg)](./LICENSE)
 [![Next.js 14](https://img.shields.io/badge/Next.js-14-000000.svg)](https://nextjs.org/)
+[![24/7 Site Monitor](https://img.shields.io/badge/Loft%20Guardian-24%2F7%20Monitor-10b981.svg)](./.github/workflows/site-monitor.yml)
 [![Android & TV APK](https://img.shields.io/badge/Android%20%26%20TV-Universal%20APK-3DDC84.svg)](./.github/workflows/build-shells.yml)
-[![Languages](https://img.shields.io/badge/Languages-12%20Locales-6366f1.svg)](#%EF%B8%8F-tech-stack)
+[![Languages](https://img.shields.io/badge/Languages-12%20Locales-6366f1.svg)](./docs/ARCHITECTURE.md)
 [![Non-Hosting Notice](https://img.shields.io/badge/Policy-DMCA%20Safe%20Harbor-10b981.svg)](./DMCA.md)
 
 </div>
@@ -23,38 +24,37 @@ A calm, minimalist, ad-free anime streaming, **Manga & Manhwa reading**, and dis
 | Platform | Delivery | Highlights |
 | :--- | :--- | :--- |
 | **PC (Windows · macOS · Linux)** | Web / Installable PWA | Windowed desktop mode, keyboard shortcuts, Discord IPC bridge, offline vault |
-| **Mobile (Android · iOS)** | PWA + Universal `.apk` | Mobile transport controls, touch scrubbing, IndexedDB offline episodes & manga |
+| **Mobile (Android · iOS)** | PWA + Universal `.apk` | Mobile transport controls, single/double-tap gestures, IndexedDB offline episodes & manga |
 | **TV (Android TV · Google TV · Fire TV)** | TV Web Mode + Universal `.apk` | `LEANBACK_LAUNCHER` home banner, D-pad remote focus, overscan-safe cinema UI |
 
 ---
 
-## ✨ Highlights & New in v2.6.1
+## ✨ Highlights & New in v2.6.2
 
-- **Daily `#1`–`#6` Auto-Rotating Spotlights + Inline Trailers**: Luminous daily spotlight banners (`getDailySpotlight`) with `#1`–`#6` ranking badges, desktop thumbnail switcher, and an inline YouTube trailer modal right on the home carousel.
-- **10 Themes + Living Ambient Particle Backdrop**: `Dark`, `Anilili`, `Animeflix`, `OLED`, `Sakura`, `Emerald`, `Sunset`, `Midnight`, `Crimson`, and `Light` paired with a subtle GPU-composited particle & aurora backdrop (`prefers-reduced-motion` aware) and an animated multi-device onboarding stage.
-- **Overhauled Theater Player (`HLS 1 · EN` / `HLS 2 · DUB` / `HLS 3 · {LOCALE}`)**: Pure black `#000000` startup (zero stretched cover flash), clean subtitle label normalization, automatic opaque hardsub-masking band for non-English subtitles, **±15s** keyboard arrows (`N`/`P` for episodes), YouTube-style CORS-proxied **live frame-by-frame hover scrubber**, reliable continuity progress saving, and clean mobile transport dock.
-- **Full MangaDex Chapter Pagination & Upgraded Reader (`/manga`)**: Paginated `/api/v1/manga/[id]` indexer up to 2,000 chapters with multi-candidate probing (e.g., *Solo Leveling* full 200+ chapters), clean Cover + Title + Year cards, Year & Publication Status filters, sticky top reading progress bar, and a persisted Page Brightness dimmer (`60%`–`110%`).
-- **Anime Status Tracking + 3-Dot Episode Menus**: Local + AniList two-way status selector (`Assistindo`, `Planejando`, `Pausado`, `Reassistindo`, `Completado`, `Dropado`) directly on `/anime/[id]`, `/watch/[id]`, and `My List`, plus `⋮` quick-action menus on every episode card.
-- **Discrete `+18` Parental Gate**: Adult catalog filters are hidden by default for family safety and unlocked exclusively via a discrete 5-tap gesture on the Settings version footer.
-- **Watch Party Rooms + Live Ephemeral Chat (`?party=CODE`)**: Toggle Watch Party availability in settings, share room links, sync playback state in real time, and exchange ephemeral text messages & emoji reactions.
-- **Multi-Companion Corner Dock (4 Characters · 10 Accessories)**: Synchronized across PC, Mobile, and TV (**Nagisa Kubo**, **Sora**, **Ren**, **Mochi**) with 10 accessories (*Classic, Scarf, Cat Ears, Cyber Visor, Headphones, Artist Beret, Crown, Glasses, Ribbon, Halo*), Discord & GitHub quick links, and `"Recomendar anime"` action CTA.
-- **Discord Rich Presence & Standalone IPC Bridge**: Live tracking of watching, reading manga, and browsing, compatible with **PreMiD**, `/api/v1/presence` relay, and a **1-click zero-dependency Node.js Desktop IPC Bridge** (`animeloft-discord-rpc.mjs`).
-- **Multi-Tracker Sync & Offline Vault**: AniList two-way sync + MAL, Kitsu, Simkl connectors, MAL XML import, IndexedDB offline episode + subtitle vault, Android TWA / Capacitor packaging, and **12 languages with 100% key parity**.
+- **True Fullscreen Auto-Hide & Touch Gestures**: Fullscreen locks strictly onto the video theater stage (zero stuck headers or bars), auto-hides controls after `2.6s`, and supports mobile single-tap HUD toggle plus left/right/center double-tap (`±15s` / play-pause).
+- **VidNest-Style Audio & 12-Language Subtitle Matrix (`HLS 1–4`)**: Clean raw Japanese and dedicated English dub streams free of burned-in caption collisions, paired with a unified in-dock Audio + 12-language WebVTT toggle across all supported languages (`pt`, `en`, `es`, `fr`, `de`, `ja`, `ko`, `ru`, `zh`, `ar`, `hi`, `bn`).
+- **Loft Guardian 24/7 Monitor, Helper & Per-Tab Maintenance**: Live `/api/v1/health` diagnostics accessible from the Companion dock, Settings, and Footer, with 1-click browser self-repair (Cache/SW refresh, HLS reset, diagnostic JSON export), per-tab maintenance flags (`NEXT_PUBLIC_MAINTENANCE_SECTIONS`), and an automated 6-hour GitHub Actions watchdog.
+- **Hardened Multi-Source Manga & Manhwa Indexer (`/manga`)**: Cross-matches MangaDex titles via MyAnimeList ID (`links.mal`) + fuzzy token overlap alongside resilient WeebCentral chapter parsing (up to 2,000 chapters), Year & Status filters, sticky reading progress bar, brightness dimmer (`60%`–`110%`), and offline chapter downloads.
+- **10 Themes + Daily `#1`–`#6` Spotlights & Ambient Backdrop**: `Dark`, `Anilili`, `Animeflix`, `OLED`, `Sakura`, `Emerald`, `Sunset`, `Midnight`, `Crimson`, and `Light` (with cinema dark scrims preserving text contrast), daily rotating hero banners, and inline YouTube trailers.
+- **Watch Party, Offline Vault, Multi-Tracker Sync & Discord RPC**: Real-time Watch Party rooms with live ephemeral chat (`?party=CODE`), IndexedDB offline vault, two-way AniList + MAL/Kitsu/Simkl sync, zero-dependency `.mjs` Discord Desktop IPC bridge, discrete 5-tap `+18` parental gate, and 4 companions with 10 accessories.
 
 ---
 
-## 🗺️ Roadmap
+## 📂 Repository Organization
 
-### ✅ Completed
-- [x] **10 Themes, Living Backdrop & Animated Onboarding**: `Dark`, `Anilili`, `Animeflix`, `OLED`, `Sakura`, `Emerald`, `Sunset`, `Midnight`, `Crimson`, and `Light` themes + GPU particle/aurora canvas + PC/TV/Mobile welcome stage.
-- [x] **Daily `#1`–`#6` Spotlights & Inline Trailers**: Luminous daily rotating hero banners with ranking badges, thumbnail switcher, and embedded trailer player.
-- [x] **Theater Player v2 (`HLS 1/2/3`, Clean Subs, Frame Scrubber)**: Pure `#000000` startup, hardsub-masking opaque band for translated subs, normalized labels, proxied frame preview scrubber, `±15s` seeking, and mobile transport refinement.
-- [x] **Full-Index Manga Hub & Reader Upgrade**: Full paginated MangaDex chapter feeds (up to 2,000 chapters), multi-candidate fallback, clean Cover/Title/Year cards, Year & Status filters, sticky reading progress bar, and brightness dimmer.
-- [x] **Universal Status Tracking & Episode `⋮` Menus**: Local + AniList statuses for guests and signed-in users across anime detail, player, and My List + 3-dot episode menus.
-- [x] **Discrete `+18` Parental Gate & Family-Safe Defaults**: Hidden `+18` controls behind a 5-tap Settings version verification modal.
-- [x] **Multi-Companion Chibi System (4 Sprites · 10 Accessories)**: Desync-free companion sprites with Glasses, Ribbon & Halo accessories, Discord SVG & GitHub links.
-- [x] **Watch Party + Ephemeral Chat, Offline Vault, Multi-Tracker & Discord IPC Bridge**: Real-time Watch Party rooms, IndexedDB offline vault, MAL/Kitsu/Simkl/AniList sync, `.mjs` Discord IPC bridge, and Android TWA / Capacitor packaging.
-- [x] **Open-Source Legal Suite & 12-Locale Parity**: `LICENSE` (MIT), `DMCA.md`, `PRIVACY.md`, `SECURITY.md`, `CONTRIBUTING.md`, and 100% key parity across 12 languages.
+```text
+├── .github/                  # Issue/PR templates + build-shells.yml & site-monitor.yml CI
+├── docs/ARCHITECTURE.md      # Technical architecture, API v1 endpoints & pipeline guide
+├── public/assets/            # PWA icons, OG banner & companion sprites (cleanly pruned)
+├── scripts/                  # verify-i18n.mjs (12-locale parity) & prepare-android-shell.mjs
+└── src/
+    ├── app/                  # Next.js 14 App Router pages & /api/v1 serverless endpoints
+    ├── components/           # Modular React components (Player, LoftGuardian, MangaReader, etc.)
+    ├── i18n/ & messages/     # next-intl routing & 12 synced translation files
+    └── lib/                  # AniList, MangaDex/WeebCentral, HLS/VTT resolver & health status
+```
+
+Full module & API reference: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) · Release notes: [`CHANGELOG.md`](./CHANGELOG.md)
 
 ---
 
@@ -95,6 +95,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Verify & Build
 ```bash
+npm run check:i18n
 npm run typecheck
 npm run lint
 npm run build
@@ -103,23 +104,24 @@ npm start
 
 ---
 
-## 🌐 Production Deployment & OAuth Checklist
+## 🌐 Production Deployment, Monitoring & OAuth Checklist
 
 Before publishing to **Vercel** (or self-hosting) and releasing on **GitHub**:
 
 1. **Environment Variables (`.env.local` / Vercel Dashboard)**:
-   - `NEXT_PUBLIC_SITE_URL` & `APP_URL`: Your public deployment origin (e.g. `https://your-domain.vercel.app`)
+   - `NEXT_PUBLIC_SITE_URL` & `APP_URL`: Your public deployment origin (e.g. `https://animeloft.vercel.app`)
    - `NEXT_PUBLIC_GITHUB_URL`: Public URL of your GitHub repository
    - `NEXT_PUBLIC_ANILIST_CLIENT_ID` & `ANILIST_CLIENT_ID`: From [anilist.co/settings/developer](https://anilist.co/settings/developer)
    - `DISCORD_CLIENT_ID` & `DISCORD_CLIENT_SECRET`: From [Discord Developer Portal](https://discord.com/developers/applications)
    - `ANIWATCH_API_URL` *(optional)*: Self-hosted AniWatch/Consumet API endpoint for zero-config `.m3u8` resolution
+   - `NEXT_PUBLIC_MAINTENANCE_SECTIONS` *(optional)*: Comma-separated sections (`home,browse,watch,manga,schedule,list,accounts`) to display maintenance notices per tab
 2. **OAuth Redirect URLs**:
    - **AniList**: Add `https://your-domain.vercel.app/pt/settings` (and `/en/settings` if using English default)
    - **Discord**: Add `https://your-domain.vercel.app/api/auth/discord/callback`
-3. **Android Mobile & Android TV Universal APK (GitHub Actions)**:
-   - In GitHub **Settings → Secrets and variables → Actions → Variables**, add `ANIMELOFT_SITE_URL` with your production URL (e.g. `https://your-domain.vercel.app`) — or run `.github/workflows/build-shells.yml` manually via **Run workflow** with `site_url`.
-   - Each run compiles and uploads **`AnimeLoft-Universal-Mobile-TV.apk`** (compatible with both Android phones/tablets and Android TV / Google TV / Fire TV `LEANBACK_LAUNCHER`), and pushes to `v*` tags attach the `.apk` directly to **GitHub Releases**.
-   - *(Optional for consistent update signing across releases)*: Add GitHub Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
+3. **24/7 Site Monitor & Universal Android/TV APK (GitHub Actions)**:
+   - In GitHub **Settings → Secrets and variables → Actions → Variables**, add `ANIMELOFT_SITE_URL` with your production URL (e.g. `https://animeloft.vercel.app`).
+   - `.github/workflows/site-monitor.yml` runs every 6 hours checking core pages + `/api/v1/health` and automatically opens/closes `site-monitor` GitHub Issues on outage/recovery.
+   - `.github/workflows/build-shells.yml` verifies i18n, lint, production Next.js build, typecheck, and compiles **`AnimeLoft-Universal-Mobile-TV.apk`** (`LEANBACK_LAUNCHER` + mobile) attached to **GitHub Releases** on `v*` tags.
 
 ---
 

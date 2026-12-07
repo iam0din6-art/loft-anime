@@ -122,6 +122,18 @@
   --c-accent-hi: 251 113 133;
 }
 
+[data-theme='cafe'] {
+  --c-bg: 18 12 10;
+  --c-surface: 28 19 15;
+  --c-card: 38 26 20;
+  --c-raised: 54 37 29;
+  --c-line: 217 148 92;
+  --c-text: 253 246 238;
+  --c-muted: 196 172 154;
+  --c-accent: 201 112 42;
+  --c-accent-hi: 245 182 96;
+}
+
 [data-theme='light'] {
   --c-bg: 245 247 251;
   --c-surface: 255 255 255;
@@ -379,6 +391,103 @@
   [data-device='mobile'] .card-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* ---------- Seasonal Micro-Details (Sculpted Snow Caps, Sakura, Sunbeam, Autumn) ---------- */
+[data-season='winter'] .loft-card-cap::after {
+  content: '';
+  position: absolute;
+  inset-inline: -1px;
+  top: -1px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 15;
+  background:
+    radial-gradient(22px 10px at 14% 0, rgba(255, 255, 255, 0.88), rgba(224, 242, 254, 0.45) 65%, transparent 82%),
+    radial-gradient(28px 11px at 46% 0, rgba(248, 250, 255, 0.92), rgba(186, 230, 253, 0.4) 68%, transparent 84%),
+    radial-gradient(24px 10px at 82% 0, rgba(255, 255, 255, 0.86), rgba(224, 242, 254, 0.4) 65%, transparent 82%),
+    linear-gradient(180deg, rgba(240, 249, 255, 0.5) 0%, rgba(186, 230, 253, 0.14) 7px, transparent 17px);
+  filter: drop-shadow(0 2px 3px rgba(14, 165, 233, 0.18));
+}
+[data-season='winter'] .loft-seasonal-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -4px;
+  height: 6px;
+  pointer-events: none;
+  background:
+    radial-gradient(26px 5px at 8% 0, rgba(248, 250, 255, 0.68), transparent 80%),
+    radial-gradient(36px 5px at 32% 0, rgba(224, 242, 254, 0.62), transparent 80%),
+    radial-gradient(30px 5px at 64% 0, rgba(255, 255, 255, 0.72), transparent 80%),
+    radial-gradient(28px 5px at 88% 0, rgba(224, 242, 254, 0.64), transparent 80%),
+    linear-gradient(90deg, transparent, rgba(240, 249, 255, 0.48) 50%, transparent);
+}
+[data-season='winter'] .loft-seasonal-footer::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: -7px;
+  height: 10px;
+  pointer-events: none;
+  background:
+    radial-gradient(42px 8px at 12% 100%, rgba(240, 249, 255, 0.72), transparent 82%),
+    radial-gradient(56px 9px at 38% 100%, rgba(255, 255, 255, 0.78), transparent 84%),
+    radial-gradient(48px 8px at 68% 100%, rgba(224, 242, 254, 0.72), transparent 82%),
+    radial-gradient(40px 8px at 90% 100%, rgba(248, 250, 255, 0.7), transparent 82%);
+}
+
+[data-season='spring'] .loft-card-cap::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 14px;
+  pointer-events: none;
+  z-index: 15;
+  background:
+    radial-gradient(18px 8px at 16% 0, rgba(251, 207, 232, 0.55), transparent 80%),
+    radial-gradient(22px 8px at 78% 0, rgba(244, 114, 182, 0.42), transparent 80%),
+    linear-gradient(180deg, rgba(244, 114, 182, 0.25), transparent);
+}
+[data-season='spring'] .loft-seasonal-header::after,
+[data-season='spring'] .loft-seasonal-footer::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(244, 114, 182, 0.65), rgba(251, 207, 232, 0.8), transparent);
+}
+[data-season='spring'] .loft-seasonal-header::after {
+  bottom: -1px;
+}
+[data-season='spring'] .loft-seasonal-footer::before {
+  top: -1px;
+}
+
+[data-season='summer'] .loft-card-cap::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 14px;
+  pointer-events: none;
+  z-index: 15;
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.34), transparent);
+}
+[data-season='autumn'] .loft-card-cap::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 15px;
+  pointer-events: none;
+  z-index: 15;
+  background:
+    radial-gradient(20px 8px at 22% 0, rgba(251, 146, 60, 0.52), transparent 80%),
+    radial-gradient(22px 8px at 76% 0, rgba(234, 88, 12, 0.45), transparent 80%),
+    linear-gradient(180deg, rgba(249, 115, 22, 0.28), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

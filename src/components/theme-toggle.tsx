@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Contrast, Flame, Flower2, Gem, Leaf, Moon, Palette, Sparkles, Sun, Sunset } from 'lucide-react';
+import { Coffee, Contrast, Flame, Flower2, Gem, Leaf, Moon, Palette, Sparkles, Sun, Sunset } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 export type Theme =
@@ -10,6 +10,7 @@ export type Theme =
   | 'animeflix'
   | 'oled'
   | 'sakura'
+  | 'cafe'
   | 'emerald'
   | 'sunset'
   | 'midnight'
@@ -22,6 +23,7 @@ const ORDER: Theme[] = [
   'animeflix',
   'oled',
   'sakura',
+  'cafe',
   'emerald',
   'sunset',
   'midnight',
@@ -61,6 +63,8 @@ export function ThemeToggle() {
         <Contrast className="h-4 w-4" aria-hidden="true" />
       ) : theme === 'sakura' ? (
         <Flower2 className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+      ) : theme === 'cafe' ? (
+        <Coffee className="h-4 w-4 text-accent-hi" aria-hidden="true" />
       ) : theme === 'animeflix' ? (
         <Flame className="h-4 w-4 text-accent-hi" aria-hidden="true" />
       ) : theme === 'anilili' ? (

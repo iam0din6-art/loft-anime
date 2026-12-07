@@ -237,7 +237,17 @@
     "subPreviewTitle": "Live Subtitle & HLS 1–5 Preview",
     "subPreviewDesc": "Preview subtitle appearance, position, and clean raw stream presets without burned-in captions.",
     "subPreviewOffBadge": "Subtitles off by default (clean audio)",
-    "testRandomEpisode": "Test Random Episode"
+    "testRandomEpisode": "Test Random Episode",
+    "cafe": "Cozy Café",
+    "seasonLabel": "Seasonal Decor",
+    "seasonDesc": "Automatically switches falling snowflakes, cherry blossoms, summer bokeh, or autumn leaves across headers and covers.",
+    "seasons": {
+      "auto": "Auto",
+      "winter": "Winter (Snow)",
+      "spring": "Spring",
+      "summer": "Summer",
+      "autumn": "Autumn"
+    }
   },
   "player": {
     "prev": "Prev",
@@ -317,7 +327,8 @@
     "hlsRaw1": "HLS 4 · Clean Raw JP 1 (No Sub)",
     "hlsRaw2": "HLS 5 · Clean Raw JP 2 (Clean Mirror)",
     "subLangUnavailable": "{lang} subtitles are unavailable for this episode — pick another language or upload your own .SRT/.VTT file.",
-    "hlsRawClean": "HLS 1 · Clean Japanese Raw"
+    "hlsRawClean": "HLS 1 · Clean Japanese Raw",
+    "moreTools": "More"
   },
   "sorts": {
     "popular": "Popular",
@@ -675,7 +686,7 @@
       "responsiveTitle": "Phone, Smart TV & 10-Theme Polish",
       "responsiveDesc": "Light-theme Hero readability, collision-free card actions, and larger TV remote focus.",
       "guardianTitle": "24/7 Guardian & GitHub Watchdog",
-      "guardianDesc": "Automated 6-hour route health checks, issue reporting, and browser repair tools."
+      "guardianDesc": "Automated 1-hour route, screen & API checks, GitHub alerts, and browser self-healing."
     },
     "sections": {
       "home": "Home",
@@ -685,6 +696,15 @@
       "schedule": "Schedule",
       "list": "My List",
       "accounts": "Settings"
-    }
+    },
+    "supervisorTitle": "Autonomous Hourly Supervisor (Every 1h)",
+    "supervisorSub": "Audits screen overflow, broken covers, runtime errors, and APIs automatically every hour.",
+    "auditNow": "Audit Now",
+    "lastAudit": "Last Check",
+    "screenStatus": "Screen & Layout",
+    "screenOk": "Screen OK",
+    "overflowDetected": "Overflow Found",
+    "errorsCaught": "Errors",
+    "autoRepairs": "Auto-Repairs"
   }
 }

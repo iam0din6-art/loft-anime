@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Bot,
   Check,
   CheckCircle2,
   ClipboardCopy,
+  MonitorCheck,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -43,10 +45,269 @@ interface HealthResponse {
   services: HealthService[];
 }
 
+export interface SupervisorEvent {
+  id: string;
+  time: number;
+  kind: 'ok' | 'warn' | 'fix';
+  text: string;
+}
+
+export interface SupervisorAuditState {
+  lastAuditAt: number | null;
+  healthOk: boolean | null;
+  overflowDetected: boolean;
+  brokenImages: number;
+  runtimeErrorsCount: number;
+  autoFixesCount: number;
+  events: SupervisorEvent[];
+}
+
+const AUDIT_STORAGE_KEY = 'loft_guardian_audit_v1';
+const HOURLY_INTERVAL_MS = 60 * 60 * 1000;
+
+function readAuditState(): SupervisorAuditState {
+  const empty: SupervisorAuditState = {
+    lastAuditAt: null,
+    healthOk: null,
+    overflowDetected: false,
+    brokenImages: 0,
+    runtimeErrorsCount: 0,
+    autoFixesCount: 0,
+    events: []
+  };
+  if (typeof window === 'undefined') return empty;
+  try {
+    const raw = window.localStorage.getItem(AUDIT_STORAGE_KEY);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw) as Partial<SupervisorAuditState>;
+    return {
+      lastAuditAt: typeof parsed.lastAuditAt === 'number' ? parsed.lastAuditAt : null,
+      healthOk: typeof parsed.healthOk === 'boolean' ? parsed.healthOk : null,
+      overflowDetected: Boolean(parsed.overflowDetected),
+      brokenImages: typeof parsed.brokenImages === 'number' ? parsed.brokenImages : 0,
+      runtimeErrorsCount: typeof parsed.runtimeErrorsCount === 'number' ? parsed.runtimeErrorsCount : 0,
+      autoFixesCount: typeof parsed.autoFixesCount === 'number' ? parsed.autoFixesCount : 0,
+      events: Array.isArray(parsed.events) ? parsed.events.slice(0, 15) : []
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function writeAuditState(next: SupervisorAuditState) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      AUDIT_STORAGE_KEY,
+      JSON.stringify({
+        ...next,
+        events: next.events.slice(0, 15)
+      })
+    );
+    window.dispatchEvent(new CustomEvent('loft:supervisor-updated'));
+  } catch {
+    /* ignore storage quota */
+  }
+}
+
+function appendAuditEvent(
+  updater: (prev: SupervisorAuditState) => SupervisorAuditState
+): SupervisorAuditState {
+  const current = readAuditState();
+  const next = updater(current);
+  writeAuditState(next);
+  return next;
+}
+
 export function openLoftGuardian() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('loft:open-guardian'));
   }
+}
+
+/**
+ * Headless 24/7 Hourly Supervisor Sentinel:
+ * - Captures runtime JS/chunk errors & auto-clears stale PWA caches if a chunk fails to load
+ * - Runs automated screen (overflow, broken images) & API health audit every 1 hour
+ */
+export function GuardianSentinel() {
+  const pathname = usePathname();
+
+  const runSupervisorAudit = useCallback(async (trigger: 'auto-1h' | 'manual') => {
+    if (typeof window === 'undefined') return;
+
+    // 1. Check horizontal layout overflow (broken mobile / TV width)
+    const overflow =
+      document.documentElement.scrollWidth > window.innerWidth + 4;
+
+    // 2. Count visible broken images that finished loading with 0px intrinsic width
+    let brokenImages = 0;
+    try {
+      const imgs = Array.from(document.images);
+      for (const img of imgs) {
+        if (!img.complete) continue;
+        if (img.naturalWidth === 0 && img.offsetParent !== null) {
+          brokenImages += 1;
+        }
+      }
+    } catch {
+      /* ignore DOM scan failure */
+    }
+
+    // 3. Auto-heal malformed HLS endpoint override if invalid
+    let repairedOverride = false;
+    try {
+      const customApi = window.localStorage.getItem('loft_hls_api') || '';
+      if (customApi && !/^https?:\/\//i.test(customApi.trim())) {
+        window.localStorage.removeItem('loft_hls_api');
+        repairedOverride = true;
+      }
+    } catch {
+      /* ignore */
+    }
+
+    // 4. Probe live health API
+    let healthOk: boolean | null = null;
+    try {
+      const res = await fetch('/api/v1/health', { cache: 'no-store' });
+      if (res.ok) {
+        const d = (await res.json()) as { ok?: boolean };
+        healthOk = Boolean(d.ok);
+        window.sessionStorage.setItem(
+          'loft_health_cache_v1',
+          JSON.stringify({ ts: Date.now(), ok: healthOk })
+        );
+      }
+    } catch {
+      healthOk = false;
+    }
+
+    const now = Date.now();
+    const parts: string[] = [];
+    parts.push(trigger === 'manual' ? 'Manual audit' : 'Hourly 1h check');
+    parts.push(healthOk ? 'APIs OK' : 'API warn');
+    parts.push(overflow ? `overflow(${window.innerWidth}px)` : 'screen OK');
+    if (brokenImages > 0) parts.push(`${brokenImages} img broken`);
+    if (repairedOverride) parts.push('fixed invalid HLS override');
+
+    const evKind: SupervisorEvent['kind'] = repairedOverride
+      ? 'fix'
+      : overflow || healthOk === false
+        ? 'warn'
+        : 'ok';
+
+    appendAuditEvent((prev) => ({
+      ...prev,
+      lastAuditAt: now,
+      healthOk,
+      overflowDetected: overflow,
+      brokenImages,
+      autoFixesCount: prev.autoFixesCount + (repairedOverride ? 1 : 0),
+      events: [
+        {
+          id: `${now}-${Math.random().toString(36).slice(2, 6)}`,
+          time: now,
+          kind: evKind,
+          text: parts.join(' · ')
+        },
+        ...prev.events
+      ].slice(0, 15)
+    }));
+  }, []);
+
+  // Global uncaught runtime & ChunkLoadError auto-healing listener
+  useEffect(() => {
+    async function healChunkError(msg: string) {
+      const now = Date.now();
+      let fixed = false;
+      if (/ChunkLoadError|Loading chunk|dynamically imported module/i.test(msg)) {
+        try {
+          const lastHeal = Number(window.sessionStorage.getItem('loft_last_chunk_heal') || '0');
+          if (now - lastHeal > 5 * 60 * 1000) {
+            window.sessionStorage.setItem('loft_last_chunk_heal', String(now));
+            if ('caches' in window) {
+              const names = await window.caches.keys();
+              await Promise.all(names.map((n) => window.caches.delete(n)));
+            }
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map((r) => r.update().catch(() => {})));
+            }
+            fixed = true;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+
+      const evKind: SupervisorEvent['kind'] = fixed ? 'fix' : 'warn';
+
+      appendAuditEvent((prev) => ({
+        ...prev,
+        runtimeErrorsCount: prev.runtimeErrorsCount + 1,
+        autoFixesCount: prev.autoFixesCount + (fixed ? 1 : 0),
+        events: [
+          {
+            id: `${now}-${Math.random().toString(36).slice(2, 6)}`,
+            time: now,
+            kind: evKind,
+            text: fixed ? `Auto-healed stale bundle cache (${msg.slice(0, 48)})` : msg.slice(0, 80)
+          },
+          ...prev.events
+        ].slice(0, 15)
+      }));
+    }
+
+    function onWindowError(e: ErrorEvent) {
+      if (!e?.message) return;
+      void healChunkError(e.message);
+    }
+    function onUnhandledRejection(e: PromiseRejectionEvent) {
+      const reason =
+        typeof e.reason === 'string'
+          ? e.reason
+          : e.reason && typeof e.reason === 'object' && 'message' in e.reason
+            ? String((e.reason as { message?: unknown }).message || '')
+            : '';
+      if (!reason || /AbortError|The user aborted/i.test(reason)) return;
+      void healChunkError(reason);
+    }
+
+    window.addEventListener('error', onWindowError);
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
+    return () => {
+      window.removeEventListener('error', onWindowError);
+      window.removeEventListener('unhandledrejection', onUnhandledRejection);
+    };
+  }, []);
+
+  // Automated 1-hour background supervisor + manual trigger listener
+  useEffect(() => {
+    const state = readAuditState();
+    const shouldRunNow = !state.lastAuditAt || Date.now() - state.lastAuditAt >= HOURLY_INTERVAL_MS;
+    const startupTimer = shouldRunNow
+      ? window.setTimeout(() => {
+          void runSupervisorAudit('auto-1h');
+        }, 2500)
+      : null;
+
+    const hourlyTimer = window.setInterval(() => {
+      void runSupervisorAudit('auto-1h');
+    }, HOURLY_INTERVAL_MS);
+
+    function onManualAudit() {
+      void runSupervisorAudit('manual');
+    }
+    window.addEventListener('loft:run-supervisor-audit', onManualAudit);
+
+    return () => {
+      if (startupTimer) window.clearTimeout(startupTimer);
+      window.clearInterval(hourlyTimer);
+      window.removeEventListener('loft:run-supervisor-audit', onManualAudit);
+    };
+  }, [runSupervisorAudit, pathname]);
+
+  return null;
 }
 
 export function GuardianTrigger({
@@ -206,6 +467,7 @@ export function LoftGuardianModal() {
   const [open, setOpen] = useState(false);
   const [checking, setChecking] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [audit, setAudit] = useState<SupervisorAuditState>(() => readAuditState());
   const [previewSections, setPreviewSections] = useState<MaintenanceSection[]>([]);
   const [repairMsg, setRepairMsg] = useState<string | null>(null);
   const [copiedReport, setCopiedReport] = useState(false);
@@ -237,16 +499,22 @@ export function LoftGuardianModal() {
     function onOpen() {
       setOpen(true);
       setPreviewSections(getPreviewMaintenanceSections());
+      setAudit(readAuditState());
       runHealthCheck();
     }
     function onEscape() {
       setOpen(false);
     }
+    function onAuditUpdated() {
+      setAudit(readAuditState());
+    }
     window.addEventListener('loft:open-guardian', onOpen);
     window.addEventListener('loft:escape', onEscape);
+    window.addEventListener('loft:supervisor-updated', onAuditUpdated);
     return () => {
       window.removeEventListener('loft:open-guardian', onOpen);
       window.removeEventListener('loft:escape', onEscape);
+      window.removeEventListener('loft:supervisor-updated', onAuditUpdated);
     };
   }, [runHealthCheck]);
 
@@ -284,6 +552,7 @@ export function LoftGuardianModal() {
   function handleResetPlayer() {
     try {
       window.localStorage.removeItem('loft_hls_endpoint');
+      window.localStorage.removeItem('loft_hls_api');
       window.localStorage.removeItem('loft_player_engine');
       window.localStorage.setItem('loft_hls_preset', '1');
       window.localStorage.setItem('loft_sub_pos', 'bottom');
@@ -300,9 +569,11 @@ export function LoftGuardianModal() {
       locale,
       url: typeof window !== 'undefined' ? window.location.pathname : '',
       theme: typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') : null,
+      season: typeof document !== 'undefined' ? document.documentElement.getAttribute('data-season') : null,
       device: typeof document !== 'undefined' ? document.documentElement.getAttribute('data-device') : null,
       viewport: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : null,
       health,
+      supervisorAudit: audit,
       maintenancePreview: previewSections,
       generatedAt: new Date().toISOString()
     };
@@ -426,6 +697,80 @@ export function LoftGuardianModal() {
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Autonomous 1-Hour Supervisor & Screen/Layout Audit */}
+          <div className="space-y-3 rounded-2xl border border-accent-hi/20 bg-raised/35 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Bot className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-text">{t('supervisorTitle')}</h3>
+                  <p className="text-[11px] text-muted">{t('supervisorSub')}</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('loft:run-supervisor-audit'))}
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl bg-accent/15 px-3 text-[11px] font-bold text-accent-hi transition-colors hover:bg-accent hover:text-white"
+              >
+                <MonitorCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('auditNow')}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+              <div className="rounded-xl border border-line/15 bg-surface/80 px-2.5 py-2">
+                <span className="block text-[10px] font-semibold uppercase text-muted">{t('lastAudit')}</span>
+                <span className="font-mono text-xs font-bold text-text tabular-nums">
+                  {audit.lastAuditAt
+                    ? new Date(audit.lastAuditAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : '--:--'}
+                </span>
+              </div>
+              <div className="rounded-xl border border-line/15 bg-surface/80 px-2.5 py-2">
+                <span className="block text-[10px] font-semibold uppercase text-muted">{t('screenStatus')}</span>
+                <span
+                  className={`font-bold ${
+                    audit.overflowDetected ? 'text-amber-400' : 'text-emerald-400'
+                  }`}
+                >
+                  {audit.overflowDetected ? t('overflowDetected') : t('screenOk')}
+                </span>
+              </div>
+              <div className="rounded-xl border border-line/15 bg-surface/80 px-2.5 py-2">
+                <span className="block text-[10px] font-semibold uppercase text-muted">{t('errorsCaught')}</span>
+                <span className="font-mono font-bold text-text tabular-nums">{audit.runtimeErrorsCount}</span>
+              </div>
+              <div className="rounded-xl border border-line/15 bg-surface/80 px-2.5 py-2">
+                <span className="block text-[10px] font-semibold uppercase text-muted">{t('autoRepairs')}</span>
+                <span className="font-mono font-bold text-accent-hi tabular-nums">{audit.autoFixesCount}</span>
+              </div>
+            </div>
+
+            {audit.events.length > 0 && (
+              <div className="max-h-28 space-y-1 overflow-y-auto rounded-xl border border-line/15 bg-bg/50 p-2 font-mono text-[10.5px]">
+                {audit.events.slice(0, 6).map((ev) => (
+                  <div key={ev.id} className="flex items-start justify-between gap-2">
+                    <span
+                      className={`truncate ${
+                        ev.kind === 'fix'
+                          ? 'text-accent-hi'
+                          : ev.kind === 'warn'
+                            ? 'text-amber-400'
+                            : 'text-emerald-400'
+                      }`}
+                    >
+                      [{ev.kind.toUpperCase()}] {ev.text}
+                    </span>
+                    <span className="shrink-0 text-muted">
+                      {new Date(ev.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* What's New & Working */}

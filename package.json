@@ -1,6 +1,6 @@
 {
   "name": "loft-anime",
-  "version": "2.6.1",
+  "version": "2.6.3",
   "private": true,
   "description": "Anime Loft — private, non-profit multilingual anime catalog and player.",
   "scripts": {
@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:i18n": "node scripts/verify-i18n.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

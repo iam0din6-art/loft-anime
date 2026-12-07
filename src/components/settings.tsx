@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Bell,
+  Calendar,
   Check,
   Cloud,
   Copy,
@@ -14,6 +15,7 @@ import {
   Globe,
   Heart,
   Keyboard,
+  Leaf,
   Link2,
   Lock,
   Monitor,
@@ -25,7 +27,9 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Snowflake,
   Sparkles,
+  Sun,
   Trash2,
   Tv,
   Upload,
@@ -51,6 +55,8 @@ import { ShortcutsModal } from './shortcuts-modal';
 import { SubtitleDemoStage } from './subtitle-demo-stage';
 import { GuardianTrigger } from './loft-guardian';
 import type { Theme } from './theme-toggle';
+import { SEASON_OPTIONS, type SeasonPref, applySeasonPref, getSavedSeasonPref } from '@/lib/season';
+import { SITE_VERSION } from '@/lib/site-status';
 
 type SettingsTab = 'appearance' | 'player' | 'accounts' | 'apps';
 
@@ -68,6 +74,7 @@ function Card({ title, Icon, children }: { title: string; Icon: typeof Palette; 
 
 const THEME_OPTIONS: { id: Theme; bg: string; accent: string }[] = [
   { id: 'dark', bg: '#050b14', accent: '#0193e9' },
+  { id: 'cafe', bg: '#120c0a', accent: '#f5b660' },
   { id: 'anilili', bg: '#07080f', accent: '#6366f1' },
   { id: 'animeflix', bg: '#09090c', accent: '#e50914' },
   { id: 'oled', bg: '#000000', accent: '#38cbf8' },
@@ -123,6 +130,7 @@ export function Settings() {
 
   const [tab, setTab] = useState<SettingsTab>('appearance');
   const [theme, setTheme] = useState<Theme>('dark');
+  const [seasonPref, setSeasonPref] = useState<SeasonPref>('auto');
   const [device, setDevice] = useState<'pc' | 'tv' | 'mobile'>('pc');
   const [companionId, setCompanionId] = useState<CompanionId>('nagisa');
   const [kuboStyle, setKuboStyle] = useState<KuboStyle>('classic');
@@ -172,6 +180,7 @@ export function Settings() {
     setTheme(
       savedTheme && THEME_OPTIONS.some((x) => x.id === savedTheme) ? savedTheme : 'dark'
     );
+    setSeasonPref(getSavedSeasonPref());
     const dev = localStorage.getItem('loft_device');
     setDevice(dev === 'tv' || dev === 'mobile' ? dev : 'pc');
     const comp = localStorage.getItem('loft_companion');
@@ -227,7 +236,7 @@ export function Settings() {
     }
 
     setClientInput(clientId);
-    setVersion('2.6.1');
+    setVersion(SITE_VERSION);
     setOriginUrl(window.location.origin);
   }, [clientId]);
 
@@ -746,6 +755,43 @@ setInterval(pollRelay, POLL_MS);
                   <span>{t(th.id)}</span>
                 </button>
               ))}
+            </div>
+          </Card>
+
+          <Card title={t('seasonLabel')} Icon={Snowflake}>
+            <p className="text-xs text-muted">{t('seasonDesc')}</p>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {SEASON_OPTIONS.map((sp) => {
+                const active = seasonPref === sp;
+                const Icon =
+                  sp === 'winter'
+                    ? Snowflake
+                    : sp === 'spring'
+                      ? Sparkles
+                      : sp === 'summer'
+                        ? Sun
+                        : sp === 'autumn'
+                          ? Leaf
+                          : Calendar;
+                return (
+                  <button
+                    key={sp}
+                    type="button"
+                    onClick={() => {
+                      setSeasonPref(sp);
+                      applySeasonPref(sp);
+                    }}
+                    className={`flex min-h-[54px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-accent-hi bg-raised/60 text-text ring-1 ring-accent-hi'
+                        : 'border-line/20 bg-card/60 text-muted hover:bg-raised/35 hover:text-text'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                    <span>{t(`seasons.${sp}`)}</span>
+                  </button>
+                );
+              })}
             </div>
           </Card>
 

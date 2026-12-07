@@ -4,11 +4,12 @@ import { Link } from '@/i18n/navigation';
 import { FEATURED_LOCALES } from '@/i18n/config';
 import { FooterShortcutsTrigger } from './shortcuts-modal';
 import { GuardianTrigger } from './loft-guardian';
+import { SeasonBadge } from './season-badge';
 
 export async function Footer() {
   const t = await getTranslations();
   return (
-    <footer className="mt-16 border-t border-line/15">
+    <footer className="loft-seasonal-footer relative mt-16 border-t border-line/15">
       <div className="wrap flex flex-col items-center gap-3 pb-24 pt-10 text-center text-sm text-muted md:pb-10">
         <span className="font-display text-lg tracking-wide">
           <span className="text-text">ANIME</span>
@@ -62,6 +63,7 @@ export async function Footer() {
             {t('nav.about')}
           </Link>
           <FooterShortcutsTrigger label={t('settings.shortcutsBtn')} />
+          <SeasonBadge />
           <GuardianTrigger variant="footer" />
         </div>
       </div>

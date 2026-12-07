@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { resolveHlsFromEndpoints } from '@/lib/anime-api';
 import { SITE_VERSION, getEnvMaintenanceSections } from '@/lib/site-status';
 
 export const dynamic = 'force-dynamic';
@@ -48,21 +49,22 @@ async function probeAniList(): Promise<ServiceProbe> {
 
 async function probeHls(): Promise<ServiceProbe> {
   const res = await runTimed(async () => {
-    const r = await fetch('https://promox.vidnest.fun/hianime/anime/154587/1/sub/hd-2', {
-      headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft-Guardian/2.6' },
-      signal: AbortSignal.timeout(4500),
-      cache: 'no-store'
+    const data = await resolveHlsFromEndpoints({
+      anilistId: 154587,
+      title: "Frieren: Beyond Journey's End",
+      ep: 1,
+      audio: 'sub'
     });
-    return { ok: r.ok, code: r.status };
+    return { count: data.sources.length, tracks: data.tracks.length };
   });
-  if (res.error || !res.value) {
-    return { id: 'hls', status: 'degraded', latencyMs: res.latencyMs, detail: 'Primary mirror timeout (fallback active)' };
+  if (res.error || !res.value || res.value.count === 0) {
+    return { id: 'hls', status: 'degraded', latencyMs: res.latencyMs, detail: 'Embed mirrors active (0 direct HLS)' };
   }
   return {
     id: 'hls',
-    status: res.value.ok ? 'ok' : 'degraded',
+    status: 'ok',
     latencyMs: res.latencyMs,
-    detail: `HTTP ${res.value.code}`
+    detail: `${res.value.count} stream${res.value.count === 1 ? '' : 's'} resolved`
   };
 }
 

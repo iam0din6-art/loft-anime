@@ -111,7 +111,7 @@ export default async function MangaBrowsePage({
                       href={`/manga/${m.id}${detailQuery}`}
                       className="group relative flex flex-col overflow-hidden rounded-xl border border-line/20 bg-card transition-all duration-200 hover:-translate-y-1 hover:border-accent-hi/70 hover:bg-raised hover:shadow-[0_14px_34px_rgba(0,0,0,0.45)]"
                     >
-                      <div className="relative aspect-[2/3] w-full overflow-hidden bg-surface">
+                      <div className="loft-card-cap relative aspect-[2/3] w-full overflow-hidden bg-surface">
                         <CoverImage
                           src={cover}
                           fallbackSrc={m.coverImage?.large || m.bannerImage}

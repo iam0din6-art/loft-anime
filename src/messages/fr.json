@@ -237,7 +237,17 @@
     "subPreviewTitle": "Aperçu en direct des Sous-titres & HLS 1–5",
     "subPreviewDesc": "Testez le style, la position et les flux propres sans sous-titres incrustés.",
     "subPreviewOffBadge": "Sous-titres désactivés par défaut (audio propre)",
-    "testRandomEpisode": "Tester un anime aléatoire"
+    "testRandomEpisode": "Tester un anime aléatoire",
+    "cafe": "Café Pluvieux",
+    "seasonLabel": "Décor Saisonnier",
+    "seasonDesc": "Alterne automatiquement flocons de neige, fleurs de sakura, reflets d’été et feuilles d’automne.",
+    "seasons": {
+      "auto": "Automatique",
+      "winter": "Hiver (Neige)",
+      "spring": "Printemps",
+      "summer": "Été",
+      "autumn": "Automne"
+    }
   },
   "player": {
     "prev": "Préc.",
@@ -317,7 +327,8 @@
     "hlsRaw1": "HLS 4 · Japonais Brut 1 (Sans Sous-titres)",
     "hlsRaw2": "HLS 5 · Japonais Brut 2 (Miroir Propre)",
     "subLangUnavailable": "Sous-titres {lang} indisponibles pour cet épisode — choisissez une autre langue ou importez un .SRT/.VTT.",
-    "hlsRawClean": "HLS 1 · Japonais Pur (Sans Sous-titres)"
+    "hlsRawClean": "HLS 1 · Japonais Pur (Sans Sous-titres)",
+    "moreTools": "Plus"
   },
   "sorts": {
     "popular": "Populaires",
@@ -675,7 +686,7 @@
       "responsiveTitle": "Mobile, Smart TV & 10 Thèmes",
       "responsiveDesc": "Lisibilité Hero en thème Clair, cartes soignées et focus TV amélioré.",
       "guardianTitle": "Moniteur 24/7 & GitHub Watchdog",
-      "guardianDesc": "Tests automatisés toutes les 6h avec alertes et outils de réparation."
+      "guardianDesc": "Vérification automatique toutes les 1h des pages, écrans et API avec alertes GitHub."
     },
     "sections": {
       "home": "Accueil",
@@ -685,6 +696,15 @@
       "schedule": "Programme",
       "list": "Ma Liste",
       "accounts": "Paramètres"
-    }
+    },
+    "supervisorTitle": "Superviseur Autonome (Toutes les 1h)",
+    "supervisorSub": "Vérifie les bugs d’écran, le mobile et les API automatiquement chaque heure.",
+    "auditNow": "Auditer",
+    "lastAudit": "Dernier Contrôle",
+    "screenStatus": "Écran & Mise en page",
+    "screenOk": "Écran OK",
+    "overflowDetected": "Débordement",
+    "errorsCaught": "Erreurs",
+    "autoRepairs": "Auto-Réparations"
   }
 }

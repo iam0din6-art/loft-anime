@@ -354,11 +354,15 @@ export function HlsVideoPlayer({
   const nearEndFiredRef = useRef(false);
   const networkRetryCountRef = useRef(0);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTapRef = useRef<{ time: number; zone: 'left' | 'center' | 'right' } | null>(null);
+  const touchOriginRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const lastTouchTimeRef = useRef<number>(0);
   const controlsHoverRef = useRef<boolean>(false);
 
   const [playing, setPlaying] = useState(false);
+  const [showMobileGear, setShowMobileGear] = useState(false);
+  const mobileGearRef = useRef<boolean>(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [currentTime, setCurrentTime] = useState(0);
@@ -492,11 +496,26 @@ export function HlsVideoPlayer({
     setShowControls(true);
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
-      if (playing && !controlsHoverRef.current) setShowControls(false);
-    }, 2600);
+      if (playing && !controlsHoverRef.current && !mobileGearRef.current) {
+        setShowControls(false);
+      }
+    }, 2800);
   }, [playing]);
 
   useEffect(() => {
+    mobileGearRef.current = showMobileGear;
+    if (showMobileGear) {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      setShowControls(true);
+    } else if (playing) {
+      scheduleHide();
+    }
+  }, [showMobileGear, playing, scheduleHide]);
+
+  useEffect(() => {
+    if (isFs) {
+      controlsHoverRef.current = false;
+    }
     if (playing) {
       scheduleHide();
     } else {
@@ -505,6 +524,7 @@ export function HlsVideoPlayer({
     }
     return () => {
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
     };
   }, [playing, isFs, scheduleHide]);
 
@@ -933,31 +953,70 @@ export function HlsVideoPlayer({
     scheduleHide();
   }, [scheduleHide]);
 
+  function handleVideoTouchStart(e: React.TouchEvent<HTMLVideoElement>) {
+    lastTouchTimeRef.current = Date.now();
+    controlsHoverRef.current = false;
+    const touch = e.touches?.[0];
+    if (touch) {
+      touchOriginRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+    }
+  }
+
   function handleTouchTap(e: React.TouchEvent<HTMLVideoElement>) {
     lastTouchTimeRef.current = Date.now();
+    controlsHoverRef.current = false;
     const touch = e.changedTouches?.[0];
+    const origin = touchOriginRef.current;
+    touchOriginRef.current = null;
+    if (!touch) return;
+
+    // Ignore drags/scroll gestures so swiping the screen never mis-triggers taps
+    if (origin) {
+      const dist = Math.hypot(touch.clientX - origin.x, touch.clientY - origin.y);
+      if (dist > 14 || Date.now() - origin.time > 450) return;
+    }
+
+    if (showMobileGear) {
+      setShowMobileGear(false);
+      return;
+    }
+
     const rect = e.currentTarget.getBoundingClientRect();
-    if (!touch || !rect.width) return;
+    if (!rect.width) return;
     const xRatio = (touch.clientX - rect.left) / rect.width;
     const zone: 'left' | 'center' | 'right' = xRatio <= 0.3 ? 'left' : xRatio >= 0.7 ? 'right' : 'center';
     const now = Date.now();
-    if (lastTapRef.current && lastTapRef.current.zone === zone && now - lastTapRef.current.time < 300) {
+
+    if (lastTapRef.current && lastTapRef.current.zone === zone && now - lastTapRef.current.time < 280) {
       lastTapRef.current = null;
+      if (singleTapTimerRef.current) {
+        clearTimeout(singleTapTimerRef.current);
+        singleTapTimerRef.current = null;
+      }
       if (zone === 'center') togglePlay();
       else seekBy(zone === 'left' ? -15 : 15);
       return;
     }
+
     lastTapRef.current = { time: now, zone };
-    if (playing) {
-      if (showControls) {
-        setShowControls(false);
-        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+    singleTapTimerRef.current = setTimeout(() => {
+      singleTapTimerRef.current = null;
+      if (playing) {
+        setShowControls((prev) => {
+          const next = !prev;
+          if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+          if (next) {
+            hideTimerRef.current = setTimeout(() => {
+              if (!controlsHoverRef.current && !mobileGearRef.current) setShowControls(false);
+            }, 2800);
+          }
+          return next;
+        });
       } else {
-        scheduleHide();
+        setShowControls(true);
       }
-    } else {
-      scheduleHide();
-    }
+    }, 240);
   }
 
   const toggleFullscreen = useCallback(() => {
@@ -1206,13 +1265,17 @@ export function HlsVideoPlayer({
     <div
       ref={containerRef}
       tabIndex={0}
-      onMouseMove={scheduleHide}
+      onMouseMove={() => {
+        if (Date.now() - lastTouchTimeRef.current < 800) return;
+        scheduleHide();
+      }}
       onMouseLeave={() => {
         controlsHoverRef.current = false;
         if (playing) setShowControls(false);
       }}
       onTouchStart={() => {
         lastTouchTimeRef.current = Date.now();
+        controlsHoverRef.current = false;
       }}
       onKeyDown={(e) => {
         const tag = (e.target as HTMLElement)?.tagName;
@@ -1239,13 +1302,14 @@ export function HlsVideoPlayer({
         playsInline
         crossOrigin="anonymous"
         onClick={() => {
-          if (Date.now() - lastTouchTimeRef.current < 450) return;
+          if (Date.now() - lastTouchTimeRef.current < 900) return;
           togglePlay();
         }}
         onDoubleClick={() => {
-          if (Date.now() - lastTouchTimeRef.current < 450) return;
+          if (Date.now() - lastTouchTimeRef.current < 900) return;
           toggleFullscreen();
         }}
+        onTouchStart={handleVideoTouchStart}
         onTouchEnd={handleTouchTap}
         onPlay={() => setPlaying(true)}
         onPause={() => {
@@ -1346,20 +1410,26 @@ export function HlsVideoPlayer({
         </div>
       )}
 
-      {/* Center Play/Pause Overlay Button for Mobile Touch & Paused Clarity */}
-      {!errorText && (!playing || showControls) && (
+      {/* Center Play Overlay Button (only shown when paused so mobile video taps never mis-pause!) */}
+      {!errorText && !playing && (
         <button
           type="button"
+          onTouchStart={(e) => {
+            lastTouchTimeRef.current = Date.now();
+            e.stopPropagation();
+          }}
+          onTouchEnd={(e) => {
+            lastTouchTimeRef.current = Date.now();
+            e.stopPropagation();
+          }}
           onClick={(e) => {
             e.stopPropagation();
             togglePlay();
           }}
-          aria-label={playing ? 'Pause' : 'Play'}
-          className={`absolute left-1/2 top-1/2 z-20 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/60 text-white shadow-2xl backdrop-blur-md transition-all hover:scale-105 hover:bg-accent sm:h-16 sm:w-16 ${
-            !playing ? 'opacity-100' : 'opacity-85 md:opacity-0 md:pointer-events-none'
-          }`}
+          aria-label="Play"
+          className="absolute left-1/2 top-1/2 z-20 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/65 text-white shadow-2xl backdrop-blur-md transition-transform hover:scale-105 hover:bg-accent sm:h-16 sm:w-16"
         >
-          {playing ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current ps-0.5" />}
+          <Play className="h-6 w-6 fill-current ps-0.5" />
         </button>
       )}
 
@@ -1367,8 +1437,13 @@ export function HlsVideoPlayer({
       {hasNextEp && onNextEp && !showUpNext && (
         <button
           type="button"
-          onClick={onNextEp}
-          className={`absolute end-3 top-3 z-20 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-accent-hi/50 bg-surface/90 px-3.5 py-1.5 text-xs font-bold text-text shadow-lg backdrop-blur-md transition-all hover:border-accent-hi hover:bg-accent hover:text-white sm:end-4 sm:top-4 ${
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onNextEp();
+          }}
+          className={`absolute end-3 top-3 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-accent-hi/50 bg-surface/90 px-3 py-1.5 text-xs font-bold text-text shadow-lg backdrop-blur-md transition-all hover:border-accent-hi hover:bg-accent hover:text-white sm:end-4 sm:top-4 ${
             showControls || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         >
@@ -1472,22 +1547,139 @@ export function HlsVideoPlayer({
         </div>
       )}
 
-      {/* Theater Controls Overlay (hover keeps open; hides automatically in fullscreen) */}
+      {/* Theater Controls Overlay (hover keeps open on desktop; auto-hides cleanly on mobile & fullscreen) */}
       <div
         onMouseEnter={() => {
+          if (Date.now() - lastTouchTimeRef.current < 1000) return;
           controlsHoverRef.current = true;
         }}
         onMouseLeave={() => {
           controlsHoverRef.current = false;
           scheduleHide();
         }}
-        className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-2.5 pb-2.5 pt-12 transition-opacity duration-200 sm:px-3.5 sm:pb-3 ${
+        onTouchStart={(e) => {
+          lastTouchTimeRef.current = Date.now();
+          controlsHoverRef.current = false;
+          e.stopPropagation();
+          scheduleHide();
+        }}
+        onTouchEnd={(e) => {
+          lastTouchTimeRef.current = Date.now();
+          e.stopPropagation();
+        }}
+        onClick={(e) => e.stopPropagation()}
+        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-2.5 pb-2 pt-8 transition-opacity duration-200 sm:px-3.5 sm:pb-3 ${
           showControls || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
-        {/* Seek Bar with Real Episode Frame Hover Thumbnail & Touch Scrubbing */}
+        {/* Mobile Compact Quick-Settings Popover (Quality, Speed, Audio, Subtitle Style/Pos) */}
+        {showMobileGear && (
+          <div className="mb-2 rounded-xl border border-line/30 bg-surface/95 p-2.5 text-xs text-text shadow-2xl backdrop-blur-md sm:hidden">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-bold uppercase text-muted">{labels.speed}</span>
+                <select
+                  value={speed}
+                  onChange={(e) => changeSpeed(Number(e.target.value))}
+                  className="min-h-[34px] rounded-lg border border-line/20 bg-card px-2 text-xs font-semibold text-text outline-none"
+                >
+                  {SPEED_OPTIONS.map((sp) => (
+                    <option key={sp} value={sp}>
+                      {sp}x
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {levels.length > 0 && (
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-bold uppercase text-muted">{labels.quality}</span>
+                  <select
+                    value={activeLevel}
+                    onChange={(e) => changeQuality(Number(e.target.value))}
+                    className="min-h-[34px] rounded-lg border border-line/20 bg-card px-2 text-xs font-semibold text-text outline-none"
+                  >
+                    <option value={-1}>{labels.auto}</option>
+                    {levels.map((lv) => (
+                      <option key={lv.index} value={lv.index}>
+                        {lv.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {audioTracks.length > 1 && (
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-bold uppercase text-muted">{labels.audioTrack || 'Audio'}</span>
+                  <select
+                    value={activeAudioTrack}
+                    onChange={(e) => changeAudioTrack(Number(e.target.value))}
+                    className="min-h-[34px] rounded-lg border border-line/20 bg-card px-2 text-xs font-semibold text-text outline-none"
+                  >
+                    {audioTracks.map((tr) => (
+                      <option key={tr.id} value={tr.id}>
+                        {tr.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {orderedTracks.length > 0 && (
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-bold uppercase text-muted">{labels.subtitles}</span>
+                  <select
+                    value={activeTrack}
+                    onChange={(e) => {
+                      const nextIdx = Number(e.target.value);
+                      setActiveTrack(nextIdx);
+                      const picked = orderedTracks[nextIdx];
+                      if (picked?.lang) onSelectSubLang?.(picked.lang);
+                    }}
+                    className="min-h-[34px] rounded-lg border border-line/20 bg-card px-2 text-xs font-semibold text-text outline-none"
+                  >
+                    <option value={-1}>{labels.subtitlesOff}</option>
+                    {orderedTracks.map((tr, idx) => (
+                      <option key={`${tr.url}-${idx}`} value={idx}>
+                        {formatSubtitleDisplayLabel(tr.label, tr.lang)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+
+            {activeTrack >= 0 && (
+              <div className="mt-2 flex items-center gap-2 border-t border-line/15 pt-2">
+                <button
+                  type="button"
+                  onClick={cycleSubStyle}
+                  className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-card px-2 text-[11px] font-semibold text-text"
+                >
+                  <Palette className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                  <span className="capitalize">{subStyle}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleSubPos}
+                  className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-card px-2 text-[11px] font-semibold text-text"
+                >
+                  {subPos === 'bottom' ? (
+                    <ArrowUpToLine className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                  ) : (
+                    <ArrowDownToLine className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                  )}
+                  <span>{subPos === 'bottom' ? labels.subPosTop || 'Top' : labels.subPosBottom || 'Bottom'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Seek Bar with Real Episode Frame Hover Thumbnail & Touch-Safe Scrubbing */}
         <div
-          className="relative mb-2.5 flex items-center"
+          className="relative mb-2 flex touch-none items-center"
           onMouseMove={(e) => handleSeekBarHover(e.clientX, e.currentTarget.getBoundingClientRect())}
           onMouseLeave={() => setHoverPreview(null)}
           onTouchMove={(e) => {
@@ -1555,14 +1747,16 @@ export function HlsVideoPlayer({
               const next = Number(e.target.value);
               setCurrentTime(next);
               if (videoRef.current) videoRef.current.currentTime = next;
+              scheduleHide();
             }}
             aria-label="Seek"
-            className="absolute inset-0 h-5 w-full cursor-pointer opacity-0"
+            className="absolute inset-0 h-6 w-full touch-none cursor-pointer opacity-0"
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-white">
-          <div className="flex items-center gap-1 sm:gap-1.5">
+        {/* Single Clean Row on Mobile (< sm), Rich Ergonomic Controls on Tablet/Desktop/TV */}
+        <div className="flex items-center justify-between gap-1.5 text-white">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
             {onPrevEp && (
               <button
                 type="button"
@@ -1570,7 +1764,7 @@ export function HlsVideoPlayer({
                 disabled={!hasPrevEp}
                 aria-label={labels.prevEp || 'Previous Episode'}
                 title={labels.prevEp || 'Previous Episode'}
-                className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35"
+                className="hidden h-9 w-9 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35 sm:grid"
               >
                 <SkipBack className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1580,7 +1774,7 @@ export function HlsVideoPlayer({
               type="button"
               onClick={togglePlay}
               aria-label={playing ? 'Pause' : 'Play'}
-              className="grid h-9 w-9 place-items-center rounded-lg bg-[rgb(var(--c-accent))] text-white transition-colors hover:bg-[rgb(var(--c-accent-hi))]"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[rgb(var(--c-accent))] text-white transition-colors hover:bg-[rgb(var(--c-accent-hi))]"
             >
               {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current ps-0.5" />}
             </button>
@@ -1592,7 +1786,7 @@ export function HlsVideoPlayer({
                 disabled={!hasNextEp}
                 aria-label={labels.nextEp || 'Next Episode'}
                 title={labels.nextEp || 'Next Episode'}
-                className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35"
+                className="hidden h-9 w-9 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35 sm:grid"
               >
                 <SkipForward className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1603,7 +1797,7 @@ export function HlsVideoPlayer({
               onClick={() => seekBy(-15)}
               aria-label="-15s"
               title="-15s (←)"
-              className="relative hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 sm:grid"
+              className="relative hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 md:grid"
             >
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
               <span className="pointer-events-none absolute mt-0.5 font-mono text-[8px] font-black leading-none tracking-tighter">
@@ -1615,7 +1809,7 @@ export function HlsVideoPlayer({
               onClick={() => seekBy(15)}
               aria-label="+15s"
               title="+15s (→)"
-              className="relative hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 sm:grid"
+              className="relative hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 md:grid"
             >
               <RotateCw className="h-5 w-5" aria-hidden="true" />
               <span className="pointer-events-none absolute mt-0.5 font-mono text-[8px] font-black leading-none tracking-tighter">
@@ -1623,8 +1817,8 @@ export function HlsVideoPlayer({
               </span>
             </button>
 
-            {/* Mute + Interactive Volume Slider */}
-            <div className="flex items-center gap-1.5 rounded-lg px-1 py-0.5 hover:bg-white/10">
+            {/* Mute + Desktop Volume Slider */}
+            <div className="flex items-center gap-1 rounded-lg px-0.5 py-0.5 hover:bg-white/10 sm:px-1">
               <button
                 type="button"
                 onClick={() => {
@@ -1633,9 +1827,10 @@ export function HlsVideoPlayer({
                   setMuted(next);
                   localStorage.setItem('loft_hls_muted', next ? '1' : '0');
                   if (v) v.muted = next;
+                  scheduleHide();
                 }}
                 aria-label={labels.volume || 'Volume'}
-                className="grid h-8 w-8 place-items-center rounded-lg hover:bg-white/15"
+                className="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/15"
               >
                 {muted || volume === 0 ? (
                   <VolumeX className="h-4 w-4" />
@@ -1657,14 +1852,41 @@ export function HlsVideoPlayer({
               />
             </div>
 
-            <span className="px-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
+            <span className="truncate px-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {/* Playback Speed */}
-            <label className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {/* Quick Mobile Subtitles Toggle */}
+            {orderedTracks.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowMobileGear((v) => !v)}
+                aria-label={labels.subtitles}
+                className={`grid h-9 w-9 place-items-center rounded-lg sm:hidden ${
+                  activeTrack >= 0 ? 'bg-accent/35 text-accent-hi' : 'bg-white/10 text-white/85'
+                }`}
+              >
+                <Captions className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+
+            {/* Quick Mobile Settings Gear */}
+            <button
+              type="button"
+              onClick={() => setShowMobileGear((v) => !v)}
+              aria-label={labels.quality}
+              aria-expanded={showMobileGear}
+              className={`grid h-9 w-9 place-items-center rounded-lg sm:hidden ${
+                showMobileGear ? 'bg-accent text-white' : 'bg-white/10 text-white'
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            {/* Desktop/Tablet Inline Controls */}
+            <label className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold sm:inline-flex">
               <Gauge className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
               <select
                 value={speed}
@@ -1680,9 +1902,8 @@ export function HlsVideoPlayer({
               </select>
             </label>
 
-            {/* Embedded HLS Multi-Audio Selector when stream has >1 audio track */}
             {audioTracks.length > 1 && (
-              <label className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
+              <label className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold sm:inline-flex">
                 <AudioLines className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                 <select
                   value={activeAudioTrack}
@@ -1699,9 +1920,8 @@ export function HlsVideoPlayer({
               </label>
             )}
 
-            {/* Real HLS Quality Level */}
             {levels.length > 0 && (
-              <label className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
+              <label className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold sm:inline-flex">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                 <select
                   value={activeLevel}
@@ -1721,9 +1941,8 @@ export function HlsVideoPlayer({
               </label>
             )}
 
-            {/* Subtitle / CC Track Selector + Style + Top/Bottom Position */}
             {orderedTracks.length > 0 && (
-              <div className="inline-flex items-center gap-1">
+              <div className="hidden items-center gap-1 sm:inline-flex">
                 <label className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
                   <Captions className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                   <select
@@ -1789,9 +2008,13 @@ export function HlsVideoPlayer({
 
             <button
               type="button"
-              onClick={toggleFullscreen}
+              onClick={() => {
+                setShowMobileGear(false);
+                controlsHoverRef.current = false;
+                toggleFullscreen();
+              }}
               aria-label={labels.fullscreen}
-              className="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/15"
+              className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 hover:bg-white/20 sm:bg-transparent"
             >
               {isFs ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
             </button>

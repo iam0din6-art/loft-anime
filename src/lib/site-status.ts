@@ -10,7 +10,7 @@ export const MAINTENANCE_SECTIONS = [
 
 export type MaintenanceSection = (typeof MAINTENANCE_SECTIONS)[number];
 
-export const SITE_VERSION = '2.6.2';
+export const SITE_VERSION = '2.6.3';
 
 export interface ChangelogItem {
   id: string;

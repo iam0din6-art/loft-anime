@@ -237,7 +237,17 @@
     "subPreviewTitle": "字幕＆HLS 1–5 ライブプレビュー",
     "subPreviewDesc": "焼き込み字幕なしのクリーンストリームと外部VTT字幕スタイルをその場で確認できます。",
     "subPreviewOffBadge": "字幕はデフォルトでオフ（クリーン音声）",
-    "testRandomEpisode": "ランダムなアニメで試す"
+    "testRandomEpisode": "ランダムなアニメで試す",
+    "cafe": "雨のカフェ",
+    "seasonLabel": "季節のデコレーション",
+    "seasonDesc": "冬は雪の結晶、春は桜、夏は木漏れ日、秋は紅葉へ自動で切り替わります。",
+    "seasons": {
+      "auto": "自動",
+      "winter": "冬 (雪)",
+      "spring": "春 (桜)",
+      "summer": "夏",
+      "autumn": "秋"
+    }
   },
   "player": {
     "prev": "前の話",
@@ -317,7 +327,8 @@
     "hlsRaw1": "HLS 4 · 純粋日本語 Raw 1（字幕なし）",
     "hlsRaw2": "HLS 5 · 純粋日本語 Raw 2（ミラー）",
     "subLangUnavailable": "このエピソードでは {lang} 字幕が見つかりませんでした。別の言語を選択するか .SRT/.VTT を読み込んでください。",
-    "hlsRawClean": "HLS 1 · 日本語原音（字幕なし）"
+    "hlsRawClean": "HLS 1 · 日本語原音（字幕なし）",
+    "moreTools": "その他"
   },
   "sorts": {
     "popular": "人気順",
@@ -675,7 +686,7 @@
       "responsiveTitle": "スマホ・TV・10テーマ最適化",
       "responsiveDesc": "ライトテーマ視認性、カード重なり解消、テレビ操作フォーカスを改善。",
       "guardianTitle": "24時間監視＆自動アラート",
-      "guardianDesc": "6時間ごとの自動ヘルスチェックとワンクリック修復機能を搭載。"
+      "guardianDesc": "1時間ごとの自動監視・GitHubアラート・ブラウザキャッシュ自動修復。"
     },
     "sections": {
       "home": "ホーム",
@@ -685,6 +696,15 @@
       "schedule": "番組表",
       "list": "マイリスト",
       "accounts": "設定"
-    }
+    },
+    "supervisorTitle": "自律スーパーバイザー (1時間ごと)",
+    "supervisorSub": "画面のはみ出しやエラー、API状態を1時間ごとに自動チェックします。",
+    "auditNow": "今すぐ監査",
+    "lastAudit": "最終チェック",
+    "screenStatus": "画面・レイアウト",
+    "screenOk": "正常",
+    "overflowDetected": "はみ出し検出",
+    "errorsCaught": "エラー",
+    "autoRepairs": "自動修復"
   }
 }

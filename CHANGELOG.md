@@ -2,6 +2,29 @@
 
 All notable releases and upgrades for **Anime Loft** are documented in this file.
 
+## [2.6.3] - 2026-12-07
+
+### Added
+- **Cozy Café Theme (`cafe`)**: Warm roasted espresso, oat-cream, and amber honey theme with subtle rainy-afternoon ambience in `AmbientBackdrop` and Coffee icon toggle.
+- **Automatic & Selectable Seasonal Decor (`Estações do Ano`)**: Automatically switches between **Winter** (falling snowflakes + frosted snow caps along headers, footers, and anime card covers), **Spring** (drifting cherry blossoms), **Summer** (golden sunbeam bokeh), and **Autumn** (drifting maple leaves), with instant preview/override in Settings and Footer.
+- **Hourly Autonomous Supervisor (`Loft Guardian`)**: Upgraded `.github/workflows/site-monitor.yml` to run every **1 hour (`0 * * * *`)** verifying SSR pages, `/api/v1/health`, `/api/v1/stream/154587/1`, and `/api/v1/manga/30013`. Added headless client `GuardianSentinel` for hourly background audits, horizontal mobile overflow detection, broken cover checks, and automatic stale bundle cache self-healing.
+
+### Fixed
+- **Mobile Player Touch Bugs & Decluttered Theater UI**: Eliminated ghost touch-hover states that prevented fullscreen auto-hide, removed accidental center-screen pause taps while playing, ignored swipe/scroll drags (`> 14px`) from tap gestures, isolated touch-safe scrub bar (`touch-action: none`), streamlined mobile bottom bar into a single compact row + gear popover, and reorganized player dock actions into clean collapsible Audio/Subtitles and Tools drawers.
+
+## [2.6.2] - 2026-12-06
+
+### Added
+- **VidNest-Style Audio Track & 12-Language Subtitle Selector**: Streamlined HLS engine into 4 clean tiers (`HLS 1 · Clean Raw`, `HLS 2 · Dub/Multi`, `HLS 3 · Raw 2`, `HLS 4 · Raw 3`) with a unified in-dock Audio + 12-language WebVTT matrix (`pt`, `en`, `es`, `fr`, `de`, `ja`, `ko`, `ru`, `zh`, `ar`, `hi`, `bn`) and two-pass subtitle diversity resolution.
+- **Loft Guardian 24/7 Monitor, Helper & Per-Tab Maintenance System**: Live `/api/v1/health` probe across AniList, HLS/VidNest/AllAnime, OpenSubtitles, MangaDex, AniSkip, and OAuth config; interactive **24/7 Helper** modal in Mascot, Footer, and Settings with 1-click cache/SW repair, HLS reset, diagnostic export, and per-tab maintenance preview (`NEXT_PUBLIC_MAINTENANCE_SECTIONS`).
+- **Automated GitHub Watchdog (`.github/workflows/site-monitor.yml`) & `check:i18n`**: Runs every 6 hours against `ANIMELOFT_SITE_URL` to verify routes & `/api/v1/health` with automatic GitHub Issue creation/recovery, plus `scripts/verify-i18n.mjs` enforced in CI.
+- **Architecture Docs & Repo Cleanup**: Added `docs/ARCHITECTURE.md`, removed unreferenced temporary assets, and updated `.gitignore` + `.env.example`.
+
+### Fixed
+- **Fullscreen Bar Stuck & Touch Controls**: Fullscreen now targets only the video theater container (`videoStageRef`) instead of keeping headers visible; bars and fallback intro pills auto-hide after `2.6s` with `cursor-none` idle playback, single-tap HUD toggle, double-tap `±15s` / play-pause, and Safari `webkit*` fullscreen fallbacks.
+- **Multi-Source Manga & Manhwa Chapter Completeness**: `/api/v1/manga/[id]` now cross-matches MangaDex via MyAnimeList `links.mal` ID + fuzzy token overlap (`>= 0.85`) alongside resilient WeebCentral relative/absolute chapter scraping.
+- **Production Prerender & CI Pipeline**: Added root `src/app/global-error.tsx`, unified `robots.ts` canonical domain (`animeloft.vercel.app`), enforced `NODE_ENV=production` in `verify-web` CI, and polished mobile/TV/Light-theme contrast across Hero scrims, cards, My List Offline tab, and Manga chapter search.
+
 ## [2.6.1] - 2026-12-05
 
 ### Added

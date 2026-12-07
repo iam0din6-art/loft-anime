@@ -14,7 +14,7 @@ import { KeyboardNavigation } from '@/components/keyboard-navigation';
 import { DiscordPresenceTracker } from '@/components/discord-presence-tracker';
 import { OfflineIndicator } from '@/components/offline-indicator';
 import { AmbientBackdrop } from '@/components/ambient-backdrop';
-import { LoftGuardianModal, MaintenanceBanner } from '@/components/loft-guardian';
+import { GuardianSentinel, LoftGuardianModal, MaintenanceBanner } from '@/components/loft-guardian';
 import '../globals.css';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -88,7 +88,7 @@ export default async function LocaleLayout({
   const messages = await getMessages();
   const ta = await getTranslations('a11y');
 
-  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');var ok={'dark':1,'oled':1,'sakura':1,'light':1,'anilili':1,'animeflix':1,'emerald':1,'sunset':1,'midnight':1,'crimson':1};document.documentElement.setAttribute('data-theme',t&&ok[t]?t:'dark');var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}}catch(e){}})();`;
+  const themeScript = `(function(){try{var t=localStorage.getItem('loft_theme');var ok={'dark':1,'cafe':1,'oled':1,'sakura':1,'light':1,'anilili':1,'animeflix':1,'emerald':1,'sunset':1,'midnight':1,'crimson':1};document.documentElement.setAttribute('data-theme',t&&ok[t]?t:'dark');var d=localStorage.getItem('loft_device');if(d==='pc'||d==='tv'||d==='mobile'){document.documentElement.setAttribute('data-device',d);}var sp=localStorage.getItem('loft_season');var s=(sp==='winter'||sp==='spring'||sp==='summer'||sp==='autumn')?sp:'';if(!s){var m=new Date().getMonth();s=(m===11||m<=1)?'winter':(m<=4?'spring':(m<=7?'summer':'autumn'));}document.documentElement.setAttribute('data-season',s);}catch(e){}})();`;
 
   return (
     <html
@@ -118,6 +118,7 @@ export default async function LocaleLayout({
             <OfflineIndicator />
             <InstallPrompt />
             <Mascot />
+            <GuardianSentinel />
             <LoftGuardianModal />
             <DeviceOnboarding />
             <ServiceWorkerRegister />

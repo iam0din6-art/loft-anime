@@ -1,8 +1,8 @@
-name: 24/7 Site Health Monitor (Loft Guardian)
+name: 24/7 Hourly Site & Screen Supervisor (Loft Guardian)
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '0 * * * *'
   workflow_dispatch:
     inputs:
       site_url:
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   monitor:
-    name: Probe Live Site & APIs
+    name: Hourly Autonomous Site & API Audit
     runs-on: ubuntu-latest
     env:
       TARGET_URL: ${{ inputs.site_url || vars.ANIMELOFT_SITE_URL }}
@@ -27,21 +27,31 @@ jobs:
         run: |
           if [ -z "$TARGET_URL" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "### Loft Guardian 24/7 Monitor" >> "$GITHUB_STEP_SUMMARY"
-            echo "Set repository variable \`ANIMELOFT_SITE_URL\` (e.g. \`https://animeloft.vercel.app\`) or pass \`site_url\` in manual dispatch to run live 24/7 monitoring." >> "$GITHUB_STEP_SUMMARY"
+            echo "### Loft Guardian Hourly Supervisor" >> "$GITHUB_STEP_SUMMARY"
+            echo "Set repository variable \`ANIMELOFT_SITE_URL\` (e.g. \`https://animeloft.vercel.app\`) or pass \`site_url\` in manual dispatch to run live hourly 24/7 audits." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
             echo "Target configured: ${TARGET_URL%/}"
           fi
 
-      - name: Probe pages & /api/v1/health
+      - name: Audit SSR routes, player stream API, manga API & /api/v1/health
         if: steps.check_cfg.outputs.configured == 'true'
         id: probe
         uses: actions/github-script@v7
         with:
           script: |
             const base = process.env.TARGET_URL.replace(/\/+$/, '');
-            const routes = ['/pt', '/pt/browse', '/pt/manga', '/pt/schedule', '/pt/list', '/api/v1/health'];
+            const routes = [
+              '/pt',
+              '/pt/browse',
+              '/pt/manga',
+              '/pt/schedule',
+              '/pt/list',
+              '/pt/watch/154587',
+              '/api/v1/health',
+              '/api/v1/stream/154587/1',
+              '/api/v1/manga/30013'
+            ];
             const results = [];
             let failed = false;
             let healthPayload = null;
@@ -50,17 +60,33 @@ jobs:
               const url = base + path;
               const start = Date.now();
               try {
-                const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+                const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
                 const ms = Date.now() - start;
                 let ok = res.status >= 200 && res.status < 400;
                 let note = `HTTP ${res.status}`;
+
                 if (path === '/api/v1/health' && ok) {
                   healthPayload = await res.json();
                   if (!healthPayload.ok) ok = false;
                   note = healthPayload.ok
                     ? `ok (${healthPayload.degraded ? 'degraded mirrors' : 'all green'})`
                     : 'core outage';
+                } else if (path.startsWith('/api/v1/stream/') && ok) {
+                  const data = await res.json();
+                  const count = Array.isArray(data.sources) ? data.sources.length : 0;
+                  note = `stream sources=${count}`;
+                } else if (path.startsWith('/api/v1/manga/') && ok) {
+                  const data = await res.json();
+                  const count = Array.isArray(data.chapters) ? data.chapters.length : 0;
+                  note = `chapters=${count}`;
+                } else if (ok) {
+                  const html = await res.text();
+                  if (html.includes('__next_error__') || html.includes('Application error: a client-side exception')) {
+                    ok = false;
+                    note = 'SSR error boundary detected';
+                  }
                 }
+
                 if (!ok) failed = true;
                 results.push({ path, ok, ms, note });
               } catch (err) {
@@ -69,7 +95,8 @@ jobs:
               }
             }
 
-            let md = `### Loft Guardian 24/7 Monitor (\`${base}\`)\n\n`;
+            let md = `### Loft Guardian Hourly Supervisor (\`${base}\`)\n\n`;
+            md += `Checked automatically at \`${new Date().toISOString()}\` (schedule: every 1 hour)\n\n`;
             md += `| Endpoint | Status | Latency | Detail |\n|---|---|---|---|\n`;
             for (const r of results) {
               md += `| \`${r.path}\` | ${r.ok ? 'OK' : 'FAIL'} | ${r.ms}ms | ${r.note} |\n`;
@@ -90,13 +117,13 @@ jobs:
             });
 
             if (failed) {
-              const title = `[Loft Guardian] Automated Outage Alert (${new Date().toISOString().slice(0, 10)})`;
+              const title = `[Loft Guardian] Hourly Audit Alert (${new Date().toISOString().slice(0, 10)})`;
               if (openIssues.length === 0) {
                 await github.rest.issues.create({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   title,
-                  body: `${md}\n\nTriggered automatically by \`.github/workflows/site-monitor.yml\`.`,
+                  body: `${md}\n\nTriggered automatically by \`.github/workflows/site-monitor.yml\` (hourly supervisor).`,
                   labels: ['site-monitor']
                 });
               } else {
@@ -104,7 +131,7 @@ jobs:
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: openIssues[0].number,
-                  body: `Still failing on scheduled check:\n\n${md}`
+                  body: `Hourly audit still detecting an issue:\n\n${md}`
                 });
               }
               core.setFailed('One or more endpoints reported failure.');
@@ -114,7 +141,7 @@ jobs:
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: issue.number,
-                  body: `All probed endpoints recovered cleanly!\n\n${md}`
+                  body: `Hourly supervisor verified full recovery across all routes and APIs!\n\n${md}`
                 });
                 await github.rest.issues.update({
                   owner: context.repo.owner,

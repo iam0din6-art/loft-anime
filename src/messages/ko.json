@@ -237,7 +237,17 @@
     "subPreviewTitle": "실시간 자막 및 HLS 1–5 미리보기",
     "subPreviewDesc": "하드섭 없는 클린 스트림과 외부 WebVTT 자막 스타일을 미리 확인하세요.",
     "subPreviewOffBadge": "기본 자막 꺼짐 (클린 오디오)",
-    "testRandomEpisode": "랜덤 에피소드 테스트"
+    "testRandomEpisode": "랜덤 에피소드 테스트",
+    "cafe": "아늑한 카페",
+    "seasonLabel": "계절 테마 장식",
+    "seasonDesc": "겨울 눈송이, 봄 벚꽃, 여름 빛방울, 가을 낙엽 효과를 계절에 맞게 자동으로 적용합니다.",
+    "seasons": {
+      "auto": "자동",
+      "winter": "겨울 (눈)",
+      "spring": "봄 (벚꽃)",
+      "summer": "여름",
+      "autumn": "가을"
+    }
   },
   "player": {
     "prev": "이전화",
@@ -317,7 +327,8 @@
     "hlsRaw1": "HLS 4 · 순수 일본어 Raw 1 (자막 없음)",
     "hlsRaw2": "HLS 5 · 순수 일본어 Raw 2 (클린 미러)",
     "subLangUnavailable": "이 에피소드에는 {lang} 자막이 없습니다 — 다른 언어를 선택하거나 .SRT/.VTT를 업로드하세요.",
-    "hlsRawClean": "HLS 1 · 일본어 원음 (자막 없음)"
+    "hlsRawClean": "HLS 1 · 일본어 원음 (자막 없음)",
+    "moreTools": "더보기"
   },
   "sorts": {
     "popular": "인기순",
@@ -675,7 +686,7 @@
       "responsiveTitle": "모바일, 스마트 TV & 10가지 테마",
       "responsiveDesc": "라이트 테마 가독성, 카드 겹침 해소 및 TV 리모컨 포커스 강화.",
       "guardianTitle": "24/7 가디언 & GitHub 감시",
-      "guardianDesc": "6시간마다 자동 상태 점검 및 원클릭 브라우저 복구 도구 제공."
+      "guardianDesc": "1시간마다 자동 경로·API 검사 및 GitHub 알림, 자동 캐시 복구."
     },
     "sections": {
       "home": "홈",
@@ -685,6 +696,15 @@
       "schedule": "편성표",
       "list": "내 목록",
       "accounts": "설정"
-    }
+    },
+    "supervisorTitle": "자율 시간별 감시자 (1시간마다)",
+    "supervisorSub": "매시간 화면 깨짐, 모바일 넘침 및 API 상태를 자동으로 검사합니다.",
+    "auditNow": "지금 감사",
+    "lastAudit": "마지막 확인",
+    "screenStatus": "화면 & 레이아웃",
+    "screenOk": "화면 정상",
+    "overflowDetected": "가로 넘침 감지",
+    "errorsCaught": "오류",
+    "autoRepairs": "자동 복구"
   }
 }

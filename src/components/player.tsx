@@ -168,6 +168,7 @@ export function Player({
   const [loading, setLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [showServerMenu, setShowServerMenu] = useState(false);
+  const [dockPanel, setDockPanel] = useState<'none' | 'tracks' | 'more'>('none');
   const [showPartyModal, setShowPartyModal] = useState(false);
   const [watchPartyEnabled, setWatchPartyEnabled] = useState(true);
   const [partyRoom, setPartyRoom] = useState<string>('');
@@ -1507,16 +1508,16 @@ export function Player({
               </div>
             )}
 
-          {/* Sleek Segmented Theater Transport Dock (overflow-visible so API switcher menu never clips) */}
+          {/* Calm, Uncluttered Primary Theater Dock (overflow-visible so Server Switcher never clips) */}
           <div className="relative z-30 divide-y divide-line/15 rounded-2xl border border-line/20 bg-surface/95 shadow-xl backdrop-blur-md">
-            <div className="flex flex-col gap-3 rounded-t-2xl px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+            <div className="flex flex-col gap-2.5 rounded-2xl px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
               {/* Cohesive Segmented Episode Transport Control */}
               <div className="inline-flex w-full items-center justify-between overflow-hidden rounded-xl border border-line/25 bg-card shadow-inner sm:w-auto sm:justify-start">
                 <button
                   type="button"
                   onClick={() => go(-1)}
                   disabled={!hasPrevEp}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 border-e border-line/15 px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-35 sm:min-h-[40px] sm:px-3.5 sm:text-sm"
+                  className="inline-flex min-h-[40px] items-center gap-1 border-e border-line/15 px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-35 sm:px-3.5 sm:text-sm"
                 >
                   <ChevronLeft className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                   <span>{t('prev')}</span>
@@ -1528,7 +1529,7 @@ export function Player({
                     min={1}
                     value={ep}
                     onChange={(e) => setEp(Math.min(maxEp, Math.max(1, Number(e.target.value) || 1)))}
-                    className="min-h-[42px] w-20 flex-1 border-e border-line/15 bg-transparent px-3 py-1.5 text-center font-mono text-sm font-bold tabular-nums text-accent-hi outline-none sm:min-h-[40px] sm:flex-none"
+                    className="min-h-[40px] w-20 flex-1 border-e border-line/15 bg-transparent px-3 py-1.5 text-center font-mono text-sm font-bold tabular-nums text-accent-hi outline-none sm:flex-none"
                     aria-label={t('episode')}
                   />
                 ) : (
@@ -1536,7 +1537,7 @@ export function Player({
                     value={ep}
                     onChange={(e) => setEp(Number(e.target.value))}
                     aria-label={t('episode')}
-                    className="loft-select min-h-[42px] flex-1 cursor-pointer border-e border-line/15 bg-transparent py-1.5 ps-3.5 text-xs font-bold tabular-nums text-text outline-none transition-colors hover:bg-raised sm:min-h-[40px] sm:flex-none sm:text-sm"
+                    className="loft-select min-h-[40px] flex-1 cursor-pointer border-e border-line/15 bg-transparent py-1.5 ps-3.5 text-xs font-bold tabular-nums text-text outline-none transition-colors hover:bg-raised sm:flex-none sm:text-sm"
                   >
                     {Array.from({ length: total }, (_, i) => (
                       <option key={i + 1} value={i + 1} className="bg-surface text-text">
@@ -1550,14 +1551,14 @@ export function Player({
                   type="button"
                   onClick={() => go(1)}
                   disabled={!hasNextEp}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 bg-accent px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:pointer-events-none disabled:opacity-40 sm:min-h-[40px] sm:px-4 sm:text-sm"
+                  className="inline-flex min-h-[40px] items-center gap-1 bg-accent px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:pointer-events-none disabled:opacity-40 sm:px-4 sm:text-sm"
                 >
                   <span>{t('next')}</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
-              {/* Clean Theater Tools: Skip OP/ED, In-Site Download, Auto Engine Switcher, Watch Party */}
+              {/* Clean Compact Primary Action Pills */}
               <div className="flex flex-wrap items-center gap-2">
                 {activeOpInterval && engine === 'hls' && (
                   <button
@@ -1565,123 +1566,33 @@ export function Player({
                     onClick={() =>
                       window.dispatchEvent(new CustomEvent('loft:hls-seek', { detail: activeOpInterval.endTime }))
                     }
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-accent-hi/40 bg-accent/15 px-3.5 py-1.5 text-xs font-semibold tabular-nums text-text transition-colors hover:bg-accent hover:text-white"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-accent-hi/40 bg-accent/15 px-3 py-1.5 text-xs font-semibold tabular-nums text-text transition-colors hover:bg-accent hover:text-white"
                   >
                     <FastForward className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                     <span>{t('skipIntro')}</span>
                   </button>
                 )}
 
-                {activeOpInterval && engine === 'embed' && (
-                  <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3 py-1.5 text-xs font-medium tabular-nums text-muted">
-                    <FastForward className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-                    <span>{t('introAt', { start: fmtSec(activeOpInterval.startTime), end: fmtSec(activeOpInterval.endTime) })}</span>
-                  </span>
-                )}
-
-                <select
-                  value={activeListStatus}
-                  disabled={statusSaving}
-                  onChange={async (e) => {
-                    const nextStatus = e.target.value as AniListStatus;
-                    setStatusSaving(true);
-                    const ok = await setAnimeStatus({
-                      mediaId: anime.id,
-                      status: nextStatus,
-                      title: anime.title,
-                      cover: anime.cover,
-                      ep,
-                      totalEpisodes: unknownEpisodes ? null : episodes
-                    });
-                    setStatusSaving(false);
-                    if (ok && token) {
-                      setAnilistSynced(true);
-                      setTimeout(() => setAnilistSynced(false), 3000);
-                    }
-                  }}
-                  aria-label="Status"
-                  className="loft-select min-h-[40px] rounded-xl border border-line/20 bg-card py-1.5 ps-3 text-xs font-semibold text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi disabled:opacity-50"
-                >
-                  {ANILIST_STATUSES.map((st) => (
-                    <option key={st} value={st} className="bg-surface text-text">
-                      {tAl(`statuses.${st}`)}
-                    </option>
-                  ))}
-                </select>
-
-                {token && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const ok = await syncAniListProgress(anime.id, ep);
-                      if (ok) {
-                        setAnilistSynced(true);
-                        setTimeout(() => setAnilistSynced(false), 3000);
-                      }
-                    }}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised"
-                  >
-                    {anilistSynced ? (
-                      <>
-                        <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                        <span>{t('syncedAnilist', { ep })}</span>
-                      </>
-                    ) : (
-                      <>
-                        <CloudUpload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                        <span>{t('syncAnilist')}</span>
-                      </>
-                    )}
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setShowDownloadModal(true)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:bg-accent hover:text-white"
-                >
-                  <HardDriveDownload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                  <span>{tOff('downloadBtn')}</span>
-                </button>
-
-                {(watchPartyEnabled || Boolean(partyRoom)) && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPartyModal(true)}
-                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                      partyRoom
-                        ? 'border-emerald-400 bg-emerald-600 text-white'
-                        : 'border-line/20 bg-card text-text hover:bg-raised'
-                    }`}
-                  >
-                    <Users className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                    <span>{partyRoom || t('watchParty')}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Quiet Secondary Strip: Interactive API / Server Switcher, HLS 1/2/3 Language Tiers, Offline Ready & Subtitle Upload */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-b-2xl bg-card/45 px-3 py-2.5 text-xs sm:px-4">
-              <div className="relative flex flex-wrap items-center gap-2">
+                {/* Unified Server & HLS Engine Selector */}
                 <div ref={serverMenuRef} className="relative">
                   <button
                     type="button"
                     onClick={() => setShowServerMenu((v) => !v)}
                     aria-expanded={showServerMenu}
                     aria-haspopup="menu"
-                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 font-semibold text-text transition-colors sm:px-3.5 ${
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold text-text transition-colors ${
                       showServerMenu
                         ? 'border-accent-hi bg-raised ring-1 ring-accent-hi/50'
-                        : 'border-line/25 bg-surface hover:border-accent-hi/50 hover:bg-raised'
+                        : 'border-line/20 bg-card hover:border-accent-hi/50 hover:bg-raised'
                     }`}
                   >
                     <Server className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                     <span>
-                      {t('servers')}:{' '}
-                      {engine === 'hls'
-                        ? `HLS ${hlsPreset}`
-                        : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label || t('servers')}
+                      {offlineMode
+                        ? tOff('offlineReady')
+                        : engine === 'hls'
+                          ? `HLS ${hlsPreset}`
+                          : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label || t('servers')}
                     </span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 text-muted transition-transform ${showServerMenu ? 'rotate-180 text-accent-hi' : ''}`}
@@ -1724,27 +1635,14 @@ export function Player({
                                     : 'text-text hover:bg-raised'
                               }`}
                             >
-                              <span className="inline-flex items-center gap-2">
-                                <TvMinimalPlay className={`h-3.5 w-3.5 ${active ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                              <span className="inline-flex items-center gap-2 text-start">
+                                <TvMinimalPlay className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
                                 <span>{preset.label}</span>
                               </span>
                               {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                             </button>
                           );
                         })}
-                        {hlsSources.length === 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOfflineMode(false);
-                              setEngine('hls');
-                              setShowServerMenu(false);
-                            }}
-                            className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-muted hover:bg-raised hover:text-text"
-                          >
-                            <span>HLS Custom / Paste URL</span>
-                          </button>
-                        )}
                       </div>
                       <div className="my-1.5 h-px bg-line/15" />
                       <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
@@ -1786,43 +1684,44 @@ export function Player({
                   )}
                 </div>
 
-                {/* Streamlined 4 Clean HLS Engines (Raw JA + Multi-Audio + 2 Clean Raw Mirrors) */}
-                <div className="inline-flex flex-wrap overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5">
-                  {(
-                    [
-                      { id: 1 as const, short: 'HLS 1 · RAW JA', title: t('hlsRawClean') },
-                      { id: 2 as const, short: 'HLS 2 · DUB/MULTI', title: t('hlsLocaleDub') },
-                      { id: 3 as const, short: 'HLS 3 · RAW 2', title: t('hlsRaw1') },
-                      { id: 4 as const, short: 'HLS 4 · RAW 3', title: t('hlsRaw2') }
-                    ]
-                  ).map((p) => {
-                    const active = engine === 'hls' && hlsPreset === p.id;
-                    const dubDisabled = p.id === 2 && audioAvailability !== null && !audioAvailability.dub;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => applyHlsPreset(p.id)}
-                        title={dubDisabled ? t('dubUnavailable') : p.title}
-                        className={`min-h-[34px] whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                          active
-                            ? 'bg-accent text-white shadow-sm'
-                            : dubDisabled
-                              ? 'text-muted/45 hover:bg-raised hover:text-muted'
-                              : 'text-muted hover:bg-raised hover:text-text'
-                        }`}
-                      >
-                        {p.short}
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Audio & 12-Language Subtitle Drawer Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setDockPanel((cur) => (cur === 'tracks' ? 'none' : 'tracks'))}
+                  aria-expanded={dockPanel === 'tracks'}
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    dockPanel === 'tracks'
+                      ? 'border-accent-hi bg-accent text-white shadow-sm'
+                      : 'border-line/20 bg-card text-text hover:border-accent-hi/50 hover:bg-raised'
+                  }`}
+                >
+                  <Captions className={`h-3.5 w-3.5 ${dockPanel === 'tracks' ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                  <span>
+                    {audio === 'dub' ? 'DUB' : 'JA'} · {autoSyncSubs ? preferredSubLang.toUpperCase() : t('subtitlesOff')}
+                  </span>
+                </button>
+
+                {/* Extra Tools Drawer Toggle (My List Status, Offline Download, Watch Party, Embed Actions) */}
+                <button
+                  type="button"
+                  onClick={() => setDockPanel((cur) => (cur === 'more' ? 'none' : 'more'))}
+                  aria-expanded={dockPanel === 'more'}
+                  aria-label={t('moreTools')}
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    dockPanel === 'more'
+                      ? 'border-accent-hi bg-accent text-white shadow-sm'
+                      : 'border-line/20 bg-card text-text hover:border-accent-hi/50 hover:bg-raised'
+                  }`}
+                >
+                  <MoreVertical className={`h-3.5 w-3.5 ${dockPanel === 'more' ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                  <span>{t('moreTools')}</span>
+                </button>
 
                 {offlinePlayable?.playUrl && (
                   <button
                     type="button"
                     onClick={() => setOfflineMode((v) => !v)}
-                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1 font-semibold transition-colors ${
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                       offlineMode
                         ? 'bg-emerald-600 text-white shadow-sm'
                         : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/30'
@@ -1833,231 +1732,300 @@ export function Player({
                   </button>
                 )}
 
-                {engine === 'embed' && (
+                {partyRoom && (
                   <button
                     type="button"
-                    onClick={reload}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised"
+                    onClick={() => setShowPartyModal(true)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-emerald-400 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
                   >
-                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t('reload')}</span>
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{partyRoom}</span>
                   </button>
                 )}
-
-                {url && engine === 'embed' && (
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised"
-                  >
-                    <span>{t('openDirect')}</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                )}
               </div>
+            </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex overflow-hidden rounded-lg border border-line/20 bg-surface p-0.5 sm:hidden">
-                  {(['sub', 'dub'] as const).map((a) => {
-                    const dubUnavailable = a === 'dub' && audioAvailability !== null && !audioAvailability.dub;
-                    return (
+            {/* Expandable Panel 1: Audio Track Switcher, 12-Language Subtitles & Upload */}
+            {dockPanel === 'tracks' && (
+              <div className="space-y-3 rounded-b-2xl bg-card/45 px-3 py-3 text-xs sm:px-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-text/90">
+                      <AudioLines className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                      <span>{t('audioTrack')}:</span>
+                    </span>
+                    <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-line/20 bg-surface p-0.5">
                       <button
-                        key={a}
                         type="button"
                         onClick={() => {
-                          if (engine === 'hls') {
-                            applyHlsPreset(a === 'dub' ? 2 : hlsPreset === 2 ? 1 : hlsPreset);
-                          } else {
-                            setDubFallbackNotice(false);
-                            setAudio(a);
-                            localStorage.setItem('loft_audio', a);
+                          if (engine === 'hls') applyHlsPreset(hlsPreset === 2 ? 1 : hlsPreset);
+                          else {
+                            setAudio('sub');
+                            localStorage.setItem('loft_audio', 'sub');
                           }
                         }}
-                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-bold uppercase transition-colors ${
-                          audio === a
-                            ? 'bg-accent text-white'
-                            : dubUnavailable
-                              ? 'text-muted/50 hover:text-muted'
+                        className={`min-h-[32px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                          audio === 'sub' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+                        }`}
+                      >
+                        日本語 (Original)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (engine === 'hls') applyHlsPreset(2);
+                          else {
+                            setAudio('dub');
+                            localStorage.setItem('loft_audio', 'dub');
+                          }
+                        }}
+                        title={audioAvailability && !audioAvailability.dub ? t('dubUnavailable') : undefined}
+                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                          audio === 'dub'
+                            ? 'bg-accent text-white shadow-sm'
+                            : audioAvailability && !audioAvailability.dub
+                              ? 'text-muted/45 hover:text-muted'
                               : 'text-muted hover:text-text'
                         }`}
                       >
-                        <span>{t(a)}</span>
-                        {a === 'dub' && audioAvailability?.dub && (
+                        <span>English / Dub</span>
+                        {audioAvailability?.dub && (
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                         )}
                       </button>
-                    );
-                  })}
-                </div>
+                    </div>
 
-                <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised">
-                  <Upload className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-                  <span>{t('uploadSub')}</span>
-                  <input type="file" accept=".srt,.vtt,text/vtt" onChange={handleSubtitleUpload} className="sr-only" />
-                </label>
-              </div>
-            </div>
-
-            {/* VidNest-Style Unified Audio Track & All-12-Language Subtitle Matrix */}
-            <div className="space-y-2.5 px-3 py-2.5 text-xs sm:px-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {/* Audio Track Switcher (Raw JA / Verified Dub / Multi-Audio HLS Tracks) */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-text/90">
-                    <AudioLines className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                    <span>{t('audioTrack')}:</span>
-                  </span>
-                  <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-line/20 bg-surface p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (engine === 'hls') applyHlsPreset(hlsPreset === 2 ? 1 : hlsPreset);
-                        else {
-                          setAudio('sub');
-                          localStorage.setItem('loft_audio', 'sub');
-                        }
-                      }}
-                      className={`min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                        audio === 'sub' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
-                      }`}
-                    >
-                      日本語 (Original)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (engine === 'hls') applyHlsPreset(2);
-                        else {
-                          setAudio('dub');
-                          localStorage.setItem('loft_audio', 'dub');
-                        }
-                      }}
-                      title={audioAvailability && !audioAvailability.dub ? t('dubUnavailable') : undefined}
-                      className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                        audio === 'dub'
-                          ? 'bg-accent text-white shadow-sm'
-                          : audioAvailability && !audioAvailability.dub
-                            ? 'text-muted/45 hover:text-muted'
-                            : 'text-muted hover:text-text'
-                      }`}
-                    >
-                      <span>English / Dub</span>
-                      {audioAvailability?.dub && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                      )}
-                    </button>
+                    {embeddedAudioTracks.length > 1 && (
+                      <select
+                        value={activeEmbeddedAudioId}
+                        aria-label={t('audioTrack')}
+                        onChange={(e) => {
+                          const trackId = Number(e.target.value);
+                          setActiveEmbeddedAudioId(trackId);
+                          window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { trackId } }));
+                        }}
+                        className="loft-select min-h-[34px] rounded-xl border border-line/20 bg-surface py-1 ps-2.5 text-[11px] font-semibold text-text outline-none"
+                      >
+                        {embeddedAudioTracks.map((tr) => (
+                          <option key={tr.id} value={tr.id} className="bg-surface text-text">
+                            {tr.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
 
-                  {embeddedAudioTracks.length > 1 && (
-                    <select
-                      value={activeEmbeddedAudioId}
-                      aria-label={t('audioTrack')}
-                      onChange={(e) => {
-                        const trackId = Number(e.target.value);
-                        setActiveEmbeddedAudioId(trackId);
-                        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { trackId } }));
-                      }}
-                      className="loft-select min-h-[34px] rounded-xl border border-line/20 bg-surface py-1 ps-2.5 text-[11px] font-semibold text-text outline-none"
-                    >
-                      {embeddedAudioTracks.map((tr) => (
-                        <option key={tr.id} value={tr.id} className="bg-surface text-text">
-                          {tr.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+                  <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised">
+                    <Upload className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    <span>{t('uploadSub')}</span>
+                    <input type="file" accept=".srt,.vtt,text/vtt" onChange={handleSubtitleUpload} className="sr-only" />
+                  </label>
                 </div>
 
-                {engine === 'embed' && combinedTracks.length > 0 && activeHlsUrl && (
+                {/* 12-Language Subtitle Switcher */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="me-1 inline-flex items-center gap-1.5 font-semibold text-text/90">
+                    <Captions className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                    <span>{t('subtitles')}:</span>
+                  </span>
+
                   <button
                     type="button"
                     onClick={() => {
-                      setManualOverride(false);
-                      setEngine('hls');
+                      setAutoSyncSubs(false);
+                      setSubNoticeDismissed(true);
+                      localStorage.setItem('loft_auto_sync_subs', '0');
+                      window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
                     }}
-                    className="text-[11px] font-semibold text-accent-hi hover:underline"
+                    className={`min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      !autoSyncSubs ? 'bg-raised text-text ring-1 ring-line/40' : 'bg-surface text-muted hover:text-text'
+                    }`}
                   >
-                    {t('openInHls')}
+                    {t('subtitlesOff')}
+                  </button>
+
+                  {SITE_LANGUAGES.map((langObj) => {
+                    const rx = getLangRegex(langObj.code);
+                    const matchedTrack = combinedTracks.find(
+                      (tr) => rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false)
+                    );
+                    const isSelected =
+                      autoSyncSubs && preferredSubLang.toLowerCase().slice(0, 2) === langObj.code;
+                    return (
+                      <button
+                        key={langObj.code}
+                        type="button"
+                        title={langObj.label}
+                        onClick={() => {
+                          setPreferredSubLang(langObj.code);
+                          setAutoSyncSubs(true);
+                          setSubNoticeDismissed(false);
+                          localStorage.setItem('loft_pref_sub_lang', langObj.code);
+                          localStorage.setItem('loft_auto_sync_subs', '1');
+                          if (engine !== 'hls' && activeHlsUrl) {
+                            setManualOverride(false);
+                            setEngine('hls');
+                          }
+                          if (matchedTrack) {
+                            window.dispatchEvent(
+                              new CustomEvent('loft:hls-select-track', {
+                                detail: { url: matchedTrack.url, lang: langObj.code }
+                              })
+                            );
+                          } else {
+                            window.dispatchEvent(
+                              new CustomEvent('loft:hls-select-track', { detail: { lang: langObj.code } })
+                            );
+                          }
+                        }}
+                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          isSelected
+                            ? 'bg-accent/25 text-accent-hi ring-1 ring-accent-hi/60'
+                            : matchedTrack
+                              ? 'bg-surface text-text hover:bg-raised'
+                              : 'bg-surface/45 text-muted/60 hover:bg-surface hover:text-muted'
+                        }`}
+                      >
+                        {matchedTrack && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                        )}
+                        <span>{langObj.short}</span>
+                      </button>
+                    );
+                  })}
+
+                  {subLoading && <span className="ms-1 text-[11px] text-muted">{t('searchingSubs')}</span>}
+                </div>
+              </div>
+            )}
+
+            {/* Expandable Panel 2: My List Status, Offline Download, Watch Party & Embed Actions */}
+            {dockPanel === 'more' && (
+              <div className="flex flex-wrap items-center gap-2 rounded-b-2xl bg-card/45 px-3 py-3 text-xs sm:px-4">
+                <select
+                  value={activeListStatus}
+                  disabled={statusSaving}
+                  onChange={async (e) => {
+                    const nextStatus = e.target.value as AniListStatus;
+                    setStatusSaving(true);
+                    const ok = await setAnimeStatus({
+                      mediaId: anime.id,
+                      status: nextStatus,
+                      title: anime.title,
+                      cover: anime.cover,
+                      ep,
+                      totalEpisodes: unknownEpisodes ? null : episodes
+                    });
+                    setStatusSaving(false);
+                    if (ok && token) {
+                      setAnilistSynced(true);
+                      setTimeout(() => setAnilistSynced(false), 3000);
+                    }
+                  }}
+                  aria-label="Status"
+                  className="loft-select min-h-[38px] rounded-xl border border-line/20 bg-surface py-1.5 ps-3 text-xs font-semibold text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi disabled:opacity-50"
+                >
+                  {ANILIST_STATUSES.map((st) => (
+                    <option key={st} value={st} className="bg-surface text-text">
+                      {tAl(`statuses.${st}`)}
+                    </option>
+                  ))}
+                </select>
+
+                {token && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await syncAniListProgress(anime.id, ep);
+                      if (ok) {
+                        setAnilistSynced(true);
+                        setTimeout(() => setAnilistSynced(false), 3000);
+                      }
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-raised"
+                  >
+                    {anilistSynced ? (
+                      <>
+                        <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                        <span>{t('syncedAnilist', { ep })}</span>
+                      </>
+                    ) : (
+                      <>
+                        <CloudUpload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                        <span>{t('syncAnilist')}</span>
+                      </>
+                    )}
                   </button>
                 )}
-              </div>
-
-              {/* 12-Language Subtitle Switcher */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="me-1 inline-flex items-center gap-1.5 font-semibold text-text/90">
-                  <Captions className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                  <span>{t('subtitles')}:</span>
-                </span>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setAutoSyncSubs(false);
-                    setSubNoticeDismissed(true);
-                    localStorage.setItem('loft_auto_sync_subs', '0');
-                    window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
-                  }}
-                  className={`min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                    !autoSyncSubs ? 'bg-raised text-text ring-1 ring-line/40' : 'bg-surface text-muted hover:text-text'
-                  }`}
+                  onClick={() => setShowDownloadModal(true)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:bg-accent hover:text-white"
                 >
-                  {t('subtitlesOff')}
+                  <HardDriveDownload className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                  <span>{tOff('downloadBtn')}</span>
                 </button>
 
-                {SITE_LANGUAGES.map((langObj) => {
-                  const rx = getLangRegex(langObj.code);
-                  const matchedTrack = combinedTracks.find(
-                    (tr) => rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false)
-                  );
-                  const isSelected =
-                    autoSyncSubs && preferredSubLang.toLowerCase().slice(0, 2) === langObj.code;
-                  return (
+                {(watchPartyEnabled || Boolean(partyRoom)) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPartyModal(true)}
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      partyRoom
+                        ? 'border-emerald-400 bg-emerald-600 text-white'
+                        : 'border-line/20 bg-surface text-text hover:bg-raised'
+                    }`}
+                  >
+                    <Users className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                    <span>{partyRoom || t('watchParty')}</span>
+                  </button>
+                )}
+
+                {engine === 'embed' && (
+                  <>
                     <button
-                      key={langObj.code}
                       type="button"
-                      title={langObj.label}
-                      onClick={() => {
-                        setPreferredSubLang(langObj.code);
-                        setAutoSyncSubs(true);
-                        setSubNoticeDismissed(false);
-                        localStorage.setItem('loft_pref_sub_lang', langObj.code);
-                        localStorage.setItem('loft_auto_sync_subs', '1');
-                        if (engine !== 'hls' && activeHlsUrl) {
+                      onClick={reload}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1.5 font-semibold text-text transition-colors hover:bg-raised"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t('reload')}</span>
+                    </button>
+                    {url && (
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1.5 font-semibold text-text transition-colors hover:bg-raised"
+                      >
+                        <span>{t('openDirect')}</span>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {combinedTracks.length > 0 && activeHlsUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
                           setManualOverride(false);
                           setEngine('hls');
-                        }
-                        if (matchedTrack) {
-                          window.dispatchEvent(
-                            new CustomEvent('loft:hls-select-track', {
-                              detail: { url: matchedTrack.url, lang: langObj.code }
-                            })
-                          );
-                        } else {
-                          window.dispatchEvent(
-                            new CustomEvent('loft:hls-select-track', { detail: { lang: langObj.code } })
-                          );
-                        }
-                      }}
-                      className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                        isSelected
-                          ? 'bg-accent/25 text-accent-hi ring-1 ring-accent-hi/60'
-                          : matchedTrack
-                            ? 'bg-surface text-text hover:bg-raised'
-                            : 'bg-surface/45 text-muted/60 hover:bg-surface hover:text-muted'
-                      }`}
-                    >
-                      {matchedTrack && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                      )}
-                      <span>{langObj.short}</span>
-                    </button>
-                  );
-                })}
+                        }}
+                        className="text-xs font-semibold text-accent-hi hover:underline"
+                      >
+                        {t('openInHls')}
+                      </button>
+                    )}
+                  </>
+                )}
 
-                {subLoading && <span className="ms-1 text-[11px] text-muted">{t('searchingSubs')}</span>}
+                {activeOpInterval && engine === 'embed' && (
+                  <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-xs font-medium tabular-nums text-muted">
+                    <FastForward className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    <span>{t('introAt', { start: fmtSec(activeOpInterval.startTime), end: fmtSec(activeOpInterval.endTime) })}</span>
+                  </span>
+                )}
               </div>
-            </div>
+            )}
           </div>
 
           {engine === 'embed' && <AdblockTip variant="player" dismissible />}

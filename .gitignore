@@ -39,3 +39,7 @@ next-env.d.ts
 *.keystore
 *.jks
 twa-manifest.resolved.json
+
+# temporary chat screenshots & local diagnostics
+/public/assets/aistudio/
+*.diag.json

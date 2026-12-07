@@ -24,13 +24,13 @@ body:
     attributes:
       label: Area
       options:
-        - Anime Player (HLS 1 / 2 / 3 or Embeds)
-        - Subtitles / Hardsub Masking / Scrubber
-        - Manga Catalog & Reader
+        - Anime Player (HLS 1–4, Audio / 12-Lang Subs or Embeds)
+        - Fullscreen HUD, Touch Gestures & Scrubber
+        - Manga & Manhwa Catalog / Reader
         - Offline Downloads (Anime / Manga)
         - AniList / MAL / Kitsu / Simkl / Discord RPC
-        - UI / Theme / Companion Dock
-        - Build / CI / APK Packaging
+        - UI / Theme / Companion Dock (PC, Mobile & TV)
+        - Loft Guardian 24/7 Monitor / Build / APK Packaging
     validations:
       required: true
   - type: textarea
