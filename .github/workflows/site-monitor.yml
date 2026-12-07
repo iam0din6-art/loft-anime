@@ -1,0 +1,126 @@
+name: 24/7 Site Health Monitor (Loft Guardian)
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Target deployment URL (optional; overrides ANIMELOFT_SITE_URL variable)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  monitor:
+    name: Probe Live Site & APIs
+    runs-on: ubuntu-latest
+    env:
+      TARGET_URL: ${{ inputs.site_url || vars.ANIMELOFT_SITE_URL }}
+
+    steps:
+      - name: Check target URL configuration
+        id: check_cfg
+        run: |
+          if [ -z "$TARGET_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "### Loft Guardian 24/7 Monitor" >> "$GITHUB_STEP_SUMMARY"
+            echo "Set repository variable \`ANIMELOFT_SITE_URL\` (e.g. \`https://animeloft.vercel.app\`) or pass \`site_url\` in manual dispatch to run live 24/7 monitoring." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Target configured: ${TARGET_URL%/}"
+          fi
+
+      - name: Probe pages & /api/v1/health
+        if: steps.check_cfg.outputs.configured == 'true'
+        id: probe
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const base = process.env.TARGET_URL.replace(/\/+$/, '');
+            const routes = ['/pt', '/pt/browse', '/pt/manga', '/pt/schedule', '/pt/list', '/api/v1/health'];
+            const results = [];
+            let failed = false;
+            let healthPayload = null;
+
+            for (const path of routes) {
+              const url = base + path;
+              const start = Date.now();
+              try {
+                const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+                const ms = Date.now() - start;
+                let ok = res.status >= 200 && res.status < 400;
+                let note = `HTTP ${res.status}`;
+                if (path === '/api/v1/health' && ok) {
+                  healthPayload = await res.json();
+                  if (!healthPayload.ok) ok = false;
+                  note = healthPayload.ok
+                    ? `ok (${healthPayload.degraded ? 'degraded mirrors' : 'all green'})`
+                    : 'core outage';
+                }
+                if (!ok) failed = true;
+                results.push({ path, ok, ms, note });
+              } catch (err) {
+                failed = true;
+                results.push({ path, ok: false, ms: Date.now() - start, note: String(err.message || err) });
+              }
+            }
+
+            let md = `### Loft Guardian 24/7 Monitor (\`${base}\`)\n\n`;
+            md += `| Endpoint | Status | Latency | Detail |\n|---|---|---|---|\n`;
+            for (const r of results) {
+              md += `| \`${r.path}\` | ${r.ok ? 'OK' : 'FAIL'} | ${r.ms}ms | ${r.note} |\n`;
+            }
+            if (healthPayload && Array.isArray(healthPayload.services)) {
+              md += `\n#### Upstream Services\n\n| Service | Status | Latency | Detail |\n|---|---|---|---|\n`;
+              for (const s of healthPayload.services) {
+                md += `| \`${s.id}\` | ${s.status} | ${s.latencyMs}ms | ${s.detail || '-'} |\n`;
+              }
+            }
+            await core.summary.addRaw(md).write();
+
+            const { data: openIssues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'site-monitor'
+            });
+
+            if (failed) {
+              const title = `[Loft Guardian] Automated Outage Alert (${new Date().toISOString().slice(0, 10)})`;
+              if (openIssues.length === 0) {
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title,
+                  body: `${md}\n\nTriggered automatically by \`.github/workflows/site-monitor.yml\`.`,
+                  labels: ['site-monitor']
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: openIssues[0].number,
+                  body: `Still failing on scheduled check:\n\n${md}`
+                });
+              }
+              core.setFailed('One or more endpoints reported failure.');
+            } else if (openIssues.length > 0) {
+              for (const issue of openIssues) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  body: `All probed endpoints recovered cleanly!\n\n${md}`
+                });
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  state: 'closed'
+                });
+              }
+            }

@@ -233,7 +233,11 @@
     "parentalCancel": "Abbrechen",
     "apkTitle": "Universelle APK (Android & Android TV)",
     "apkSub": "Einzelner Installer für Android-Smartphones, Tablets, Android TV, Google TV und Fire TV.",
-    "apkBtn": "APK herunterladen"
+    "apkBtn": "APK herunterladen",
+    "subPreviewTitle": "Live-Vorschau für Untertitel & HLS 1–5",
+    "subPreviewDesc": "Teste Stil, Position und saubere Streams ohne fest eingebrannte Untertitel.",
+    "subPreviewOffBadge": "Untertitel standardmäßig aus (sauberer Ton)",
+    "testRandomEpisode": "Zufällige Folge testen"
   },
   "player": {
     "prev": "Zurück",
@@ -306,10 +310,14 @@
     "partyChatPlaceholder": "Nachricht an den Raum senden…",
     "partyChatEmpty": "Noch keine Nachrichten. Sag Hallo!",
     "partyChatSend": "Senden",
-    "hlsEnglish": "HLS 1 · Englisch Voll",
-    "hlsLocaleDub": "HLS 2 · Synchro ({lang})",
-    "hlsLocaleSub": "HLS 3 · Untertitel ({lang})",
-    "markWatched": "Als gesehen markieren"
+    "hlsEnglish": "HLS 1 · Sauberes Japanisch + {lang} Untertitel",
+    "hlsLocaleDub": "HLS 2 · Englische Synchro (Ohne Untertitel)",
+    "hlsLocaleSub": "HLS 3 · Sauberes Japanisch + {lang} VTT",
+    "markWatched": "Als gesehen markieren",
+    "hlsRaw1": "HLS 4 · Japanisch Raw 1 (Ohne Untertitel)",
+    "hlsRaw2": "HLS 5 · Japanisch Raw 2 (Sauberer Mirror)",
+    "subLangUnavailable": "{lang}-Untertitel für diese Folge nicht verfügbar — wähle eine andere Sprache oder lade eine .SRT/.VTT-Datei hoch.",
+    "hlsRawClean": "HLS 1 · Japanisch Pur (Ohne Untertitel)"
   },
   "sorts": {
     "popular": "Beliebt",
@@ -333,7 +341,9 @@
     "legalTitle": "Kein Hosting & DMCA Safe Harbor",
     "legalBody": "Anime Loft ist eine reine Open-Source-Oberfläche (MIT-Lizenz). Es werden keinerlei Video-, Audio- oder Manga-Dateien gespeichert. Siehe DMCA.md.",
     "creditsTitle": "Öffentliche APIs & Credits",
-    "creditsBody": "Basierend auf AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip und OpenSubtitles."
+    "creditsBody": "Basierend auf AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip und OpenSubtitles.",
+    "hlsShowcaseTitle": "HLS 1–5 Architektur & Serverless-APIs",
+    "hlsShowcaseBody": "Klare Trennung zwischen sauberen japanischen Raw-Streams, verifizierten englischen Dubs ohne Standard-Untertitel und externen WebVTT-Tracks."
   },
   "notfound": {
     "title": "Diese Seite ist verschwunden",
@@ -624,5 +634,57 @@
     "downloadChapter": "Offline speichern",
     "offlineReady": "Offline gespeichert"
   },
-  "footerLegal": "Gemeinnützige Open-Source-Oberfläche (MIT). Keine Video- oder Manga-Dateien auf unseren Servern — alle Inhalte stammen aus öffentlichen APIs."
+  "footerLegal": "Gemeinnützige Open-Source-Oberfläche (MIT). Keine Video- oder Manga-Dateien auf unseren Servern — alle Inhalte stammen aus öffentlichen APIs.",
+  "guardian": {
+    "title": "Loft Guardian · 24/7 Monitor & Helfer",
+    "subtitle": "Live-API-Check, Wartungshinweise, Neuheiten & 1-Klick-Selbstreparatur.",
+    "openHelper": "24/7 Helfer",
+    "retest": "APIs testen",
+    "checking": "Prüfe APIs…",
+    "close": "Schließen",
+    "allHealthy": "Alle Kernsysteme sind online und laufen normal.",
+    "degradedNotice": "Seite online · Sekundäre Spiegel etwas langsamer (Fallback aktiv).",
+    "outageBanner": "Externe API-Störung erkannt. Öffne den 24/7 Helfer für Details.",
+    "maintenanceBanner": "Wartung aktiv für: {sections}. Andere Bereiche laufen weiter.",
+    "maintenanceActiveTab": "Wartungshinweis für diesen Tab ({sections}).",
+    "changelogTitle": "Status & Neuheiten v{v}",
+    "maintenanceTitle": "Tab-Wartung (Vorschau)",
+    "maintenanceDesc": "Wartungsbanner lokal testen oder Umgebungsvariable kopieren.",
+    "repairTitle": "1-Klick-Reparatur",
+    "clearCaches": "Cache & SW leeren",
+    "resetPlayer": "Player/HLS zurücksetzen",
+    "copyReport": "Diagnose kopieren (.json)",
+    "copiedReport": "Bericht kopiert!",
+    "cacheRepairDone": "Browser-Cache & Service Worker aktualisiert!",
+    "playerResetDone": "HLS- und Player-Einstellungen zurückgesetzt.",
+    "services": {
+      "anilist": "AniList GraphQL Katalog",
+      "hls": "HLS / VidNest Streams",
+      "subtitles": "WebVTT Untertitel (12 Sprachen)",
+      "manga": "Manga & Manhwa (MangaDex)",
+      "aniskip": "AniSkip (Intro / Outro)",
+      "oauth": "Discord & AniList OAuth"
+    },
+    "changelog": {
+      "fullscreenTitle": "Vollbild Auto-Hide & Touch",
+      "fullscreenDesc": "Leisten blenden im Vollbild aus; 1× Tippen HUD, 2× Tippen ±15s.",
+      "tracksTitle": "VidNest-Audio & 12 Sprachen",
+      "tracksDesc": "Saubere Streams ohne eingebrannte Untertitel plus 12-Sprachen-Auswahl.",
+      "mangaApiTitle": "Verbesserte Manga-API",
+      "mangaApiDesc": "Abgleich via MAL-ID, unscharfem Titel auf MangaDex & WeebCentral.",
+      "responsiveTitle": "Mobil, Smart TV & 10 Themes",
+      "responsiveDesc": "Lesbares Hero-Banner im hellen Theme und optimierter TV-Fokus.",
+      "guardianTitle": "24/7 Guardian & GitHub Monitor",
+      "guardianDesc": "Automatische Prüfungen alle 6 Std. mit Issue-Warnung und Repair-Tools."
+    },
+    "sections": {
+      "home": "Start",
+      "browse": "Stöbern",
+      "watch": "Player",
+      "manga": "Manga",
+      "schedule": "Sendeplan",
+      "list": "Meine Liste",
+      "accounts": "Einstellungen"
+    }
+  }
 }

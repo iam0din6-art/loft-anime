@@ -51,7 +51,7 @@ export function AnimeCard({
             )}
           </div>
           {airingLabel && media.status === 'RELEASING' && !media.isAdult && (
-            <span className="pointer-events-none absolute end-2 top-2 z-10 max-w-[4.5rem] truncate rounded-md border border-emerald-300/20 bg-emerald-700/85 px-1.5 py-0.5 text-center text-[10px] font-bold leading-tight text-white shadow backdrop-blur-sm transition-opacity md:group-hover:opacity-0 md:group-focus-within:opacity-0">
+            <span className="pointer-events-none absolute bottom-2 start-2 z-10 max-w-[6rem] truncate rounded-md border border-emerald-300/25 bg-emerald-700/90 px-1.5 py-0.5 text-center text-[10px] font-bold leading-tight text-white shadow backdrop-blur-sm">
               {airingLabel}
             </span>
           )}

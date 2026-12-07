@@ -233,7 +233,11 @@
     "parentalCancel": "Отмена",
     "apkTitle": "Универсальный APK (Android и Android TV)",
     "apkSub": "Единый установщик для смартфонов и планшетов Android, Android TV, Google TV и Fire TV.",
-    "apkBtn": "Скачать APK"
+    "apkBtn": "Скачать APK",
+    "subPreviewTitle": "Предпросмотр субтитров и HLS 1–5",
+    "subPreviewDesc": "Проверьте стиль, позицию и чистые потоки без встроенных хардсабов.",
+    "subPreviewOffBadge": "Субтитры отключены по умолчанию (чистый звук)",
+    "testRandomEpisode": "Тест случайной серии"
   },
   "player": {
     "prev": "Пред.",
@@ -306,10 +310,14 @@
     "partyChatPlaceholder": "Написать в чат…",
     "partyChatEmpty": "Сообщений пока нет. Поздоровайтесь!",
     "partyChatSend": "Отправить",
-    "hlsEnglish": "HLS 1 · Полный EN",
-    "hlsLocaleDub": "HLS 2 · Озвучка ({lang})",
-    "hlsLocaleSub": "HLS 3 · Субтитры ({lang})",
-    "markWatched": "Отметить просмотренным"
+    "hlsEnglish": "HLS 1 · Чистый Японский + Субтитры ({lang})",
+    "hlsLocaleDub": "HLS 2 · Английский Дубляж (Без субтитров)",
+    "hlsLocaleSub": "HLS 3 · Чистый Японский + {lang} VTT",
+    "markWatched": "Отметить просмотренным",
+    "hlsRaw1": "HLS 4 · Чистый Raw JP 1 (Без субтитров)",
+    "hlsRaw2": "HLS 5 · Чистый Raw JP 2 (Зеркало)",
+    "subLangUnavailable": "Субтитры {lang} для этой серии не найдены — выберите другой язык или загрузите .SRT/.VTT.",
+    "hlsRawClean": "HLS 1 · Чистый японский (Без субтитров)"
   },
   "sorts": {
     "popular": "Популярные",
@@ -333,7 +341,9 @@
     "legalTitle": "Без хостинга и DMCA Safe Harbor",
     "legalBody": "Anime Loft — открытый интерфейс под лицензией MIT. Мы не храним и не раздаём видео, аудио и страницы манги. Подробности в DMCA.md.",
     "creditsTitle": "Публичные API и благодарности",
-    "creditsBody": "Работает на базе AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip и OpenSubtitles."
+    "creditsBody": "Работает на базе AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip и OpenSubtitles.",
+    "hlsShowcaseTitle": "Архитектура HLS 1–5 и Serverless API",
+    "hlsShowcaseBody": "Честное разделение чистых японских потоков без хардсаба, проверенного английского дубляжа и внешних дорожек WebVTT."
   },
   "notfound": {
     "title": "Страница потерялась",
@@ -624,5 +634,57 @@
     "downloadChapter": "Сохранить офлайн",
     "offlineReady": "Сохранено офлайн"
   },
-  "footerLegal": "Некоммерческий open-source интерфейс (MIT). Видео и манга не хранятся на сервере — все данные поступают из публичных API и внешних источников."
+  "footerLegal": "Некоммерческий open-source интерфейс (MIT). Видео и манга не хранятся на сервере — все данные поступают из публичных API и внешних источников.",
+  "guardian": {
+    "title": "Loft Guardian · Монитор 24/7 и Помощник",
+    "subtitle": "Живая диагностика API, уведомления о техработах, новинки и самовосстановление.",
+    "openHelper": "Помощник 24/7",
+    "retest": "Проверить API",
+    "checking": "Проверка API…",
+    "close": "Закрыть",
+    "allHealthy": "Все основные системы онлайн и работают нормально.",
+    "degradedNotice": "Сайт работает · Резервные зеркала замедлены (активен автопереход).",
+    "outageBanner": "Обнаружен сбой внешнего API. Откройте Помощник 24/7 для деталей.",
+    "maintenanceBanner": "Техработы в разделе: {sections}. Остальные вкладки работают.",
+    "maintenanceActiveTab": "В этой вкладке ведутся работы ({sections}).",
+    "changelogTitle": "Что работает и Новинки v{v}",
+    "maintenanceTitle": "Уведомления по вкладкам (Превью)",
+    "maintenanceDesc": "Тестируйте баннеры локально или скопируйте переменную для Vercel.",
+    "repairTitle": "Восстановление в 1 клик",
+    "clearCaches": "Очистить кэш и SW",
+    "resetPlayer": "Сбросить Плеер/HLS",
+    "copyReport": "Копировать отчёт (.json)",
+    "copiedReport": "Отчёт скопирован!",
+    "cacheRepairDone": "Кэш браузера и Service Worker обновлены!",
+    "playerResetDone": "Настройки HLS и субтитров сброшены.",
+    "services": {
+      "anilist": "Каталог AniList GraphQL",
+      "hls": "Потоки HLS / VidNest",
+      "subtitles": "Субтитры WebVTT (12 языков)",
+      "manga": "Манга и Манхва (MangaDex)",
+      "aniskip": "AniSkip (Интро / Аутро)",
+      "oauth": "Discord и AniList OAuth"
+    },
+    "changelog": {
+      "fullscreenTitle": "Полноэкранный режим и жесты",
+      "fullscreenDesc": "Панели скрываются сами; 1 касание — меню, 2 касания — перемотка ±15с.",
+      "tracksTitle": "Аудио и 12 языков в стиле VidNest",
+      "tracksDesc": "Чистые потоки без вшитых субтитров и выбор из 12 языков VTT.",
+      "mangaApiTitle": "Усиленный API манги",
+      "mangaApiDesc": "Поиск по MAL ID, нечёткому совпадению MangaDex и WeebCentral.",
+      "responsiveTitle": "Телефон, Smart TV и 10 тем",
+      "responsiveDesc": "Читаемость в Светлой теме, чёткие карточки и фокус на TV.",
+      "guardianTitle": "Монитор 24/7 и GitHub Watchdog",
+      "guardianDesc": "Автопроверки каждые 6 часов и инструменты ремонта в браузере."
+    },
+    "sections": {
+      "home": "Главная",
+      "browse": "Обзор",
+      "watch": "Плеер",
+      "manga": "Манга",
+      "schedule": "Расписание",
+      "list": "Мой список",
+      "accounts": "Настройки"
+    }
+  }
 }

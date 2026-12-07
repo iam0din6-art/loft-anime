@@ -23,6 +23,7 @@ import {
   RefreshCw,
   Server,
   ShieldAlert,
+  ShieldCheck,
   Smartphone,
   Sparkles,
   Trash2,
@@ -47,6 +48,8 @@ import {
   isValidKuboStyle
 } from './nagisa-chibi';
 import { ShortcutsModal } from './shortcuts-modal';
+import { SubtitleDemoStage } from './subtitle-demo-stage';
+import { GuardianTrigger } from './loft-guardian';
 import type { Theme } from './theme-toggle';
 
 type SettingsTab = 'appearance' | 'player' | 'accounts' | 'apps';
@@ -82,6 +85,7 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 export function Settings() {
   const locale = useLocale();
   const t = useTranslations('settings');
+  const tg = useTranslations('guardian');
   const tp = useTranslations('player');
   const tDc = useTranslations('discord');
   const tAl = useTranslations('anilistSync');
@@ -684,31 +688,35 @@ setInterval(pollRelay, POLL_MS);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      {/* Anilili-style Settings Category Tabs */}
-      <div
-        role="tablist"
-        aria-label={t('appearance')}
-        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-line/15 pb-1"
-      >
-        {TABS.map(({ id, label, Icon }) => {
-          const active = tab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(id)}
-              className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
-                active ? 'text-text' : 'text-muted hover:text-text'
-              }`}
-            >
-              <Icon className={`h-4 w-4 ${active ? 'text-accent-hi' : ''}`} aria-hidden="true" />
-              <span>{label}</span>
-              {active && <span className="absolute inset-x-2 -bottom-1 h-0.5 rounded-full bg-accent-hi" />}
-            </button>
-          );
-        })}
+      {/* Anilili-style Settings Category Tabs + 24/7 Helper */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 pb-1.5">
+        <div
+          role="tablist"
+          aria-label={t('appearance')}
+          className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
+        >
+          {TABS.map(({ id, label, Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(id)}
+                className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  active ? 'text-text' : 'text-muted hover:text-text'
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${active ? 'text-accent-hi' : ''}`} aria-hidden="true" />
+                <span>{label}</span>
+                {active && <span className="absolute inset-x-2 -bottom-1 h-0.5 rounded-full bg-accent-hi" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <GuardianTrigger variant="button" />
       </div>
 
       {tab === 'appearance' && (
@@ -877,6 +885,8 @@ setInterval(pollRelay, POLL_MS);
 
       {tab === 'player' && (
         <div className="grid gap-4">
+          <SubtitleDemoStage compact />
+
           <Card title={t('playerEngine')} Icon={PlaySquare}>
             <div className="grid grid-cols-2 gap-2.5">
               {(
@@ -1605,6 +1615,13 @@ setInterval(pollRelay, POLL_MS);
               <span className="truncate">/api/v1/anime/154587/episodes</span>
               <span className="truncate">/api/v1/stream/154587/1?audio=sub</span>
               <span className="truncate">/api/v1/manga/30013</span>
+            </div>
+          </Card>
+
+          <Card title={tg('title')} Icon={ShieldCheck}>
+            <p className="text-xs leading-relaxed text-muted">{tg('subtitle')}</p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <GuardianTrigger variant="button" label={tg('retest')} />
             </div>
           </Card>
 

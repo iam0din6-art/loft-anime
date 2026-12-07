@@ -233,7 +233,11 @@
     "parentalCancel": "취소",
     "apkTitle": "유니버설 APK (Android 및 Android TV)",
     "apkSub": "Android 스마트폰, 태블릿, Android TV, Google TV, Fire TV용 단일 설치 파일입니다.",
-    "apkBtn": "APK 다운로드"
+    "apkBtn": "APK 다운로드",
+    "subPreviewTitle": "실시간 자막 및 HLS 1–5 미리보기",
+    "subPreviewDesc": "하드섭 없는 클린 스트림과 외부 WebVTT 자막 스타일을 미리 확인하세요.",
+    "subPreviewOffBadge": "기본 자막 꺼짐 (클린 오디오)",
+    "testRandomEpisode": "랜덤 에피소드 테스트"
   },
   "player": {
     "prev": "이전화",
@@ -306,10 +310,14 @@
     "partyChatPlaceholder": "메시지 입력…",
     "partyChatEmpty": "아직 메시지가 없습니다. 인사를 건네보세요!",
     "partyChatSend": "전송",
-    "hlsEnglish": "HLS 1 · 영어 전체",
-    "hlsLocaleDub": "HLS 2 · {lang} 더빙",
-    "hlsLocaleSub": "HLS 3 · {lang} 자막",
-    "markWatched": "시청 완료로 표시"
+    "hlsEnglish": "HLS 1 · 클린 일본어 + {lang} 자막",
+    "hlsLocaleDub": "HLS 2 · 영어 더빙 (자막 없음)",
+    "hlsLocaleSub": "HLS 3 · 클린 일본어 + {lang} VTT",
+    "markWatched": "시청 완료로 표시",
+    "hlsRaw1": "HLS 4 · 순수 일본어 Raw 1 (자막 없음)",
+    "hlsRaw2": "HLS 5 · 순수 일본어 Raw 2 (클린 미러)",
+    "subLangUnavailable": "이 에피소드에는 {lang} 자막이 없습니다 — 다른 언어를 선택하거나 .SRT/.VTT를 업로드하세요.",
+    "hlsRawClean": "HLS 1 · 일본어 원음 (자막 없음)"
   },
   "sorts": {
     "popular": "인기순",
@@ -333,7 +341,9 @@
     "legalTitle": "무호스팅 및 DMCA 세이프 하버",
     "legalBody": "Anime Loft는 MIT 라이선스의 오픈소스 클라이언트로 영상, 오디오, 만화 파일을 호스팅하지 않습니다. 자세한 내용은 DMCA.md를 참고하세요.",
     "creditsTitle": "공개 API 및 출처",
-    "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip, OpenSubtitles 기반으로 동작합니다."
+    "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip, OpenSubtitles 기반으로 동작합니다.",
+    "hlsShowcaseTitle": "HLS 1–5 아키텍처 & 서버리스 API",
+    "hlsShowcaseBody": "하드섭 없는 클린 일본어 스트림, 자막이 기본 꺼진 검증된 영어 더빙, 외부 WebVTT 오버레이를 완벽히 분리합니다."
   },
   "notfound": {
     "title": "페이지를 찾을 수 없습니다",
@@ -624,5 +634,57 @@
     "downloadChapter": "오프라인 저장",
     "offlineReady": "저장됨"
   },
-  "footerLegal": "비영리 오픈소스 인터페이스(MIT). 서버에 영상이나 만화 파일을 저장하지 않으며 공개 API와 외부 소스를 연결합니다."
+  "footerLegal": "비영리 오픈소스 인터페이스(MIT). 서버에 영상이나 만화 파일을 저장하지 않으며 공개 API와 외부 소스를 연결합니다.",
+  "guardian": {
+    "title": "Loft Guardian · 24/7 모니터 & 도우미",
+    "subtitle": "실시간 API 진단, 탭별 점검 안내, 변경사항 및 원클릭 복구.",
+    "openHelper": "24/7 도우미",
+    "retest": "API 재검사",
+    "checking": "검사 중…",
+    "close": "닫기",
+    "allHealthy": "모든 핵심 시스템이 정상 작동 중입니다.",
+    "degradedNotice": "사이트 정상 · 일부 보조 미러가 느립니다 (자동 우회 활성).",
+    "outageBanner": "외부 API 오류가 감지되었습니다. 24/7 도우미를 열어 확인하세요.",
+    "maintenanceBanner": "점검 중인 섹션: {sections}. 다른 탭은 정상 작동합니다.",
+    "maintenanceActiveTab": "현재 탭 점검 안내 ({sections}).",
+    "changelogTitle": "작동 상태 & 업데이트 v{v}",
+    "maintenanceTitle": "탭별 점검 알림 (미리보기)",
+    "maintenanceDesc": "로컬에서 탭별 배너를 테스트하거나 Vercel 환경변수를 복사하세요.",
+    "repairTitle": "원클릭 자가 복구",
+    "clearCaches": "캐시 & SW 초기화",
+    "resetPlayer": "플레이어/HLS 초기화",
+    "copyReport": "진단 리포트 복사 (.json)",
+    "copiedReport": "복사되었습니다!",
+    "cacheRepairDone": "캐시와 Service Worker를 새로고침했습니다!",
+    "playerResetDone": "플레이어와 HLS 설정이 초기화되었습니다.",
+    "services": {
+      "anilist": "AniList GraphQL 카탈로그",
+      "hls": "HLS / VidNest 스트림",
+      "subtitles": "WebVTT 자막 (12개 언어)",
+      "manga": "만화 & 웹툰 (MangaDex)",
+      "aniskip": "AniSkip (오프닝/엔딩)",
+      "oauth": "Discord & AniList OAuth"
+    },
+    "changelog": {
+      "fullscreenTitle": "전체화면 자동 숨김 & 터치 제스처",
+      "fullscreenDesc": "전체화면 시 바가 자동으로 사라지며 1회 탭 HUD, 2회 탭 ±15초 이동.",
+      "tracksTitle": "VidNest 스타일 오디오 & 12개 언어",
+      "tracksDesc": "하드코딩 자막 없는 원본 스트림과 12개 언어 VTT 선택기 지원.",
+      "mangaApiTitle": "만화 챕터 API 강화",
+      "mangaApiDesc": "MAL ID 교차 매칭, 유사 제목 검색 및 WeebCentral 연동.",
+      "responsiveTitle": "모바일, 스마트 TV & 10가지 테마",
+      "responsiveDesc": "라이트 테마 가독성, 카드 겹침 해소 및 TV 리모컨 포커스 강화.",
+      "guardianTitle": "24/7 가디언 & GitHub 감시",
+      "guardianDesc": "6시간마다 자동 상태 점검 및 원클릭 브라우저 복구 도구 제공."
+    },
+    "sections": {
+      "home": "홈",
+      "browse": "탐색",
+      "watch": "플레이어",
+      "manga": "만화",
+      "schedule": "편성표",
+      "list": "내 목록",
+      "accounts": "설정"
+    }
+  }
 }

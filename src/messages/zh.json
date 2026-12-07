@@ -233,7 +233,11 @@
     "parentalCancel": "取消",
     "apkTitle": "通用 APK（Android 与 Android TV）",
     "apkSub": "适用于 Android 手机、平板、Android TV、Google TV 和 Fire TV 的统一安装包。",
-    "apkBtn": "下载 APK"
+    "apkBtn": "下载 APK",
+    "subPreviewTitle": "字幕与 HLS 1–5 实时预览",
+    "subPreviewDesc": "在线预览字幕外观、位置以及无内嵌硬字幕的纯净音轨切换效果。",
+    "subPreviewOffBadge": "默认关闭字幕（纯净音轨）",
+    "testRandomEpisode": "随机剧集测试"
   },
   "player": {
     "prev": "上一集",
@@ -306,10 +310,14 @@
     "partyChatPlaceholder": "发送消息到房间…",
     "partyChatEmpty": "暂无消息，发个表情或问候吧！",
     "partyChatSend": "发送",
-    "hlsEnglish": "HLS 1 · 英文原版",
-    "hlsLocaleDub": "HLS 2 · {lang} 配音",
-    "hlsLocaleSub": "HLS 3 · {lang} 字幕",
-    "markWatched": "标记为已看"
+    "hlsEnglish": "HLS 1 · 纯净日语 + {lang} 字幕",
+    "hlsLocaleDub": "HLS 2 · 英语配音（默认无字幕）",
+    "hlsLocaleSub": "HLS 3 · 纯净日语 + {lang} VTT",
+    "markWatched": "标记为已看",
+    "hlsRaw1": "HLS 4 · 纯净日语 Raw 1（无字幕）",
+    "hlsRaw2": "HLS 5 · 纯净日语 Raw 2（备用镜像）",
+    "subLangUnavailable": "本集暂无 {lang} 字幕 — 请切换其他语言或上传 .SRT/.VTT 文件。",
+    "hlsRawClean": "HLS 1 · 纯净日语原声（无字幕）"
   },
   "sorts": {
     "popular": "热门",
@@ -333,7 +341,9 @@
     "legalTitle": "零托管声明与 DMCA 合规",
     "legalBody": "Anime Loft 是基于 MIT 协议的开源索引界面，服务器不存储或分发任何视频、音频或漫画文件。详情请参阅 DMCA.md。",
     "creditsTitle": "公共 API 与致谢",
-    "creditsBody": "数据由 AniList GraphQL、MangaDex、Jikan / MyAnimeList、Kitsu、AniSkip、AniZip 与 OpenSubtitles 提供。"
+    "creditsBody": "数据由 AniList GraphQL、MangaDex、Jikan / MyAnimeList、Kitsu、AniSkip、AniZip 与 OpenSubtitles 提供。",
+    "hlsShowcaseTitle": "HLS 1–5 架构与无服务器 API",
+    "hlsShowcaseBody": "清晰分离无硬字幕的纯净日语源、默认无字幕的验证版英语配音以及外挂 WebVTT 字幕。"
   },
   "notfound": {
     "title": "页面走丢了",
@@ -624,5 +634,57 @@
     "downloadChapter": "离线保存",
     "offlineReady": "已离线保存"
   },
-  "footerLegal": "非营利开源前端项目（MIT）。服务器不托管任何视频或漫画文件，所有数据均来自公共 API 与第三方源。"
+  "footerLegal": "非营利开源前端项目（MIT）。服务器不托管任何视频或漫画文件，所有数据均来自公共 API 与第三方源。",
+  "guardian": {
+    "title": "Loft Guardian · 24小时监控与助手",
+    "subtitle": "实时 API 诊断、分标签页维护公告、更新日志与一键修复工具。",
+    "openHelper": "24/7 助手",
+    "retest": "重新检测 API",
+    "checking": "正在检测…",
+    "close": "关闭",
+    "allHealthy": "所有核心系统运行正常。",
+    "degradedNotice": "网站在线 · 部分备用镜像较慢（已启用自动切换）。",
+    "outageBanner": "检测到外部 API 异常，请打开 24/7 助手查看详情。",
+    "maintenanceBanner": "维护中板块：{sections}。其余页面正常使用。",
+    "maintenanceActiveTab": "当前页面处于维护公告状态（{sections}）。",
+    "changelogTitle": "当前状态与 v{v} 新特性",
+    "maintenanceTitle": "分标签维护公告（预览）",
+    "maintenanceDesc": "本地预览维护横幅，或复制 Vercel 环境变量配置。",
+    "repairTitle": "一键自修复工具",
+    "clearCaches": "清理缓存与 SW",
+    "resetPlayer": "重置播放器/HLS",
+    "copyReport": "复制诊断报告 (.json)",
+    "copiedReport": "已复制报告！",
+    "cacheRepairDone": "缓存与 Service Worker 已刷新！",
+    "playerResetDone": "播放器与 HLS 设置已恢复默认。",
+    "services": {
+      "anilist": "AniList GraphQL 目录",
+      "hls": "HLS / VidNest 视频流",
+      "subtitles": "WebVTT 字幕（12种语言）",
+      "manga": "漫画与韩漫 (MangaDex)",
+      "aniskip": "AniSkip（跳过片头片尾）",
+      "oauth": "Discord & AniList OAuth"
+    },
+    "changelog": {
+      "fullscreenTitle": "全屏自动隐藏与触控优化",
+      "fullscreenDesc": "全屏时控制栏自动隐藏；单击切换界面，双击快进/快退 ±15秒。",
+      "tracksTitle": "VidNest 风格音轨与 12 语种字幕",
+      "tracksDesc": "纯净无内嵌字幕原声流，支持自由切换音轨与 12 国语言 VTT。",
+      "mangaApiTitle": "漫画章节匹配增强",
+      "mangaApiDesc": "支持 MAL ID 匹配、MangaDex 模糊标题与 WeebCentral 章节抓取。",
+      "responsiveTitle": "手机、电视与 10 套主题适配",
+      "responsiveDesc": "优化浅色主题首屏对比度、卡片布局与电视遥控器焦点。",
+      "guardianTitle": "24小时巡检与 GitHub 守护",
+      "guardianDesc": "每 6 小时自动检测线上可用性，异常自动创建 Issue 提醒。"
+    },
+    "sections": {
+      "home": "首页",
+      "browse": "浏览",
+      "watch": "播放器",
+      "manga": "漫画",
+      "schedule": "时间表",
+      "list": "我的列表",
+      "accounts": "设置"
+    }
+  }
 }

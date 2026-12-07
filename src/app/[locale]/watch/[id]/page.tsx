@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { unstable_setRequestLocale } from 'next-intl/server';
 import { Player, type PlayerEpisodeMeta } from '@/components/player';
-import { getMedia, titleOf, coverOf, resolveHighResArtwork } from '@/lib/anilist';
+import { getMedia, titleOf, coverOf, resolveHighResArtwork, serverAdultEnabled } from '@/lib/anilist';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,10 @@ export async function generateMetadata({
   params: { locale: string; id: string };
 }): Promise<Metadata> {
   const m = await getMedia(Number(id));
-  const title = m ? titleOf(m, locale) : 'Anime';
+  if (!m || (m.isAdult && !serverAdultEnabled())) {
+    return { title: 'Anime Loft', robots: { index: false, follow: false } };
+  }
+  const title = titleOf(m, locale);
   return {
     title: `Watch ${title} — Anime Loft`,
     robots: { index: false, follow: false }
@@ -29,7 +32,7 @@ export default async function WatchPage({
 }) {
   unstable_setRequestLocale(locale);
   const m = await getMedia(Number(id));
-  if (!m) notFound();
+  if (!m || (m.isAdult && !serverAdultEnabled())) notFound();
 
   const initialEp = Number(searchParams.ep) || 1;
   const [episodeMetaMap, artwork] = await Promise.all([

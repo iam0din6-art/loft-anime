@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { FEATURED_LOCALES } from '@/i18n/config';
 import { FooterShortcutsTrigger } from './shortcuts-modal';
+import { GuardianTrigger } from './loft-guardian';
 
 export async function Footer() {
   const t = await getTranslations();
@@ -61,6 +62,7 @@ export async function Footer() {
             {t('nav.about')}
           </Link>
           <FooterShortcutsTrigger label={t('settings.shortcutsBtn')} />
+          <GuardianTrigger variant="footer" />
         </div>
       </div>
     </footer>

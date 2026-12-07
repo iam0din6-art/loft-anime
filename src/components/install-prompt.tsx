@@ -29,7 +29,7 @@ export function InstallPrompt() {
       <button
         type="button"
         onClick={install}
-        className="fixed bottom-4 start-4 z-40 hidden min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-surface/90 px-4 py-2 text-sm font-semibold text-text shadow-xl backdrop-blur-xl transition-colors hover:border-accent-hi hover:bg-accent hover:text-white md:inline-flex"
+        className="fixed bottom-16 start-4 z-40 hidden min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-surface/90 px-4 py-2 text-sm font-semibold text-text shadow-xl backdrop-blur-xl transition-colors hover:border-accent-hi hover:bg-accent hover:text-white md:inline-flex"
       >
         <Download className="h-4 w-4 text-accent-hi" aria-hidden="true" />
         {t('prompt')}
@@ -43,7 +43,7 @@ export function InstallPrompt() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="fixed bottom-4 start-4 z-40 hidden min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-surface/90 px-3.5 py-2 text-xs font-semibold text-text shadow-xl backdrop-blur-xl md:inline-flex"
+          className="fixed bottom-16 start-4 z-40 hidden min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-surface/90 px-3.5 py-2 text-xs font-semibold text-text shadow-xl backdrop-blur-xl md:inline-flex"
         >
           <Smartphone className="h-4 w-4 text-accent-hi" aria-hidden="true" />
           {t('prompt')}

@@ -233,7 +233,11 @@
     "parentalCancel": "বাতিল",
     "apkTitle": "ইউনিভার্সাল APK (Android ও Android TV)",
     "apkSub": "Android স্মার্টফোন, ট্যাবলেট, Android TV, Google TV এবং Fire TV-র জন্য একক ইনস্টলার।",
-    "apkBtn": "APK ডাউনলোড করুন"
+    "apkBtn": "APK ডাউনলোড করুন",
+    "subPreviewTitle": "লাইভ সাবটাইটেল ও HLS 1–5 প্রিভিউ",
+    "subPreviewDesc": "বার্ন-ইন সাবটাইটেল ছাড়া ক্লিন স্ট্রিম, স্টাইল ও পজিশন প্রিভিউ করুন।",
+    "subPreviewOffBadge": "ডিফল্টভাবে সাবটাইটেল বন্ধ (ক্লিন অডিও)",
+    "testRandomEpisode": "র‍্যান্ডম এপিসোড টেস্ট করুন"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -306,10 +310,14 @@
     "partyChatPlaceholder": "রুমে বার্তা লিখুন…",
     "partyChatEmpty": "এখনো কোনো বার্তা নেই। হ্যালো বলুন!",
     "partyChatSend": "পাঠান",
-    "hlsEnglish": "HLS 1 · সম্পূর্ণ ইংরেজি",
-    "hlsLocaleDub": "HLS 2 · ডাব ({lang})",
-    "hlsLocaleSub": "HLS 3 · সাবটাইটেল ({lang})",
-    "markWatched": "দেখা হয়েছে চিহ্নিত করুন"
+    "hlsEnglish": "HLS 1 · পরিষ্কার জাপানি + {lang} সাবটাইটেল",
+    "hlsLocaleDub": "HLS 2 · ইংরেজি ডাব (সাবটাইটেল ছাড়া)",
+    "hlsLocaleSub": "HLS 3 · পরিষ্কার জাপানি + {lang} VTT",
+    "markWatched": "দেখা হয়েছে চিহ্নিত করুন",
+    "hlsRaw1": "HLS 4 · শুদ্ধ জাপানি Raw 1 (সাবটাইটেল ছাড়া)",
+    "hlsRaw2": "HLS 5 · শুদ্ধ জাপানি Raw 2 (ক্লিন মিরর)",
+    "subLangUnavailable": "এই পর্বের জন্য {lang} সাবটাইটেল পাওয়া যায়নি — অন্য ভাষা বেছে নিন অথবা .SRT/.VTT আপলোড করুন।",
+    "hlsRawClean": "HLS 1 · মূল জাপানি (সাবটাইটেল ছাড়া)"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -333,7 +341,9 @@
     "legalTitle": "জিরো হোস্টিং ও DMCA Safe Harbor",
     "legalBody": "Anime Loft সম্পূর্ণ ওপেন-সোর্স (MIT) এবং কোনো ভিডিও, অডিও বা মাঙ্গা ফাইল সংরক্ষণ করে না। বিস্তারিত DMCA.md ফাইলে দেখুন।",
     "creditsTitle": "পাবলিক API ও কৃতজ্ঞতা",
-    "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip ও OpenSubtitles দ্বারা চালিত।"
+    "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip ও OpenSubtitles দ্বারা চালিত।",
+    "hlsShowcaseTitle": "HLS 1–5 আর্কিটেকচার এবং সার্ভারলেস API",
+    "hlsShowcaseBody": "হার্ডসাব-মুক্ত পরিষ্কার জাপানি স্ট্রিম, ডিফল্ট সাবটাইটেল-মুক্ত যাচাইকৃত ইংরেজি ডাব এবং এক্সটার্নাল WebVTT সাবটাইটেলের নিখুঁত পৃথকীকরণ।"
   },
   "notfound": {
     "title": "এই পৃষ্ঠাটি হারিয়ে গেছে",
@@ -624,5 +634,57 @@
     "downloadChapter": "অফলাইনে সংরক্ষণ",
     "offlineReady": "অফলাইনে সংরক্ষিত"
   },
-  "footerLegal": "অলাভজনক ওপেন-সোর্স ইন্টারফেস (MIT)। আমাদের সার্ভারে কোনো ভিডিও বা মাঙ্গা ফাইল হোস্ট করা হয় না — সব ডেটা পাবলিক API থেকে আসে।"
+  "footerLegal": "অলাভজনক ওপেন-সোর্স ইন্টারফেস (MIT)। আমাদের সার্ভারে কোনো ভিডিও বা মাঙ্গা ফাইল হোস্ট করা হয় না — সব ডেটা পাবলিক API থেকে আসে।",
+  "guardian": {
+    "title": "Loft Guardian · ২৪/৭ মনিটর ও সহায়ক",
+    "subtitle": "লাইভ API পরীক্ষা, ট্যাব-ভিত্তিক মেইনটেন্যান্স নোটিশ, নতুন ফিচার ও ১-ক্লিক রিপেয়ার।",
+    "openHelper": "২৪/৭ সহায়ক",
+    "retest": "API পুনরায় পরীক্ষা",
+    "checking": "পরীক্ষা চলছে…",
+    "close": "বন্ধ করুন",
+    "allHealthy": "সকল মূল সিস্টেম অনলাইনে আছে এবং স্বাভাবিকভাবে চলছে।",
+    "degradedNotice": "সাইট অনলাইন · কিছু সেকেন্ডারি মিরর ধীরগতির (ব্যাকআপ চালু)।",
+    "outageBanner": "একটি এক্সটার্নাল API সমস্যা শনাক্ত হয়েছে। বিস্তারিত জানতে ২৪/৭ সহায়ক খুলুন।",
+    "maintenanceBanner": "রক্ষণাবেক্ষণ চলছে: {sections}। অন্যান্য সব ট্যাব স্বাভাবিকভাবে চলছে।",
+    "maintenanceActiveTab": "এই ট্যাবে রক্ষণাবেক্ষণ নোটিশ ({sections})।",
+    "changelogTitle": "কী চালু আছে ও নতুন কী v{v}",
+    "maintenanceTitle": "ট্যাব অনুযায়ী মেইনটেন্যান্স নোটিশ (প্রিভিউ)",
+    "maintenanceDesc": "লোকাল ব্যানার প্রিভিউ করুন অথবা Vercel-এর ভ্যারিয়েবল কপি করুন।",
+    "repairTitle": "১-ক্লিক অটো-রিপেয়ার টুলস",
+    "clearCaches": "ক্যাশ ও SW মুছুন",
+    "resetPlayer": "প্লেয়ার/HLS রিসেট",
+    "copyReport": "ডায়াগনস্টিক কপি করুন (.json)",
+    "copiedReport": "রিপোর্ট কপি হয়েছে!",
+    "cacheRepairDone": "ব্রাউজার ক্যাশ ও Service Worker রিফ্রেশ হয়েছে!",
+    "playerResetDone": "প্লেয়ার ও HLS সেটিংস রিসেট করা হয়েছে।",
+    "services": {
+      "anilist": "AniList GraphQL ক্যাটালগ",
+      "hls": "HLS / VidNest স্ট্রিম",
+      "subtitles": "WebVTT সাবটাইটেল (১২ ভাষা)",
+      "manga": "মাঙ্গা ও মানহওয়া (MangaDex)",
+      "aniskip": "AniSkip (ইন্ট্রো / আউট্রো)",
+      "oauth": "Discord ও AniList OAuth"
+    },
+    "changelog": {
+      "fullscreenTitle": "ফুলস্ক্রিন অটো-হাইড ও টাচ জেসচার",
+      "fullscreenDesc": "ফুলস্ক্রিনে বার নিজেই লুকিয়ে যায়; ১ ট্যাপে HUD এবং ২ ট্যাপে ±১৫ সেকেন্ড।",
+      "tracksTitle": "VidNest স্টাইল অডিও ও ১২ ভাষা",
+      "tracksDesc": "পোড়ানো সাবটাইটেল ছাড়া পরিষ্কার স্ট্রিম এবং ১২ ভাষার VTT সিলেক্টর।",
+      "mangaApiTitle": "মাঙ্গা চ্যাপ্টার API উন্নত",
+      "mangaApiDesc": "MAL ID ও ফাজি ম্যাচিংয়ে MangaDex ও WeebCentral চ্যাপ্টার সংগ্রহ।",
+      "responsiveTitle": "মোবাইল, স্মার্ট টিভি ও ১০ থিম",
+      "responsiveDesc": "লাইট থিমে হিরো টেক্সট স্পষ্টতা ও স্মার্ট টিভির বড় ফোকাস রিং।",
+      "guardianTitle": "২৪/৭ গার্ডিয়ান ও GitHub মনিটর",
+      "guardianDesc": "প্রতি ৬ ঘণ্টায় অটো হেলথ চেক এবং ব্রাউজার রিপেয়ার টুলস।"
+    },
+    "sections": {
+      "home": "হোম",
+      "browse": "ব্রাউজ",
+      "watch": "প্লেয়ার",
+      "manga": "মাঙ্গা",
+      "schedule": "সময়সূচী",
+      "list": "আমার তালিকা",
+      "accounts": "সেটিংস"
+    }
+  }
 }

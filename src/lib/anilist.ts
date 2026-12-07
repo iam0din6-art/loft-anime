@@ -695,7 +695,9 @@ export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
 
 export interface MangaMedia {
   id: number;
+  idMal?: number | null;
   title: { romaji: string; english: string | null; native: string | null };
+  synonyms?: string[];
   coverImage: { extraLarge: string; large: string; color: string | null };
   bannerImage: string | null;
   format: string | null;
@@ -711,8 +713,9 @@ export interface MangaMedia {
 }
 
 const MANGA_FIELDS = `
-  id
+  id idMal
   title { romaji english native }
+  synonyms
   coverImage { extraLarge large color }
   bannerImage format status chapters volumes averageScore countryOfOrigin genres isAdult
   startDate { year }

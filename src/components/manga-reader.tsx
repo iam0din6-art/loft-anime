@@ -283,7 +283,8 @@ export function MangaReader({
             : null;
           const prefCount = prefLangMatch ? countByLang.get(prefLangMatch) || 0 : 0;
           const prefIsComplete =
-            Boolean(prefLangMatch) && (prefCount >= 12 || prefCount >= maxLangCount * 0.4);
+            Boolean(prefLangMatch) &&
+            (prefCount >= maxLangCount * 0.7 || (maxLangCount <= 15 && prefCount >= 1));
 
           const initialCh = initialChapterId ? list.find((c) => c.id === initialChapterId) : null;
           const exactMatch =
@@ -752,14 +753,14 @@ export function MangaReader({
                 <span>{sortOrder === 'desc' ? t('sortDesc') : t('sortAsc')}</span>
               </button>
 
-              <label className="relative inline-flex min-h-[40px] items-center">
+              <label className="relative inline-flex min-h-[40px] flex-1 items-center sm:flex-none">
                 <Search className="pointer-events-none absolute start-3 h-3.5 w-3.5 text-muted" aria-hidden="true" />
                 <input
                   type="search"
                   value={chapterQuery}
                   onChange={(e) => setChapterQuery(e.target.value)}
                   placeholder={t('searchChapter')}
-                  className="min-h-[40px] w-44 rounded-xl border border-line/15 bg-surface pe-3 ps-8 text-xs text-text placeholder:text-muted outline-none focus-visible:ring-2 focus-visible:ring-accent-hi sm:w-52"
+                  className="min-h-[40px] w-full min-w-[140px] rounded-xl border border-line/15 bg-surface pe-3 ps-8 text-xs text-text placeholder:text-muted outline-none focus-visible:ring-2 focus-visible:ring-accent-hi sm:w-52"
                 />
               </label>
             </div>
@@ -930,7 +931,7 @@ export function MangaReader({
                   if (found) openChapter(found);
                 }}
                 aria-label={t('chapterSelect')}
-                className="loft-select min-h-[40px] max-w-[230px] cursor-pointer rounded-xl border border-line/20 bg-raised py-1.5 text-xs font-semibold tabular-nums text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                className="loft-select min-h-[40px] min-w-0 max-w-full cursor-pointer rounded-xl border border-line/20 bg-raised py-1.5 text-xs font-semibold tabular-nums text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi sm:max-w-[230px]"
               >
                 {langChaptersDesc.map((c) => (
                   <option key={c.id} value={c.id}>

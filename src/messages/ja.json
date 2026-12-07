@@ -233,7 +233,11 @@
     "parentalCancel": "キャンセル",
     "apkTitle": "ユニバーサルAPK (Android & Android TV)",
     "apkSub": "Androidスマホ、タブレット、Android TV、Google TV、Fire TV向けの単一インストーラー。",
-    "apkBtn": "APKをダウンロード"
+    "apkBtn": "APKをダウンロード",
+    "subPreviewTitle": "字幕＆HLS 1–5 ライブプレビュー",
+    "subPreviewDesc": "焼き込み字幕なしのクリーンストリームと外部VTT字幕スタイルをその場で確認できます。",
+    "subPreviewOffBadge": "字幕はデフォルトでオフ（クリーン音声）",
+    "testRandomEpisode": "ランダムなアニメで試す"
   },
   "player": {
     "prev": "前の話",
@@ -306,10 +310,14 @@
     "partyChatPlaceholder": "メッセージを送信…",
     "partyChatEmpty": "まだメッセージはありません。",
     "partyChatSend": "送信",
-    "hlsEnglish": "HLS 1 · 英語フル",
-    "hlsLocaleDub": "HLS 2 · {lang} 吹替",
-    "hlsLocaleSub": "HLS 3 · {lang} 字幕",
-    "markWatched": "視聴済みにする"
+    "hlsEnglish": "HLS 1 · クリーン日本語 + {lang}字幕",
+    "hlsLocaleDub": "HLS 2 · 英語吹替（字幕なし）",
+    "hlsLocaleSub": "HLS 3 · クリーン日本語 + {lang} VTT",
+    "markWatched": "視聴済みにする",
+    "hlsRaw1": "HLS 4 · 純粋日本語 Raw 1（字幕なし）",
+    "hlsRaw2": "HLS 5 · 純粋日本語 Raw 2（ミラー）",
+    "subLangUnavailable": "このエピソードでは {lang} 字幕が見つかりませんでした。別の言語を選択するか .SRT/.VTT を読み込んでください。",
+    "hlsRawClean": "HLS 1 · 日本語原音（字幕なし）"
   },
   "sorts": {
     "popular": "人気順",
@@ -333,7 +341,9 @@
     "legalTitle": "非ホスティング & DMCAセーフハーバー",
     "legalBody": "Anime LoftはMITライセンスのオープンソースフロントエンドであり、動画・音声・漫画画像をサーバー上で保持・配信しません。詳細はDMCA.mdをご覧ください。",
     "creditsTitle": "利用APIとクレジット",
-    "creditsBody": "AniList GraphQL、MangaDex、Jikan / MyAnimeList、Kitsu、AniSkip、AniZip、OpenSubtitlesを利用しています。"
+    "creditsBody": "AniList GraphQL、MangaDex、Jikan / MyAnimeList、Kitsu、AniSkip、AniZip、OpenSubtitlesを利用しています。",
+    "hlsShowcaseTitle": "HLS 1–5 構成とサーバーレスAPI",
+    "hlsShowcaseBody": "焼き込み字幕のない日本語RAW、デフォルト字幕オフの英語吹替、外部WebVTT字幕を明確に分離しています。"
   },
   "notfound": {
     "title": "ページが見つかりません",
@@ -624,5 +634,57 @@
     "downloadChapter": "オフライン保存",
     "offlineReady": "保存済み"
   },
-  "footerLegal": "非営利オープンソースUI（MITライセンス）。動画や漫画ファイルは一切サーバーに保存せず、公開APIと外部プロバイダーを参照しています。"
+  "footerLegal": "非営利オープンソースUI（MITライセンス）。動画や漫画ファイルは一切サーバーに保存せず、公開APIと外部プロバイダーを参照しています。",
+  "guardian": {
+    "title": "Loft Guardian · 24時間監視＆ヘルパー",
+    "subtitle": "API稼働状況、メンテナンス通知、最新改善内容、ワンクリック修復。",
+    "openHelper": "24時間ヘルパー",
+    "retest": "API再テスト",
+    "checking": "診断中…",
+    "close": "閉じる",
+    "allHealthy": "すべての主要システムは正常に稼働しています。",
+    "degradedNotice": "オンライン稼働中 · 一部の予備ミラーが低速です（自動切替有効）。",
+    "outageBanner": "外部APIの障害を検知しました。24時間ヘルパーをご確認ください。",
+    "maintenanceBanner": "メンテナンス中: {sections}（他のタブは通常通り利用できます）",
+    "maintenanceActiveTab": "このタブはメンテナンス中です（{sections}）。",
+    "changelogTitle": "稼働状況＆アップデート v{v}",
+    "maintenanceTitle": "タブ別メンテナンス通知（プレビュー）",
+    "maintenanceDesc": "タブごとの通知をプレビュー、または環境変数をコピーします。",
+    "repairTitle": "ワンクリック修復ツール",
+    "clearCaches": "キャッシュ＆SW削除",
+    "resetPlayer": "プレイヤー初期化",
+    "copyReport": "診断レポートをコピー",
+    "copiedReport": "コピーしました！",
+    "cacheRepairDone": "キャッシュとService Workerを更新しました。",
+    "playerResetDone": "HLSと字幕設定を初期化しました。",
+    "services": {
+      "anilist": "AniList GraphQL カタログ",
+      "hls": "HLS / VidNest ストリーム",
+      "subtitles": "WebVTT 字幕（12言語）",
+      "manga": "マンガ＆ウェブトゥーン (MangaDex)",
+      "aniskip": "AniSkip（OP/EDスキップ）",
+      "oauth": "Discord & AniList OAuth"
+    },
+    "changelog": {
+      "fullscreenTitle": "全画面自動非表示＆タッチ改善",
+      "fullscreenDesc": "全画面時にバーが自動で隠れ、1タップで表示切替、2タップで±15秒移動。",
+      "tracksTitle": "VidNest式 音声＆12言語字幕",
+      "tracksDesc": "焼き込み字幕なしのクリーン映像＋音声切替＆12言語VTT選択に対応。",
+      "mangaApiTitle": "マンガ章取得APIを強化",
+      "mangaApiDesc": "MAL ID照合・あいまい一致・WeebCentral対応で全話を安定取得。",
+      "responsiveTitle": "スマホ・TV・10テーマ最適化",
+      "responsiveDesc": "ライトテーマ視認性、カード重なり解消、テレビ操作フォーカスを改善。",
+      "guardianTitle": "24時間監視＆自動アラート",
+      "guardianDesc": "6時間ごとの自動ヘルスチェックとワンクリック修復機能を搭載。"
+    },
+    "sections": {
+      "home": "ホーム",
+      "browse": "探索",
+      "watch": "プレイヤー",
+      "manga": "マンガ",
+      "schedule": "番組表",
+      "list": "マイリスト",
+      "accounts": "設定"
+    }
+  }
 }

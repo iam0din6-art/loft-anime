@@ -72,7 +72,7 @@ export function HeroCarousel({
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="group relative h-[clamp(350px,52vh,610px)] min-h-[350px] overflow-hidden bg-card md:rounded-3xl md:border md:border-line/20 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(350px,52svh,610px)]">
+      <div className="group relative h-[clamp(380px,54vh,620px)] min-h-[380px] overflow-hidden bg-[#050b14] md:rounded-3xl md:border md:border-line/20 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(380px,54svh,620px)]">
         <AnimatePresence mode="wait">
           <motion.div
             key={m.id}
@@ -115,9 +115,9 @@ export function HeroCarousel({
           </motion.div>
         </AnimatePresence>
 
-        {/* Light-touch directional scrims: protect left/bottom typography while keeping right/center artwork bright and vibrant */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg/90 via-bg/45 via-45% to-transparent" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/35 via-35% to-transparent" />
+        {/* Cinema dark directional scrims so hero typography stays razor-sharp in all 10 themes including Light */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050b14]/92 via-[#050b14]/55 via-50% to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/45 via-40% to-transparent" />
 
         {/* Slide switcher */}
         {slides.length > 1 && (
@@ -219,7 +219,7 @@ export function HeroCarousel({
                   <span>{labels.trailer}</span>
                 </button>
               )}
-              <div className="hidden sm:block">
+              <div className="flex items-center">
                 <FavoriteButton id={m.id} title={m.title} cover={m.cover} />
               </div>
             </div>

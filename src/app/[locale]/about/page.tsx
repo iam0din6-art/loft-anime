@@ -1,7 +1,9 @@
 import { unstable_setRequestLocale, getTranslations } from 'next-intl/server';
+import { Code2, Radio, Server } from 'lucide-react';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { AdblockTip } from '@/components/adblock-tip';
+import { SubtitleDemoStage } from '@/components/subtitle-demo-stage';
 import { Link } from '@/i18n/navigation';
 import { FEATURED_LOCALES } from '@/i18n/config';
 
@@ -10,6 +12,7 @@ export const dynamic = 'force-dynamic';
 export default async function AboutPage({ params: { locale } }: { params: { locale: string } }) {
   unstable_setRequestLocale(locale);
   const t = await getTranslations('about');
+  const tp = await getTranslations('player');
 
   return (
     <>
@@ -27,6 +30,46 @@ export default async function AboutPage({ params: { locale } }: { params: { loca
           <section className="mt-10 space-y-4">
             <h2 className="text-xl font-semibold">{t('whyTitle')}</h2>
             <p className="text-muted">{t('whyBody')}</p>
+          </section>
+
+          <section className="mt-10 space-y-4 rounded-2xl border border-line/15 bg-surface/80 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-xl font-semibold">
+                <Radio className="h-5 w-5 text-accent-hi" aria-hidden="true" />
+                <span>{t('hlsShowcaseTitle')}</span>
+              </h2>
+              <a
+                href="/api/v1"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3 py-1.5 text-xs font-semibold text-accent-hi transition-colors hover:bg-raised"
+              >
+                <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>/api/v1</span>
+              </a>
+            </div>
+            <p className="text-sm text-muted">{t('hlsShowcaseBody')}</p>
+            <div className="grid gap-2 text-xs sm:grid-cols-2">
+              {[
+                { badge: 'HLS 1', desc: tp('hlsEnglish', { lang: locale.toUpperCase() }) },
+                { badge: 'HLS 2', desc: tp('hlsLocaleDub') },
+                { badge: 'HLS 3', desc: tp('hlsLocaleSub', { lang: locale === 'en' ? 'PT' : locale.toUpperCase() }) },
+                { badge: 'HLS 4', desc: tp('hlsRaw1') },
+                { badge: 'HLS 5', desc: tp('hlsRaw2') }
+              ].map((item) => (
+                <div
+                  key={item.badge}
+                  className="flex items-center gap-2.5 rounded-xl border border-line/15 bg-card/70 px-3 py-2"
+                >
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent/15 px-2 py-0.5 font-mono text-[11px] font-bold text-accent-hi">
+                    <Server className="h-3 w-3" aria-hidden="true" />
+                    {item.badge}
+                  </span>
+                  <span className="text-text/90">{item.desc}</span>
+                </div>
+              ))}
+            </div>
+            <SubtitleDemoStage />
           </section>
 
           <section className="mt-10 space-y-4">

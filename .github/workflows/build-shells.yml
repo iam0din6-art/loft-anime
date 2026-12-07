@@ -23,9 +23,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --legacy-peer-deps
       - run: npm run lint
       - run: npm run build
+        env:
+          NODE_ENV: production
       - run: npm run typecheck
 
   package-android-apk:

@@ -233,7 +233,11 @@
     "parentalCancel": "रद्द करें",
     "apkTitle": "यूनिवर्सल APK (Android और Android TV)",
     "apkSub": "Android स्मार्टफोन, टैबलेट, Android TV, Google TV और Fire TV के लिए एकल इंस्टॉलर।",
-    "apkBtn": "APK डाउनलोड करें"
+    "apkBtn": "APK डाउनलोड करें",
+    "subPreviewTitle": "लाइव सबटाइटल और HLS 1–5 प्रीव्यू",
+    "subPreviewDesc": "बर्न-इन सबटाइटल के बिना क्लीन स्ट्रीम, स्टाइल और पोज़िशन का तुरंत प्रीव्यू देखें।",
+    "subPreviewOffBadge": "डिफ़ॉल्ट रूप से सबटाइटल बंद (क्लीन ऑडियो)",
+    "testRandomEpisode": "रैंडम एपिसोड टेस्ट करें"
   },
   "player": {
     "prev": "पिछला",
@@ -306,10 +310,14 @@
     "partyChatPlaceholder": "रूम में संदेश भेजें…",
     "partyChatEmpty": "अभी कोई संदेश नहीं। नमस्ते कहें!",
     "partyChatSend": "भेजें",
-    "hlsEnglish": "HLS 1 · पूर्ण अंग्रेज़ी",
-    "hlsLocaleDub": "HLS 2 · डब ({lang})",
-    "hlsLocaleSub": "HLS 3 · सबटाइटल ({lang})",
-    "markWatched": "देखा हुआ चिह्नित करें"
+    "hlsEnglish": "HLS 1 · साफ़ जापानी + {lang} सबटाइटल",
+    "hlsLocaleDub": "HLS 2 · अंग्रेज़ी डब (बिना सबटाइटल)",
+    "hlsLocaleSub": "HLS 3 · साफ़ जापानी + {lang} VTT",
+    "markWatched": "देखा हुआ चिह्नित करें",
+    "hlsRaw1": "HLS 4 · प्योर जापानी Raw 1 (बिना सबटाइटल)",
+    "hlsRaw2": "HLS 5 · प्योर जापानी Raw 2 (क्लीन मिरर)",
+    "subLangUnavailable": "इस एपिसोड के लिए {lang} सबटाइटल उपलब्ध नहीं हैं — कोई अन्य भाषा चुनें या .SRT/.VTT अपलोड करें।",
+    "hlsRawClean": "HLS 1 · शुद्ध जापानी ऑडियो (बिना सबटाइटल)"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -333,7 +341,9 @@
     "legalTitle": "ज़ीरो होस्टिंग और DMCA Safe Harbor",
     "legalBody": "Anime Loft MIT लाइसेंस के तहत एक ओपन-सोर्स इंडेक्स है और कोई भी वीडियो, ऑडियो या मंगा फ़ाइल होस्ट नहीं करता। विवरण DMCA.md में देखें।",
     "creditsTitle": "पब्लिक API और श्रेय",
-    "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip और OpenSubtitles द्वारा संचालित।"
+    "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip और OpenSubtitles द्वारा संचालित।",
+    "hlsShowcaseTitle": "HLS 1–5 आर्किटेक्चर और सर्वरलेस API",
+    "hlsShowcaseBody": "बिना हार्डसब वाले साफ़ जापानी स्ट्रीम, सत्यापित अंग्रेज़ी डब (सबटाइटल डिफ़ॉल्ट बंद) और बाहरी WebVTT ट्रैक का स्पष्ट पृथक्करण।"
   },
   "notfound": {
     "title": "यह पृष्ठ खो गया",
@@ -624,5 +634,57 @@
     "downloadChapter": "ऑफ़लाइन सहेजें",
     "offlineReady": "ऑफ़लाइन सहेजा गया"
   },
-  "footerLegal": "गैर-लाभकारी ओपन-सोर्स इंटरफ़ेस (MIT)। हमारे सर्वर पर कोई वीडियो या मंगा फ़ाइल होस्ट नहीं की जाती — सभी डेटा पब्लिक API से आता है।"
+  "footerLegal": "गैर-लाभकारी ओपन-सोर्स इंटरफ़ेस (MIT)। हमारे सर्वर पर कोई वीडियो या मंगा फ़ाइल होस्ट नहीं की जाती — सभी डेटा पब्लिक API से आता है।",
+  "guardian": {
+    "title": "Loft Guardian · 24/7 मॉनिटर और सहायक",
+    "subtitle": "लाइव API जांच, टैब मेंटेनेंस सूचना, नए अपडेट और 1-क्लिक रिपेयर।",
+    "openHelper": "24/7 सहायक",
+    "retest": "API फिर जाँचें",
+    "checking": "जाँच हो रही है…",
+    "close": "बंद करें",
+    "allHealthy": "सभी मुख्य सेवाएँ ऑनलाइन हैं और सही काम कर रही हैं।",
+    "degradedNotice": "साइट ऑनलाइन · कुछ बैकअप मिरर धीमे हैं (फ़ॉलबैक सक्रिय)।",
+    "outageBanner": "बाहरी API में समस्या मिली। विवरण के लिए 24/7 सहायक खोलें।",
+    "maintenanceBanner": "मेंटेनेंस चालू है: {sections}। बाकी सभी टैब सामान्य काम कर रहे हैं।",
+    "maintenanceActiveTab": "इस टैब पर मेंटेनेंस सूचना ({sections})।",
+    "changelogTitle": "क्या काम कर रहा है और नया क्या है v{v}",
+    "maintenanceTitle": "प्रति-टैब मेंटेनेंस (प्रीव्यू)",
+    "maintenanceDesc": "लोकल बैनर टेस्ट करें या Vercel के लिए एनव वेरिएबल कॉपी करें।",
+    "repairTitle": "1-क्लिक सेल्फ़-रिपेयर टूल्स",
+    "clearCaches": "कैश और SW साफ़ करें",
+    "resetPlayer": "प्लेयर/HLS रीसेट करें",
+    "copyReport": "डायग्नोस्टिक कॉपी करें (.json)",
+    "copiedReport": "रिपोर्ट कॉपी हो गई!",
+    "cacheRepairDone": "ब्राउज़र कैश और Service Worker रीफ़्रेश हो गए!",
+    "playerResetDone": "प्लेयर और HLS सेटिंग्स रीसेट हो गईं।",
+    "services": {
+      "anilist": "AniList GraphQL कैटलॉग",
+      "hls": "HLS / VidNest स्ट्रीम्स",
+      "subtitles": "WebVTT सबटाइटल (12 भाषाएँ)",
+      "manga": "मंगा और मनहवा (MangaDex)",
+      "aniskip": "AniSkip (इंट्रो / आउट्रो)",
+      "oauth": "Discord और AniList OAuth"
+    },
+    "changelog": {
+      "fullscreenTitle": "फ़ुलस्क्रीन ऑटो-हाइड और टच जेस्चर",
+      "fullscreenDesc": "फ़ुलस्क्रीन में बार अपने आप छिपते हैं; सिंगल टैप HUD और डबल टैप ±15s।",
+      "tracksTitle": "VidNest स्टाइल ऑडियो और 12 भाषाएँ",
+      "tracksDesc": "बिना जले हुए सबटाइटल वाली साफ़ स्ट्रीम और 12-भाषा VTT चुनने की सुविधा।",
+      "mangaApiTitle": "मंगा चैप्टर API अपग्रेड",
+      "mangaApiDesc": "MAL ID और फ़ज़ी मैचिंग से MangaDex व WeebCentral अध्याय मिलान।",
+      "responsiveTitle": "मोबाइल, स्मार्ट टीवी और 10 थीम",
+      "responsiveDesc": "लाइट थीम में साफ़ हीरो बैनर और बेहतर टीवी रिमोट फ़ोकस।",
+      "guardianTitle": "24/7 गार्डियन और GitHub मॉनिटर",
+      "guardianDesc": "हर 6 घंटे में ऑटोमैटिक हेल्थ चेक और ब्राउज़र रिपेयर टूल्स।"
+    },
+    "sections": {
+      "home": "होम",
+      "browse": "ब्राउज़",
+      "watch": "प्लेयर",
+      "manga": "मंगा",
+      "schedule": "शेड्यूल",
+      "list": "मेरी सूची",
+      "accounts": "सेटिंग्स"
+    }
+  }
 }

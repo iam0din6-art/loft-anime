@@ -124,10 +124,17 @@ export function OfflineDownloadModal({
     getOfflineEpisode(anime.id, currentEp).then((rec) => {
       if (alive) setExistingRec(rec);
     });
+    function onEscape() {
+      singleAbortRef.current?.abort();
+      batchAbortRef.current?.abort();
+      onClose();
+    }
+    window.addEventListener('loft:escape', onEscape);
     return () => {
       alive = false;
+      window.removeEventListener('loft:escape', onEscape);
     };
-  }, [open, anime.id, currentEp, downloadedSet]);
+  }, [open, anime.id, currentEp, downloadedSet, onClose]);
 
   if (!open) return null;
 
@@ -286,6 +293,7 @@ export function OfflineDownloadModal({
 
   return (
     <div
+      data-loft-modal="true"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"

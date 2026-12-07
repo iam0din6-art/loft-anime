@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
+  AudioLines,
   Captions,
   Check,
   ChevronDown,
@@ -44,7 +45,13 @@ import {
   listOfflineEpisodesForAnime
 } from '@/lib/offline-episodes';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
-import { formatSubtitleDisplayLabel, HlsVideoPlayer, type HlsSubtitleTrack } from './hls-player';
+import {
+  type AudioStreamTrack,
+  getLangRegex,
+  HlsVideoPlayer,
+  type HlsSubtitleTrack,
+  SITE_LANGUAGES
+} from './hls-player';
 import { AdblockTip } from './adblock-tip';
 import { CoverImage } from './cover-image';
 import { OfflineDownloadModal } from './offline-download-modal';
@@ -69,6 +76,15 @@ interface ResolvedServerInfo {
   label: string;
   url: string;
   healthy: boolean;
+}
+
+interface HlsSourceMeta {
+  url: string;
+  isM3U8?: boolean;
+  provider?: string;
+  cleanRaw?: boolean;
+  audioLang?: 'ja' | 'en' | 'multi';
+  hasMultiAudio?: boolean;
 }
 
 interface SkipInterval {
@@ -185,8 +201,10 @@ export function Player({
   } | null>(null);
   const [dubFallbackNotice, setDubFallbackNotice] = useState(false);
 
-  // Multi-source HLS & Serverless Subtitles state
-  const [hlsSources, setHlsSources] = useState<Array<{ url: string; isM3U8?: boolean }>>([]);
+  // Multi-source HLS (raw Japanese vs verified English Dub) & Serverless Subtitles state
+  const [hlsSources, setHlsSources] = useState<HlsSourceMeta[]>([]);
+  const [hlsRawSources, setHlsRawSources] = useState<HlsSourceMeta[]>([]);
+  const [hlsDubSources, setHlsDubSources] = useState<HlsSourceMeta[]>([]);
   const [hlsSourceIdx, setHlsSourceIdx] = useState(0);
   const [customStreamUrl, setCustomStreamUrl] = useState('');
   const [customStreamInput, setCustomStreamInput] = useState('');
@@ -201,51 +219,68 @@ export function Player({
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
   const [autoSyncDub, setAutoSyncDub] = useState(true);
   const [preferredSubLang, setPreferredSubLang] = useState(locale);
-  const [hlsPreset, setHlsPreset] = useState<1 | 2 | 3>(locale === 'en' ? 1 : 3);
+  const [hlsPreset, setHlsPreset] = useState<1 | 2 | 3 | 4>(1);
+  const [embeddedAudioTracks, setEmbeddedAudioTracks] = useState<AudioStreamTrack[]>([]);
+  const [activeEmbeddedAudioId, setActiveEmbeddedAudioId] = useState<number>(-1);
+  const [subNoticeDismissed, setSubNoticeDismissed] = useState(false);
   const autoSyncedEpRef = useRef<Set<number>>(new Set());
   const hostTokenRef = useRef<string>('');
   const serverMenuRef = useRef<HTMLDivElement>(null);
 
   const applyHlsPreset = useCallback(
-    (preset: 1 | 2 | 3) => {
-      setHlsPreset(preset);
+    (preset: 1 | 2 | 3 | 4) => {
       setOfflineMode(false);
       setCustomStreamUrl('');
       setManualOverride(false);
       setDubFallbackNotice(false);
+      setSubNoticeDismissed(false);
       setEngine('hls');
       localStorage.setItem('loft_player_engine', 'hls');
 
-      if (preset === 1) {
+      if (preset === 2) {
+        if (audioAvailability !== null && !audioAvailability.dub && hlsDubSources.length === 0) {
+          setDubFallbackNotice(true);
+          setHlsPreset(1);
+          setAudio('sub');
+          setHlsSourceIdx(0);
+          localStorage.setItem('loft_audio', 'sub');
+          return;
+        }
+        setHlsPreset(2);
         setHlsSourceIdx(0);
-        setAudio('sub');
-        setPreferredSubLang('en');
-        setAutoSyncSubs(true);
-        localStorage.setItem('loft_audio', 'sub');
-        localStorage.setItem('loft_pref_sub_lang', 'en');
-        localStorage.setItem('loft_auto_sync_subs', '1');
-        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: 'en' } }));
-      } else if (preset === 2) {
-        setHlsSourceIdx(hlsSources.length > 1 ? 1 : 0);
         setAudio('dub');
-        setPreferredSubLang(locale);
         setAutoSyncDub(true);
-        setAutoSyncSubs(true);
+        setAutoSyncSubs(false);
         localStorage.setItem('loft_audio', 'dub');
         localStorage.setItem('loft_auto_sync_dub', '1');
-        localStorage.setItem('loft_pref_sub_lang', locale);
-      } else {
-        setHlsSourceIdx(hlsSources.length > 2 ? 2 : hlsSources.length > 1 ? 1 : 0);
+        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
+      } else if (preset === 1) {
+        setHlsPreset(1);
+        setHlsSourceIdx(0);
         setAudio('sub');
-        setPreferredSubLang(locale);
         setAutoSyncSubs(true);
         localStorage.setItem('loft_audio', 'sub');
-        localStorage.setItem('loft_pref_sub_lang', locale);
         localStorage.setItem('loft_auto_sync_subs', '1');
-        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: locale } }));
+        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
+      } else if (preset === 3) {
+        setHlsPreset(3);
+        setHlsSourceIdx(hlsRawSources.length > 1 ? 1 : 0);
+        setAudio('sub');
+        localStorage.setItem('loft_audio', 'sub');
+        if (autoSyncSubs) {
+          window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
+        }
+      } else {
+        setHlsPreset(4);
+        setHlsSourceIdx(hlsRawSources.length > 2 ? 2 : hlsRawSources.length > 1 ? 1 : 0);
+        setAudio('sub');
+        localStorage.setItem('loft_audio', 'sub');
+        if (autoSyncSubs) {
+          window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
+        }
       }
     },
-    [hlsSources.length, locale]
+    [audioAvailability, autoSyncSubs, hlsDubSources.length, hlsRawSources.length, preferredSubLang]
   );
 
   useEffect(() => {
@@ -263,7 +298,36 @@ export function Player({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [showServerMenu, epMenuOpen]);
 
-  const activeHlsUrl = customStreamUrl || hlsSources[hlsSourceIdx]?.url || '';
+  const activePresetPool = useMemo(() => {
+    if (hlsPreset === 2 && hlsDubSources.length > 0) return hlsDubSources;
+    if (hlsRawSources.length > 0) return hlsRawSources;
+    return hlsSources;
+  }, [hlsPreset, hlsDubSources, hlsRawSources, hlsSources]);
+
+  const activeHlsMeta = useMemo<HlsSourceMeta | null>(() => {
+    if (!activePresetPool.length) return null;
+    if (hlsPreset === 3) {
+      return (
+        activePresetPool.find((s, idx) => idx > 0 && s.cleanRaw) ||
+        activePresetPool[1] ||
+        activePresetPool[hlsSourceIdx] ||
+        activePresetPool[0]
+      );
+    }
+    if (hlsPreset === 4) {
+      return (
+        activePresetPool[2] ||
+        activePresetPool[1] ||
+        activePresetPool[hlsSourceIdx] ||
+        activePresetPool[0]
+      );
+    }
+    return activePresetPool[hlsSourceIdx] || activePresetPool[0];
+  }, [activePresetPool, hlsPreset, hlsSourceIdx]);
+
+  const activeHlsUrl = customStreamUrl || activeHlsMeta?.url || '';
+  const forcedAudioLang: 'ja' | 'en' | 'auto' = hlsPreset === 2 || audio === 'dub' ? 'en' : 'ja';
+  const isCleanRawStream = activeHlsMeta ? activeHlsMeta.cleanRaw !== false : true;
 
   const combinedTracks = useMemo<HlsSubtitleTrack[]>(() => {
     const seen = new Set<string>();
@@ -294,12 +358,12 @@ export function Player({
       setCustomStreamUrl('');
       return;
     }
-    if (hlsSourceIdx + 1 < hlsSources.length) {
+    if (hlsSourceIdx + 1 < activePresetPool.length) {
       setHlsSourceIdx((idx) => idx + 1);
     } else if (auto) {
       setEngine('embed');
     }
-  }, [customStreamUrl, hlsSourceIdx, hlsSources.length, auto]);
+  }, [customStreamUrl, hlsSourceIdx, activePresetPool.length, auto]);
 
   useEffect(() => {
     let active = true;
@@ -397,6 +461,7 @@ export function Player({
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
+  const videoStageRef = useRef<HTMLDivElement>(null);
   const iframeLoadedRef = useRef(false);
   const playingRef = useRef(false);
   const autoRef = useRef(auto);
@@ -561,10 +626,16 @@ export function Player({
   // Restore user's preferred audio mode cleanly on episode change so each episode can check Dub support fresh
   useEffect(() => {
     setDubFallbackNotice(false);
+    setSubNoticeDismissed(false);
     setAudioAvailability(null);
     const savedAudio = localStorage.getItem('loft_audio');
-    if (savedAudio === 'dub' || savedAudio === 'sub') {
-      setAudio(savedAudio);
+    if (savedAudio === 'dub') {
+      setAudio('dub');
+      setHlsPreset(2);
+      setAutoSyncSubs(false);
+    } else {
+      setAudio('sub');
+      setHlsPreset((cur) => (cur === 2 ? 1 : cur));
     }
   }, [anime.id, ep]);
 
@@ -584,6 +655,8 @@ export function Player({
     setSubLoading(true);
     setHlsResolving(true);
     setHlsSources([]);
+    setHlsRawSources([]);
+    setHlsDubSources([]);
     setHlsSourceIdx(0);
     setCustomStreamUrl('');
 
@@ -596,7 +669,9 @@ export function Player({
             servers?: ResolvedServerInfo[];
             hls?: {
               configured?: boolean;
-              sources?: Array<{ url: string; isM3U8?: boolean }>;
+              sources?: HlsSourceMeta[];
+              rawSources?: HlsSourceMeta[];
+              dubSources?: HlsSourceMeta[];
               tracks?: HlsSubtitleTrack[];
             };
             subtitles?: Array<{ url: string; label: string; lang: string }>;
@@ -610,12 +685,15 @@ export function Player({
           }
 
           const resolvedList = Array.isArray(d.hls?.sources) ? d.hls.sources : [];
+          const resolvedRaw = Array.isArray(d.hls?.rawSources) ? d.hls.rawSources : resolvedList;
+          const resolvedDub = Array.isArray(d.hls?.dubSources) ? d.hls.dubSources : [];
 
-          // Smooth auto-fallback to sub when Dub is unavailable for this episode (without overwriting user's saved Dub pref)
-          if (audio === 'dub' && resolvedList.length === 0 && d.audioAvailability?.dub === false) {
+          // Honest auto-fallback to Japanese clean stream when English Dub is unavailable for this episode
+          if (audio === 'dub' && resolvedDub.length === 0 && d.audioAvailability?.dub === false) {
             setDubFallbackNotice(true);
+            setHlsPreset(1);
+            setAutoSyncSubs(true);
             setAudio('sub');
-            return;
           }
 
           if (Array.isArray(d.subtitles)) {
@@ -634,10 +712,12 @@ export function Player({
           setSkipIntervals(Array.isArray(d.skipIntervals) ? d.skipIntervals : []);
 
           setHlsSources(resolvedList);
+          setHlsRawSources(resolvedRaw);
+          setHlsDubSources(resolvedDub);
           setHlsSourceIdx(0);
           setHlsTracks(Array.isArray(d.hls?.tracks) ? d.hls.tracks : []);
-          if (resolvedList.length > 0) {
-            setCustomStreamInput(resolvedList[0].url);
+          if (resolvedRaw.length > 0 || resolvedList.length > 0) {
+            setCustomStreamInput((resolvedRaw[0] || resolvedList[0]).url);
           }
 
           if (Array.isArray(d.servers) && d.servers.length > 0) {
@@ -656,10 +736,10 @@ export function Player({
             }
           }
 
-          // Smart automatic fallback to healthy embed only if zero HLS sources resolved
-          if (!manualOverrideRef.current && resolvedList.length === 0) {
+          const anyHlsAvailable = resolvedRaw.length > 0 || resolvedDub.length > 0 || resolvedList.length > 0;
+          if (!manualOverrideRef.current && !anyHlsAvailable) {
             setEngine('embed');
-          } else if (!manualOverrideRef.current && resolvedList.length > 0) {
+          } else if (!manualOverrideRef.current && anyHlsAvailable) {
             const savedEng = localStorage.getItem('loft_player_engine');
             if (savedEng !== 'embed') setEngine('hls');
           }
@@ -774,19 +854,35 @@ export function Player({
   const go = useCallback((delta: number) => setEp((e) => Math.min(maxEp, Math.max(1, e + delta))), [maxEp]);
 
   const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else {
-      shellRef.current?.requestFullscreen?.().catch(() => {});
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const stageEl = (videoStageRef.current || shellRef.current) as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
+
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+      else doc.webkitExitFullscreen?.();
+    } else if (stageEl?.requestFullscreen) {
+      stageEl.requestFullscreen().catch(() => {});
+    } else if (stageEl?.webkitRequestFullscreen) {
+      stageEl.webkitRequestFullscreen();
     }
   }, []);
 
   useEffect(() => {
     function onFsChange() {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFullscreen(Boolean(document.fullscreenElement || doc.webkitFullscreenElement));
     }
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -961,9 +1057,13 @@ export function Player({
                   type="button"
                   title={dubUnavailable ? t('dubUnavailable') : undefined}
                   onClick={() => {
-                    setDubFallbackNotice(false);
-                    setAudio(a);
-                    localStorage.setItem('loft_audio', a);
+                    if (engine === 'hls') {
+                      applyHlsPreset(a === 'dub' ? 2 : hlsPreset === 2 ? 1 : hlsPreset);
+                    } else {
+                      setDubFallbackNotice(false);
+                      setAudio(a);
+                      localStorage.setItem('loft_audio', a);
+                    }
                   }}
                   className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold uppercase transition-colors ${
                     audio === a
@@ -1157,7 +1257,7 @@ export function Player({
       <div className="relative mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-5 px-2 pb-6 pt-3 md:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-3">
           {/* Stage: Offline Local Vault, Native HLS Theater Player (Default), or Clean Embed Fallback */}
-          <div className={lightsOff ? 'relative z-30' : 'relative z-10'}>
+          <div ref={videoStageRef} className={lightsOff ? 'relative z-30' : 'relative z-10'}>
             {offlineMode && offlinePlayable?.playUrl ? (
               <HlsVideoPlayer
                 src={offlinePlayable.playUrl}
@@ -1180,6 +1280,10 @@ export function Player({
                 onPrevEp={() => go(-1)}
                 onNextEp={() => go(1)}
                 onNearEnd={handleAutoSyncNearEnd}
+                onAudioTracksChange={(trs, activeId) => {
+                  setEmbeddedAudioTracks(trs);
+                  setActiveEmbeddedAudioId(activeId);
+                }}
                 onSelectSubLang={(lang) => {
                   setPreferredSubLang(lang);
                   localStorage.setItem('loft_pref_sub_lang', lang);
@@ -1237,6 +1341,9 @@ export function Player({
                   preferredLang={preferredSubLang}
                   autoSyncSubs={autoSyncSubs}
                   autoSyncDub={autoSyncDub}
+                  forcedAudioLang={forcedAudioLang}
+                  isCleanRawStream={isCleanRawStream}
+                  strictPreferredLang={false}
                   autoNext={autoNext}
                   hasPrevEp={hasPrevEp}
                   hasNextEp={hasNextEp}
@@ -1245,6 +1352,10 @@ export function Player({
                   onNextEp={() => go(1)}
                   onNearEnd={handleAutoSyncNearEnd}
                   onStreamError={handleHlsStreamError}
+                  onAudioTracksChange={(trs, activeId) => {
+                    setEmbeddedAudioTracks(trs);
+                    setActiveEmbeddedAudioId(activeId);
+                  }}
                   onSelectSubLang={(lang) => {
                     setPreferredSubLang(lang);
                     localStorage.setItem('loft_pref_sub_lang', lang);
@@ -1374,6 +1485,27 @@ export function Player({
               </button>
             </div>
           )}
+
+          {!subNoticeDismissed &&
+            !subLoading &&
+            engine === 'hls' &&
+            autoSyncSubs &&
+            !combinedTracks.some((tr) => {
+              const rx = getLangRegex(preferredSubLang);
+              return rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false);
+            }) && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-400/35 bg-sky-500/10 px-3.5 py-2 text-xs font-medium text-sky-200">
+                <span>{t('subLangUnavailable', { lang: preferredSubLang.toUpperCase() })}</span>
+                <button
+                  type="button"
+                  onClick={() => setSubNoticeDismissed(true)}
+                  aria-label="Dismiss"
+                  className="text-sky-200/70 hover:text-sky-100"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
 
           {/* Sleek Segmented Theater Transport Dock (overflow-visible so API switcher menu never clips) */}
           <div className="relative z-30 divide-y divide-line/15 rounded-2xl border border-line/20 bg-surface/95 shadow-xl backdrop-blur-md">
@@ -1568,12 +1700,14 @@ export function Player({
                       <div className="space-y-0.5">
                         {(
                           [
-                            { id: 1 as const, label: t('hlsEnglish') },
-                            { id: 2 as const, label: t('hlsLocaleDub', { lang: locale.toUpperCase() }) },
-                            { id: 3 as const, label: t('hlsLocaleSub', { lang: locale.toUpperCase() }) }
+                            { id: 1 as const, label: t('hlsRawClean') },
+                            { id: 2 as const, label: t('hlsLocaleDub') },
+                            { id: 3 as const, label: t('hlsRaw1') },
+                            { id: 4 as const, label: t('hlsRaw2') }
                           ]
                         ).map((preset) => {
                           const active = !offlineMode && engine === 'hls' && hlsPreset === preset.id && !customStreamUrl;
+                          const dubDisabled = preset.id === 2 && audioAvailability !== null && !audioAvailability.dub;
                           return (
                             <button
                               key={preset.id}
@@ -1583,7 +1717,11 @@ export function Player({
                                 setShowServerMenu(false);
                               }}
                               className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-                                active ? 'bg-accent text-white shadow-sm' : 'text-text hover:bg-raised'
+                                active
+                                  ? 'bg-accent text-white shadow-sm'
+                                  : dubDisabled
+                                    ? 'text-muted/60 hover:bg-raised'
+                                    : 'text-text hover:bg-raised'
                               }`}
                             >
                               <span className="inline-flex items-center gap-2">
@@ -1648,24 +1786,30 @@ export function Player({
                   )}
                 </div>
 
-                {/* Direct 1-tap HLS 1 / HLS 2 / HLS 3 language presets */}
-                <div className="inline-flex overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5">
+                {/* Streamlined 4 Clean HLS Engines (Raw JA + Multi-Audio + 2 Clean Raw Mirrors) */}
+                <div className="inline-flex flex-wrap overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5">
                   {(
                     [
-                      { id: 1 as const, short: 'HLS 1 · EN', title: t('hlsEnglish') },
-                      { id: 2 as const, short: `HLS 2 · DUB`, title: t('hlsLocaleDub', { lang: locale.toUpperCase() }) },
-                      { id: 3 as const, short: `HLS 3 · ${locale.toUpperCase()}`, title: t('hlsLocaleSub', { lang: locale.toUpperCase() }) }
+                      { id: 1 as const, short: 'HLS 1 · RAW JA', title: t('hlsRawClean') },
+                      { id: 2 as const, short: 'HLS 2 · DUB/MULTI', title: t('hlsLocaleDub') },
+                      { id: 3 as const, short: 'HLS 3 · RAW 2', title: t('hlsRaw1') },
+                      { id: 4 as const, short: 'HLS 4 · RAW 3', title: t('hlsRaw2') }
                     ]
                   ).map((p) => {
                     const active = engine === 'hls' && hlsPreset === p.id;
+                    const dubDisabled = p.id === 2 && audioAvailability !== null && !audioAvailability.dub;
                     return (
                       <button
                         key={p.id}
                         type="button"
                         onClick={() => applyHlsPreset(p.id)}
-                        title={p.title}
-                        className={`min-h-[32px] whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                          active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:bg-raised hover:text-text'
+                        title={dubDisabled ? t('dubUnavailable') : p.title}
+                        className={`min-h-[34px] whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                          active
+                            ? 'bg-accent text-white shadow-sm'
+                            : dubDisabled
+                              ? 'text-muted/45 hover:bg-raised hover:text-muted'
+                              : 'text-muted hover:bg-raised hover:text-text'
                         }`}
                       >
                         {p.short}
@@ -1722,9 +1866,13 @@ export function Player({
                         key={a}
                         type="button"
                         onClick={() => {
-                          setDubFallbackNotice(false);
-                          setAudio(a);
-                          localStorage.setItem('loft_audio', a);
+                          if (engine === 'hls') {
+                            applyHlsPreset(a === 'dub' ? 2 : hlsPreset === 2 ? 1 : hlsPreset);
+                          } else {
+                            setDubFallbackNotice(false);
+                            setAudio(a);
+                            localStorage.setItem('loft_audio', a);
+                          }
                         }}
                         className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-bold uppercase transition-colors ${
                           audio === a
@@ -1751,53 +1899,76 @@ export function Player({
               </div>
             </div>
 
-            {/* Community Multi-Language Subtitles Selector Strip (Selects subtitle directly in player — never downloads VTT on click) */}
-            {(subLoading || combinedTracks.length > 0) && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
+            {/* VidNest-Style Unified Audio Track & All-12-Language Subtitle Matrix */}
+            <div className="space-y-2.5 px-3 py-2.5 text-xs sm:px-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Audio Track Switcher (Raw JA / Verified Dub / Multi-Audio HLS Tracks) */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-text/85">
-                    <Captions className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                    <span>{t('subtitles')}:</span>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-text/90">
+                    <AudioLines className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                    <span>{t('audioTrack')}:</span>
                   </span>
-                  {subLoading ? (
-                    <span className="text-muted">{t('searchingSubs')}</span>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {combinedTracks.slice(0, 8).map((tr, i) => {
-                        const isSelected =
-                          (tr.lang || '').toLowerCase().slice(0, 2) === preferredSubLang.toLowerCase().slice(0, 2);
-                        return (
-                          <button
-                            key={`${tr.url}-${i}`}
-                            type="button"
-                            onClick={() => {
-                              const nextLang = (tr.lang || locale).toLowerCase().slice(0, 2);
-                              setPreferredSubLang(nextLang);
-                              setAutoSyncSubs(true);
-                              localStorage.setItem('loft_pref_sub_lang', nextLang);
-                              if (engine !== 'hls' && activeHlsUrl) {
-                                setManualOverride(false);
-                                setEngine('hls');
-                              }
-                              window.dispatchEvent(
-                                new CustomEvent('loft:hls-select-track', {
-                                  detail: { url: tr.url, lang: tr.lang }
-                                })
-                              );
-                            }}
-                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                              isSelected
-                                ? 'bg-accent/20 text-accent-hi ring-1 ring-accent-hi/55'
-                                : 'bg-raised/70 text-muted hover:bg-raised hover:text-text'
-                            }`}
-                          >
-                            <span>{formatSubtitleDisplayLabel(tr.label, tr.lang)}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-line/20 bg-surface p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (engine === 'hls') applyHlsPreset(hlsPreset === 2 ? 1 : hlsPreset);
+                        else {
+                          setAudio('sub');
+                          localStorage.setItem('loft_audio', 'sub');
+                        }
+                      }}
+                      className={`min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        audio === 'sub' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+                      }`}
+                    >
+                      日本語 (Original)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (engine === 'hls') applyHlsPreset(2);
+                        else {
+                          setAudio('dub');
+                          localStorage.setItem('loft_audio', 'dub');
+                        }
+                      }}
+                      title={audioAvailability && !audioAvailability.dub ? t('dubUnavailable') : undefined}
+                      className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        audio === 'dub'
+                          ? 'bg-accent text-white shadow-sm'
+                          : audioAvailability && !audioAvailability.dub
+                            ? 'text-muted/45 hover:text-muted'
+                            : 'text-muted hover:text-text'
+                      }`}
+                    >
+                      <span>English / Dub</span>
+                      {audioAvailability?.dub && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+
+                  {embeddedAudioTracks.length > 1 && (
+                    <select
+                      value={activeEmbeddedAudioId}
+                      aria-label={t('audioTrack')}
+                      onChange={(e) => {
+                        const trackId = Number(e.target.value);
+                        setActiveEmbeddedAudioId(trackId);
+                        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { trackId } }));
+                      }}
+                      className="loft-select min-h-[34px] rounded-xl border border-line/20 bg-surface py-1 ps-2.5 text-[11px] font-semibold text-text outline-none"
+                    >
+                      {embeddedAudioTracks.map((tr) => (
+                        <option key={tr.id} value={tr.id} className="bg-surface text-text">
+                          {tr.name}
+                        </option>
+                      ))}
+                    </select>
                   )}
                 </div>
+
                 {engine === 'embed' && combinedTracks.length > 0 && activeHlsUrl && (
                   <button
                     type="button"
@@ -1811,7 +1982,82 @@ export function Player({
                   </button>
                 )}
               </div>
-            )}
+
+              {/* 12-Language Subtitle Switcher */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="me-1 inline-flex items-center gap-1.5 font-semibold text-text/90">
+                  <Captions className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                  <span>{t('subtitles')}:</span>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoSyncSubs(false);
+                    setSubNoticeDismissed(true);
+                    localStorage.setItem('loft_auto_sync_subs', '0');
+                    window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
+                  }}
+                  className={`min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    !autoSyncSubs ? 'bg-raised text-text ring-1 ring-line/40' : 'bg-surface text-muted hover:text-text'
+                  }`}
+                >
+                  {t('subtitlesOff')}
+                </button>
+
+                {SITE_LANGUAGES.map((langObj) => {
+                  const rx = getLangRegex(langObj.code);
+                  const matchedTrack = combinedTracks.find(
+                    (tr) => rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false)
+                  );
+                  const isSelected =
+                    autoSyncSubs && preferredSubLang.toLowerCase().slice(0, 2) === langObj.code;
+                  return (
+                    <button
+                      key={langObj.code}
+                      type="button"
+                      title={langObj.label}
+                      onClick={() => {
+                        setPreferredSubLang(langObj.code);
+                        setAutoSyncSubs(true);
+                        setSubNoticeDismissed(false);
+                        localStorage.setItem('loft_pref_sub_lang', langObj.code);
+                        localStorage.setItem('loft_auto_sync_subs', '1');
+                        if (engine !== 'hls' && activeHlsUrl) {
+                          setManualOverride(false);
+                          setEngine('hls');
+                        }
+                        if (matchedTrack) {
+                          window.dispatchEvent(
+                            new CustomEvent('loft:hls-select-track', {
+                              detail: { url: matchedTrack.url, lang: langObj.code }
+                            })
+                          );
+                        } else {
+                          window.dispatchEvent(
+                            new CustomEvent('loft:hls-select-track', { detail: { lang: langObj.code } })
+                          );
+                        }
+                      }}
+                      className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        isSelected
+                          ? 'bg-accent/25 text-accent-hi ring-1 ring-accent-hi/60'
+                          : matchedTrack
+                            ? 'bg-surface text-text hover:bg-raised'
+                            : 'bg-surface/45 text-muted/60 hover:bg-surface hover:text-muted'
+                      }`}
+                    >
+                      {matchedTrack && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                      )}
+                      <span>{langObj.short}</span>
+                    </button>
+                  );
+                })}
+
+                {subLoading && <span className="ms-1 text-[11px] text-muted">{t('searchingSubs')}</span>}
+              </div>
+            </div>
           </div>
 
           {engine === 'embed' && <AdblockTip variant="player" dismissible />}

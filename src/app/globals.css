@@ -337,29 +337,38 @@
 
 /* ---------- Device adaptation (PC / TV / Mobile) ---------- */
 [data-device='tv'] {
-  font-size: 120%;
+  font-size: 118%;
+}
+[data-device='tv'] main.min-h-screen {
+  padding-bottom: 3rem;
 }
 [data-device='tv'] .card-grid {
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
-  gap: 1.25rem;
+  gap: 1.35rem;
 }
 [data-device='tv'] :focus-visible {
   outline: 3px solid rgb(var(--c-accent-hi));
   outline-offset: 3px;
 }
 [data-device='tv'] .wrap {
-  padding-left: 2.5rem;
-  padding-right: 2.5rem;
+  padding-left: 3rem;
+  padding-right: 3rem;
 }
 [data-device='tv'] button:focus-visible,
-[data-device='tv'] a:focus-visible {
+[data-device='tv'] a:focus-visible,
+[data-device='tv'] select:focus-visible {
   transform: scale(1.03);
   box-shadow: 0 0 0 3px rgb(var(--c-accent-hi) / 0.45);
 }
 
 [data-device='mobile'] .card-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.875rem;
+  gap: 0.75rem;
+}
+@media (max-width: 767px) {
+  main.min-h-screen {
+    overflow-x: clip;
+  }
 }
 @media (min-width: 640px) {
   [data-device='mobile'] .card-grid {

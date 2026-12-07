@@ -513,7 +513,6 @@ export function MyList() {
             type="button"
             onClick={() => {
               setMediaMode('manga');
-              if (tab === 'offline') setTab('saved');
             }}
             className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
               mediaMode === 'manga' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
@@ -566,26 +565,24 @@ export function MyList() {
             </span>
           </button>
 
-          {mediaMode === 'anime' && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'offline'}
-              onClick={() => setTab('offline')}
-              className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                tab === 'offline' ? 'text-white' : 'text-muted hover:text-text'
-              }`}
-            >
-              {tab === 'offline' && (
-                <span className="absolute inset-0 rounded-xl bg-accent shadow-sm" aria-hidden="true" />
-              )}
-              <HardDriveDownload className="relative z-10 h-4 w-4" aria-hidden="true" />
-              <span className="relative z-10">{tOff('tabLabel')}</span>
-              <span className={`relative z-10 text-xs tabular-nums ${tab === 'offline' ? 'text-white/85' : 'text-muted'}`}>
-                · {offlineItems.length}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'offline'}
+            onClick={() => setTab('offline')}
+            className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+              tab === 'offline' ? 'text-white' : 'text-muted hover:text-text'
+            }`}
+          >
+            {tab === 'offline' && (
+              <span className="absolute inset-0 rounded-xl bg-accent shadow-sm" aria-hidden="true" />
+            )}
+            <HardDriveDownload className="relative z-10 h-4 w-4" aria-hidden="true" />
+            <span className="relative z-10">{tOff('tabLabel')}</span>
+            <span className={`relative z-10 text-xs tabular-nums ${tab === 'offline' ? 'text-white/85' : 'text-muted'}`}>
+              · {offlineItems.length + offlineMangaItems.length}
+            </span>
+          </button>
 
           {mediaMode === 'anime' && externalEntries.length > 0 && (
             <button

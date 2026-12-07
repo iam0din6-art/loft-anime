@@ -7,6 +7,8 @@ export const fetchCache = 'force-no-store';
 function normTitle(s: string): string {
   return s
     .toLowerCase()
+    .replace(/['’]s\b/g, 's')
+    .replace(/['’]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
@@ -33,7 +35,7 @@ interface RawChapterRow {
 interface MangaDexSearchItem {
   id: string;
   attributes?: {
-    links?: { al?: string };
+    links?: { al?: string; mal?: string };
     title?: Record<string, string>;
     altTitles?: Array<Record<string, string>>;
   };
@@ -153,7 +155,7 @@ async function fetchFullFeed(mdId: string, contentRatings: string[]) {
   if (!first) return null;
 
   const allItems: MangaDexFeedItem[] = [...(first.data || [])];
-  const total = typeof first.total === 'number' ? Math.min(first.total, 2000) : allItems.length;
+  const total = typeof first.total === 'number' ? Math.min(first.total, 4000) : allItems.length;
 
   if (total > 500) {
     const offsets: number[] = [];
@@ -182,12 +184,16 @@ const EXTRA_VARIANT_PENALTY = [
   'anthology',
   'doujinshi',
   'spin off',
-  'arise'
+  'arise',
+  'gaiden',
+  'episode nagi',
+  'side story'
 ];
 
 function scoreWcCandidate(slug: string, normTargets: string[]): number {
   const cleanSlug = normTitle(slug.replace(/-/g, ' '));
   if (!cleanSlug) return -1;
+  const slugWords = cleanSlug.split(/\s+/).filter(Boolean);
 
   let best = -1;
   for (const target of normTargets) {
@@ -196,9 +202,20 @@ function scoreWcCandidate(slug: string, normTargets: string[]): number {
     if (cleanSlug === target) {
       s = 1000;
     } else if (cleanSlug.startsWith(`${target} `) || target.startsWith(`${cleanSlug} `)) {
-      s = 620 - Math.abs(cleanSlug.length - target.length);
+      s = 740 - Math.abs(cleanSlug.length - target.length) * 3;
     } else {
-      continue;
+      const targetWords = target.split(/\s+/).filter(Boolean);
+      if (targetWords.length >= 2) {
+        const matched = targetWords.filter((w) => slugWords.includes(w)).length;
+        const overlap = matched / targetWords.length;
+        if (overlap >= 0.78 && slugWords.length <= targetWords.length + 3) {
+          s = 640 + Math.round(overlap * 80) - Math.abs(slugWords.length - targetWords.length) * 35;
+        } else {
+          continue;
+        }
+      } else {
+        continue;
+      }
     }
 
     for (const kw of EXTRA_VARIANT_PENALTY) {
@@ -216,7 +233,15 @@ async function fetchWeebCentralChapters(searchQueries: string[]): Promise<RawCha
   if (!normTargets.length) return [];
 
   try {
-    const queries = searchQueries.slice(0, 3);
+    const queries = Array.from(
+      new Set(
+        searchQueries
+          .flatMap((q) => {
+            const stripped = q.replace(/['’]s\b/gi, '').trim();
+            return stripped && stripped !== q ? [q, stripped] : [q];
+          })
+      )
+    ).slice(0, 4);
     const searchPages = await Promise.all(
       queries.map(async (q) => {
         try {
@@ -237,7 +262,7 @@ async function fetchWeebCentralChapters(searchQueries: string[]): Promise<RawCha
 
     for (const html of searchPages) {
       if (!html) continue;
-      for (const m of html.matchAll(/href="https:\/\/weebcentral\.com\/series\/([0-9A-Za-z]+)\/([^"]+)"/g)) {
+      for (const m of html.matchAll(/href="(?:https:\/\/weebcentral\.com)?\/series\/([0-9A-Za-z]+)\/([^"#?]+)"/g)) {
         const seriesId = m[1];
         const slug = m[2];
         const score = scoreWcCandidate(slug, normTargets);
@@ -248,7 +273,7 @@ async function fetchWeebCentralChapters(searchQueries: string[]): Promise<RawCha
       }
     }
 
-    if (!bestSeriesId || bestScore < 500) return [];
+    if (!bestSeriesId || bestScore < 480) return [];
 
     const listRes = await fetch(`https://weebcentral.com/series/${encodeURIComponent(bestSeriesId)}/full-chapter-list`, {
       cache: 'no-store',
@@ -261,13 +286,13 @@ async function fetchWeebCentralChapters(searchQueries: string[]): Promise<RawCha
     const rows: RawChapterRow[] = [];
     const seen = new Set<string>();
 
-    const anchorRe = /<a[^>]+href="\/chapters\/([0-9A-Za-z]+)"[\s\S]*?<\/a>/g;
+    const anchorRe = /<a[^>]+href="(?:https:\/\/weebcentral\.com)?\/chapters\/([0-9A-Za-z]+)"[\s\S]*?<\/a>/g;
     let match: RegExpExecArray | null;
     while ((match = anchorRe.exec(listHtml)) !== null) {
       const wcId = match[1];
       const block = match[0];
-      const labelMatch = block.match(/<span class="">([^<]+)<\/span>/);
-      const rawLabel = (labelMatch?.[1] || '').replace(/\s+/g, ' ').trim();
+      const labelMatch = block.match(/<span[^>]*>([^<]*(?:Chapter|Ch\.?|Ep\.?|Episode|Prologue|\d+)[^<]*)<\/span>/i) || block.match(/<span[^>]*>([^<]+)<\/span>/);
+      const rawLabel = (labelMatch?.[1] || block.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 
       let chapterStr = '';
       let extraTitle: string | null = null;
@@ -332,11 +357,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const baseTitles = [manga.title.english, manga.title.romaji, manga.title.native].filter(
       (x): x is string => Boolean(x && x.trim())
     );
-    const trimmedTitles = baseTitles
+    const synonymTitles = (manga.synonyms || []).filter(
+      (x): x is string => Boolean(x && x.trim() && x.length >= 3 && x.length <= 80)
+    );
+    const trimmedTitles = [...baseTitles, ...synonymTitles]
       .map((t) => t.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s*:\s*.*$/, '').trim())
       .filter((t) => t.length >= 3);
 
-    const searchQueries = Array.from(new Set([...baseTitles, ...trimmedTitles])).slice(0, 4);
+    const searchQueries = Array.from(new Set([...baseTitles, ...synonymTitles, ...trimmedTitles])).slice(0, 6);
 
     const contentRatings = allowAdult
       ? ['safe', 'suggestive', 'erotica', 'pornographic']
@@ -371,22 +399,40 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       })
     );
 
+    const malStr = manga.idMal ? String(manga.idMal) : null;
     for (const { q, rows } of searchResponses) {
       const targetNorm = normTitle(q);
+      const targetWords = targetNorm.split(/\s+/).filter(Boolean);
       rows.forEach((item, idx) => {
         const alLink = item.attributes?.links?.al;
+        const malLink = item.attributes?.links?.mal;
         if (alLink && alLink !== String(anilistId)) return;
         const isAlMatch = alLink === String(anilistId);
+        const isMalMatch = Boolean(malStr && malLink === malStr);
         const titles = [
           ...Object.values(item.attributes?.title || {}),
           ...(item.attributes?.altTitles || []).flatMap((o) => Object.values(o))
         ];
-        const isExact = titles.some((t) => normTitle(t) === targetNorm);
-        if (!isAlMatch && !isExact) return;
-        const priority = (isAlMatch ? 1000 : 0) + (isExact ? 250 : 0) - idx;
+        const normTitles = titles.map(normTitle).filter(Boolean);
+        const isExact = normTitles.some((nt) => nt === targetNorm);
+        const isStrongFuzzy =
+          !isExact &&
+          targetWords.length >= 2 &&
+          normTitles.some((nt) => {
+            if (nt.startsWith(`${targetNorm} `) || targetNorm.startsWith(`${nt} `)) return true;
+            const w = nt.split(/\s+/).filter(Boolean);
+            const overlap = targetWords.filter((tw) => w.includes(tw)).length / targetWords.length;
+            return overlap >= 0.85 && Math.abs(w.length - targetWords.length) <= 2;
+          });
+        if (!isAlMatch && !isMalMatch && !isExact && !isStrongFuzzy) return;
+        const priority =
+          (isAlMatch ? 1200 : 0) +
+          (isMalMatch ? 650 : 0) +
+          (isExact ? 280 : isStrongFuzzy ? 110 : 0) -
+          idx;
         const prev = rankedCandidates.get(item.id);
         if (!prev || priority > prev.priority) {
-          rankedCandidates.set(item.id, { item, priority, isAlMatch, isExact });
+          rankedCandidates.set(item.id, { item, priority, isAlMatch: isAlMatch || isMalMatch, isExact });
         }
       });
     }
@@ -434,9 +480,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const needsFallback =
       !manga.isAdult &&
       (initialChapters.length === 0 ||
-        enCount < 20 ||
-        (bestFeed?.maxPerLang || 0) < 45 ||
-        (expectedTotal > 20 && enCount < expectedTotal * 0.7));
+        expectedTotal === 0 ||
+        enCount < expectedTotal * 0.85 ||
+        enCount < 400);
 
     const wcChapters = needsFallback
       ? await fetchWeebCentralChapters(
@@ -469,7 +515,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const langOrder = (lang: string) => {
       const count = langCounts[lang] || 0;
       const maxCount = Math.max(1, ...Object.values(langCounts));
-      const completeTier = count >= 12 || count >= maxCount * 0.4 ? 0 : 1;
+      const completeTier = count >= maxCount * 0.7 || (maxCount <= 15 && count >= 1) ? 0 : 1;
       let localeTier = 3;
       if (lang === userLocale || lang.startsWith(userLocale.slice(0, 2))) localeTier = 0;
       else if (lang === 'en') localeTier = 1;

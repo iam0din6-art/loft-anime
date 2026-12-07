@@ -44,10 +44,31 @@ interface QualityLevel {
   height: number;
 }
 
-interface AudioStreamTrack {
+export interface AudioStreamTrack {
   id: number;
   name: string;
   lang: string;
+}
+
+export const SITE_LANGUAGES = [
+  { code: 'pt', label: 'Português (BR)', short: 'PT' },
+  { code: 'en', label: 'English', short: 'EN' },
+  { code: 'es', label: 'Español', short: 'ES' },
+  { code: 'fr', label: 'Français', short: 'FR' },
+  { code: 'de', label: 'Deutsch', short: 'DE' },
+  { code: 'ja', label: '日本語', short: 'JA' },
+  { code: 'ko', label: '한국어', short: 'KO' },
+  { code: 'ru', label: 'Русский', short: 'RU' },
+  { code: 'zh', label: '中文', short: 'ZH' },
+  { code: 'ar', label: 'العربية', short: 'AR' },
+  { code: 'hi', label: 'हिन्दी', short: 'HI' },
+  { code: 'bn', label: 'বাংলা', short: 'BN' }
+] as const;
+
+interface ParsedVttCue {
+  start: number;
+  end: number;
+  text: string;
 }
 
 type SubAppearance = 'outline' | 'soft' | 'opaque';
@@ -69,7 +90,7 @@ const LANG_MATCH_MAP: Record<string, RegExp> = {
   ar: /^ar\b|ara|arabic|العربية/i
 };
 
-function getLangRegex(code: string): RegExp {
+export function getLangRegex(code: string): RegExp {
   const short = (code || 'en').toLowerCase().slice(0, 2);
   return LANG_MATCH_MAP[short] || LANG_MATCH_MAP.en;
 }
@@ -100,7 +121,7 @@ const ISO3_TO_ISO2: Record<string, string> = {
   tha: 'th'
 };
 
-function normalizeLangIso(lang?: string): string {
+export function normalizeLangIso(lang?: string): string {
   const raw = (lang || '').trim().toLowerCase();
   if (!raw) return '';
   const token = raw.split(/[-_]/)[0];
@@ -162,8 +183,72 @@ function cleanCueText(raw: string): string {
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
     .replace(/\r\n?/g, '\n')
     .trim();
+}
+
+function parseVttTimestamp(raw: string): number | null {
+  const token = raw.trim().replace(',', '.');
+  const parts = token.split(':');
+  if (parts.length < 2 || parts.length > 3) return null;
+  let hours = 0;
+  let mins = 0;
+  let secs = 0;
+  if (parts.length === 3) {
+    hours = Number(parts[0]);
+    mins = Number(parts[1]);
+    secs = Number(parts[2]);
+  } else {
+    mins = Number(parts[0]);
+    secs = Number(parts[1]);
+  }
+  if (!Number.isFinite(hours) || !Number.isFinite(mins) || !Number.isFinite(secs)) return null;
+  return hours * 3600 + mins * 60 + secs;
+}
+
+function parseWebVttCues(rawVtt: string): ParsedVttCue[] {
+  const text = rawVtt.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (!text.trim()) return [];
+  const blocks = text.split(/\n{2,}/);
+  const cues: ParsedVttCue[] = [];
+
+  for (const block of blocks) {
+    const lines = block.split('\n').map((l) => l.trimEnd());
+    if (!lines.length) continue;
+    const head = lines[0].trim();
+    if (
+      head.startsWith('WEBVTT') ||
+      head.startsWith('NOTE') ||
+      head.startsWith('STYLE') ||
+      head.startsWith('REGION')
+    ) {
+      continue;
+    }
+
+    const timeLineIdx = lines.findIndex((l) => l.includes('-->'));
+    if (timeLineIdx < 0) continue;
+
+    const timeLine = lines[timeLineIdx];
+    const arrowMatch = timeLine.match(
+      /^(\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?\s*-->\s*(\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?/
+    );
+    if (!arrowMatch) continue;
+
+    const [startRaw, restRaw] = timeLine.split('-->');
+    const endToken = (restRaw || '').trim().split(/\s+/)[0] || '';
+    const start = parseVttTimestamp(startRaw);
+    const end = parseVttTimestamp(endToken);
+    if (start === null || end === null || end <= start) continue;
+
+    const cueText = cleanCueText(lines.slice(timeLineIdx + 1).join('\n'));
+    if (!cueText) continue;
+
+    cues.push({ start, end, text: cueText });
+  }
+
+  return cues.sort((a, b) => a.start - b.start);
 }
 
 export function HlsVideoPlayer({
@@ -180,6 +265,9 @@ export function HlsVideoPlayer({
   preferredLang = 'en',
   autoSyncSubs = true,
   autoSyncDub = true,
+  forcedAudioLang = 'auto',
+  isCleanRawStream = true,
+  strictPreferredLang = false,
   autoNext = true,
   hasPrevEp = false,
   hasNextEp = false,
@@ -187,6 +275,7 @@ export function HlsVideoPlayer({
   onPrevEp,
   onNextEp,
   onSelectSubLang,
+  onAudioTracksChange,
   labels,
   onProgress,
   onNearEnd,
@@ -206,6 +295,9 @@ export function HlsVideoPlayer({
   preferredLang?: string;
   autoSyncSubs?: boolean;
   autoSyncDub?: boolean;
+  forcedAudioLang?: 'ja' | 'en' | 'auto';
+  isCleanRawStream?: boolean;
+  strictPreferredLang?: boolean;
   autoNext?: boolean;
   hasPrevEp?: boolean;
   hasNextEp?: boolean;
@@ -213,6 +305,7 @@ export function HlsVideoPlayer({
   onPrevEp?: () => void;
   onNextEp?: () => void;
   onSelectSubLang?: (lang: string) => void;
+  onAudioTracksChange?: (tracks: AudioStreamTrack[], activeTrackId: number) => void;
   labels: {
     quality: string;
     speed: string;
@@ -252,11 +345,18 @@ export function HlsVideoPlayer({
   const pendingPreviewBucketRef = useRef<number | null>(null);
   const lastPreviewSeekRef = useRef<number>(0);
 
+  const parsedCuesCacheRef = useRef<Map<string, ParsedVttCue[]>>(new Map());
+  const failedSubUrlsRef = useRef<Set<string>>(new Set());
+  const activeCuesRef = useRef<ParsedVttCue[]>([]);
+  const lastRenderedCaptionRef = useRef<string>('');
+
   const autoSkippedRef = useRef<Set<string>>(new Set());
   const nearEndFiredRef = useRef(false);
   const networkRetryCountRef = useRef(0);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastTapRef = useRef<{ time: number; zone: 'left' | 'right' } | null>(null);
+  const lastTapRef = useRef<{ time: number; zone: 'left' | 'center' | 'right' } | null>(null);
+  const lastTouchTimeRef = useRef<number>(0);
+  const controlsHoverRef = useRef<boolean>(false);
 
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -298,6 +398,8 @@ export function HlsVideoPlayer({
   preferredLangRef.current = preferredLang;
   const autoSyncDubRef = useRef(autoSyncDub);
   autoSyncDubRef.current = autoSyncDub;
+  const forcedAudioLangRef = useRef(forcedAudioLang);
+  forcedAudioLangRef.current = forcedAudioLang;
   const appliedInitialSeekRef = useRef(false);
   const mediaRecoveryCountRef = useRef(0);
   const lastSavedProgressTimeRef = useRef(-1);
@@ -324,7 +426,42 @@ export function HlsVideoPlayer({
     });
   }, [tracks, preferredLang]);
 
-  // Restore saved volume, mute state, subtitle position & cinema appearance
+  // Helper to resolve ideal embedded audio track inside multi-audio .m3u8 manifests
+  const pickTargetAudioTrackId = useCallback(
+    (mapped: AudioStreamTrack[], currentTrackId: number): number => {
+      if (!mapped.length) return -1;
+      const mode = forcedAudioLangRef.current;
+
+      if (mode === 'ja') {
+        const jaHit = mapped.find((m) => LANG_MATCH_MAP.ja.test(m.lang) || LANG_MATCH_MAP.ja.test(m.name));
+        return jaHit ? jaHit.id : mapped[0].id;
+      }
+      if (mode === 'en') {
+        const enHit = mapped.find((m) => LANG_MATCH_MAP.en.test(m.lang) || LANG_MATCH_MAP.en.test(m.name));
+        return enHit ? enHit.id : mapped[0].id;
+      }
+      if (autoSyncDubRef.current) {
+        const rx = getLangRegex(preferredLangRef.current);
+        const prefHit = mapped.find((m) => rx.test(m.lang) || rx.test(m.name));
+        if (prefHit) return prefHit.id;
+      }
+      return currentTrackId >= 0 ? currentTrackId : mapped[0].id;
+    },
+    []
+  );
+
+  // Immediately re-sync embedded audio track if user switches HLS preset between JA and EN Dub on same multi-audio manifest
+  useEffect(() => {
+    const hls = hlsRef.current;
+    if (!hls || !audioTracks.length) return;
+    const nextAudioId = pickTargetAudioTrackId(audioTracks, hls.audioTrack);
+    if (nextAudioId >= 0 && hls.audioTrack !== nextAudioId) {
+      hls.audioTrack = nextAudioId;
+      setActiveAudioTrack(nextAudioId);
+    }
+  }, [forcedAudioLang, audioTracks, pickTargetAudioTrackId]);
+
+  // Restore saved volume, mute state, subtitle position & explicit style on mount
   useEffect(() => {
     const savedVol = Number(localStorage.getItem('loft_hls_volume'));
     const savedMute = localStorage.getItem('loft_hls_muted') === '1';
@@ -336,8 +473,6 @@ export function HlsVideoPlayer({
     if (savedSubStyle === 'outline' || savedSubStyle === 'soft' || savedSubStyle === 'opaque') {
       hasExplicitSubStyleRef.current = true;
       setSubStyle(savedSubStyle);
-    } else if (preferredLang && normalizeLangIso(preferredLang) !== 'en') {
-      setSubStyle('opaque');
     }
     if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1 && localStorage.getItem('loft_hls_volume') !== null) {
       setVolume(savedVol);
@@ -349,13 +484,29 @@ export function HlsVideoPlayer({
     }
   }, []);
 
+  useEffect(() => {
+    onAudioTracksChange?.(audioTracks, activeAudioTrack);
+  }, [audioTracks, activeAudioTrack, onAudioTracksChange]);
+
   const scheduleHide = useCallback(() => {
     setShowControls(true);
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
-      if (playing) setShowControls(false);
-    }, 3200);
+      if (playing && !controlsHoverRef.current) setShowControls(false);
+    }, 2600);
   }, [playing]);
+
+  useEffect(() => {
+    if (playing) {
+      scheduleHide();
+    } else {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      setShowControls(true);
+    }
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    };
+  }, [playing, isFs, scheduleHide]);
 
   // Clean up scrubber preview engine & frame cache whenever video source changes
   useEffect(() => {
@@ -381,6 +532,8 @@ export function HlsVideoPlayer({
     setActiveLevel(-1);
     setAudioTracks([]);
     setActiveAudioTrack(-1);
+    activeCuesRef.current = [];
+    lastRenderedCaptionRef.current = '';
     setCaptionLines([]);
     setUpNextDismissed(false);
     nearEndFiredRef.current = false;
@@ -423,16 +576,11 @@ export function HlsVideoPlayer({
           lang: (tr.lang || '').toLowerCase()
         }));
         setAudioTracks(mapped);
-        if (autoSyncDubRef.current) {
-          const rx = getLangRegex(preferredLangRef.current);
-          const prefHit = mapped.find((m) => rx.test(m.lang) || rx.test(m.name));
-          if (prefHit && hls.audioTrack !== prefHit.id) {
-            hls.audioTrack = prefHit.id;
-            setActiveAudioTrack(prefHit.id);
-            return;
-          }
+        const chosenId = pickTargetAudioTrackId(mapped, hls.audioTrack);
+        if (chosenId >= 0 && hls.audioTrack !== chosenId) {
+          hls.audioTrack = chosenId;
         }
-        setActiveAudioTrack(hls.audioTrack >= 0 ? hls.audioTrack : mapped[0].id);
+        setActiveAudioTrack(chosenId);
       };
 
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncHlsAudioTracks);
@@ -505,7 +653,7 @@ export function HlsVideoPlayer({
       video.removeAttribute('src');
       video.load();
     };
-  }, [src, isHlsSource, defaultQuality]);
+  }, [src, isHlsSource, defaultQuality, pickTargetAudioTrackId]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -540,8 +688,13 @@ export function HlsVideoPlayer({
       }
     }
     function onSelectTrackEvent(e: Event) {
-      const detail = (e as CustomEvent<{ url?: string; lang?: string }>).detail;
-      if (!detail || !orderedTracks.length) return;
+      const detail = (e as CustomEvent<{ url?: string; lang?: string; off?: boolean }>).detail;
+      if (!detail) return;
+      if (detail.off) {
+        setActiveTrack(-1);
+        return;
+      }
+      if (!orderedTracks.length) return;
       const byUrl = detail.url ? orderedTracks.findIndex((tr) => tr.url === detail.url) : -1;
       if (byUrl >= 0) {
         setActiveTrack(byUrl);
@@ -549,104 +702,199 @@ export function HlsVideoPlayer({
       }
       if (detail.lang) {
         const rx = getLangRegex(detail.lang);
-        const byLang = orderedTracks.findIndex((tr) => rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false));
+        const byLang = orderedTracks.findIndex(
+          (tr) => !failedSubUrlsRef.current.has(tr.url) && (rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false))
+        );
         if (byLang >= 0) setActiveTrack(byLang);
+      }
+    }
+    function onSelectAudioEvent(e: Event) {
+      const detail = (e as CustomEvent<{ trackId?: number; lang?: string }>).detail;
+      if (!detail || !hlsRef.current || !audioTracks.length) return;
+      if (typeof detail.trackId === 'number' && detail.trackId >= 0) {
+        hlsRef.current.audioTrack = detail.trackId;
+        setActiveAudioTrack(detail.trackId);
+        return;
+      }
+      if (detail.lang) {
+        const rx = getLangRegex(detail.lang);
+        const hit = audioTracks.find((tr) => rx.test(tr.lang) || rx.test(tr.name));
+        if (hit) {
+          hlsRef.current.audioTrack = hit.id;
+          setActiveAudioTrack(hit.id);
+        }
       }
     }
 
     window.addEventListener('loft:hls-seek', onExternalSeek);
     window.addEventListener('loft:hls-seek-delta', onExternalSeekDelta);
     window.addEventListener('loft:hls-select-track', onSelectTrackEvent);
+    window.addEventListener('loft:hls-select-audio', onSelectAudioEvent);
     return () => {
       window.removeEventListener('loft:hls-seek', onExternalSeek);
       window.removeEventListener('loft:hls-seek-delta', onExternalSeekDelta);
       window.removeEventListener('loft:hls-select-track', onSelectTrackEvent);
+      window.removeEventListener('loft:hls-select-audio', onSelectAudioEvent);
     };
-  }, [seekBy, orderedTracks]);
+  }, [seekBy, orderedTracks, audioTracks]);
 
+  // Reset failed track memory when episode tracks refresh
   useEffect(() => {
-    if (!orderedTracks.length || !autoSyncSubs) {
+    failedSubUrlsRef.current.clear();
+  }, [tracks]);
+
+  // Select default subtitle track based on autoSyncSubs + strictPreferredLang + cleanRaw default styling
+  useEffect(() => {
+    if (!autoSyncSubs || !orderedTracks.length) {
       setActiveTrack(-1);
       return;
     }
     const rx = getLangRegex(preferredLang);
     const matchTrack = (tr: HlsSubtitleTrack, pattern: RegExp) =>
-      pattern.test(tr.label) || (tr.lang ? pattern.test(tr.lang) : false);
+      !failedSubUrlsRef.current.has(tr.url) && (pattern.test(tr.label) || (tr.lang ? pattern.test(tr.lang) : false));
 
     const preferredIdx = orderedTracks.findIndex((tr) => matchTrack(tr, rx));
+    if (preferredIdx >= 0) {
+      setActiveTrack(preferredIdx);
+      if (!hasExplicitSubStyleRef.current) {
+        const tr = orderedTracks[preferredIdx];
+        const trIso = normalizeLangIso(tr?.lang);
+        setSubStyle(isCleanRawStream || trIso === 'en' ? 'outline' : 'opaque');
+      }
+      return;
+    }
+
+    if (strictPreferredLang) {
+      setActiveTrack(-1);
+      return;
+    }
+
     const fallbackIdx = orderedTracks.findIndex((tr) => matchTrack(tr, LANG_MATCH_MAP.en));
-    const chosenIdx = preferredIdx >= 0 ? preferredIdx : fallbackIdx >= 0 ? fallbackIdx : 0;
+    const chosenIdx = fallbackIdx >= 0 ? fallbackIdx : orderedTracks.findIndex((tr) => !failedSubUrlsRef.current.has(tr.url));
     setActiveTrack(chosenIdx);
-    if (!hasExplicitSubStyleRef.current) {
+    if (!hasExplicitSubStyleRef.current && chosenIdx >= 0) {
       const tr = orderedTracks[chosenIdx];
       const trIso = normalizeLangIso(tr?.lang) || (LANG_MATCH_MAP.en.test(tr?.label || '') ? 'en' : '');
-      setSubStyle(trIso === 'en' ? 'outline' : 'opaque');
+      setSubStyle(isCleanRawStream || trIso === 'en' ? 'outline' : 'opaque');
     }
-  }, [orderedTracks, preferredLang, autoSyncSubs]);
+  }, [orderedTracks, preferredLang, autoSyncSubs, isCleanRawStream, strictPreferredLang]);
 
-  const readActiveCues = useCallback(() => {
-    const v = videoRef.current;
-    if (!v || !v.textTracks || activeTrack < 0 || activeTrack >= v.textTracks.length) {
-      setCaptionLines([]);
+  const updateCaptionsForTime = useCallback((timeSec: number) => {
+    const cues = activeCuesRef.current;
+    if (!cues.length) {
+      if (lastRenderedCaptionRef.current !== '') {
+        lastRenderedCaptionRef.current = '';
+        setCaptionLines([]);
+      }
       return;
     }
-    const tr = v.textTracks[activeTrack];
-    const cues = tr?.activeCues;
-    if (!cues || cues.length === 0) {
-      setCaptionLines([]);
-      return;
-    }
-    const lines: string[] = [];
+    const visible: string[] = [];
     const seen = new Set<string>();
     for (let i = 0; i < cues.length; i++) {
-      const text = cleanCueText((cues[i] as VTTCue).text || '');
-      if (text && !seen.has(text)) {
-        seen.add(text);
-        lines.push(text);
+      const c = cues[i];
+      if (timeSec >= c.start && timeSec <= c.end) {
+        if (!seen.has(c.text)) {
+          seen.add(c.text);
+          visible.push(c.text);
+        }
+      } else if (c.start > timeSec + 2) {
+        break;
       }
     }
-    setCaptionLines(lines);
-  }, [activeTrack]);
-
-  // Keep TextTracks in 'hidden' mode so browser fetches & parses VTT cleanly while we render clean cinema captions
-  const applyActiveTextTrack = useCallback(() => {
-    const v = videoRef.current;
-    if (!v || !v.textTracks) return;
-    for (let i = 0; i < v.textTracks.length; i++) {
-      v.textTracks[i].mode = i === activeTrack ? 'hidden' : 'disabled';
+    const joined = visible.join('\n');
+    if (joined !== lastRenderedCaptionRef.current) {
+      lastRenderedCaptionRef.current = joined;
+      setCaptionLines(visible);
     }
-    readActiveCues();
-  }, [activeTrack, readActiveCues]);
+  }, []);
 
+  // Direct WebVTT Fetch + Parse + Auto-Fallback Engine (eliminates silent <track> failures & index drift)
   useEffect(() => {
-    applyActiveTextTrack();
-    const v = videoRef.current;
-    const list = v?.textTracks;
-    if (!list) return;
-    const current = activeTrack >= 0 && activeTrack < list.length ? list[activeTrack] : null;
-    if (current) {
-      current.addEventListener('cuechange', readActiveCues);
+    const track = activeTrack >= 0 && activeTrack < orderedTracks.length ? orderedTracks[activeTrack] : null;
+    if (!track) {
+      activeCuesRef.current = [];
+      lastRenderedCaptionRef.current = '';
+      setCaptionLines([]);
+      return;
     }
-    list.addEventListener('addtrack', applyActiveTextTrack);
+
+    const activeIso = normalizeLangIso(track.lang) || normalizeLangIso(preferredLangRef.current);
+    if (!hasExplicitSubStyleRef.current) {
+      setSubStyle(isCleanRawStream || activeIso === 'en' ? 'outline' : 'opaque');
+    }
+
+    const cached = parsedCuesCacheRef.current.get(track.url);
+    if (cached && cached.length > 0) {
+      activeCuesRef.current = cached;
+      updateCaptionsForTime(videoRef.current?.currentTime || 0);
+      return;
+    }
+
+    const controller = new AbortController();
+    let alive = true;
+
+    async function loadVttTrack(targetTrack: HlsSubtitleTrack) {
+      try {
+        const res = await fetch(targetTrack.url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        if (!alive) return;
+        const parsed = parseWebVttCues(text);
+        if (!parsed.length) throw new Error('Empty VTT');
+
+        if (parsedCuesCacheRef.current.size >= 40) {
+          const oldest = parsedCuesCacheRef.current.keys().next().value;
+          if (typeof oldest === 'string') parsedCuesCacheRef.current.delete(oldest);
+        }
+        parsedCuesCacheRef.current.set(targetTrack.url, parsed);
+        activeCuesRef.current = parsed;
+        updateCaptionsForTime(videoRef.current?.currentTime || 0);
+      } catch {
+        if (!alive || controller.signal.aborted) return;
+        failedSubUrlsRef.current.add(targetTrack.url);
+        activeCuesRef.current = [];
+        lastRenderedCaptionRef.current = '';
+        setCaptionLines([]);
+
+        // Automatically try next working mirror in the same language
+        const targetIso = normalizeLangIso(targetTrack.lang);
+        const rx = targetIso ? getLangRegex(targetIso) : getLangRegex(preferredLangRef.current);
+        const fallbackIdx = orderedTracks.findIndex(
+          (cand, idx) =>
+            idx !== activeTrack &&
+            !failedSubUrlsRef.current.has(cand.url) &&
+            (rx.test(cand.label) || (cand.lang ? rx.test(cand.lang) : false))
+        );
+        if (fallbackIdx >= 0) {
+          setActiveTrack(fallbackIdx);
+        }
+      }
+    }
+
+    loadVttTrack(track);
+
     return () => {
-      if (current) current.removeEventListener('cuechange', readActiveCues);
-      list.removeEventListener('addtrack', applyActiveTextTrack);
+      alive = false;
+      controller.abort();
     };
-  }, [applyActiveTextTrack, readActiveCues, activeTrack, orderedTracks]);
+  }, [activeTrack, orderedTracks, isCleanRawStream, updateCaptionsForTime]);
 
   useEffect(() => {
     function onFsChange() {
-      setIsFs(Boolean(document.fullscreenElement));
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFs(Boolean(document.fullscreenElement || doc.webkitFullscreenElement));
     }
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
   }, []);
 
   const activeSkip = useMemo(() => {
     if (aniSkipMode === 'off' || !skipIntervals.length) return null;
-    return (
-      skipIntervals.find((iv) => currentTime >= iv.startTime && currentTime < iv.endTime - 1) || null
-    );
+    return skipIntervals.find((iv) => currentTime >= iv.startTime && currentTime < iv.endTime - 1) || null;
   }, [aniSkipMode, skipIntervals, currentTime]);
 
   const showFallbackSkipIntro =
@@ -654,7 +902,7 @@ export function HlsVideoPlayer({
     !activeSkip &&
     currentTime < 180 &&
     (duration === 0 || duration > 120) &&
-    (showControls || !playing || currentTime < 120);
+    (showControls || !playing);
 
   useEffect(() => {
     if (aniSkipMode !== 'auto' || !activeSkip || !videoRef.current) return;
@@ -686,29 +934,49 @@ export function HlsVideoPlayer({
   }, [scheduleHide]);
 
   function handleTouchTap(e: React.TouchEvent<HTMLVideoElement>) {
+    lastTouchTimeRef.current = Date.now();
     const touch = e.changedTouches?.[0];
     const rect = e.currentTarget.getBoundingClientRect();
     if (!touch || !rect.width) return;
     const xRatio = (touch.clientX - rect.left) / rect.width;
-    if (xRatio > 0.35 && xRatio < 0.65) {
-      lastTapRef.current = null;
-      return;
-    }
-    const zone: 'left' | 'right' = xRatio <= 0.35 ? 'left' : 'right';
+    const zone: 'left' | 'center' | 'right' = xRatio <= 0.3 ? 'left' : xRatio >= 0.7 ? 'right' : 'center';
     const now = Date.now();
     if (lastTapRef.current && lastTapRef.current.zone === zone && now - lastTapRef.current.time < 300) {
       lastTapRef.current = null;
-      seekBy(zone === 'left' ? -15 : 15);
+      if (zone === 'center') togglePlay();
+      else seekBy(zone === 'left' ? -15 : 15);
       return;
     }
     lastTapRef.current = { time: now, zone };
+    if (playing) {
+      if (showControls) {
+        setShowControls(false);
+        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      } else {
+        scheduleHide();
+      }
+    } else {
+      scheduleHide();
+    }
   }
 
   const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else {
-      containerRef.current?.requestFullscreen?.().catch(() => {});
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const el = containerRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
+    const vid = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+      else doc.webkitExitFullscreen?.();
+    } else if (el?.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    } else if (el?.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+    } else if (vid?.webkitEnterFullscreen) {
+      vid.webkitEnterFullscreen();
     }
   }, []);
 
@@ -882,14 +1150,17 @@ export function HlsVideoPlayer({
       const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const hoverTime = pct * duration;
       const bucket = Math.round(hoverTime / 3) * 3;
-      const hitSkip = skipIntervals.find(
-        (iv) => hoverTime >= iv.startTime && hoverTime <= iv.endTime
-      );
+      const hitSkip = skipIntervals.find((iv) => hoverTime >= iv.startTime && hoverTime <= iv.endTime);
 
       let frameUrl: string | null = previewCacheRef.current.get(bucket) ?? findNearestCachedFrame(hoverTime);
 
-      // Capture live video frame immediately when hovering near active playback time
-      if (!frameUrl && Math.abs(hoverTime - currentTime) <= 3 && videoRef.current && previewCanvasRef.current && videoRef.current.readyState >= 2) {
+      if (
+        !frameUrl &&
+        Math.abs(hoverTime - currentTime) <= 3 &&
+        videoRef.current &&
+        previewCanvasRef.current &&
+        videoRef.current.readyState >= 2
+      ) {
         try {
           const ctx = previewCanvasRef.current.getContext('2d');
           if (ctx) {
@@ -926,14 +1197,7 @@ export function HlsVideoPlayer({
         frameUrl: frameUrl || null
       });
     },
-    [
-      duration,
-      initScrubberPreviewEngine,
-      skipIntervals,
-      findNearestCachedFrame,
-      currentTime,
-      isHlsSource
-    ]
+    [duration, initScrubberPreviewEngine, skipIntervals, findNearestCachedFrame, currentTime, isHlsSource]
   );
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -943,7 +1207,13 @@ export function HlsVideoPlayer({
       ref={containerRef}
       tabIndex={0}
       onMouseMove={scheduleHide}
-      onTouchStart={scheduleHide}
+      onMouseLeave={() => {
+        controlsHoverRef.current = false;
+        if (playing) setShowControls(false);
+      }}
+      onTouchStart={() => {
+        lastTouchTimeRef.current = Date.now();
+      }}
       onKeyDown={(e) => {
         const tag = (e.target as HTMLElement)?.tagName;
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
@@ -960,13 +1230,22 @@ export function HlsVideoPlayer({
           togglePlay();
         }
       }}
-      className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-line/20 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)] outline-none select-none"
+      className={`group relative aspect-video w-full overflow-hidden border border-line/20 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)] outline-none select-none ${
+        isFs ? 'h-full w-full rounded-none border-0' : 'rounded-2xl'
+      } ${isFs && playing && !showControls ? 'cursor-none' : ''}`}
     >
       <video
         ref={videoRef}
         playsInline
         crossOrigin="anonymous"
-        onClick={togglePlay}
+        onClick={() => {
+          if (Date.now() - lastTouchTimeRef.current < 450) return;
+          togglePlay();
+        }}
+        onDoubleClick={() => {
+          if (Date.now() - lastTouchTimeRef.current < 450) return;
+          toggleFullscreen();
+        }}
         onTouchEnd={handleTouchTap}
         onPlay={() => setPlaying(true)}
         onPause={() => {
@@ -979,7 +1258,9 @@ export function HlsVideoPlayer({
         }}
         onSeeked={() => {
           const v = videoRef.current;
-          if (v && v.currentTime > 1) {
+          if (!v) return;
+          updateCaptionsForTime(v.currentTime);
+          if (v.currentTime > 1) {
             lastSavedProgressTimeRef.current = v.currentTime;
             onProgress?.(v.currentTime, v.duration || 0);
           }
@@ -988,7 +1269,7 @@ export function HlsVideoPlayer({
           const v = videoRef.current;
           if (!v) return;
           setCurrentTime(v.currentTime);
-          readActiveCues();
+          updateCaptionsForTime(v.currentTime);
           if (v.buffered.length > 0 && v.duration > 0) {
             setBufferedPct(Math.min(100, (v.buffered.end(v.buffered.length - 1) / v.duration) * 100));
           }
@@ -1010,25 +1291,14 @@ export function HlsVideoPlayer({
           if (initialTime > 5 && v.duration && initialTime < v.duration - 15) {
             v.currentTime = initialTime;
           }
-          applyActiveTextTrack();
+          updateCaptionsForTime(v.currentTime);
         }}
         onEnded={() => {
           setPlaying(false);
           if (autoNext && !upNextDismissed) onEnded?.();
         }}
         className="h-full w-full bg-black object-contain"
-      >
-        {orderedTracks.map((tr, idx) => (
-          <track
-            key={`${tr.url}-${idx}`}
-            src={tr.url}
-            label={formatSubtitleDisplayLabel(tr.label, tr.lang)}
-            srcLang={tr.lang || undefined}
-            default={idx === activeTrack}
-            kind={(tr.kind as 'captions' | 'subtitles') || 'captions'}
-          />
-        ))}
-      </video>
+      />
 
       {/* Low-bitrate hidden scrubber video & canvas for true full-episode timeline thumbnails */}
       <canvas ref={previewCanvasRef} width={160} height={90} className="hidden" />
@@ -1042,7 +1312,7 @@ export function HlsVideoPlayer({
         className="pointer-events-none hidden"
       />
 
-      {/* Cinema-Grade Subtitle Overlay with full hardsub masking band for non-English translations */}
+      {/* Cinema-Grade Subtitle Overlay (Outline default on Clean Raw streams; Opaque band only when requested or covering hardsub mirrors) */}
       {captionLines.length > 0 && (
         <div
           aria-live="polite"
@@ -1076,12 +1346,29 @@ export function HlsVideoPlayer({
         </div>
       )}
 
-      {/* Always-accessible On-Screen Next Episode Pill */}
+      {/* Center Play/Pause Overlay Button for Mobile Touch & Paused Clarity */}
+      {!errorText && (!playing || showControls) && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            togglePlay();
+          }}
+          aria-label={playing ? 'Pause' : 'Play'}
+          className={`absolute left-1/2 top-1/2 z-20 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/60 text-white shadow-2xl backdrop-blur-md transition-all hover:scale-105 hover:bg-accent sm:h-16 sm:w-16 ${
+            !playing ? 'opacity-100' : 'opacity-85 md:opacity-0 md:pointer-events-none'
+          }`}
+        >
+          {playing ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current ps-0.5" />}
+        </button>
+      )}
+
+      {/* Always-accessible On-Screen Next Episode Pill (Auto-hides cleanly with controls) */}
       {hasNextEp && onNextEp && !showUpNext && (
         <button
           type="button"
           onClick={onNextEp}
-          className={`absolute end-4 top-4 z-20 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-accent-hi/50 bg-surface/90 px-3.5 py-1.5 text-xs font-bold text-text shadow-lg backdrop-blur-md transition-all hover:border-accent-hi hover:bg-accent hover:text-white ${
+          className={`absolute end-3 top-3 z-20 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-accent-hi/50 bg-surface/90 px-3.5 py-1.5 text-xs font-bold text-text shadow-lg backdrop-blur-md transition-all hover:border-accent-hi hover:bg-accent hover:text-white sm:end-4 sm:top-4 ${
             showControls || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         >
@@ -1185,9 +1472,16 @@ export function HlsVideoPlayer({
         </div>
       )}
 
-      {/* Theater Controls Overlay */}
+      {/* Theater Controls Overlay (hover keeps open; hides automatically in fullscreen) */}
       <div
-        className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 pb-3 pt-12 transition-opacity duration-200 ${
+        onMouseEnter={() => {
+          controlsHoverRef.current = true;
+        }}
+        onMouseLeave={() => {
+          controlsHoverRef.current = false;
+          scheduleHide();
+        }}
+        className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-2.5 pb-2.5 pt-12 transition-opacity duration-200 sm:px-3.5 sm:pb-3 ${
           showControls || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >

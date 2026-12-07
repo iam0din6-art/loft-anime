@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowUp, ChevronRight, Download, EyeOff, Github, Minus, Shirt, Sparkles, Users } from 'lucide-react';
+import { ArrowUp, ChevronRight, Download, EyeOff, Github, Minus, ShieldCheck, Shirt, Sparkles, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
+import { openLoftGuardian } from './loft-guardian';
 import {
   COMPANIONS,
   type CompanionId,
@@ -342,6 +343,7 @@ const GENRE_REACTIONS: Record<string, Record<string, string>> = {
 export function Mascot() {
   const locale = useLocale();
   const t = useTranslations('mascot');
+  const tg = useTranslations('guardian');
   const ti = useTranslations('install');
   const pathname = usePathname();
   const router = useRouter();
@@ -670,15 +672,27 @@ export function Mascot() {
               </motion.p>
 
               <div className="flex flex-col gap-1.5">
-                <button
-                  type="button"
-                  onClick={recommend}
-                  disabled={loading}
-                  className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-accent-hi disabled:opacity-50"
-                >
-                  <Sparkles className={`h-3.5 w-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  <span className="truncate">{loading ? t('thinking') : t('recommend')}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={recommend}
+                    disabled={loading}
+                    className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-accent-hi disabled:opacity-50"
+                  >
+                    <Sparkles className={`h-3.5 w-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                    <span className="truncate">{loading ? t('thinking') : t('recommend')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openLoftGuardian}
+                    title={tg('title')}
+                    aria-label={tg('openHelper')}
+                    className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-400 transition-colors hover:bg-emerald-500 hover:text-white"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{tg('openHelper')}</span>
+                  </button>
+                </div>
                 <div className="flex items-center gap-1.5">
                   {isInstallable && !isInstalled && (
                     <button

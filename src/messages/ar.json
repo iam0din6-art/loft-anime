@@ -233,7 +233,11 @@
     "parentalCancel": "إلغاء",
     "apkTitle": "ملف APK شامل (Android و Android TV)",
     "apkSub": "مثبّت موحد لهواتف وأجهزة Android اللوحية و Android TV و Google TV و Fire TV.",
-    "apkBtn": "تحميل APK"
+    "apkBtn": "تحميل APK",
+    "subPreviewTitle": "معاينة مباشرة للترجمة و HLS 1–5",
+    "subPreviewDesc": "جرّب نمط الترجمة وموضعها والتبديل بين التدفقات النقية بدون ترجمة مدمجة.",
+    "subPreviewOffBadge": "الترجمة مغلقة افتراضياً (صوت نقي)",
+    "testRandomEpisode": "اختبار حلقة عشوائية"
   },
   "player": {
     "prev": "السابق",
@@ -306,10 +310,14 @@
     "partyChatPlaceholder": "اكتب رسالة للغرفة…",
     "partyChatEmpty": "لا توجد رسائل بعد. أرسل تحية!",
     "partyChatSend": "إرسال",
-    "hlsEnglish": "HLS 1 · إنجليزي كامل",
-    "hlsLocaleDub": "HLS 2 · مدبلج ({lang})",
-    "hlsLocaleSub": "HLS 3 · مترجم ({lang})",
-    "markWatched": "تحديد كمشاهد"
+    "hlsEnglish": "HLS 1 · ياباني نقي + ترجمة ({lang})",
+    "hlsLocaleDub": "HLS 2 · دبلجة إنجليزية (بدون ترجمة)",
+    "hlsLocaleSub": "HLS 3 · ياباني نقي + {lang} VTT",
+    "markWatched": "تحديد كمشاهد",
+    "hlsRaw1": "HLS 4 · ياباني خام 1 (بدون ترجمة)",
+    "hlsRaw2": "HLS 5 · ياباني خام 2 (مرآة نقية)",
+    "subLangUnavailable": "ترجمة {lang} غير متوفرة لهذه الحلقة — اختر لغة أخرى أو ارفع ملف .SRT/.VTT.",
+    "hlsRawClean": "HLS 1 · ياباني أصلي نظيف (بلا ترجمة)"
   },
   "sorts": {
     "popular": "شائع",
@@ -333,7 +341,9 @@
     "legalTitle": "دون استضافة وحماية DMCA",
     "legalBody": "Anime Loft واجهة مفتوحة المصدر بترخيص MIT ولا تخزّن أو تنشر أي ملفات فيديو أو صوت أو مانجا. راجع DMCA.md.",
     "creditsTitle": "الواجهات العامة والشكر",
-    "creditsBody": "مدعوم عبر AniList GraphQL وMangaDex وJikan / MyAnimeList وKitsu وAniSkip وAniZip وOpenSubtitles."
+    "creditsBody": "مدعوم عبر AniList GraphQL وMangaDex وJikan / MyAnimeList وKitsu وAniSkip وAniZip وOpenSubtitles.",
+    "hlsShowcaseTitle": "معمارية HLS 1–5 وواجهات API",
+    "hlsShowcaseBody": "فصل حقيقي بين البث الياباني النقي، والدبلجة الإنجليزية الموثقة بدون ترجمة تلقائية، وملفات WebVTT الخارجية."
   },
   "notfound": {
     "title": "هذه الصفحة ضلت الطريق",
@@ -624,5 +634,57 @@
     "downloadChapter": "حفظ بدون إنترنت",
     "offlineReady": "محفوظ بدون إنترنت"
   },
-  "footerLegal": "واجهة مفتوحة المصدر غير ربحية (MIT). لا نستضيف أي ملفات فيديو أو مانجا على خوادمنا — جميع البيانات من واجهات عامة ومصادر خارجية."
+  "footerLegal": "واجهة مفتوحة المصدر غير ربحية (MIT). لا نستضيف أي ملفات فيديو أو مانجا على خوادمنا — جميع البيانات من واجهات عامة ومصادر خارجية.",
+  "guardian": {
+    "title": "Loft Guardian · المراقب والمساعد 24/7",
+    "subtitle": "فحص مباشر للـ API، إشعارات الصيانة حسب القسم، التحديثات، والإصلاح بنقرة واحدة.",
+    "openHelper": "مساعد 24/7",
+    "retest": "إعادة فحص API",
+    "checking": "جارٍ الفحص…",
+    "close": "إغلاق",
+    "allHealthy": "جميع الأنظمة الأساسية متصلة وتعمل بشكل طبيعي.",
+    "degradedNotice": "الموقع يعمل · بعض الخوادم الثانوية بطيئة (الاحتياطي نشط).",
+    "outageBanner": "تم رصد عطل في خدمة خارجية. افتح مساعد 24/7 للتفاصيل.",
+    "maintenanceBanner": "صيانة مجدولة في: {sections}. بقية الأقسام تعمل بشكل طبيعي.",
+    "maintenanceActiveTab": "إشعار صيانة في هذا القسم ({sections}).",
+    "changelogTitle": "ما يعمل حاليًا والجديد في v{v}",
+    "maintenanceTitle": "إشعارات الصيانة حسب القسم (معاينة)",
+    "maintenanceDesc": "معاينة شريط الصيانة محليًا أو نسخ متغير البيئة لـ Vercel.",
+    "repairTitle": "أدوات الإصلاح التلقائي بنقرة واحدة",
+    "clearCaches": "مسح الكاش و SW",
+    "resetPlayer": "إعادة ضبط المشغل/HLS",
+    "copyReport": "نسخ تقرير التشخيص (.json)",
+    "copiedReport": "تم نسخ التقرير!",
+    "cacheRepairDone": "تم تحديث ذاكرة التخزين المؤقت و Service Worker بنجاح!",
+    "playerResetDone": "تمت استعادة إعدادات المشغل و HLS الافتراضية.",
+    "services": {
+      "anilist": "فهرس AniList GraphQL",
+      "hls": "بثوث HLS / VidNest",
+      "subtitles": "ترجمات WebVTT (12 لغة)",
+      "manga": "مانجا ومانهوا (MangaDex)",
+      "aniskip": "AniSkip (تخطي الشارة)",
+      "oauth": "Discord & AniList OAuth"
+    },
+    "changelog": {
+      "fullscreenTitle": "إخفاء تلقائي بملء الشاشة ولمس محسّن",
+      "fullscreenDesc": "تختفي الأشرطة تلقائيًا؛ لمسة واحدة لإظهار/إخفاء التحكم ولمستان ±15 ثانية.",
+      "tracksTitle": "صوت و 12 لغة بأسلوب VidNest",
+      "tracksDesc": "بثوث نقية بدون ترجمة مدمجة مع مبدّل صوت و 12 لغة VTT.",
+      "mangaApiTitle": "تعزيز API فصول المانجا",
+      "mangaApiDesc": "مطابقة عبر MAL ID والعناوين التقريبية على MangaDex و WeebCentral.",
+      "responsiveTitle": "تحسين الهاتف والتلفاز و 10 سمات",
+      "responsiveDesc": "وضوح الواجهة في السمة الفاتحة، بطاقات منظمة وتركيز أوضح للتلفاز.",
+      "guardianTitle": "مراقب 24/7 وتنبيهات GitHub",
+      "guardianDesc": "فحص تلقائي كل 6 ساعات للمسارات مع أدوات إصلاح فورية."
+    },
+    "sections": {
+      "home": "الرئيسية",
+      "browse": "استكشاف",
+      "watch": "المشغل",
+      "manga": "مانجا",
+      "schedule": "الجدول",
+      "list": "قائمتي",
+      "accounts": "الإعدادات"
+    }
+  }
 }

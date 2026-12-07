@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { ArrowLeft, BookOpen, Star, User } from 'lucide-react';
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
@@ -18,6 +19,27 @@ function originKind(country: string | null): string {
   if (country === 'KR') return 'Manhwa';
   if (country === 'CN') return 'Manhua';
   return 'Mangá';
+}
+
+export async function generateMetadata({
+  params: { locale, id }
+}: {
+  params: { locale: string; id: string };
+}): Promise<Metadata> {
+  const manga = await getMangaDetail(Number(id));
+  if (!manga) return { title: 'Manga not found — Anime Loft' };
+  const title = titleOf(manga, locale);
+  const desc = cleanDescription(manga.description).slice(0, 160);
+  const cover = coverOf(manga);
+  return {
+    title: `${title} — Anime Loft`,
+    description: desc || `Read ${title} on Anime Loft.`,
+    openGraph: {
+      title: `${title} — Anime Loft`,
+      description: desc || undefined,
+      images: cover ? [{ url: cover }] : undefined
+    }
+  };
 }
 
 export default async function MangaDetailPage({

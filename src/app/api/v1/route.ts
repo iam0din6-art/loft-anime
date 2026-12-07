@@ -15,14 +15,16 @@ export async function GET(req: NextRequest) {
       sources: [
         'AniList GraphQL',
         'MangaDex',
+        'WeebCentral Full-Chapter Index',
         'Ani.zip',
+        'Cinemeta IMDb',
         'Kitsu',
         'Jikan / MyAnimeList',
         'Simkl',
         'AniSkip',
-        'OpenSubtitles Community',
+        'OpenSubtitles Stremio v3',
         'Embed Prober',
-        'AniWatch HLS'
+        'HiAnime Clean Raw HLS (1–5)'
       ],
       endpoints: {
         search: {
