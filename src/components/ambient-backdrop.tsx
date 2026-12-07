@@ -408,7 +408,58 @@ export function AmbientBackdrop() {
 
       if (holiday === 'valentines') {
         const heartPalette = ['244, 63, 94', '251, 113, 133', '244, 114, 182'];
-        drawHeart(ctx, p.x, p.y, p.r, p.rot, heartPalette[p.tintIdx % 3], a * 0.88);
+        drawHeart(ctx, p.x, p.y, p.r, p.rot, heartPalette[p.tintIdx % 3], a * 0.9);
+        return;
+      }
+      if (holiday === 'lunar') {
+        const lunarPalette = ['239, 68, 68', '251, 191, 36', '245, 158, 11'];
+        if (p.tintIdx % 2 === 0) {
+          drawConfetti(ctx, p.x, p.y, p.r, p.rot, lunarPalette[p.tintIdx % 3], a * 0.9);
+          return;
+        }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(251, 191, 36, ${a.toFixed(3)})`;
+        ctx.fill();
+        return;
+      }
+      if (holiday === 'junina') {
+        const emberPalette = ['251, 146, 60', '251, 191, 36', '249, 115, 22'];
+        const rgb = emberPalette[p.tintIdx % 3];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.24).toFixed(3)})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+        ctx.fill();
+        return;
+      }
+      if (holiday === 'halloween') {
+        const spookyPalette = ['249, 115, 22', '168, 85, 247', '253, 224, 71'];
+        const rgb = spookyPalette[p.tintIdx % 3];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.2).toFixed(3)})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+        ctx.fill();
+        return;
+      }
+      if (holiday === 'tanabata') {
+        const starPalette = ['56, 189, 248', '253, 224, 71', '192, 132, 252'];
+        const rgb = starPalette[p.tintIdx % 3];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 0.9, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+        ctx.fill();
         return;
       }
       if (holiday === 'carnival' || holiday === 'newyear' || holiday === 'childrens') {
@@ -467,12 +518,15 @@ export function AmbientBackdrop() {
 
       const opacityScale = isLight ? 0.56 : 1;
       const falling =
-        season === 'winter' ||
-        season === 'spring' ||
-        season === 'autumn' ||
-        holiday === 'christmas' ||
-        holiday === 'carnival' ||
-        holiday === 'newyear';
+        holiday === 'junina' || holiday === 'valentines' || holiday === 'tanabata'
+          ? false
+          : holiday === 'christmas' ||
+              holiday === 'carnival' ||
+              holiday === 'newyear' ||
+              holiday === 'lunar' ||
+              holiday === 'childrens'
+            ? true
+            : season === 'winter' || season === 'spring' || season === 'autumn';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -721,19 +775,60 @@ export function AmbientBackdrop() {
           </>
         )}
 
-        {/* Halloween corner pumpkin & bats */}
+        {/* Halloween: Crescent Moon + Flying Bats + Corner Pumpkin */}
         {activeHoliday === 'halloween' && (
-          <svg viewBox="0 0 140 120" className="pointer-events-none fixed bottom-2 end-3 h-24 w-28 opacity-50">
-            <ellipse cx="70" cy="84" rx="34" ry="26" fill="rgba(234,88,12,0.55)" />
-            <rect x="65" y="50" width="10" height="12" rx="2" fill="rgba(22,101,52,0.8)" />
-            <polygon points="52,78 60,72 62,82" fill="rgba(253,224,71,0.85)" />
-            <polygon points="88,78 80,72 78,82" fill="rgba(253,224,71,0.85)" />
-            <path d="M52 94 Q70 104 88 94" stroke="rgba(253,224,71,0.85)" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <>
+            <svg viewBox="0 0 180 120" className="pointer-events-none fixed end-3 top-16 h-24 w-36 opacity-50">
+              <circle cx="136" cy="40" r="22" fill="rgba(253,224,71,0.72)" />
+              <circle cx="145" cy="34" r="19" fill="rgb(var(--c-bg))" />
+              <path d="M36 44 Q46 34 54 44 Q62 34 72 44 Q60 48 54 54 Q48 48 36 44 Z" fill="rgba(168,85,247,0.65)" />
+              <path d="M74 68 Q82 60 88 68 Q94 60 102 68 Q92 71 88 76 Q84 71 74 68 Z" fill="rgba(249,115,22,0.55)" />
+            </svg>
+            <svg viewBox="0 0 140 120" className="pointer-events-none fixed bottom-2 end-3 h-24 w-28 opacity-55">
+              <ellipse cx="70" cy="84" rx="34" ry="26" fill="rgba(234,88,12,0.6)" />
+              <rect x="65" y="50" width="10" height="12" rx="2" fill="rgba(22,101,52,0.85)" />
+              <polygon points="52,78 60,72 62,82" fill="rgba(253,224,71,0.9)" />
+              <polygon points="88,78 80,72 78,82" fill="rgba(253,224,71,0.9)" />
+              <path d="M52 94 Q70 104 88 94" stroke="rgba(253,224,71,0.9)" strokeWidth="4" fill="none" strokeLinecap="round" />
+            </svg>
+          </>
+        )}
+
+        {/* Tanabata: Bamboo Branch with Colorful Tanzaku Wish Strips */}
+        {activeHoliday === 'tanabata' && (
+          <svg viewBox="0 0 180 180" className="pointer-events-none fixed bottom-2 end-2 h-36 w-36 opacity-55">
+            <path d="M168 178 Q128 118 52 38" stroke="rgba(52,211,153,0.72)" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+            <path d="M120 112 Q88 94 64 98" stroke="rgba(52,211,153,0.6)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <rect x="62" y="98" width="14" height="34" rx="2" fill="rgba(56,189,248,0.72)" />
+            <rect x="92" y="80" width="14" height="32" rx="2" fill="rgba(244,114,182,0.72)" />
+            <rect x="122" y="114" width="14" height="30" rx="2" fill="rgba(251,191,36,0.75)" />
+            <polygon points="44,24 47,32 56,32 49,37 51,45 44,40 37,45 39,37 32,32 41,32" fill="rgba(253,224,71,0.88)" />
+          </svg>
+        )}
+
+        {/* Festa Junina: Glowing Paper Balloon Silhouette */}
+        {activeHoliday === 'junina' && (
+          <svg viewBox="0 0 120 140" className="pointer-events-none fixed bottom-2 end-3 h-28 w-24 opacity-50">
+            <polygon points="60,10 92,48 76,96 44,96 28,48" fill="rgba(249,115,22,0.55)" stroke="rgba(251,191,36,0.85)" strokeWidth="2" />
+            <polygon points="60,10 76,48 60,96 44,48" fill="rgba(251,191,36,0.45)" />
+            <rect x="50" y="96" width="20" height="8" rx="2" fill="rgba(239,68,68,0.75)" />
+            <path d="M48 106 L44 128 M60 106 L60 132 M72 106 L76 128" stroke="rgba(251,191,36,0.65)" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        )}
+
+        {/* Children's Day: Paper Airplane & Sparkling Stars */}
+        {activeHoliday === 'childrens' && (
+          <svg viewBox="0 0 160 120" className="pointer-events-none fixed bottom-4 end-4 h-24 w-32 opacity-50">
+            <path d="M12 96 Q48 82 78 68" stroke="rgba(56,189,248,0.55)" strokeWidth="2.5" strokeDasharray="5 5" fill="none" />
+            <polygon points="78,56 144,34 106,82 96,64" fill="rgba(56,189,248,0.75)" />
+            <polygon points="78,56 144,34 96,64" fill="rgba(251,191,36,0.7)" />
+            <circle cx="38" cy="40" r="4" fill="rgba(253,224,71,0.85)" />
+            <circle cx="122" cy="86" r="3.5" fill="rgba(244,114,182,0.85)" />
           </svg>
         )}
       </div>
 
-      {/* Top Twinkling Christmas Lights (Pisca-pisca) OR Festa Junina Flags */}
+      {/* Top Twinkling Christmas Lights (Pisca-pisca) OR Festa Junina Flags OR Lunar Lanterns */}
       {activeHoliday === 'christmas' && (
         <div aria-hidden="true" className="loft-holiday-lights pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-around overflow-hidden px-2">
           {Array.from({ length: 18 }).map((_, idx) => (
@@ -751,12 +846,24 @@ export function AmbientBackdrop() {
           {Array.from({ length: 20 }).map((_, idx) => (
             <span
               key={idx}
-              className="h-4 w-3.5 opacity-80"
+              className="h-4 w-3.5 opacity-85"
               style={{
                 backgroundColor: ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#ec4899'][idx % 5],
                 clipPath: 'polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%)'
               }}
             />
+          ))}
+        </div>
+      )}
+
+      {activeHoliday === 'lunar' && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-x-4 top-0 z-50 flex justify-between overflow-hidden">
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className="loft-lantern-sway flex flex-col items-center" style={{ animationDelay: `${idx * 0.45}s` }}>
+              <span className="h-3 w-0.5 bg-amber-400/75" />
+              <span className="h-7 w-6 rounded-full border border-amber-300/70 bg-gradient-to-b from-red-500 to-rose-700 shadow-[0_4px_14px_rgba(239,68,68,0.55)]" />
+              <span className="h-2.5 w-0.5 bg-amber-300/80" />
+            </div>
           ))}
         </div>
       )}
@@ -770,13 +877,19 @@ export function AmbientBackdrop() {
               ? 'shadow-[inset_0_0_105px_rgba(239,68,68,0.28)]'
               : activeHoliday === 'newyear'
                 ? 'shadow-[inset_0_0_105px_rgba(251,191,36,0.34)]'
-                : activeSeason === 'winter'
-                  ? 'shadow-[inset_0_0_95px_rgba(186,230,253,0.36)]'
-                  : activeSeason === 'spring'
-                    ? 'shadow-[inset_0_0_95px_rgba(244,114,182,0.26)]'
-                    : activeSeason === 'autumn'
-                      ? 'shadow-[inset_0_0_95px_rgba(249,115,22,0.26)]'
-                      : 'shadow-[inset_0_0_95px_rgba(56,189,248,0.26)]'
+                : activeHoliday === 'halloween'
+                  ? 'shadow-[inset_0_0_105px_rgba(249,115,22,0.3)]'
+                  : activeHoliday === 'valentines'
+                    ? 'shadow-[inset_0_0_105px_rgba(244,63,94,0.3)]'
+                    : activeHoliday === 'lunar'
+                      ? 'shadow-[inset_0_0_105px_rgba(239,68,68,0.32)]'
+                      : activeSeason === 'winter'
+                        ? 'shadow-[inset_0_0_95px_rgba(186,230,253,0.36)]'
+                        : activeSeason === 'spring'
+                          ? 'shadow-[inset_0_0_95px_rgba(244,114,182,0.26)]'
+                          : activeSeason === 'autumn'
+                            ? 'shadow-[inset_0_0_95px_rgba(249,115,22,0.26)]'
+                            : 'shadow-[inset_0_0_95px_rgba(56,189,248,0.26)]'
           }`}
         />
       )}

@@ -653,6 +653,21 @@ html:not([data-entrance='off']) main.min-h-screen > div:first-child {
   animation: loftCoffeeSteam 3.6s ease-in-out infinite;
 }
 
+@keyframes loftLanternSway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.loft-lantern-sway {
+  transform-origin: top center;
+  animation: loftLanternSway 3.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loft-aurora-top,
   .loft-aurora-side {

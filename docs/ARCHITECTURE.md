@@ -1,6 +1,6 @@
 # Anime Loft Architecture & Repository Guide
 
-This document describes the layout, API v1 endpoints, player pipelines, 24/7 monitoring (`Loft Guardian`), and packaging workflows for **Anime Loft v2.6.2**.
+This document describes the layout, API v1 endpoints, player pipelines, 24/7 monitoring (`Loft Guardian`), and packaging workflows for **Anime Loft v2.6.3**.
 
 ---
 
@@ -73,4 +73,4 @@ This document describes the layout, API v1 endpoints, player pipelines, 24/7 mon
 
 - **In-App Diagnostics (`LoftGuardianModal`)**: Accessible from the Companion bubble (`Assistente 24/7`), Settings, Footer, and active Maintenance Banners. Probes `/api/v1/health`, summarizes current features, and includes 1-click browser self-repair (Service Worker/cache flush, HLS override reset, JSON diagnostic copy).
 - **Per-Tab Maintenance Notices**: Set `NEXT_PUBLIC_MAINTENANCE_SECTIONS=manga,watch` (comma-separated from `home,browse,watch,manga,schedule,list,accounts`) or test locally inside the Guardian modal. Other tabs remain unaffected while flagged tabs display a clear notice.
-- **Automated GitHub Actions Watchdog (`.github/workflows/site-monitor.yml`)**: Runs every 6 hours (`cron: '0 */6 * * *'`) against `ANIMELOFT_SITE_URL`, probing core pages and `/api/v1/health`, writing Markdown diagnostics to the workflow summary, and opening/auto-closing a `site-monitor` GitHub Issue on outage/recovery.
+- **Automated GitHub Actions Watchdog (`.github/workflows/site-monitor.yml`)**: Runs every 1 hour (`cron: '0 * * * *'`) against `ANIMELOFT_SITE_URL` (defaulting to `https://loft-anime.vercel.app`), probing core pages and `/api/v1/health`, writing Markdown diagnostics to the workflow summary, and opening/auto-closing a `site-monitor` GitHub Issue on outage/recovery.

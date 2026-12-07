@@ -43,16 +43,64 @@ export function isValidHolidayPref(value: string | null | undefined): value is H
   );
 }
 
+function getEasterSunday(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31); // 3 = March, 4 = April
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function isBrazilCarnival(now: Date): boolean {
+  const easter = getEasterSunday(now.getFullYear());
+  // Carnival Saturday (-50 days) through Ash Wednesday morning (-46 days -> Tuesday is -47)
+  const start = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 50);
+  const end = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 47);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return today >= start && today <= end;
+}
+
+const LUNAR_NEW_YEAR_DATES: Record<number, [number, number]> = {
+  2025: [1, 29],
+  2026: [2, 17],
+  2027: [2, 6],
+  2028: [1, 26],
+  2029: [2, 13],
+  2030: [2, 3],
+  2031: [1, 23],
+  2032: [2, 11]
+};
+
+function isLunarNewYear(now: Date): boolean {
+  const entry = LUNAR_NEW_YEAR_DATES[now.getFullYear()];
+  if (!entry) return false;
+  const lny = new Date(now.getFullYear(), entry[0] - 1, entry[1]);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((today.getTime() - lny.getTime()) / 86400000);
+  return diffDays >= -1 && diffDays <= 1;
+}
+
 /**
  * Resolves the active commemorative event based on local date/time:
  * - Dec 24 from 23:00 onwards & all of Dec 25 -> 'christmas'
  * - Dec 31 & Jan 1 -> 'newyear'
+ * - Dynamic Lunar New Year window -> 'lunar'
  * - Jun 12 (Brazil Dia dos Namorados) & Feb 14 -> 'valentines'
+ * - Dynamic Brazil Carnival Saturday–Tuesday -> 'carnival'
+ * - May 5 (Children's Day) & Oct 12 (Dia das Crianças Brazil) -> 'childrens'
  * - Jun 23–25 (São João / Festa Junina) -> 'junina'
  * - Jul 7 (Tanabata) -> 'tanabata'
- * - Oct 12 (Dia das Crianças Brazil) & May 5 (Children's Day) -> 'childrens'
  * - Oct 31 -> 'halloween'
- * - Carnival window (mid-Feb) & Lunar New Year (late Jan / early Feb)
  */
 export function resolveHoliday(pref: HolidayPref = 'auto', now: Date = new Date()): HolidayId | null {
   if (pref === 'off') return null;
@@ -72,19 +120,9 @@ export function resolveHoliday(pref: HolidayPref = 'auto', now: Date = new Date(
     return 'newyear';
   }
 
-  // Lunar New Year window
-  if ((month === 1 && day >= 28 && day <= 30) || (month === 2 && day >= 16 && day <= 18)) {
-    return 'lunar';
-  }
-
   // Valentine's Day (Global) & Dia dos Namorados (Brazil)
   if ((month === 2 && day === 14) || (month === 6 && day === 12)) {
     return 'valentines';
-  }
-
-  // Brazil Carnival window
-  if (month === 2 && day >= 15 && day <= 18) {
-    return 'carnival';
   }
 
   // Children's Day (JP/KR May 5 & Brazil Oct 12)
@@ -105,6 +143,16 @@ export function resolveHoliday(pref: HolidayPref = 'auto', now: Date = new Date(
   // Halloween
   if (month === 10 && day === 31) {
     return 'halloween';
+  }
+
+  // Dynamic Brazil Carnival (Sat–Tue before Ash Wednesday)
+  if (isBrazilCarnival(now)) {
+    return 'carnival';
+  }
+
+  // Dynamic Lunar New Year window
+  if (isLunarNewYear(now)) {
+    return 'lunar';
   }
 
   return null;
