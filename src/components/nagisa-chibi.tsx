@@ -37,6 +37,7 @@ export interface CompanionMeta {
   id: CompanionId;
   name: string;
   src: string;
+  sweaterSrc: string;
   aspectClass: string;
   crownX: number;
   crownY: number;
@@ -51,6 +52,7 @@ export const COMPANIONS: readonly CompanionMeta[] = [
     id: 'nagisa',
     name: 'Nagisa Kubo',
     src: '/assets/nagisa-kubo.png',
+    sweaterSrc: '/assets/nagisa-kubo-sweater.png',
     aspectClass: 'aspect-[193/289]',
     crownX: 98,
     crownY: 2,
@@ -63,6 +65,7 @@ export const COMPANIONS: readonly CompanionMeta[] = [
     id: 'sora',
     name: 'Sora',
     src: '/assets/companions/sora.png',
+    sweaterSrc: '/assets/companions/sora-sweater.png',
     aspectClass: 'aspect-[193/289]',
     crownX: 97,
     crownY: 7,
@@ -75,6 +78,7 @@ export const COMPANIONS: readonly CompanionMeta[] = [
     id: 'ren',
     name: 'Ren',
     src: '/assets/companions/ren.png',
+    sweaterSrc: '/assets/companions/ren-sweater.png',
     aspectClass: 'aspect-[193/289]',
     crownX: 95,
     crownY: 7,
@@ -87,6 +91,7 @@ export const COMPANIONS: readonly CompanionMeta[] = [
     id: 'mochi',
     name: 'Mochi',
     src: '/assets/companions/mochi.png',
+    sweaterSrc: '/assets/companions/mochi-sweater.png',
     aspectClass: 'aspect-[193/289]',
     crownX: 101,
     crownY: 2,
@@ -137,6 +142,8 @@ export function NagisaChibi({
   const dxNeck = meta.neckX - 95;
   const dyNeck = meta.neckY - 158;
 
+  const activeSrc = accessory === 'sweater' ? meta.sweaterSrc : meta.src;
+
   return (
     <span
       className={`relative inline-flex ${SIZE_CLASSES[size]} ${meta.aspectClass} shrink-0 items-end justify-center select-none ${className}`}
@@ -147,8 +154,8 @@ export function NagisaChibi({
       {/* Crisp cel-shaded Chibi Companion transparent PNG (strictly locked 193:289 proportions) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        key={meta.src}
-        src={meta.src}
+        key={activeSrc}
+        src={activeSrc}
         alt={meta.name}
         width={193}
         height={289}
@@ -159,7 +166,7 @@ export function NagisaChibi({
       />
 
       {/* Landmark-calibrated Accessory Overlay matching each companion's crown, eyes & neck */}
-      {accessory !== 'classic' && (
+      {accessory !== 'classic' && accessory !== 'sweater' && (
         <svg
           key={`${meta.id}-${accessory}`}
           viewBox="0 0 193 289"
@@ -168,87 +175,6 @@ export function NagisaChibi({
           className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
           aria-hidden="true"
         >
-          {/* Cozy Nordic Cable-Knit Winter Sweater */}
-          {accessory === 'sweater' && (
-            <g transform={`translate(${dxNeck}, ${dyNeck})`}>
-              {/* Cozy lower sleeves covering cardigan cuffs while letting cheek hair drape naturally */}
-              <path
-                d="M56 188 L22 241 Q36 251 59 249 L68 206 Z"
-                fill="#9f1239"
-                stroke="#4c0519"
-                strokeWidth="2.8"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M134 188 L168 241 Q154 251 131 249 L122 206 Z"
-                fill="#9f1239"
-                stroke="#4c0519"
-                strokeWidth="2.8"
-                strokeLinejoin="round"
-              />
-              {/* Main knitted sweater torso */}
-              <path
-                d="M60 169 Q95 162 130 169 L136 206 L128 256 Q95 262 62 256 L54 206 Z"
-                fill="#be123c"
-                stroke="#4c0519"
-                strokeWidth="2.9"
-                strokeLinejoin="round"
-              />
-              {/* Subtle vertical cable-knit shadow ribs */}
-              <path
-                d="M78 184 V246 M95 182 V246 M112 184 V246"
-                stroke="#881337"
-                strokeWidth="2"
-                strokeLinecap="round"
-                opacity="0.48"
-              />
-              {/* Fair-Isle cream snowflake knit chest band */}
-              <path d="M59 198 Q95 204 131 198" stroke="#fff1f2" strokeWidth="2.4" strokeDasharray="4 4" fill="none" />
-              <path d="M58 214 Q95 220 132 214" stroke="#fff1f2" strokeWidth="2.4" strokeDasharray="4 4" fill="none" />
-              {/* Center snowflake crystal motif */}
-              <g stroke="#fff1f2" strokeWidth="2" strokeLinecap="round">
-                <path d="M95 198 V215 M87 206.5 H103 M89.5 201 L100.5 212 M100.5 201 L89.5 212" />
-              </g>
-              {/* Cream ribbed cuffs */}
-              <path
-                d="M22 237 Q40 245 59 242 L58 250 Q38 253 21 246 Z"
-                fill="#fff1f2"
-                stroke="#4c0519"
-                strokeWidth="2.4"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M168 237 Q150 245 131 242 L132 250 Q152 253 169 246 Z"
-                fill="#fff1f2"
-                stroke="#4c0519"
-                strokeWidth="2.4"
-                strokeLinejoin="round"
-              />
-              {/* Cream ribbed bottom hem */}
-              <path
-                d="M61 249 Q95 256 129 249 L128 258 Q95 264 62 258 Z"
-                fill="#fff1f2"
-                stroke="#4c0519"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-              />
-              {/* Plush folded turtleneck collar */}
-              <path
-                d="M72 153 Q95 161 118 153 C122 162, 120 173, 114 176 Q95 182 76 176 C70 173, 68 162, 72 153 Z"
-                fill="#fff1f2"
-                stroke="#4c0519"
-                strokeWidth="2.8"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M82 158 V173 M91 160 V176 M99 160 V176 M108 158 V173"
-                stroke="#fecdd3"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-              />
-            </g>
-          )}
-
           {/* Cat Ears (crown) + Bell Choker (neck) */}
           {accessory === 'cat' && (
             <g>

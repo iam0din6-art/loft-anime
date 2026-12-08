@@ -39,7 +39,9 @@ function formatCountdown(targetSec: number, nowMs: number, airedLabel: string): 
 export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
   const locale = useLocale();
   const t = useTranslations('schedule');
+  const tTabs = useTranslations('tabs');
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'aired'>('all');
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 60000);
@@ -76,7 +78,15 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
     return map;
   }, [days, items]);
 
-  const activeItems = grouped[selectedDay] ?? [];
+  const dayItems = useMemo(() => grouped[selectedDay] ?? [], [grouped, selectedDay]);
+  const activeItems = useMemo(() => {
+    if (statusFilter === 'all') return dayItems;
+    return dayItems.filter((it) => {
+      const isAired = it.airingAt * 1000 <= nowMs;
+      return statusFilter === 'aired' ? isAired : !isAired;
+    });
+  }, [dayItems, statusFilter, nowMs]);
+
   const timeFmt = useMemo(
     () => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
     [locale]
@@ -84,35 +94,56 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
 
   return (
     <div className="space-y-6">
-      {/* Crunchyroll-style 7-Day Simulcast Tabs */}
-      <div
-        role="tablist"
-        aria-label={t('title')}
-        className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1"
-      >
-        {days.map((d) => {
-          const active = d.key === selectedDay;
-          const count = grouped[d.key]?.length ?? 0;
-          return (
-            <button
-              key={d.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setSelectedDay(d.key)}
-              className={`flex min-h-[54px] min-w-[92px] shrink-0 flex-col items-center justify-center rounded-2xl border px-4 py-2 transition-colors ${
-                active
-                  ? 'border-accent-hi bg-accent text-white shadow-md'
-                  : 'border-line/20 bg-surface/80 text-muted hover:bg-raised hover:text-text'
-              }`}
-            >
-              <span className="text-xs font-bold uppercase tracking-wide">{d.weekday}</span>
-              <span className={`text-[11px] tabular-nums ${active ? 'text-white/90' : 'text-muted'}`}>
-                {d.dateLabel} · {count}
-              </span>
-            </button>
-          );
-        })}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* 7-Day Simulcast Tabs */}
+        <div
+          role="tablist"
+          aria-label={t('title')}
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1"
+        >
+          {days.map((d) => {
+            const active = d.key === selectedDay;
+            const count = grouped[d.key]?.length ?? 0;
+            return (
+              <button
+                key={d.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedDay(d.key)}
+                className={`flex min-h-[54px] min-w-[92px] shrink-0 flex-col items-center justify-center rounded-2xl border px-4 py-2 transition-colors ${
+                  active
+                    ? 'border-accent-hi bg-accent text-white shadow-md'
+                    : 'border-line/20 bg-surface/80 text-muted hover:bg-raised hover:text-text'
+                }`}
+              >
+                <span className="text-xs font-bold uppercase tracking-wide">{d.weekday}</span>
+                <span className={`text-[11px] tabular-nums ${active ? 'text-white/90' : 'text-muted'}`}>
+                  {d.dateLabel} · {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* All / Upcoming / Aired Filter */}
+        <div className="inline-flex shrink-0 self-start rounded-xl border border-line/20 bg-surface/80 p-1">
+          {(['all', 'upcoming', 'aired'] as const).map((mode) => {
+            const label = mode === 'all' ? tTabs('all') : mode === 'upcoming' ? tTabs('upcoming') : t('aired');
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setStatusFilter(mode)}
+                className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  statusFilter === mode ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {!activeItems.length ? (
@@ -150,19 +181,21 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
                 </Link>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-raised px-2 py-0.5 tabular-nums text-text">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+                    <span className="inline-flex items-center gap-1 text-text">
                       <Clock className="h-3 w-3 text-accent-hi" aria-hidden="true" />
                       {timeStr}
                     </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 tabular-nums ${
-                        aired ? 'bg-emerald-500/15 text-emerald-400' : 'bg-accent/15 text-accent-hi'
-                      }`}
-                    >
+                    <span className="text-muted/60">·</span>
+                    <span className={aired ? 'text-emerald-400' : 'text-accent-hi'}>
                       {statusText}
                     </span>
-                    {it.score && <span className="tabular-nums text-amber-400">★ {it.score}</span>}
+                    {it.score && (
+                      <>
+                        <span className="text-muted/60">·</span>
+                        <span className="text-amber-400">★ {it.score}</span>
+                      </>
+                    )}
                   </div>
 
                   <Link

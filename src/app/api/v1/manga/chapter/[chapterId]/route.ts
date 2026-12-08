@@ -7,17 +7,100 @@ export const fetchCache = 'force-no-store';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WC_CH_RE = /^wc:([0-9a-zA-Z]{16,40})$/;
 const MP_CH_RE = /^mp:([0-9-]+\/[a-z0-9-]+)$/i;
+const AS_CH_RE = /^as:([a-z0-9-]+):(\d+(?:\.\d+)?)$/i;
+const MK_CH_RE = /^mk:([a-z0-9-]+\.\d+\/[a-z0-9._-]+)$/i;
 
 export async function GET(_req: NextRequest, { params }: { params: { chapterId: string } }) {
   const chapterId = (params.chapterId || '').trim();
   const wcMatch = WC_CH_RE.exec(chapterId);
   const mpMatch = MP_CH_RE.exec(chapterId);
+  const asMatch = AS_CH_RE.exec(chapterId);
+  const mkMatch = MK_CH_RE.exec(chapterId);
 
-  if (!UUID_RE.test(chapterId) && !wcMatch && !mpMatch) {
+  if (!UUID_RE.test(chapterId) && !wcMatch && !mpMatch && !asMatch && !mkMatch) {
     return NextResponse.json({ error: 'Invalid chapter ID' }, { status: 400 });
   }
 
   try {
+    if (asMatch) {
+      const [, slug, chapNum] = asMatch;
+      const asRes = await fetch(
+        `https://api.asurascans.com/api/series/${encodeURIComponent(slug)}/chapters/${encodeURIComponent(chapNum)}`,
+        {
+          cache: 'no-store',
+          headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/2.0' },
+          signal: AbortSignal.timeout(8000)
+        }
+      );
+
+      if (!asRes.ok) {
+        return NextResponse.json({ error: 'Chapter server unavailable' }, { status: 502 });
+      }
+
+      const asJson = (await asRes.json()) as {
+        data?: { chapter?: { pages?: Array<{ url?: string }> } };
+      };
+      const pages: string[] = [];
+      const seen = new Set<string>();
+
+      for (const p of asJson?.data?.chapter?.pages || []) {
+        if (!p?.url) continue;
+        const safe = isSafeExternalHttpsUrl(p.url);
+        if (!safe || seen.has(safe.toString())) continue;
+        seen.add(safe.toString());
+        pages.push(`/api/v1/manga/image?url=${encodeURIComponent(safe.toString())}`);
+      }
+
+      if (!pages.length) {
+        return NextResponse.json({ error: 'No pages returned' }, { status: 502 });
+      }
+
+      return NextResponse.json(
+        { chapterId, pages, dataSaverPages: pages },
+        { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200' } }
+      );
+    }
+
+    if (mkMatch) {
+      const mkPath = mkMatch[1];
+      const mkRes = await fetch(`https://mangakatana.com/manga/${mkPath}`, {
+        cache: 'no-store',
+        headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://mangakatana.com/' },
+        signal: AbortSignal.timeout(8000)
+      });
+
+      if (!mkRes.ok) {
+        return NextResponse.json({ error: 'Chapter server unavailable' }, { status: 502 });
+      }
+
+      const html = await mkRes.text();
+      const thzqMatch = html.match(/var\s+thzq\s*=\s*\[([\s\S]*?)\];/);
+      const rawBlock = thzqMatch ? thzqMatch[1] : html;
+      const pages: string[] = [];
+      const seen = new Set<string>();
+
+      const urlRe = thzqMatch
+        ? /['"](https:\/\/[^'"]+)['"]/g
+        : /(https:\/\/i\d+\.mangakatana\.com\/[^"'\s<>]+)/g;
+
+      for (const m of rawBlock.matchAll(urlRe)) {
+        const raw = m[1];
+        const safe = isSafeExternalHttpsUrl(raw);
+        if (!safe || seen.has(safe.toString())) continue;
+        seen.add(safe.toString());
+        pages.push(`/api/v1/manga/image?url=${encodeURIComponent(safe.toString())}`);
+      }
+
+      if (!pages.length) {
+        return NextResponse.json({ error: 'No pages returned' }, { status: 502 });
+      }
+
+      return NextResponse.json(
+        { chapterId, pages, dataSaverPages: pages },
+        { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200' } }
+      );
+    }
+
     if (mpMatch) {
       const mpPath = mpMatch[1];
       const mpRes = await fetch(`https://mangapill.com/chapters/${mpPath}`, {

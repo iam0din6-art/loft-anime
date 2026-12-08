@@ -21,11 +21,43 @@ function isMangaPillHost(host: string): boolean {
   );
 }
 
+function isAsuraHost(host: string): boolean {
+  const lower = host.toLowerCase();
+  return lower === 'asurascans.com' || lower.endsWith('.asurascans.com');
+}
+
+function isMangaKatanaHost(host: string): boolean {
+  const lower = host.toLowerCase();
+  return lower === 'mangakatana.com' || lower.endsWith('.mangakatana.com');
+}
+
+function sniffRasterImageMime(bytes: Uint8Array): string | null {
+  if (bytes.length < 12) return null;
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return 'image/gif';
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  return null;
+}
+
 function isAllowedMangaImageHost(host: string): boolean {
   const lower = host.toLowerCase();
   return (
     isMangaDexHost(lower) ||
     isMangaPillHost(lower) ||
+    isAsuraHost(lower) ||
+    isMangaKatanaHost(lower) ||
     lower.endsWith('.anilist.co') ||
     lower === 'weebcentral.com' ||
     lower.endsWith('.weebcentral.com') ||
@@ -56,7 +88,11 @@ export async function GET(req: NextRequest) {
     ? 'https://mangadex.org/'
     : isMangaPillHost(parsed.hostname)
       ? 'https://mangapill.com/'
-      : 'https://weebcentral.com/';
+      : isAsuraHost(parsed.hostname)
+        ? 'https://asurascans.com/'
+        : isMangaKatanaHost(parsed.hostname)
+          ? 'https://mangakatana.com/'
+          : 'https://weebcentral.com/';
 
   try {
     const upstream = await fetch(parsed.toString(), {
@@ -79,11 +115,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Blocked redirect host' }, { status: 403 });
     }
 
-    const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
-    if (!contentType.startsWith('image/') || contentType.includes('svg')) {
-      return NextResponse.json({ error: 'Unsupported media type' }, { status: 415 });
-    }
-
+    const rawContentType = (upstream.headers.get('content-type') || '').toLowerCase();
     const contentLength = Number(upstream.headers.get('content-length') || 0);
     if (contentLength > MAX_BYTES) {
       return NextResponse.json({ error: 'Image too large' }, { status: 413 });
@@ -94,10 +126,19 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Image too large' }, { status: 413 });
     }
 
+    let servedType = rawContentType;
+    if (!servedType.startsWith('image/') || servedType.includes('svg')) {
+      const sniffed = sniffRasterImageMime(new Uint8Array(buf.slice(0, 16)));
+      if (!sniffed) {
+        return NextResponse.json({ error: 'Unsupported media type' }, { status: 415 });
+      }
+      servedType = sniffed;
+    }
+
     return new NextResponse(buf, {
       status: 200,
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': servedType,
         'Content-Length': String(buf.byteLength),
         'Cache-Control': 'public, max-age=86400, immutable',
         'X-Content-Type-Options': 'nosniff'

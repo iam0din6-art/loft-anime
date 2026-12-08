@@ -2,7 +2,8 @@ import { unstable_setRequestLocale, getTranslations } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { AnimeCard } from '@/components/anime-card';
-import { getSearch } from '@/lib/anilist';
+import { SearchResults } from '@/components/search-results';
+import { getMangaBrowse, getSearch, serverAdultEnabled, type MangaMedia, type Media } from '@/lib/anilist';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -18,16 +19,25 @@ export default async function SearchPage({
   const t = await getTranslations('search');
   const tb = await getTranslations('browse');
   const q = (searchParams.q || '').trim();
+  const adultEnabled = serverAdultEnabled();
 
-  let media: Awaited<ReturnType<typeof getSearch>> = [];
+  let animeList: Media[] = [];
+  let mangaList: MangaMedia[] = [];
   let failed = false;
+
   if (q) {
-    try {
-      media = await getSearch(q);
-    } catch {
+    const [animeRes, mangaRes] = await Promise.allSettled([
+      getSearch(q),
+      getMangaBrowse({ search: q, page: 1 })
+    ]);
+    if (animeRes.status === 'fulfilled') animeList = animeRes.value;
+    if (mangaRes.status === 'fulfilled') mangaList = mangaRes.value.media;
+    if (animeRes.status === 'rejected' && mangaRes.status === 'rejected') {
       failed = true;
     }
   }
+
+  const totalCount = animeList.length + mangaList.length;
 
   return (
     <>
@@ -36,8 +46,8 @@ export default async function SearchPage({
         <div className="wrap">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <h1 className="text-2xl font-semibold md:text-3xl">{q ? t('results', { q }) : t('title')}</h1>
-            {q && media.length > 0 && (
-              <span className="text-sm tabular-nums text-muted">{tb('titles', { n: media.length })}</span>
+            {q && totalCount > 0 && (
+              <span className="text-sm tabular-nums text-muted">{tb('titles', { n: totalCount })}</span>
             )}
           </div>
 
@@ -50,12 +60,19 @@ export default async function SearchPage({
                 {t('retry')}
               </Link>
             </div>
-          ) : media.length ? (
-            <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {media.map((m) => (
-                <AnimeCard key={m.id} media={m} locale={locale} />
-              ))}
-            </div>
+          ) : totalCount > 0 ? (
+            <SearchResults
+              animeCount={animeList.length}
+              animeGrid={
+                <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {animeList.map((m) => (
+                    <AnimeCard key={m.id} media={m} locale={locale} />
+                  ))}
+                </div>
+              }
+              mangaList={mangaList}
+              adultEnabled={adultEnabled}
+            />
           ) : (
             <div className="py-20 text-center text-muted">{t('noResults')}</div>
           )}

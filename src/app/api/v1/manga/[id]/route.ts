@@ -196,27 +196,38 @@ const EXTRA_VARIANT_PENALTY = [
   'official'
 ];
 
+function stripLeadingArticle(norm: string): string {
+  return norm.replace(/^(?:the|a|an)\s+/i, '').trim();
+}
+
 function scoreTitleCandidate(slug: string, normTargets: string[], compactTargets: string[]): number {
   const cleanSlug = normTitle(slug.replace(/-/g, ' '));
+  const cleanSlugNoArt = stripLeadingArticle(cleanSlug);
   const compactSlug = cleanSlug.replace(/\s+/g, '');
+  const compactSlugNoArt = cleanSlugNoArt.replace(/\s+/g, '');
   if (!cleanSlug) return -1;
-  const slugWords = cleanSlug.split(/\s+/).filter(Boolean);
+  const slugWords = cleanSlugNoArt.split(/\s+/).filter(Boolean);
 
   let best = -1;
   for (let i = 0; i < normTargets.length; i++) {
     const target = normTargets[i];
+    const targetNoArt = stripLeadingArticle(target);
     const targetCompact = compactTargets[i];
+    const targetCompactNoArt = targetNoArt.replace(/\s+/g, '');
     if (!target) continue;
     let s = 0;
-    if (cleanSlug === target) {
+    if (cleanSlug === target || (cleanSlugNoArt && cleanSlugNoArt === targetNoArt)) {
       s = 1000;
-    } else if (compactSlug === targetCompact && compactSlug.length >= 4) {
-      // Handles titles like "Onepunch-Man" vs "One-Punch Man"
+    } else if (
+      (compactSlug === targetCompact && compactSlug.length >= 4) ||
+      (compactSlugNoArt === targetCompactNoArt && compactSlugNoArt.length >= 4)
+    ) {
+      // Handles titles like "Onepunch-Man" vs "One-Punch Man" and "The Max Level Returner" vs "Max-Level Returner"
       s = 960;
-    } else if (cleanSlug.startsWith(`${target} `) || target.startsWith(`${cleanSlug} `)) {
-      s = 740 - Math.abs(cleanSlug.length - target.length) * 3;
+    } else if (cleanSlugNoArt.startsWith(`${targetNoArt} `) || targetNoArt.startsWith(`${cleanSlugNoArt} `)) {
+      s = 740 - Math.abs(cleanSlugNoArt.length - targetNoArt.length) * 3;
     } else {
-      const targetWords = target.split(/\s+/).filter(Boolean);
+      const targetWords = targetNoArt.split(/\s+/).filter(Boolean);
       if (targetWords.length >= 2) {
         const matched = targetWords.filter((w) => slugWords.includes(w)).length;
         const overlap = matched / targetWords.length;
@@ -246,10 +257,12 @@ function buildSearchQueries(titles: string[]): string[] {
       titles.flatMap((q) => {
         const noPos = q.replace(/['’]s\b/gi, '').trim();
         const noDash = q.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
-        return [q, noPos, noDash].filter((s) => s.length >= 2);
+        const noArt = q.replace(/^(?:the|a|an)\s+/i, '').trim();
+        const noArtNoDash = noDash.replace(/^(?:the|a|an)\s+/i, '').trim();
+        return [q, noPos, noDash, noArt, noArtNoDash].filter((s) => s.length >= 2);
       })
     )
-  ).slice(0, 5);
+  ).slice(0, 6);
 }
 
 async function fetchWeebCentralChapters(searchQueries: string[]): Promise<RawChapterRow[]> {
@@ -473,6 +486,232 @@ async function fetchMangaPillChapters(searchQueries: string[]): Promise<RawChapt
   }
 }
 
+interface AsuraSeriesItem {
+  slug?: string;
+  title?: string;
+  alt_titles?: string[];
+}
+
+interface AsuraChapterItem {
+  number?: number | string;
+  title?: string | null;
+  page_count?: number;
+  is_premium?: boolean;
+  published_at?: string | null;
+}
+
+async function fetchAsuraChapters(searchQueries: string[]): Promise<RawChapterRow[]> {
+  const normTargets = Array.from(new Set(searchQueries.map(normTitle).filter((s) => s.length >= 2)));
+  if (!normTargets.length) return [];
+  const compactTargets = normTargets.map((t) => t.replace(/\s+/g, ''));
+
+  try {
+    const queries = buildSearchQueries(searchQueries).slice(0, 4);
+    const results = await Promise.all(
+      queries.map(async (q) => {
+        try {
+          const r = await fetch(`https://api.asurascans.com/api/series?search=${encodeURIComponent(q)}`, {
+            cache: 'no-store',
+            headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/2.0' },
+            signal: AbortSignal.timeout(5000)
+          });
+          if (!r.ok) return [] as AsuraSeriesItem[];
+          const j = (await r.json()) as { data?: AsuraSeriesItem[] };
+          return Array.isArray(j.data) ? j.data : [];
+        } catch {
+          return [] as AsuraSeriesItem[];
+        }
+      })
+    );
+
+    let bestSlug: string | null = null;
+    let bestScore = 0;
+
+    for (const list of results) {
+      for (const item of list) {
+        if (!item.slug) continue;
+        const candidateNames = [item.title || '', item.slug, ...(item.alt_titles || [])].filter(Boolean);
+        for (const name of candidateNames) {
+          const score = scoreTitleCandidate(name, normTargets, compactTargets);
+          if (score > bestScore) {
+            bestScore = score;
+            bestSlug = item.slug;
+          }
+        }
+      }
+    }
+
+    if (!bestSlug || bestScore < 580) return [];
+
+    const chRes = await fetch(`https://api.asurascans.com/api/series/${encodeURIComponent(bestSlug)}/chapters`, {
+      cache: 'no-store',
+      headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/2.0' },
+      signal: AbortSignal.timeout(7000)
+    });
+    if (!chRes.ok) return [];
+
+    const chJson = (await chRes.json()) as { data?: AsuraChapterItem[] };
+    const list = Array.isArray(chJson.data) ? chJson.data : [];
+    const rows: RawChapterRow[] = [];
+    const seen = new Set<string>();
+
+    for (const ch of list) {
+      if (ch.number === undefined || ch.number === null) continue;
+      if (ch.is_premium && (ch.page_count ?? 0) === 0) continue;
+      const numStr = String(ch.number).trim();
+      if (!numStr || seen.has(`en:${numStr}`)) continue;
+      seen.add(`en:${numStr}`);
+
+      rows.push({
+        id: `as:${bestSlug}:${numStr}`,
+        chapter: numStr,
+        volume: null,
+        title: ch.title?.trim() || null,
+        lang: 'en',
+        pages: ch.page_count ?? 0,
+        group: 'AsuraScans',
+        publishedAt: ch.published_at || null
+      });
+    }
+
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchMangaKatanaChapters(searchQueries: string[]): Promise<RawChapterRow[]> {
+  const normTargets = Array.from(new Set(searchQueries.map(normTitle).filter((s) => s.length >= 2)));
+  if (!normTargets.length) return [];
+  const compactTargets = normTargets.map((t) => t.replace(/\s+/g, ''));
+
+  try {
+    const queries = buildSearchQueries(searchQueries).slice(0, 3);
+    let bestSeriesPath: string | null = null;
+    let bestSeriesHtml: string | null = null;
+    let bestScore = 0;
+
+    const searchResponses = await Promise.all(
+      queries.map(async (q) => {
+        try {
+          const r = await fetch(`https://mangakatana.com/?search=${encodeURIComponent(q)}&search_by=book_name`, {
+            cache: 'no-store',
+            redirect: 'follow',
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            signal: AbortSignal.timeout(5500)
+          });
+          if (!r.ok) return null;
+          return { url: r.url, html: await r.text() };
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    const candidateSlugs = new Set<string>();
+    for (const res of searchResponses) {
+      if (!res) continue;
+      const directMatch = res.url.match(/\/manga\/([a-z0-9-]+\.\d+)/i);
+      if (directMatch) {
+        const h1 = res.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, '').trim() || directMatch[1];
+        const score = Math.max(
+          scoreTitleCandidate(h1, normTargets, compactTargets),
+          scoreTitleCandidate(directMatch[1].replace(/\.\d+$/, ''), normTargets, compactTargets)
+        );
+        if (score > bestScore) {
+          bestScore = score;
+          bestSeriesPath = directMatch[1];
+          bestSeriesHtml = res.html;
+        }
+        continue;
+      }
+
+      for (const m of res.html.matchAll(/href="(?:https:\/\/mangakatana\.com)?\/manga\/([a-z0-9-]+\.\d+)"/gi)) {
+        const slugId = m[1];
+        const slugOnly = slugId.replace(/\.\d+$/, '');
+        if (scoreTitleCandidate(slugOnly, normTargets, compactTargets) >= 580) {
+          candidateSlugs.add(slugId);
+        }
+      }
+    }
+
+    if ((!bestSeriesPath || bestScore < 600) && candidateSlugs.size > 0) {
+      const topCandidates = Array.from(candidateSlugs).slice(0, 3);
+      const probed = await Promise.all(
+        topCandidates.map(async (slugId) => {
+          try {
+            const r = await fetch(`https://mangakatana.com/manga/${slugId}`, {
+              cache: 'no-store',
+              headers: { 'User-Agent': 'Mozilla/5.0' },
+              signal: AbortSignal.timeout(6000)
+            });
+            if (!r.ok) return null;
+            const html = await r.text();
+            const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, '').trim() || '';
+            const score = Math.max(
+              scoreTitleCandidate(h1, normTargets, compactTargets),
+              scoreTitleCandidate(slugId.replace(/\.\d+$/, ''), normTargets, compactTargets)
+            );
+            return { slugId, html, score };
+          } catch {
+            return null;
+          }
+        })
+      );
+      for (const item of probed) {
+        if (item && item.score > bestScore) {
+          bestScore = item.score;
+          bestSeriesPath = item.slugId;
+          bestSeriesHtml = item.html;
+        }
+      }
+    }
+
+    if (!bestSeriesPath || !bestSeriesHtml || bestScore < 580) return [];
+
+    const rows: RawChapterRow[] = [];
+    const seen = new Set<string>();
+    const escPath = bestSeriesPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const linkRe = new RegExp(
+      `<a[^>]+href="(?:https:\\/\\/mangakatana\\.com)?\\/manga\\/${escPath}\\/([a-z0-9._-]+)"[^>]*>([\\s\\S]*?)<\\/a>`,
+      'gi'
+    );
+
+    let match: RegExpExecArray | null;
+    while ((match = linkRe.exec(bestSeriesHtml)) !== null) {
+      const chapSlug = match[1];
+      if (!chapSlug || /^(?:fc|download|comment|bookmark)$/i.test(chapSlug)) continue;
+      const rawText = match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const numMatch =
+        chapSlug.match(/^c(?:h(?:apter)?)?[-_]?(\d+(?:\.\d+)?)/i) ||
+        rawText.match(/(?:chapter|ch\.?)\s*#?\s*(\d+(?:\.\d+)?)/i);
+      if (!numMatch) continue;
+      const chapterStr = numMatch[1];
+      if (seen.has(`en:${chapterStr}`)) continue;
+      seen.add(`en:${chapterStr}`);
+
+      const cleanTitle = rawText
+        .replace(/^(?:chapter|ch\.?)\s*#?\s*\d+(?:\.\d+)?\s*(?:\[[^\]]+\])?\s*[-:—–]?\s*/i, '')
+        .trim();
+
+      rows.push({
+        id: `mk:${bestSeriesPath}/${chapSlug}`,
+        chapter: chapterStr,
+        volume: null,
+        title: cleanTitle && !/^\d+(?:\.\d+)?$/.test(cleanTitle) ? cleanTitle : null,
+        lang: 'en',
+        pages: 0,
+        group: 'MangaKatana',
+        publishedAt: null
+      });
+    }
+
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const anilistId = Number(params.id);
   if (!Number.isInteger(anilistId) || anilistId <= 0) {
@@ -502,7 +741,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .map((t) => t.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s*:\s*.*$/, '').trim())
       .filter((t) => t.length >= 3);
 
-    const searchQueries = Array.from(new Set([...baseTitles, ...synonymTitles, ...trimmedTitles])).slice(0, 6);
+    const allCandidateTitles = Array.from(new Set([...baseTitles, ...synonymTitles, ...trimmedTitles]));
+    const searchQueries = allCandidateTitles.slice(0, 6);
+    const latinQueries = Array.from(
+      new Set(allCandidateTitles.filter((q) => !/[\u3040-\u30ff\u4e00-\u9faf\uac00-\ud7af]/.test(q)))
+    ).slice(0, 8);
 
     const contentRatings = allowAdult
       ? ['safe', 'suggestive', 'erotica', 'pornographic']
@@ -539,7 +782,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     const malStr = manga.idMal ? String(manga.idMal) : null;
     for (const { q, rows } of searchResponses) {
-      const targetNorm = normTitle(q);
+      const targetNorm = stripLeadingArticle(normTitle(q));
       const targetCompact = targetNorm.replace(/\s+/g, '');
       const targetWords = targetNorm.split(/\s+/).filter(Boolean);
       rows.forEach((item, idx) => {
@@ -552,7 +795,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           ...Object.values(item.attributes?.title || {}),
           ...(item.attributes?.altTitles || []).flatMap((o) => Object.values(o))
         ];
-        const normTitles = titles.map(normTitle).filter(Boolean);
+        const normTitles = titles.map((t) => stripLeadingArticle(normTitle(t))).filter(Boolean);
         const isExact = normTitles.some(
           (nt) => nt === targetNorm || (targetCompact.length >= 4 && nt.replace(/\s+/g, '') === targetCompact)
         );
@@ -627,30 +870,33 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       (initialChapters.length === 0 ||
         expectedTotal === 0 ||
         enCount < expectedTotal * 0.9 ||
-        enCount < 500);
+        enCount < 600);
 
-    const latinQueries = searchQueries.filter((q) => !/[\u3040-\u30ff\u4e00-\u9faf\uac00-\ud7af]/.test(q));
-    const [wcChapters, mpChapters] = needsFallback
+    const [wcChapters, mpChapters, asChapters, mkChapters] = needsFallback
       ? await Promise.all([
           fetchWeebCentralChapters(latinQueries),
-          fetchMangaPillChapters(latinQueries)
+          fetchMangaPillChapters(latinQueries),
+          fetchAsuraChapters(latinQueries),
+          fetchMangaKatanaChapters(latinQueries)
         ])
-      : [[], []];
+      : [[], [], [], []];
 
     const mergedMap = new Map<string, RawChapterRow>();
     for (const ch of initialChapters) {
       mergedMap.set(`${ch.lang}:${ch.chapter}`, ch);
     }
 
-    // Prefer whichever external archive (WeebCentral or MangaPill) is more complete for missing English chapters
-    const externalPool = wcChapters.length >= mpChapters.length
-      ? [...wcChapters, ...mpChapters]
-      : [...mpChapters, ...wcChapters];
+    // Prioritize whichever external archives hold the fullest English chapter run
+    const rankedSources = [wcChapters, asChapters, mkChapters, mpChapters].sort(
+      (a, b) => b.length - a.length
+    );
 
-    for (const ch of externalPool) {
-      const k = `${ch.lang}:${ch.chapter}`;
-      if (!mergedMap.has(k)) {
-        mergedMap.set(k, ch);
+    for (const pool of rankedSources) {
+      for (const ch of pool) {
+        const k = `${ch.lang}:${ch.chapter}`;
+        if (!mergedMap.has(k)) {
+          mergedMap.set(k, ch);
+        }
       }
     }
 

@@ -315,6 +315,22 @@ export function MangaReader({
     return base;
   }, [chapters, selectedLang]);
 
+  const { langCounts, fullestLang, fullestCount } = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of chapters) {
+      counts.set(c.lang, (counts.get(c.lang) || 0) + 1);
+    }
+    let topLang = '';
+    let topCount = 0;
+    for (const [l, cnt] of counts.entries()) {
+      if (cnt > topCount) {
+        topCount = cnt;
+        topLang = l;
+      }
+    }
+    return { langCounts: counts, fullestLang: topLang, fullestCount: topCount };
+  }, [chapters]);
+
   const displayedChapters = useMemo(() => {
     const q = chapterQuery.trim().toLowerCase();
     const filtered = q
@@ -715,11 +731,21 @@ export function MangaReader({
         /* ----------------------------- Editorial Chapters List View ----------------------------- */
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-baseline gap-2.5">
+            <div className="flex flex-wrap items-baseline gap-2.5">
               <h2 className="font-display text-xl font-bold tracking-tight text-text">{t('chaptersList')}</h2>
               <span className="text-xs font-medium tabular-nums text-muted">
                 · {langChaptersDesc.length}
+                {totalChapters && totalChapters > langChaptersDesc.length ? ` / ${totalChapters}` : ''}
               </span>
+              {fullestLang && fullestLang !== selectedLang && fullestCount > langChaptersDesc.length * 1.4 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedLang(fullestLang)}
+                  className="text-xs font-semibold text-accent-hi underline-offset-4 transition-colors hover:underline"
+                >
+                  {labelLang(fullestLang)} ({fullestCount}) →
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -733,7 +759,7 @@ export function MangaReader({
                     className="bg-transparent text-xs font-semibold text-text outline-none"
                   >
                     {languages.map((l) => {
-                      const cnt = chapters.filter((c) => c.lang === l).length;
+                      const cnt = langCounts.get(l) || 0;
                       return (
                         <option key={l} value={l} className="bg-[#0d101c] text-white">
                           {labelLang(l)} ({cnt})
@@ -1116,7 +1142,13 @@ export function MangaReader({
                   href={
                     activeChapter.id.startsWith('wc:')
                       ? `https://weebcentral.com/chapters/${activeChapter.id.slice(3)}`
-                      : `https://mangadex.org/chapter/${activeChapter.id}`
+                      : activeChapter.id.startsWith('mp:')
+                        ? `https://mangapill.com/chapters/${activeChapter.id.slice(3)}`
+                        : activeChapter.id.startsWith('mk:')
+                          ? `https://mangakatana.com/manga/${activeChapter.id.slice(3)}`
+                          : activeChapter.id.startsWith('as:')
+                            ? `https://asuracomic.net/series/${activeChapter.id.slice(3).split(':')[0]}/chapter/${activeChapter.id.slice(3).split(':')[1] || '1'}`
+                            : `https://mangadex.org/chapter/${activeChapter.id}`
                   }
                   target="_blank"
                   rel="noopener noreferrer"

@@ -360,7 +360,7 @@ export function Mascot() {
   const [showTop, setShowTop] = useState(false);
   const [animeGenres, setAnimeGenres] = useState<string[]>([]);
   const [companionId, setCompanionId] = useState<CompanionId>('nagisa');
-  const [kuboStyle, setKuboStyle] = useState<KuboStyle>('classic');
+  const [kuboStyle, setKuboStyle] = useState<KuboStyle>(() => resolveDefaultKuboStyle(resolveSeason('auto')));
   const [nickname, setNickname] = useState('');
   const companionMeta = getCompanionMeta(companionId);
 

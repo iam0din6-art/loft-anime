@@ -670,9 +670,9 @@ export function MyList() {
                   type="button"
                   onClick={() => removeFav(f.id)}
                   aria-label={t('remove', { title: f.title })}
-                  className="absolute bottom-8 end-1.5 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
+                  className="absolute end-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -714,9 +714,9 @@ export function MyList() {
                   type="button"
                   onClick={() => removeMangaFav(f.id)}
                   aria-label={t('remove', { title: f.title })}
-                  className="absolute bottom-8 end-1.5 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
+                  className="absolute end-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             ))}

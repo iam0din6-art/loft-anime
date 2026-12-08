@@ -131,11 +131,19 @@ export default async function MangaBrowsePage({
                         <h3 className="clamp-2 text-[13px] font-semibold leading-snug text-text transition-colors group-hover:text-accent-hi">
                           {title}
                         </h3>
-                        {m.startDate?.year && (
-                          <p className="mt-1 font-mono text-[11px] tabular-nums text-muted">
-                            {m.startDate.year}
-                          </p>
-                        )}
+                        <p className="mt-1 truncate font-mono text-[11px] tabular-nums text-muted">
+                          {[
+                            m.countryOfOrigin === 'KR'
+                              ? 'Manhwa'
+                              : m.countryOfOrigin === 'CN'
+                                ? 'Manhua'
+                                : t('formatManga'),
+                            m.startDate?.year ? String(m.startDate.year) : null,
+                            m.chapters ? `${m.chapters} cap.` : null
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
                       </div>
                     </Link>
                   );

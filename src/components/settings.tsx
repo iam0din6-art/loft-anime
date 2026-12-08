@@ -137,7 +137,7 @@ export function Settings() {
   const [holidayPref, setHolidayPref] = useState<HolidayPref>('auto');
   const [device, setDevice] = useState<'pc' | 'tv' | 'mobile'>('pc');
   const [companionId, setCompanionId] = useState<CompanionId>('nagisa');
-  const [kuboStyle, setKuboStyle] = useState<KuboStyle>('classic');
+  const [kuboStyle, setKuboStyle] = useState<KuboStyle>(() => resolveDefaultKuboStyle(resolveSeason('auto')));
   const [nsfw, setNsfw] = useState(false);
   const [privacyHome, setPrivacyHome] = useState(false);
 
