@@ -83,7 +83,8 @@ interface HlsSourceMeta {
   isM3U8?: boolean;
   provider?: string;
   cleanRaw?: boolean;
-  audioLang?: 'ja' | 'en' | 'multi';
+  audioLang?: string;
+  audioLangs?: string[];
   hasMultiAudio?: boolean;
 }
 
@@ -327,7 +328,7 @@ export function Player({
   }, [activePresetPool, hlsPreset, hlsSourceIdx]);
 
   const activeHlsUrl = customStreamUrl || activeHlsMeta?.url || '';
-  const forcedAudioLang: 'ja' | 'en' | 'auto' = hlsPreset === 2 || audio === 'dub' ? 'en' : 'ja';
+  const forcedAudioLang: string = hlsPreset === 2 || audio === 'dub' ? 'dub' : 'ja';
   const isCleanRawStream = activeHlsMeta ? activeHlsMeta.cleanRaw !== false : true;
 
   const combinedTracks = useMemo<HlsSubtitleTrack[]>(() => {
@@ -1788,7 +1789,11 @@ export function Player({
                               : 'text-muted hover:text-text'
                         }`}
                       >
-                        <span>English / Dub</span>
+                        <span>
+                          {audioAvailability?.dubLangs?.length
+                            ? `Dub · ${audioAvailability.dubLangs.map((c) => c.toUpperCase()).join(' / ')}`
+                            : 'English / Dub'}
+                        </span>
                         {audioAvailability?.dub && (
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                         )}

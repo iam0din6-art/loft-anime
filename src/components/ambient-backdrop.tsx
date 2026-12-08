@@ -171,6 +171,7 @@ const FESTIVE_PALETTE = ['251, 191, 36', '244, 63, 94', '56, 189, 248', '52, 211
 export function AmbientBackdrop() {
   const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const introCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const disabled = pathname?.startsWith('/watch') ?? false;
   const [activeSeason, setActiveSeason] = useState<SeasonId>('winter');
   const [activeHoliday, setActiveHoliday] = useState<HolidayId | null>(null);
@@ -258,23 +259,25 @@ export function AmbientBackdrop() {
     function makeParticle(randomY = false, isGust = false): Particle {
       const depth = 0.6 + Math.random() * 0.8;
       const isSnow = season === 'winter' || holiday === 'christmas';
+      const vw = width || 1200;
+      const vh = height || 800;
       return {
-        x: isGust ? -40 + Math.random() * (width + 80) : Math.random() * (width || 1200),
-        y: isGust ? -20 - Math.random() * (height * 0.45) : randomY ? Math.random() * (height || 800) : -20,
+        x: isGust ? -vw * 0.15 + Math.random() * (vw * 1.15) : Math.random() * vw,
+        y: isGust ? -40 + Math.random() * (vh * 0.94) : randomY ? Math.random() * vh : -20,
         r: isSnow
           ? isGust
-            ? 2.4 + Math.random() * 3.6
-            : 1.6 + Math.random() * 3.5 * depth
+            ? 1.5 + Math.random() * 2.5
+            : 1.5 + Math.random() * 3.1 * depth
           : isGust
-            ? 2 + Math.random() * 3.1
+            ? 1.8 + Math.random() * 2.6
             : 1.4 + Math.random() * 2.8 * depth,
-        vx: isGust ? 1.1 + Math.random() * 2.1 : (Math.random() - 0.5) * 0.44 * depth,
-        vy: isGust ? 1.7 + Math.random() * 2.2 : (0.42 + Math.random() * 0.78) * depth,
-        alpha: isGust ? 0.46 + Math.random() * 0.45 : 0.32 + Math.random() * 0.48,
+        vx: isGust ? 1.8 + Math.random() * 2.4 : (Math.random() - 0.5) * 0.44 * depth,
+        vy: isGust ? 1.6 + Math.random() * 2.2 : (0.42 + Math.random() * 0.78) * depth,
+        alpha: isGust ? 0.5 + Math.random() * 0.38 : 0.32 + Math.random() * 0.48,
         phase: Math.random() * Math.PI * 2,
         hi: Math.random() > 0.35,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.036,
+        vrot: (Math.random() - 0.5) * 0.042,
         depth,
         tintIdx: Math.floor(Math.random() * 5)
       };
@@ -304,9 +307,10 @@ export function AmbientBackdrop() {
 
     function startSeasonalGust() {
       if (reduced) return;
-      gustUntil = performance.now() + 2800;
+      gustUntil = performance.now() + 4200;
       gustParticles.length = 0;
-      const count = Math.min(72, Math.max(32, Math.floor((width || 1000) / 20)));
+      const isSnowy = season === 'winter' || holiday === 'christmas';
+      const count = Math.min(isSnowy ? 95 : 75, Math.max(46, Math.floor((width || 1000) / (isSnowy ? 14 : 18))));
       for (let i = 0; i < count; i++) {
         gustParticles.push(makeParticle(false, true));
       }
@@ -316,7 +320,7 @@ export function AmbientBackdrop() {
       }
       setIntroActive(true);
       if (introTimer) window.clearTimeout(introTimer);
-      introTimer = window.setTimeout(() => setIntroActive(false), 2600);
+      introTimer = window.setTimeout(() => setIntroActive(false), 4300);
     }
 
     function resize() {
@@ -329,6 +333,16 @@ export function AmbientBackdrop() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const introCanvas = introCanvasRef.current;
+      if (introCanvas) {
+        introCanvas.width = Math.floor(width * dpr);
+        introCanvas.height = Math.floor(height * dpr);
+        introCanvas.style.width = `${width}px`;
+        introCanvas.style.height = `${height}px`;
+        const ictx = introCanvas.getContext('2d');
+        ictx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
 
       const multiplier =
         particlesLevel === 'off' ? 0 : particlesLevel === 'subtle' ? 0.48 : particlesLevel === 'rich' ? 1.7 : 1.08;
@@ -346,14 +360,9 @@ export function AmbientBackdrop() {
     syncThemeAndSeason(false);
     resize();
 
-    try {
-      const pInit = loadPersonalization();
-      if (!window.sessionStorage.getItem('loft_season_intro_v1') && pInit.entranceEffect && particlesLevel !== 'off') {
-        window.sessionStorage.setItem('loft_season_intro_v1', '1');
-        startSeasonalGust();
-      }
-    } catch {
-      if (particlesLevel !== 'off') startSeasonalGust();
+    const pInit = loadPersonalization();
+    if (pInit.entranceEffect && particlesLevel !== 'off') {
+      startSeasonalGust();
     }
 
     const themeObs = new MutationObserver(() => {
@@ -403,68 +412,68 @@ export function AmbientBackdrop() {
 
     let lastTick = performance.now();
 
-    function renderParticle(p: Particle, a: number) {
-      if (!ctx) return;
+    function renderParticleTo(targetCtx: CanvasRenderingContext2D | null, p: Particle, a: number) {
+      if (!targetCtx) return;
 
       if (holiday === 'valentines') {
         const heartPalette = ['244, 63, 94', '251, 113, 133', '244, 114, 182'];
-        drawHeart(ctx, p.x, p.y, p.r, p.rot, heartPalette[p.tintIdx % 3], a * 0.9);
+        drawHeart(targetCtx, p.x, p.y, p.r, p.rot, heartPalette[p.tintIdx % 3], a * 0.9);
         return;
       }
       if (holiday === 'lunar') {
         const lunarPalette = ['239, 68, 68', '251, 191, 36', '245, 158, 11'];
         if (p.tintIdx % 2 === 0) {
-          drawConfetti(ctx, p.x, p.y, p.r, p.rot, lunarPalette[p.tintIdx % 3], a * 0.9);
+          drawConfetti(targetCtx, p.x, p.y, p.r, p.rot, lunarPalette[p.tintIdx % 3], a * 0.9);
           return;
         }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(251, 191, 36, ${a.toFixed(3)})`;
-        ctx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(251, 191, 36, ${a.toFixed(3)})`;
+        targetCtx.fill();
         return;
       }
       if (holiday === 'junina') {
         const emberPalette = ['251, 146, 60', '251, 191, 36', '249, 115, 22'];
         const rgb = emberPalette[p.tintIdx % 3];
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.24).toFixed(3)})`;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
-        ctx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(${rgb}, ${(a * 0.24).toFixed(3)})`;
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+        targetCtx.fill();
         return;
       }
       if (holiday === 'halloween') {
         const spookyPalette = ['249, 115, 22', '168, 85, 247', '253, 224, 71'];
         const rgb = spookyPalette[p.tintIdx % 3];
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.2).toFixed(3)})`;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
-        ctx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r * 2.1, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(${rgb}, ${(a * 0.2).toFixed(3)})`;
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+        targetCtx.fill();
         return;
       }
       if (holiday === 'tanabata') {
         const starPalette = ['56, 189, 248', '253, 224, 71', '192, 132, 252'];
         const rgb = starPalette[p.tintIdx % 3];
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 0.9, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
-        ctx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r * 2.5, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r * 0.9, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+        targetCtx.fill();
         return;
       }
       if (holiday === 'carnival' || holiday === 'newyear' || holiday === 'childrens') {
         if (p.tintIdx % 2 === 0) {
-          drawConfetti(ctx, p.x, p.y, p.r, p.rot, FESTIVE_PALETTE[p.tintIdx % FESTIVE_PALETTE.length], a * 0.92);
+          drawConfetti(targetCtx, p.x, p.y, p.r, p.rot, FESTIVE_PALETTE[p.tintIdx % FESTIVE_PALETTE.length], a * 0.92);
           return;
         }
       }
@@ -473,21 +482,21 @@ export function AmbientBackdrop() {
         const snowPalette = ['240, 249, 255', '224, 242, 254', '255, 255, 255'];
         const snowRgb = snowPalette[p.tintIdx % 3] || '240, 249, 255';
         if (p.r > 2.0) {
-          drawBranchedSnowflake(ctx, p.x, p.y, p.r, p.rot, snowRgb, a);
+          drawBranchedSnowflake(targetCtx, p.x, p.y, p.r, p.rot, snowRgb, a);
         } else {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${snowRgb}, ${a.toFixed(3)})`;
-          ctx.fill();
+          targetCtx.beginPath();
+          targetCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          targetCtx.fillStyle = `rgba(${snowRgb}, ${a.toFixed(3)})`;
+          targetCtx.fill();
         }
       } else if (season === 'spring') {
         const petalPalette = ['251, 207, 232', '244, 114, 182', '253, 242, 248'];
         const petalRgb = petalPalette[p.tintIdx % 3] || '251, 207, 232';
-        drawSakuraPetal(ctx, p.x, p.y, p.r, p.rot, petalRgb, a * 0.92);
+        drawSakuraPetal(targetCtx, p.x, p.y, p.r, p.rot, petalRgb, a * 0.92);
       } else if (season === 'autumn') {
         const leafPalette = ['251, 146, 60', '234, 88, 12', '245, 158, 11'];
         const leafRgb = leafPalette[p.tintIdx % 3] || '251, 146, 60';
-        drawAutumnLeaf(ctx, p.x, p.y, p.r, p.rot, leafRgb, a * 0.9);
+        drawAutumnLeaf(targetCtx, p.x, p.y, p.r, p.rot, leafRgb, a * 0.9);
       } else {
         // Summer: golden sun-motes & beach sea-glass sparkles
         const summerPalette = ['251, 191, 36', '56, 189, 248', '253, 224, 71'];
@@ -497,15 +506,15 @@ export function AmbientBackdrop() {
             : '217, 119, 6'
           : summerPalette[p.tintIdx % 3] || accentHi || accent;
         if (p.r > 2.0) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * 2.8, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
-          ctx.fill();
+          targetCtx.beginPath();
+          targetCtx.arc(p.x, p.y, p.r * 2.8, 0, Math.PI * 2);
+          targetCtx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
+          targetCtx.fill();
         }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
-        ctx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+        targetCtx.fill();
       }
     }
 
@@ -556,7 +565,7 @@ export function AmbientBackdrop() {
         }
 
         const twinkle = 0.72 + 0.28 * Math.sin(p.phase);
-        renderParticle(p, p.alpha * twinkle * opacityScale);
+        renderParticleTo(ctx, p, p.alpha * twinkle * opacityScale);
       }
 
       // New Year Fireworks bursts
@@ -584,17 +593,54 @@ export function AmbientBackdrop() {
         }
       }
 
-      // Render non-blocking seasonal entrance flurry ("nevasca de leve")
+      // Render foreground non-blocking seasonal entrance flurry ("nevasca de leve" / sakura / leaves)
+      const introCanvas = introCanvasRef.current;
+      const introCtx = introCanvas?.getContext('2d') || null;
+      if (introCtx && introCanvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const expectedW = Math.floor(width * dpr);
+        const expectedH = Math.floor(height * dpr);
+        if (introCanvas.width !== expectedW || introCanvas.height !== expectedH) {
+          introCanvas.width = expectedW;
+          introCanvas.height = expectedH;
+          introCanvas.style.width = `${width}px`;
+          introCanvas.style.height = `${height}px`;
+        }
+        introCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        introCtx.clearRect(0, 0, width, height);
+      }
+
       if (!reduced && now < gustUntil && gustParticles.length > 0) {
-        const remainingRatio = Math.max(0, (gustUntil - now) / 2800);
-        const fade = remainingRatio > 0.7 ? 1 : remainingRatio / 0.7;
+        const remainingRatio = Math.max(0, (gustUntil - now) / 4200);
+        const fadeIn = Math.min(1, (1 - remainingRatio) / 0.1);
+        const fadeOut = remainingRatio > 0.35 ? 1 : remainingRatio / 0.35;
+        const fade = fadeIn * fadeOut;
+        const targetCtx = introCtx || ctx;
         for (let i = 0; i < gustParticles.length; i++) {
           const gp = gustParticles[i];
-          gp.phase += 0.04 * dt;
-          gp.rot += gp.vrot * 1.8 * dt;
-          gp.x += (gp.vx + Math.sin(gp.phase) * 0.9) * dt;
-          gp.y += (season === 'summer' && !holiday ? -gp.vy * 0.85 : gp.vy) * dt;
-          renderParticle(gp, gp.alpha * fade * opacityScale);
+          gp.phase += 0.042 * dt;
+          gp.rot += gp.vrot * 2.1 * dt;
+          gp.x += (gp.vx + Math.sin(gp.phase) * 1.15) * dt;
+          gp.y += (season === 'summer' && !holiday ? -gp.vy * 0.8 : gp.vy) * dt;
+          if (gp.x > width + 36) gp.x = -24;
+          if (gp.y > height + 36) gp.y = -24;
+          if (gp.y < -48) gp.y = height + 24;
+          renderParticleTo(targetCtx, gp, gp.alpha * fade * opacityScale);
+        }
+
+        // Subtle Winter blizzard breeze streaks on entrance
+        if ((season === 'winter' || holiday === 'christmas') && targetCtx) {
+          targetCtx.strokeStyle = `rgba(224, 242, 254, ${(0.16 * fade * opacityScale).toFixed(3)})`;
+          targetCtx.lineWidth = 1.25;
+          targetCtx.lineCap = 'round';
+          for (let w = 0; w < 9; w++) {
+            const wx = ((now * (0.28 + (w % 3) * 0.08) + w * 210) % (width + 260)) - 130;
+            const wy = ((w * 97 + now * 0.09) % (height + 80)) - 20;
+            targetCtx.beginPath();
+            targetCtx.moveTo(wx, wy);
+            targetCtx.lineTo(wx + 75 + (w % 4) * 18, wy + 24);
+            targetCtx.stroke();
+          }
         }
       } else if (gustParticles.length > 0) {
         gustParticles.length = 0;
@@ -868,30 +914,37 @@ export function AmbientBackdrop() {
         </div>
       )}
 
-      {/* Gentle non-blocking entrance breeze shimmer halo */}
+      {/* Foreground non-blocking seasonal entrance blizzard / petal gust */}
       {introActive && (
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none fixed inset-0 z-[55] transition-opacity duration-1000 ${
-            activeHoliday === 'christmas'
-              ? 'shadow-[inset_0_0_105px_rgba(239,68,68,0.28)]'
-              : activeHoliday === 'newyear'
-                ? 'shadow-[inset_0_0_105px_rgba(251,191,36,0.34)]'
-                : activeHoliday === 'halloween'
-                  ? 'shadow-[inset_0_0_105px_rgba(249,115,22,0.3)]'
-                  : activeHoliday === 'valentines'
-                    ? 'shadow-[inset_0_0_105px_rgba(244,63,94,0.3)]'
-                    : activeHoliday === 'lunar'
-                      ? 'shadow-[inset_0_0_105px_rgba(239,68,68,0.32)]'
-                      : activeSeason === 'winter'
-                        ? 'shadow-[inset_0_0_95px_rgba(186,230,253,0.36)]'
-                        : activeSeason === 'spring'
-                          ? 'shadow-[inset_0_0_95px_rgba(244,114,182,0.26)]'
-                          : activeSeason === 'autumn'
-                            ? 'shadow-[inset_0_0_95px_rgba(249,115,22,0.26)]'
-                            : 'shadow-[inset_0_0_95px_rgba(56,189,248,0.26)]'
-          }`}
-        />
+        <>
+          <canvas
+            ref={introCanvasRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-[95] block h-full w-full"
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none fixed inset-0 z-[94] transition-opacity duration-1000 ${
+              activeHoliday === 'christmas'
+                ? 'shadow-[inset_0_0_115px_rgba(239,68,68,0.28)]'
+                : activeHoliday === 'newyear'
+                  ? 'shadow-[inset_0_0_115px_rgba(251,191,36,0.34)]'
+                  : activeHoliday === 'halloween'
+                    ? 'shadow-[inset_0_0_115px_rgba(249,115,22,0.3)]'
+                    : activeHoliday === 'valentines'
+                      ? 'shadow-[inset_0_0_115px_rgba(244,63,94,0.3)]'
+                      : activeHoliday === 'lunar'
+                        ? 'shadow-[inset_0_0_115px_rgba(239,68,68,0.32)]'
+                        : activeSeason === 'winter'
+                          ? 'shadow-[inset_0_0_115px_rgba(186,230,253,0.42)]'
+                          : activeSeason === 'spring'
+                            ? 'shadow-[inset_0_0_115px_rgba(244,114,182,0.26)]'
+                            : activeSeason === 'autumn'
+                              ? 'shadow-[inset_0_0_115px_rgba(249,115,22,0.26)]'
+                              : 'shadow-[inset_0_0_115px_rgba(56,189,248,0.26)]'
+            }`}
+          />
+        </>
       )}
     </>
   );

@@ -295,7 +295,7 @@ export function HlsVideoPlayer({
   preferredLang?: string;
   autoSyncSubs?: boolean;
   autoSyncDub?: boolean;
-  forcedAudioLang?: 'ja' | 'en' | 'auto';
+  forcedAudioLang?: string;
   isCleanRawStream?: boolean;
   strictPreferredLang?: boolean;
   autoNext?: boolean;
@@ -434,16 +434,31 @@ export function HlsVideoPlayer({
   const pickTargetAudioTrackId = useCallback(
     (mapped: AudioStreamTrack[], currentTrackId: number): number => {
       if (!mapped.length) return -1;
-      const mode = forcedAudioLangRef.current;
+      const mode = (forcedAudioLangRef.current || 'auto').toLowerCase();
 
       if (mode === 'ja') {
         const jaHit = mapped.find((m) => LANG_MATCH_MAP.ja.test(m.lang) || LANG_MATCH_MAP.ja.test(m.name));
         return jaHit ? jaHit.id : mapped[0].id;
       }
-      if (mode === 'en') {
+
+      if (mode === 'dub' || mode === 'en') {
+        if (autoSyncDubRef.current && preferredLangRef.current && preferredLangRef.current !== 'ja') {
+          const prefRx = getLangRegex(preferredLangRef.current);
+          const prefHit = mapped.find((m) => prefRx.test(m.lang) || prefRx.test(m.name));
+          if (prefHit) return prefHit.id;
+        }
         const enHit = mapped.find((m) => LANG_MATCH_MAP.en.test(m.lang) || LANG_MATCH_MAP.en.test(m.name));
-        return enHit ? enHit.id : mapped[0].id;
+        if (enHit) return enHit.id;
+        const anyDub = mapped.find((m) => !LANG_MATCH_MAP.ja.test(m.lang) && !LANG_MATCH_MAP.ja.test(m.name));
+        return anyDub ? anyDub.id : mapped[0].id;
       }
+
+      if (mode !== 'auto') {
+        const modeRx = getLangRegex(mode);
+        const modeHit = mapped.find((m) => modeRx.test(m.lang) || modeRx.test(m.name));
+        if (modeHit) return modeHit.id;
+      }
+
       if (autoSyncDubRef.current) {
         const rx = getLangRegex(preferredLangRef.current);
         const prefHit = mapped.find((m) => rx.test(m.lang) || rx.test(m.name));
@@ -590,11 +605,16 @@ export function HlsVideoPlayer({
           setActiveAudioTrack(-1);
           return;
         }
-        const mapped: AudioStreamTrack[] = rawAudio.map((tr, idx) => ({
-          id: typeof tr.id === 'number' ? tr.id : idx,
-          name: tr.name || tr.lang || `Audio ${idx + 1}`,
-          lang: (tr.lang || '').toLowerCase()
-        }));
+        const mapped: AudioStreamTrack[] = rawAudio.map((tr, idx) => {
+          const rawLang = (tr.lang || '').toLowerCase();
+          const rawName = (tr.name || '').trim();
+          const pretty = rawName.length > 3 ? rawName : formatSubtitleDisplayLabel(rawName || rawLang || `Audio ${idx + 1}`, rawLang);
+          return {
+            id: typeof tr.id === 'number' ? tr.id : idx,
+            name: pretty,
+            lang: rawLang
+          };
+        });
         setAudioTracks(mapped);
         const chosenId = pickTargetAudioTrackId(mapped, hls.audioTrack);
         if (chosenId >= 0 && hls.audioTrack !== chosenId) {

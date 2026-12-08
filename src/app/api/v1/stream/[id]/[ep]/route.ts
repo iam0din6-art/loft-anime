@@ -50,7 +50,19 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
     ]);
 
     const rawSources = subHlsData.sources;
-    const dubSources = dubHlsData.sources;
+    const multiAudioDubs = rawSources.filter((s) => (s.audioLangs || []).some((l) => l !== 'ja'));
+    const dubSources = [...dubHlsData.sources];
+    for (const ms of multiAudioDubs) {
+      if (!dubSources.some((d) => d.url === ms.url)) dubSources.push(ms);
+    }
+
+    const dubLangSet = new Set<string>();
+    for (const s of dubSources) {
+      for (const l of s.audioLangs || (s.audioLang ? [s.audioLang] : [])) {
+        if (l && l !== 'ja') dubLangSet.add(l);
+      }
+    }
+
     const activeSources = audio === 'dub' ? dubSources : rawSources;
     const activeIntro = subHlsData.intro || dubHlsData.intro;
     const activeOutro = subHlsData.outro || dubHlsData.outro;
@@ -58,7 +70,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
     const audioAvailability = {
       sub: true,
       dub: dubSources.length > 0,
-      dubLangs: dubSources.length > 0 ? ['en'] : []
+      dubLangs: dubSources.length > 0 ? (dubLangSet.size > 0 ? Array.from(dubLangSet) : ['en']) : []
     };
 
     const mergedSkips = [...skipIntervals];

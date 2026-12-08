@@ -49,14 +49,15 @@ import {
   NagisaChibi,
   getCompanionMeta,
   isValidCompanionId,
-  isValidKuboStyle
+  isValidKuboStyle,
+  resolveDefaultKuboStyle
 } from './nagisa-chibi';
 import { ShortcutsModal } from './shortcuts-modal';
 import { SubtitleDemoStage } from './subtitle-demo-stage';
 import { GuardianTrigger } from './loft-guardian';
 import { PersonalStudioCard } from './personal-studio-card';
 import type { Theme } from './theme-toggle';
-import { SEASON_OPTIONS, type SeasonPref, applySeasonPref, getSavedSeasonPref } from '@/lib/season';
+import { SEASON_OPTIONS, type SeasonPref, applySeasonPref, getSavedSeasonPref, resolveSeason } from '@/lib/season';
 import { HOLIDAY_OPTIONS, type HolidayPref, applyHolidayPref, getSavedHolidayPref } from '@/lib/holidays';
 import { SITE_VERSION } from '@/lib/site-status';
 
@@ -190,7 +191,11 @@ export function Settings() {
     const comp = localStorage.getItem('loft_companion');
     if (isValidCompanionId(comp)) setCompanionId(comp);
     const ys = localStorage.getItem('loft_kubo_style') || localStorage.getItem('loft_yuki_style');
-    if (isValidKuboStyle(ys)) setKuboStyle(ys);
+    if (isValidKuboStyle(ys)) {
+      setKuboStyle(ys);
+    } else {
+      setKuboStyle(resolveDefaultKuboStyle(resolveSeason(getSavedSeasonPref())));
+    }
     setNsfw(document.cookie.includes('loft_nsfw=1'));
     setPrivacyHome(localStorage.getItem('loft_privacy_home') === '1');
 

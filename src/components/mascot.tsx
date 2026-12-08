@@ -8,6 +8,7 @@ import { usePathname, useRouter } from '@/i18n/navigation';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { openLoftGuardian } from './loft-guardian';
 import { loadPersonalization } from '@/lib/personalization';
+import { getSavedSeasonPref, resolveSeason } from '@/lib/season';
 import {
   COMPANIONS,
   type CompanionId,
@@ -16,7 +17,8 @@ import {
   NagisaChibi,
   getCompanionMeta,
   isValidCompanionId,
-  isValidKuboStyle
+  isValidKuboStyle,
+  resolveDefaultKuboStyle
 } from './nagisa-chibi';
 
 type PageContext = 'home' | 'browse' | 'manga' | 'list' | 'schedule' | 'anime' | 'settings' | 'other';
@@ -389,6 +391,8 @@ export function Mascot() {
     const savedStyle = localStorage.getItem('loft_kubo_style') || localStorage.getItem('loft_yuki_style');
     if (isValidKuboStyle(savedStyle)) {
       setKuboStyle(savedStyle);
+    } else {
+      setKuboStyle(resolveDefaultKuboStyle(resolveSeason(getSavedSeasonPref())));
     }
     const savedCompanion = localStorage.getItem('loft_companion');
     if (isValidCompanionId(savedCompanion)) {
@@ -461,6 +465,13 @@ export function Mascot() {
       setHidden(localStorage.getItem('loft_mascot_hidden') === '1' || !pNext.mascotVisible);
     }
 
+    function onSeasonChange() {
+      const nextStyle = localStorage.getItem('loft_kubo_style') || localStorage.getItem('loft_yuki_style');
+      if (!isValidKuboStyle(nextStyle)) {
+        setKuboStyle(resolveDefaultKuboStyle(resolveSeason(getSavedSeasonPref())));
+      }
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('focus', syncFromStorage);
     window.addEventListener('storage', onStorage);
@@ -471,6 +482,7 @@ export function Mascot() {
     window.addEventListener('loft:kubo-style', onMascotStyle);
     window.addEventListener('loft:yuki-style', onMascotStyle);
     window.addEventListener('loft:companion', onCompanionChange);
+    window.addEventListener('loft:season-changed', onSeasonChange);
     window.addEventListener('loft:personalization-changed', onPersonalizationChanged);
     onScroll();
 
@@ -486,6 +498,7 @@ export function Mascot() {
       window.removeEventListener('loft:kubo-style', onMascotStyle);
       window.removeEventListener('loft:yuki-style', onMascotStyle);
       window.removeEventListener('loft:companion', onCompanionChange);
+      window.removeEventListener('loft:season-changed', onSeasonChange);
       window.removeEventListener('loft:personalization-changed', onPersonalizationChanged);
     };
   }, []);

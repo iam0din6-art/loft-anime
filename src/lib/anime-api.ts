@@ -27,7 +27,8 @@ export interface HlsSourceItem {
   isM3U8: boolean;
   provider?: 'hianime' | 'animehub' | 'aniwave' | 'allanime' | 'custom';
   cleanRaw?: boolean;
-  audioLang?: 'ja' | 'en';
+  audioLang?: string;
+  audioLangs?: string[];
   hasMultiAudio?: boolean;
 }
 
@@ -827,24 +828,57 @@ async function decryptVidnestPayload(
   }
 }
 
-async function inspectM3u8MultiAudio(rawM3u8Url: string, referer: string): Promise<{ hasEnAudio: boolean; hasJaAudio: boolean }> {
+function parseAudioMediaTagLang(attrs: string): string | null {
+  const langMatch = attrs.match(/LANGUAGE="([^"]+)"/i)?.[1]?.trim() || '';
+  const nameMatch = attrs.match(/NAME="([^"]+)"/i)?.[1]?.trim() || '';
+  const combined = `${langMatch} ${nameMatch}`.toLowerCase();
+  if (!combined.trim()) return null;
+  if (/portugu|brazil|brasil|\bpt\b|\bpt-br\b|\bpob\b|\bpor\b/.test(combined)) return 'pt';
+  if (/english|\beng\b|\ben\b/.test(combined)) return 'en';
+  if (/span|espa|\bspa\b|\bes\b|latino|castellano/.test(combined)) return 'es';
+  if (/fren|fran|\bfre\b|\bfra\b|\bfr\b/.test(combined)) return 'fr';
+  if (/germ|deut|\bger\b|\bdeu\b|\bde\b/.test(combined)) return 'de';
+  if (/ital|\bita\b|\bit\b/.test(combined)) return 'it';
+  if (/beng|bang|\bben\b|\bbn\b/.test(combined)) return 'bn';
+  if (/hind|\bhin\b|\bhi\b/.test(combined)) return 'hi';
+  if (/arab|\bara\b|\bar\b/.test(combined)) return 'ar';
+  if (/japan|nihon|\bjpn\b|\bja\b/.test(combined)) return 'ja';
+  if (/kore|\bkor\b|\bko\b/.test(combined)) return 'ko';
+  if (/russ|\brus\b|\bru\b/.test(combined)) return 'ru';
+  if (/chin|mand|\bchi\b|\bzho\b|\bzh\b/.test(combined)) return 'zh';
+  const rawToken = (langMatch || nameMatch).split(/[-_\s]/)[0]?.toLowerCase() || '';
+  return rawToken.length >= 2 ? rawToken.slice(0, 2) : null;
+}
+
+async function inspectM3u8MultiAudio(
+  rawM3u8Url: string,
+  referer?: string
+): Promise<{ audioLangs: string[]; hasEnAudio: boolean; hasJaAudio: boolean }> {
   try {
     const res = await fetch(rawM3u8Url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        Referer: referer
+        ...(referer ? { Referer: referer } : {})
       },
-      signal: AbortSignal.timeout(2800)
+      signal: AbortSignal.timeout(2400)
     });
-    if (!res.ok) return { hasEnAudio: false, hasJaAudio: false };
-    const text = (await res.text()).slice(0, 4096);
-    const hasAudioTags = /#EXT-X-MEDIA:TYPE=AUDIO/i.test(text);
-    if (!hasAudioTags) return { hasEnAudio: false, hasJaAudio: false };
-    const hasEnAudio = /#EXT-X-MEDIA:TYPE=AUDIO[^\n]*(?:LANGUAGE="en|NAME="English)/i.test(text);
-    const hasJaAudio = /#EXT-X-MEDIA:TYPE=AUDIO[^\n]*(?:LANGUAGE="ja|NAME="Japanese)/i.test(text);
-    return { hasEnAudio, hasJaAudio };
+    if (!res.ok) return { audioLangs: [], hasEnAudio: false, hasJaAudio: false };
+    const text = (await res.text()).slice(0, 8192);
+    const lines = text.split(/\r?\n/);
+    const langs = new Set<string>();
+    for (const line of lines) {
+      if (!/^#EXT-X-MEDIA:/i.test(line) || !/TYPE=AUDIO/i.test(line)) continue;
+      const iso = parseAudioMediaTagLang(line);
+      if (iso) langs.add(iso);
+    }
+    const audioLangs = Array.from(langs);
+    return {
+      audioLangs,
+      hasEnAudio: langs.has('en'),
+      hasJaAudio: langs.has('ja')
+    };
   } catch {
-    return { hasEnAudio: false, hasJaAudio: false };
+    return { audioLangs: [], hasEnAudio: false, hasJaAudio: false };
   }
 }
 
@@ -1001,48 +1035,68 @@ async function resolveVidnestHls(opts: {
         const refUrl = s.referer && isSafeExternalHttpsUrl(s.referer) ? s.referer : epDef.defaultRef;
 
         if (opts.audio === 'dub') {
-          let hasEnAudio = false;
+          let hasDubAudio = false;
           let hasMultiAudio = false;
+          let detectedLangs: string[] = ['en'];
 
           if (epDef.provider === 'hianime') {
+            const meta = await inspectM3u8MultiAudio(safeSrc.toString(), refUrl);
+            const dubOnlyLangs = meta.audioLangs.filter((l) => l !== 'ja');
             if (hianimeSubUrls && hianimeSubUrls.has(rawUrl)) {
-              // Identical URL to sub: only treat as valid dub if its master playlist carries an English audio track!
-              const meta = await inspectM3u8MultiAudio(safeSrc.toString(), refUrl);
-              hasEnAudio = meta.hasEnAudio;
-              hasMultiAudio = meta.hasEnAudio && meta.hasJaAudio;
-              if (!hasEnAudio) continue;
+              // Identical URL to sub: only treat as valid dub if its master playlist carries a non-Japanese audio track!
+              hasDubAudio = dubOnlyLangs.length > 0;
+              hasMultiAudio = meta.audioLangs.length > 1;
+              if (!hasDubAudio) continue;
+              detectedLangs = meta.audioLangs;
             } else {
-              hasEnAudio = true;
+              hasDubAudio = true;
+              if (meta.audioLangs.length > 0) {
+                detectedLangs = dubOnlyLangs.length > 0 ? meta.audioLangs : ['en', ...meta.audioLangs];
+                hasMultiAudio = meta.audioLangs.length > 1;
+              }
             }
           } else if (epDef.provider === 'animehub') {
             if (animehubSubUrls && animehubSubUrls.has(rawUrl)) {
               continue; // Identical to sub hardsub stream — NOT an English dub!
             }
-            hasEnAudio = true;
+            hasDubAudio = true;
           } else {
-            hasEnAudio = !rawUrl.includes('shiora');
+            hasDubAudio = !rawUrl.includes('shiora');
           }
 
-          if (!hasEnAudio) continue;
+          if (!hasDubAudio) continue;
           seenUrls.add(rawUrl);
+          const primaryDubLang = detectedLangs.find((l) => l !== 'ja') || 'en';
           collectedSources.push({
             url: buildStreamProxyUrl(safeSrc.toString(), refUrl),
             isM3U8: true,
             provider: epDef.provider,
             cleanRaw: true,
-            audioLang: 'en',
+            audioLang: primaryDubLang,
+            audioLangs: detectedLangs,
             hasMultiAudio
           });
         } else {
           // SUB / RAW: HiAnime (or any source with softsub tracks) is cleanRaw: true (zero burned-in captions!)
           const isCleanRaw = epDef.provider === 'hianime' || nonThumbTracks.length > 0;
+          let detectedLangs: string[] = ['ja'];
+          let hasMultiAudio = false;
+          if (epDef.provider === 'hianime' && collectedSources.length < 2) {
+            const meta = await inspectM3u8MultiAudio(safeSrc.toString(), refUrl);
+            if (meta.audioLangs.length > 0) {
+              detectedLangs = meta.audioLangs;
+              hasMultiAudio = meta.audioLangs.length > 1;
+            }
+          }
           seenUrls.add(rawUrl);
           collectedSources.push({
             url: buildStreamProxyUrl(safeSrc.toString(), refUrl),
             isM3U8: true,
             provider: epDef.provider,
             cleanRaw: isCleanRaw,
-            audioLang: 'ja'
+            audioLang: 'ja',
+            audioLangs: detectedLangs,
+            hasMultiAudio
           });
         }
       }
@@ -1147,15 +1201,26 @@ export async function resolveHlsFromEndpoints(opts: {
         };
       };
 
-      const sources: HlsSourceItem[] = (srcJson?.data?.sources || [])
-        .filter((s) => typeof s.url === 'string' && isSafeExternalHttpsUrl(s.url) !== null)
-        .map((s) => ({
-          url: buildStreamProxyUrl(s.url as string),
-          isM3U8: Boolean(s.isM3U8 || s.type === 'hls' || (s.url && s.url.includes('.m3u8'))),
-          provider: 'hianime' as const,
-          cleanRaw: true,
-          audioLang: opts.audio === 'dub' ? ('en' as const) : ('ja' as const)
-        }));
+      const sources: HlsSourceItem[] = await Promise.all(
+        (srcJson?.data?.sources || [])
+          .filter((s) => typeof s.url === 'string' && isSafeExternalHttpsUrl(s.url) !== null)
+          .map(async (s, idx) => {
+            const rawSrc = s.url as string;
+            const isM3U8 = Boolean(s.isM3U8 || s.type === 'hls' || rawSrc.includes('.m3u8'));
+            const meta = isM3U8 && idx < 2 ? await inspectM3u8MultiAudio(rawSrc) : { audioLangs: [] };
+            const defaultLang = opts.audio === 'dub' ? 'en' : 'ja';
+            const audioLangs = meta.audioLangs.length > 0 ? meta.audioLangs : [defaultLang];
+            return {
+              url: buildStreamProxyUrl(rawSrc),
+              isM3U8,
+              provider: 'hianime' as const,
+              cleanRaw: true,
+              audioLang: defaultLang,
+              audioLangs,
+              hasMultiAudio: audioLangs.length > 1
+            };
+          })
+      );
 
       const tracks = (srcJson?.data?.tracks || [])
         .map((tr) => ({
@@ -1288,10 +1353,18 @@ export async function probeAudioAvailability(opts: {
     }
   }
 
+  const dubLangSet = new Set<string>();
+  for (const s of dubHls.sources) {
+    for (const l of s.audioLangs || (s.audioLang ? [s.audioLang] : [])) {
+      if (l && l !== 'ja') dubLangSet.add(l);
+    }
+  }
+  const dubLangs = dubLangSet.size > 0 ? Array.from(dubLangSet) : hasDub ? ['en'] : [];
+
   const out: AudioAvailability = {
     sub: true,
     dub: hasDub,
-    dubLangs: hasDub ? ['en'] : []
+    dubLangs
   };
   capMap(audioAvailCache);
   audioAvailCache.set(key, { data: out, expiresAt: Date.now() + 10 * 60 * 1000 });
