@@ -2,10 +2,24 @@
 
 All notable releases and upgrades for **Anime Loft** are documented in this file.
 
+## [2.6.4] - 2026-12-09
+
+### Added
+- **Multi-Language Dub Discovery & Browse Sub/Dub Filter**: Filter Browse by **All / Subbed / Dubbed**, display available dub language badges (`PT`, `EN`, `ES`, `FR`, `DE`, `JP`, `KO`, `ZH`, `HI`, `AR`, `RU`, `BN`) on anime detail pages and inside the player, and set a **Preferred Dub Language** in Settings.
+- **Subtitle Size Controls (`sm` / `md` / `lg` / `xl`)**: Adjust subtitle sizing directly in the HLS player, live subtitle preview stage, and Settings.
+- **Bidirectional Watch Party Sync & Live Chat**: Authoritative room host/guest timestamps, participant presence, live chat + reactions, and automatic keepalive cleanup on tab close.
+- **Commemorative Quote Pools & Blizzard Entrance**: Rotating localized messages across all 9 holidays, winter blizzard entrance animation, and crisp non-pixelated winter sweater artwork for Nagisa Kubo, Sora, Ren, and Mochi.
+- **API Cache Flush & Party Probe**: Added Watch Party diagnostics and 1-click server API cache flush to Loft Guardian (`POST /api/v1/health`).
+
+### Fixed
+- **Seasonal Particle Reset**: Switching away from Winter (`Spring`, `Summer`, `Autumn`) now immediately clears active snowflakes and renders crisp season-matched particles.
+- **Complete Manga Chapters & Stream Caching**: Fixed multi-source chapter pagination truncation and reduced stream resolution latency via in-flight deduplication and warm route caching.
+- **GitHub Presentation & APK CI Hardening**: Updated `README.md` banner to `./public/assets/og.png`, aligned theme naming to **Coffee & Cozy**, hardened Android SDK license pipes in `build-shells.yml`, and synced all 12 locale files (`HLS 1–4`).
+
 ## [2.6.3] - 2026-12-07
 
 ### Added
-- **Cozy Café Theme (`cafe`)**: Warm roasted espresso, oat-cream, and amber honey theme with subtle rainy-afternoon ambience in `AmbientBackdrop` and Coffee icon toggle.
+- **Coffee & Cozy Theme (`cafe`)**: Warm roasted espresso, oat-cream, and amber honey theme with subtle rainy-afternoon ambience in `AmbientBackdrop` and Coffee icon toggle.
 - **Automatic & Selectable Seasonal Decor (`Estações do Ano`)**: Automatically switches between **Winter** (falling snowflakes + frosted snow caps along headers, footers, and anime card covers), **Spring** (drifting cherry blossoms), **Summer** (golden sunbeam bokeh), and **Autumn** (drifting maple leaves), with instant preview/override in Settings and Footer.
 - **Hourly Autonomous Supervisor (`Loft Guardian`)**: Upgraded `.github/workflows/site-monitor.yml` to run every **1 hour (`0 * * * *`)** verifying SSR pages, `/api/v1/health`, `/api/v1/stream/154587/1`, and `/api/v1/manga/30013`. Added headless client `GuardianSentinel` for hourly background audits, horizontal mobile overflow detection, broken cover checks, and automatic stale bundle cache self-healing.
 
