@@ -749,6 +749,35 @@ export function HlsVideoPlayer({
     [scheduleHide]
   );
 
+  const updateCaptionsForTime = useCallback((timeSec: number) => {
+    const cues = activeCuesRef.current;
+    if (!cues.length) {
+      if (lastRenderedCaptionRef.current !== '') {
+        lastRenderedCaptionRef.current = '';
+        setCaptionLines([]);
+      }
+      return;
+    }
+    const visible: string[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < cues.length; i++) {
+      const c = cues[i];
+      if (timeSec >= c.start && timeSec <= c.end) {
+        if (!seen.has(c.text)) {
+          seen.add(c.text);
+          visible.push(c.text);
+        }
+      } else if (c.start > timeSec + 2) {
+        break;
+      }
+    }
+    const joined = visible.join('\n');
+    if (joined !== lastRenderedCaptionRef.current) {
+      lastRenderedCaptionRef.current = joined;
+      setCaptionLines(visible);
+    }
+  }, []);
+
   // External seek + keyboard delta seek + subtitle track switch listeners
   useEffect(() => {
     function onExternalSeek(e: Event) {
@@ -833,7 +862,7 @@ export function HlsVideoPlayer({
       window.removeEventListener('loft:hls-select-audio', onSelectAudioEvent);
       window.removeEventListener('loft:party-apply', onPartyApply);
     };
-  }, [seekBy, orderedTracks, audioTracks]);
+  }, [seekBy, orderedTracks, audioTracks, updateCaptionsForTime]);
 
   // Reset failed track memory when episode tracks refresh
   useEffect(() => {
@@ -875,35 +904,6 @@ export function HlsVideoPlayer({
       setSubStyle(isCleanRawStream || trIso === 'en' ? 'outline' : 'opaque');
     }
   }, [orderedTracks, preferredLang, autoSyncSubs, isCleanRawStream, strictPreferredLang]);
-
-  const updateCaptionsForTime = useCallback((timeSec: number) => {
-    const cues = activeCuesRef.current;
-    if (!cues.length) {
-      if (lastRenderedCaptionRef.current !== '') {
-        lastRenderedCaptionRef.current = '';
-        setCaptionLines([]);
-      }
-      return;
-    }
-    const visible: string[] = [];
-    const seen = new Set<string>();
-    for (let i = 0; i < cues.length; i++) {
-      const c = cues[i];
-      if (timeSec >= c.start && timeSec <= c.end) {
-        if (!seen.has(c.text)) {
-          seen.add(c.text);
-          visible.push(c.text);
-        }
-      } else if (c.start > timeSec + 2) {
-        break;
-      }
-    }
-    const joined = visible.join('\n');
-    if (joined !== lastRenderedCaptionRef.current) {
-      lastRenderedCaptionRef.current = joined;
-      setCaptionLines(visible);
-    }
-  }, []);
 
   // Direct WebVTT Fetch + Parse + Auto-Fallback Engine (eliminates silent <track> failures & index drift)
   useEffect(() => {

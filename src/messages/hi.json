@@ -239,7 +239,7 @@
     "apkTitle": "यूनिवर्सल APK (Android और Android TV)",
     "apkSub": "Android स्मार्टफोन, टैबलेट, Android TV, Google TV और Fire TV के लिए एकल इंस्टॉलर।",
     "apkBtn": "APK डाउनलोड करें",
-    "subPreviewTitle": "लाइव सबटाइटल और HLS 1–5 प्रीव्यू",
+    "subPreviewTitle": "लाइव सबटाइटल और HLS 1–4 प्रीव्यू",
     "subPreviewDesc": "बर्न-इन सबटाइटल के बिना क्लीन स्ट्रीम, स्टाइल और पोज़िशन का तुरंत प्रीव्यू देखें।",
     "subPreviewOffBadge": "डिफ़ॉल्ट रूप से सबटाइटल बंद (क्लीन ऑडियो)",
     "testRandomEpisode": "रैंडम एपिसोड टेस्ट करें",
@@ -440,7 +440,7 @@
     "legalBody": "Anime Loft MIT लाइसेंस के तहत एक ओपन-सोर्स इंडेक्स है और कोई भी वीडियो, ऑडियो या मंगा फ़ाइल होस्ट नहीं करता। विवरण DMCA.md में देखें।",
     "creditsTitle": "पब्लिक API और श्रेय",
     "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip और OpenSubtitles द्वारा संचालित।",
-    "hlsShowcaseTitle": "HLS 1–5 आर्किटेक्चर और सर्वरलेस API",
+    "hlsShowcaseTitle": "HLS 1–4 आर्किटेक्चर और सर्वरलेस API",
     "hlsShowcaseBody": "बिना हार्डसब वाले साफ़ जापानी स्ट्रीम, सत्यापित अंग्रेज़ी डब (सबटाइटल डिफ़ॉल्ट बंद) और बाहरी WebVTT ट्रैक का स्पष्ट पृथक्करण।"
   },
   "notfound": {

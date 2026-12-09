@@ -239,7 +239,7 @@
     "apkTitle": "通用 APK（Android 与 Android TV）",
     "apkSub": "适用于 Android 手机、平板、Android TV、Google TV 和 Fire TV 的统一安装包。",
     "apkBtn": "下载 APK",
-    "subPreviewTitle": "字幕与 HLS 1–5 实时预览",
+    "subPreviewTitle": "字幕与 HLS 1–4 实时预览",
     "subPreviewDesc": "在线预览字幕外观、位置以及无内嵌硬字幕的纯净音轨切换效果。",
     "subPreviewOffBadge": "默认关闭字幕（纯净音轨）",
     "testRandomEpisode": "随机剧集测试",
@@ -440,7 +440,7 @@
     "legalBody": "Anime Loft 是基于 MIT 协议的开源索引界面，服务器不存储或分发任何视频、音频或漫画文件。详情请参阅 DMCA.md。",
     "creditsTitle": "公共 API 与致谢",
     "creditsBody": "数据由 AniList GraphQL、MangaDex、Jikan / MyAnimeList、Kitsu、AniSkip、AniZip 与 OpenSubtitles 提供。",
-    "hlsShowcaseTitle": "HLS 1–5 架构与无服务器 API",
+    "hlsShowcaseTitle": "HLS 1–4 架构与无服务器 API",
     "hlsShowcaseBody": "清晰分离无硬字幕的纯净日语源、默认无字幕的验证版英语配音以及外挂 WebVTT 字幕。"
   },
   "notfound": {

@@ -239,7 +239,7 @@
     "apkTitle": "Универсальный APK (Android и Android TV)",
     "apkSub": "Единый установщик для смартфонов и планшетов Android, Android TV, Google TV и Fire TV.",
     "apkBtn": "Скачать APK",
-    "subPreviewTitle": "Предпросмотр субтитров и HLS 1–5",
+    "subPreviewTitle": "Предпросмотр субтитров и HLS 1–4",
     "subPreviewDesc": "Проверьте стиль, позицию и чистые потоки без встроенных хардсабов.",
     "subPreviewOffBadge": "Субтитры отключены по умолчанию (чистый звук)",
     "testRandomEpisode": "Тест случайной серии",
@@ -440,7 +440,7 @@
     "legalBody": "Anime Loft — открытый интерфейс под лицензией MIT. Мы не храним и не раздаём видео, аудио и страницы манги. Подробности в DMCA.md.",
     "creditsTitle": "Публичные API и благодарности",
     "creditsBody": "Работает на базе AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip и OpenSubtitles.",
-    "hlsShowcaseTitle": "Архитектура HLS 1–5 и Serverless API",
+    "hlsShowcaseTitle": "Архитектура HLS 1–4 и Serverless API",
     "hlsShowcaseBody": "Честное разделение чистых японских потоков без хардсаба, проверенного английского дубляжа и внешних дорожек WebVTT."
   },
   "notfound": {

@@ -239,7 +239,7 @@
     "apkTitle": "ユニバーサルAPK (Android & Android TV)",
     "apkSub": "Androidスマホ、タブレット、Android TV、Google TV、Fire TV向けの単一インストーラー。",
     "apkBtn": "APKをダウンロード",
-    "subPreviewTitle": "字幕＆HLS 1–5 ライブプレビュー",
+    "subPreviewTitle": "字幕＆HLS 1–4 ライブプレビュー",
     "subPreviewDesc": "焼き込み字幕なしのクリーンストリームと外部VTT字幕スタイルをその場で確認できます。",
     "subPreviewOffBadge": "字幕はデフォルトでオフ（クリーン音声）",
     "testRandomEpisode": "ランダムなアニメで試す",
@@ -440,7 +440,7 @@
     "legalBody": "Anime LoftはMITライセンスのオープンソースフロントエンドであり、動画・音声・漫画画像をサーバー上で保持・配信しません。詳細はDMCA.mdをご覧ください。",
     "creditsTitle": "利用APIとクレジット",
     "creditsBody": "AniList GraphQL、MangaDex、Jikan / MyAnimeList、Kitsu、AniSkip、AniZip、OpenSubtitlesを利用しています。",
-    "hlsShowcaseTitle": "HLS 1–5 構成とサーバーレスAPI",
+    "hlsShowcaseTitle": "HLS 1–4 構成とサーバーレスAPI",
     "hlsShowcaseBody": "焼き込み字幕のない日本語RAW、デフォルト字幕オフの英語吹替、外部WebVTT字幕を明確に分離しています。"
   },
   "notfound": {

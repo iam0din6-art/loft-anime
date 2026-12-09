@@ -239,7 +239,7 @@
     "apkTitle": "유니버설 APK (Android 및 Android TV)",
     "apkSub": "Android 스마트폰, 태블릿, Android TV, Google TV, Fire TV용 단일 설치 파일입니다.",
     "apkBtn": "APK 다운로드",
-    "subPreviewTitle": "실시간 자막 및 HLS 1–5 미리보기",
+    "subPreviewTitle": "실시간 자막 및 HLS 1–4 미리보기",
     "subPreviewDesc": "하드섭 없는 클린 스트림과 외부 WebVTT 자막 스타일을 미리 확인하세요.",
     "subPreviewOffBadge": "기본 자막 꺼짐 (클린 오디오)",
     "testRandomEpisode": "랜덤 에피소드 테스트",
@@ -440,7 +440,7 @@
     "legalBody": "Anime Loft는 MIT 라이선스의 오픈소스 클라이언트로 영상, 오디오, 만화 파일을 호스팅하지 않습니다. 자세한 내용은 DMCA.md를 참고하세요.",
     "creditsTitle": "공개 API 및 출처",
     "creditsBody": "AniList GraphQL, MangaDex, Jikan / MyAnimeList, Kitsu, AniSkip, AniZip, OpenSubtitles 기반으로 동작합니다.",
-    "hlsShowcaseTitle": "HLS 1–5 아키텍처 & 서버리스 API",
+    "hlsShowcaseTitle": "HLS 1–4 아키텍처 & 서버리스 API",
     "hlsShowcaseBody": "하드섭 없는 클린 일본어 스트림, 자막이 기본 꺼진 검증된 영어 더빙, 외부 WebVTT 오버레이를 완벽히 분리합니다."
   },
   "notfound": {

@@ -749,11 +749,16 @@ export function Player({
 
     syncRoom();
     const interval = setInterval(syncRoom, 2000);
+    const onPageHide = () => {
+      sendPartyLeave(roomSnapshot, hostSnapshot);
+    };
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       alive = false;
       clearInterval(interval);
+      window.removeEventListener('pagehide', onPageHide);
     };
-  }, [partyRoom, partyIsHost, partyNickname, anime.id, ep, maxEp, engine, router]);
+  }, [partyRoom, partyIsHost, partyNickname, anime.id, ep, maxEp, engine, router, sendPartyLeave]);
 
   const availableServers = useMemo(() => {
     return DEFAULT_SERVERS.filter((s) =>

@@ -239,7 +239,7 @@
     "apkTitle": "ملف APK شامل (Android و Android TV)",
     "apkSub": "مثبّت موحد لهواتف وأجهزة Android اللوحية و Android TV و Google TV و Fire TV.",
     "apkBtn": "تحميل APK",
-    "subPreviewTitle": "معاينة مباشرة للترجمة و HLS 1–5",
+    "subPreviewTitle": "معاينة مباشرة للترجمة و HLS 1–4",
     "subPreviewDesc": "جرّب نمط الترجمة وموضعها والتبديل بين التدفقات النقية بدون ترجمة مدمجة.",
     "subPreviewOffBadge": "الترجمة مغلقة افتراضياً (صوت نقي)",
     "testRandomEpisode": "اختبار حلقة عشوائية",
@@ -440,7 +440,7 @@
     "legalBody": "Anime Loft واجهة مفتوحة المصدر بترخيص MIT ولا تخزّن أو تنشر أي ملفات فيديو أو صوت أو مانجا. راجع DMCA.md.",
     "creditsTitle": "الواجهات العامة والشكر",
     "creditsBody": "مدعوم عبر AniList GraphQL وMangaDex وJikan / MyAnimeList وKitsu وAniSkip وAniZip وOpenSubtitles.",
-    "hlsShowcaseTitle": "معمارية HLS 1–5 وواجهات API",
+    "hlsShowcaseTitle": "معمارية HLS 1–4 وواجهات API",
     "hlsShowcaseBody": "فصل حقيقي بين البث الياباني النقي، والدبلجة الإنجليزية الموثقة بدون ترجمة تلقائية، وملفات WebVTT الخارجية."
   },
   "notfound": {
