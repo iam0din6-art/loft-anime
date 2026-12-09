@@ -18,9 +18,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
 import {
   type HolidayId,
-  NEW_YEAR_QUOTES,
+  getHolidayQuotePoolLength,
   getSavedHolidayPref,
-  pickNewYearMessage,
+  pickHolidayMessage,
   resolveHoliday
 } from '@/lib/holidays';
 import { loadPersonalization } from '@/lib/personalization';
@@ -72,6 +72,7 @@ export function HolidayBanner() {
       const h = resolveHoliday(getSavedHolidayPref());
       setHoliday(h);
       setDismissed(false);
+      setQuoteIdx(undefined);
       setNickname(loadPersonalization().nickname);
     }
     sync();
@@ -85,9 +86,8 @@ export function HolidayBanner() {
 
   if (!holiday || dismissed || pathname?.startsWith('/watch')) return null;
 
-  const shortLoc = locale.slice(0, 2).toLowerCase();
-  const poolLen = (NEW_YEAR_QUOTES[shortLoc] || NEW_YEAR_QUOTES.en).length;
-  const nyQuote = holiday === 'newyear' ? pickNewYearMessage(locale, quoteIdx) : '';
+  const poolLen = getHolidayQuotePoolLength(holiday, locale);
+  const dynamicQuote = pickHolidayMessage(holiday, locale, quoteIdx);
 
   const Icon =
     holiday === 'christmas'
@@ -124,18 +124,18 @@ export function HolidayBanner() {
               {t(`titles.${holiday}`)}
               {nickname ? ` · ${nickname}` : ''}
             </p>
-            <p className="mt-0.5 text-pretty text-xs leading-relaxed text-white/90 sm:text-sm">
-              {holiday === 'newyear' ? nyQuote : t(`messages.${holiday}`)}
+            <p className="mt-0.5 text-pretty text-xs leading-relaxed text-white/95 sm:text-sm">
+              {dynamicQuote || t(`messages.${holiday}`)}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {holiday === 'newyear' && (
+          {poolLen > 1 && (
             <button
               type="button"
               onClick={() => setQuoteIdx((prev) => ((prev ?? 0) + 1) % poolLen)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-amber-300/35 bg-white/10 px-2.5 py-1 text-xs font-semibold text-amber-100 transition-colors hover:bg-white/20"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white/95 transition-colors hover:bg-white/20"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('shuffleQuote')}</span>
@@ -145,7 +145,7 @@ export function HolidayBanner() {
             type="button"
             onClick={() => setDismissed(true)}
             aria-label={t('dismiss')}
-            className="grid h-8 w-8 place-items-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+            className="grid h-8 w-8 place-items-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

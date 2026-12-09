@@ -75,7 +75,11 @@
     "topRated": "평점순",
     "newest": "최신순",
     "categoriesAndFilters": "카테고리 및 필터",
-    "sortBy": "정렬 기준"
+    "sortBy": "정렬 기준",
+    "audio": "오디오",
+    "audioAll": "전체",
+    "audioSub": "자막",
+    "audioDub": "더빙"
   },
   "search": {
     "title": "검색",
@@ -319,7 +323,11 @@
       "tanabata": "미리보기: 칠석",
       "lunar": "미리보기: 설날",
       "off": "끄기"
-    }
+    },
+    "defaultDubLang": "선호 더빙 언어",
+    "defaultDubLangSub": "지원되는 경우 선호하는 더빙 오디오를 자동으로 선택합니다.",
+    "defaultDubAuto": "자동 (사이트 언어)",
+    "subSizeLabel": "자막 크기"
   },
   "player": {
     "prev": "이전화",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · 순수 일본어 Raw 2 (클린 미러)",
     "subLangUnavailable": "이 에피소드에는 {lang} 자막이 없습니다 — 다른 언어를 선택하거나 .SRT/.VTT를 업로드하세요.",
     "hlsRawClean": "HLS 1 · 일본어 원음 (자막 없음)",
-    "moreTools": "더보기"
+    "moreTools": "더보기",
+    "subSize": "자막 크기",
+    "dubLangsLabel": "이용 가능한 더빙 언어",
+    "partyNick": "방 닉네임",
+    "partyWaitingHost": "호스트 재생 신호 대기 중…",
+    "partyNotFound": "방이 만료되었거나 찾을 수 없습니다.",
+    "partyHostActive": "실시간 · 호스트: {name}",
+    "partyActiveUsers": "{count}명 참여 중"
   },
   "sorts": {
     "popular": "인기순",
@@ -476,7 +491,8 @@
     "statusLabel": "상태 설정",
     "statusUnset": "목록에서 제거",
     "markWatchedUpTo": "{ep}화까지 시청 완료",
-    "episodeActions": "에피소드 메뉴"
+    "episodeActions": "에피소드 메뉴",
+    "dubLanguages": "지원 더빙 언어"
   },
   "actions": {
     "surprise": "랜덤 추천"
@@ -746,7 +762,8 @@
       "subtitles": "WebVTT 자막 (12개 언어)",
       "manga": "만화 & 웹툰 (MangaDex)",
       "aniskip": "AniSkip (오프닝/엔딩)",
-      "oauth": "Discord & AniList OAuth"
+      "oauth": "Discord & AniList OAuth",
+      "party": "워치 파티 동기화 (방)"
     },
     "changelog": {
       "fullscreenTitle": "전체화면 자동 숨김 & 터치 제스처",
@@ -777,7 +794,9 @@
     "screenOk": "화면 정상",
     "overflowDetected": "가로 넘침 감지",
     "errorsCaught": "오류",
-    "autoRepairs": "자동 복구"
+    "autoRepairs": "자동 복구",
+    "flushApiCache": "API 캐시 비우기",
+    "apiCacheFlushed": "서버 API 및 브라우저 캐시를 비웠습니다!"
   },
   "holidays": {
     "shuffleQuote": "다른 메시지",

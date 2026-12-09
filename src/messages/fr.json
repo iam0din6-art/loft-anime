@@ -75,7 +75,11 @@
     "topRated": "Mieux notés",
     "newest": "Plus récents",
     "categoriesAndFilters": "Catégories et filtres",
-    "sortBy": "Trier par"
+    "sortBy": "Trier par",
+    "audio": "Audio",
+    "audioAll": "Tous",
+    "audioSub": "VOST",
+    "audioDub": "VF / Doublé"
   },
   "search": {
     "title": "Recherche",
@@ -319,7 +323,11 @@
       "tanabata": "Aperçu : Tanabata",
       "lunar": "Aperçu : Nouvel An Lunaire",
       "off": "Désactivé"
-    }
+    },
+    "defaultDubLang": "Langue de doublage préférée",
+    "defaultDubLangSub": "Sélectionne automatiquement la piste audio doublée préférée si disponible.",
+    "defaultDubAuto": "Auto (Langue du site)",
+    "subSizeLabel": "Taille des sous-titres"
   },
   "player": {
     "prev": "Préc.",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · Japonais Brut 2 (Miroir Propre)",
     "subLangUnavailable": "Sous-titres {lang} indisponibles pour cet épisode — choisissez une autre langue ou importez un .SRT/.VTT.",
     "hlsRawClean": "HLS 1 · Japonais Pur (Sans Sous-titres)",
-    "moreTools": "Plus"
+    "moreTools": "Plus",
+    "subSize": "Taille des sous-titres",
+    "dubLangsLabel": "Langues doublées disponibles",
+    "partyNick": "Votre pseudo dans la salle",
+    "partyWaitingHost": "En attente du signal de l’hôte…",
+    "partyNotFound": "Salle expirée ou code introuvable.",
+    "partyHostActive": "En direct · Hôte : {name}",
+    "partyActiveUsers": "{count} dans la salle"
   },
   "sorts": {
     "popular": "Populaires",
@@ -476,7 +491,8 @@
     "statusLabel": "Définir le statut",
     "statusUnset": "Retirer de la liste",
     "markWatchedUpTo": "Marquer vu jusqu’à EP {ep}",
-    "episodeActions": "Actions de l’épisode"
+    "episodeActions": "Actions de l’épisode",
+    "dubLanguages": "Doublages disponibles"
   },
   "actions": {
     "surprise": "Surprenez-moi"
@@ -746,7 +762,8 @@
       "subtitles": "Sous-titres WebVTT (12 Langues)",
       "manga": "Manga & Manhwa (MangaDex)",
       "aniskip": "AniSkip (Intro / Outro)",
-      "oauth": "Discord & AniList OAuth"
+      "oauth": "Discord & AniList OAuth",
+      "party": "Watch Party Sync (Salles)"
     },
     "changelog": {
       "fullscreenTitle": "Plein Écran & Gestes Tactiles",
@@ -777,7 +794,9 @@
     "screenOk": "Écran OK",
     "overflowDetected": "Débordement",
     "errorsCaught": "Erreurs",
-    "autoRepairs": "Auto-Réparations"
+    "autoRepairs": "Auto-Réparations",
+    "flushApiCache": "Vider le cache API",
+    "apiCacheFlushed": "Cache API serveur et navigateur vidé !"
   },
   "holidays": {
     "shuffleQuote": "Autre message",

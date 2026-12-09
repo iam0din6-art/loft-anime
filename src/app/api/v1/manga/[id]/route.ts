@@ -64,7 +64,11 @@ interface MangaDexFeedResponse {
   data?: MangaDexFeedItem[];
 }
 
-function buildFeedParams(contentRatings: string[], offset: number): URLSearchParams {
+function buildFeedParams(
+  contentRatings: string[],
+  offset: number,
+  langs?: string[]
+): URLSearchParams {
   const params = new URLSearchParams({
     limit: '500',
     offset: String(offset),
@@ -73,6 +77,9 @@ function buildFeedParams(contentRatings: string[], offset: number): URLSearchPar
     includeExternalUrl: '0'
   });
   for (const r of contentRatings) params.append('contentRating[]', r);
+  if (langs && langs.length > 0) {
+    for (const l of langs) params.append('translatedLanguage[]', l);
+  }
   params.append('includes[]', 'scanlation_group');
   return params;
 }
@@ -80,9 +87,10 @@ function buildFeedParams(contentRatings: string[], offset: number): URLSearchPar
 async function fetchFeedPage(
   mdId: string,
   contentRatings: string[],
-  offset: number
+  offset: number,
+  langs?: string[]
 ): Promise<MangaDexFeedResponse | null> {
-  const feedParams = buildFeedParams(contentRatings, offset);
+  const feedParams = buildFeedParams(contentRatings, offset, langs);
   const res = await fetch(
     `https://api.mangadex.org/manga/${encodeURIComponent(mdId)}/feed?${feedParams.toString()}`,
     {
@@ -154,16 +162,42 @@ function parseFeedItems(items: MangaDexFeedItem[]) {
   };
 }
 
-async function fetchFullFeed(mdId: string, contentRatings: string[]) {
+async function fetchLangFeed(mdId: string, contentRatings: string[], lang: string): Promise<MangaDexFeedItem[]> {
+  const first = await fetchFeedPage(mdId, contentRatings, 0, [lang]).catch(() => null);
+  if (!first) return [];
+  const items: MangaDexFeedItem[] = [...(first.data || [])];
+  const total = typeof first.total === 'number' ? Math.min(first.total, 2500) : items.length;
+  if (total > 500) {
+    const offsets: number[] = [];
+    for (let off = 500; off < total; off += 500) offsets.push(off);
+    const extra = await Promise.all(
+      offsets.map((off) => fetchFeedPage(mdId, contentRatings, off, [lang]).catch(() => null))
+    );
+    for (const p of extra) {
+      if (p?.data?.length) items.push(...p.data);
+    }
+  }
+  return items;
+}
+
+async function fetchFullFeed(mdId: string, contentRatings: string[], userLocale?: string) {
   const first = await fetchFeedPage(mdId, contentRatings, 0);
   if (!first) return null;
 
   const allItems: MangaDexFeedItem[] = [...(first.data || [])];
-  const total = typeof first.total === 'number' ? Math.min(first.total, 5000) : allItems.length;
+  const rawTotal = typeof first.total === 'number' ? first.total : allItems.length;
 
-  if (total > 500) {
+  // Popular series with >1500 multi-language uploads truncate at offset 5000 across all languages combined:
+  // fetch primary languages explicitly so earlier chapters (1..200) are never cut off!
+  if (rawTotal > 1500) {
+    const targetLangs = Array.from(new Set([userLocale || 'en', 'en', 'pt-br', 'es', 'fr'].filter(Boolean)));
+    const langBatches = await Promise.all(
+      targetLangs.map((l) => fetchLangFeed(mdId, contentRatings, l))
+    );
+    for (const batch of langBatches) allItems.push(...batch);
+  } else if (rawTotal > 500) {
     const offsets: number[] = [];
-    for (let off = 500; off < total; off += 500) {
+    for (let off = 500; off < rawTotal; off += 500) {
       offsets.push(off);
     }
     const extraPages = await Promise.all(
@@ -371,17 +405,26 @@ async function fetchWeebCentralChapters(searchQueries: string[]): Promise<RawCha
 
     // Check if multiple seasons reuse local chapter numbers (e.g. Tower of God S1 Ch.1, S2 Ch.1, S3 Ch.1)
     const hasSeasonReuse = rawParsed.some((item) => item.seasonPrefix !== null);
-    const totalCount = rawParsed.length;
     const rows: RawChapterRow[] = [];
     const seen = new Set<string>();
 
-    // WeebCentral lists newest chapter at index 0 -> oldest at index totalCount - 1
-    rawParsed.forEach((item, idx) => {
-      let chapterStr = item.localChapNum;
-      if (hasSeasonReuse) {
-        // Sequential numbering bottom-up preserves all chapters across S1/S2/S3 without collision
-        chapterStr = String(totalCount - idx);
+    // WeebCentral lists newest chapter at index 0 -> oldest at index rawParsed.length - 1
+    // Assign sequential integer numbers ONLY to main chapters bottom-up while preserving .5 specials cleanly
+    let nextSeq = 1;
+    const assignedSeq = new Array<string>(rawParsed.length);
+    if (hasSeasonReuse) {
+      for (let i = rawParsed.length - 1; i >= 0; i--) {
+        const raw = rawParsed[i];
+        if (/\.5$/.test(raw.localChapNum)) {
+          assignedSeq[i] = `${Math.max(0, nextSeq - 1)}.5`;
+        } else {
+          assignedSeq[i] = String(nextSeq++);
+        }
       }
+    }
+
+    rawParsed.forEach((item, idx) => {
+      const chapterStr = hasSeasonReuse ? assignedSeq[idx] : item.localChapNum;
       const key = `en:${chapterStr}`;
       if (seen.has(key)) return;
       seen.add(key);
@@ -712,6 +755,20 @@ async function fetchMangaKatanaChapters(searchQueries: string[]): Promise<RawCha
   }
 }
 
+interface MangaRouteResult {
+  mangadexId: string | null;
+  languages: string[];
+  langCounts: Record<string, number>;
+  chapters: RawChapterRow[];
+}
+
+const gManga = globalThis as typeof globalThis & {
+  __loftMangaRouteCache?: Map<string, { data: MangaRouteResult; expiresAt: number }>;
+  __loftMangaRouteInflight?: Map<string, Promise<MangaRouteResult | { error: string; status: number }>>;
+};
+const mangaRouteCache = gManga.__loftMangaRouteCache ?? (gManga.__loftMangaRouteCache = new Map());
+const mangaRouteInflight = gManga.__loftMangaRouteInflight ?? (gManga.__loftMangaRouteInflight = new Map());
+
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const anilistId = Number(params.id);
   if (!Number.isInteger(anilistId) || anilistId <= 0) {
@@ -721,15 +778,35 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const sp = req.nextUrl.searchParams;
   const userLocale = mapLocaleToMangaDexLang(sp.get('lang') || 'en');
   const allowAdult = serverAdultEnabled();
+  const fresh = sp.get('fresh') === '1';
+  const cacheKey = `${anilistId}:${userLocale}:${allowAdult ? '1' : '0'}`;
 
-  try {
-    const manga = await getMangaDetail(anilistId);
-    if (!manga) {
-      return NextResponse.json({ error: 'Manga not found' }, { status: 404 });
+  if (!fresh) {
+    const cached = mangaRouteCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      return NextResponse.json(cached.data, {
+        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
+      });
     }
-    if (manga.isAdult && !allowAdult) {
-      return NextResponse.json({ error: 'Adult filter enabled' }, { status: 403 });
+    const inflight = mangaRouteInflight.get(cacheKey);
+    if (inflight) {
+      const res = await inflight;
+      if ('error' in res) return NextResponse.json({ error: res.error }, { status: res.status });
+      return NextResponse.json(res, {
+        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
+      });
     }
+  }
+
+  const task = (async (): Promise<MangaRouteResult | { error: string; status: number }> => {
+    try {
+      const manga = await getMangaDetail(anilistId);
+      if (!manga) {
+        return { error: 'Manga not found', status: 404 };
+      }
+      if (manga.isAdult && !allowAdult) {
+        return { error: 'Adult filter enabled', status: 403 };
+      }
 
     const baseTitles = [manga.title.english, manga.title.romaji, manga.title.native].filter(
       (x): x is string => Boolean(x && x.trim())
@@ -831,7 +908,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     if (candidates.length > 0) {
       const primary = candidates[0];
-      const primaryFeed = await fetchFullFeed(primary.item.id, contentRatings);
+      const primaryFeed = await fetchFullFeed(primary.item.id, contentRatings, userLocale);
 
       bestId = primary.item.id;
       bestFeed = primaryFeed;
@@ -839,7 +916,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
       const primaryLooksIncomplete =
         !primaryFeed ||
-        (expectedTotal > 0 ? primaryFeed.maxPerLang < expectedTotal * 0.85 : primaryFeed.maxPerLang < 80);
+        (expectedTotal > 0 ? primaryFeed.maxPerLang < expectedTotal * 0.92 : primaryFeed.maxPerLang < 80);
 
       if (primaryLooksIncomplete && candidates.length > 1) {
         const rest = candidates.slice(1, 6).filter((c) => c.isAlMatch || c.isExact);
@@ -847,7 +924,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           rest.map(async (c) => ({
             id: c.item.id,
             priority: c.priority,
-            feed: await fetchFullFeed(c.item.id, contentRatings).catch(() => null)
+            feed: await fetchFullFeed(c.item.id, contentRatings, userLocale).catch(() => null)
           }))
         );
 
@@ -864,13 +941,28 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     }
 
     const initialChapters = bestFeed?.chapters || [];
-    const enCount = initialChapters.filter((c) => c.lang === 'en').length;
+    const enChaps = initialChapters.filter((c) => c.lang === 'en');
+    const enIntSet = new Set(
+      enChaps.map((c) => Math.floor(Number(c.chapter))).filter((n) => Number.isFinite(n) && n >= 1)
+    );
+    const highestAny = initialChapters.reduce((mx, c) => {
+      const v = Math.floor(Number(c.chapter));
+      return Number.isFinite(v) && v > mx ? v : mx;
+    }, 0);
+    const highestEn = enChaps.reduce((mx, c) => {
+      const v = Math.floor(Number(c.chapter));
+      return Number.isFinite(v) && v > mx ? v : mx;
+    }, 0);
+
+    // Trigger mirror fallback whenever English run is missing chapters, has gaps vs expected/highest chapter, or has <600 chapters
+    const targetBaseline = Math.max(expectedTotal, highestAny, highestEn);
     const needsFallback =
       !manga.isAdult &&
       (initialChapters.length === 0 ||
-        expectedTotal === 0 ||
-        enCount < expectedTotal * 0.9 ||
-        enCount < 600);
+        targetBaseline === 0 ||
+        enIntSet.size < targetBaseline * 0.94 ||
+        highestEn < targetBaseline - 2 ||
+        enChaps.length < 600);
 
     const [wcChapters, mpChapters, asChapters, mkChapters] = needsFallback
       ? await Promise.all([
@@ -886,7 +978,6 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       mergedMap.set(`${ch.lang}:${ch.chapter}`, ch);
     }
 
-    // Prioritize whichever external archives hold the fullest English chapter run
     const rankedSources = [wcChapters, asChapters, mkChapters, mpChapters].sort(
       (a, b) => b.length - a.length
     );
@@ -926,18 +1017,31 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       (a, b) => langOrder(a) - langOrder(b) || (langCounts[b] || 0) - (langCounts[a] || 0) || a.localeCompare(b)
     );
 
-    return NextResponse.json(
-      {
-        mangadexId: bestId,
-        languages,
-        langCounts,
-        chapters
-      },
-      {
-        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
-      }
-    );
-  } catch {
-    return NextResponse.json({ error: 'Manga API failed' }, { status: 502 });
+    const payload: MangaRouteResult = {
+      mangadexId: bestId,
+      languages,
+      langCounts,
+      chapters
+    };
+    if (mangaRouteCache.size > 160) {
+      const first = mangaRouteCache.keys().next().value;
+      if (first) mangaRouteCache.delete(first);
+    }
+    mangaRouteCache.set(cacheKey, { data: payload, expiresAt: Date.now() + 10 * 60 * 1000 });
+    return payload;
+    } catch {
+      return { error: 'Manga API failed', status: 502 };
+    } finally {
+      mangaRouteInflight.delete(cacheKey);
+    }
+  })();
+
+  if (!fresh) mangaRouteInflight.set(cacheKey, task);
+  const result = await task;
+  if ('error' in result) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
   }
+  return NextResponse.json(result, {
+    headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
+  });
 }

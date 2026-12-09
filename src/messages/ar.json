@@ -75,7 +75,11 @@
     "topRated": "الأعلى تقييمًا",
     "newest": "الأحدث",
     "categoriesAndFilters": "الفئات والتصفية",
-    "sortBy": "ترتيب حسب"
+    "sortBy": "ترتيب حسب",
+    "audio": "الصوت",
+    "audioAll": "الكل",
+    "audioSub": "مترجم",
+    "audioDub": "مدبلج"
   },
   "search": {
     "title": "بحث",
@@ -319,7 +323,11 @@
       "tanabata": "معاينة: مهرجان النجوم",
       "lunar": "معاينة: رأس السنة القمرية",
       "off": "إيقاف"
-    }
+    },
+    "defaultDubLang": "لغة الدبلجة المفضلة",
+    "defaultDubLangSub": "يختار الصوت المدبلج المفضل لديك تلقائيًا عند توفره.",
+    "defaultDubAuto": "تلقائي (لغة الموقع)",
+    "subSizeLabel": "حجم الترجمة"
   },
   "player": {
     "prev": "السابق",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · ياباني خام 2 (مرآة نقية)",
     "subLangUnavailable": "ترجمة {lang} غير متوفرة لهذه الحلقة — اختر لغة أخرى أو ارفع ملف .SRT/.VTT.",
     "hlsRawClean": "HLS 1 · ياباني أصلي نظيف (بلا ترجمة)",
-    "moreTools": "المزيد"
+    "moreTools": "المزيد",
+    "subSize": "حجم الترجمة",
+    "dubLangsLabel": "لغات الدبلجة المتاحة",
+    "partyNick": "لقبك في الغرفة",
+    "partyWaitingHost": "في انتظار إشارة المضيف…",
+    "partyNotFound": "الغرفة غير موجودة أو انتهت صلاحيتها.",
+    "partyHostActive": "مباشر · المضيف: {name}",
+    "partyActiveUsers": "{count} في الغرفة"
   },
   "sorts": {
     "popular": "شائع",
@@ -476,7 +491,8 @@
     "statusLabel": "تعيين الحالة",
     "statusUnset": "إزالة من القائمة",
     "markWatchedUpTo": "تحديد حتى الحلقة {ep}",
-    "episodeActions": "خيارات الحلقة"
+    "episodeActions": "خيارات الحلقة",
+    "dubLanguages": "لغات الدبلجة المتاحة"
   },
   "actions": {
     "surprise": "فاجئني"
@@ -746,7 +762,8 @@
       "subtitles": "ترجمات WebVTT (12 لغة)",
       "manga": "مانجا ومانهوا (MangaDex)",
       "aniskip": "AniSkip (تخطي الشارة)",
-      "oauth": "Discord & AniList OAuth"
+      "oauth": "Discord & AniList OAuth",
+      "party": "مزامنة غرف Watch Party"
     },
     "changelog": {
       "fullscreenTitle": "إخفاء تلقائي بملء الشاشة ولمس محسّن",
@@ -777,7 +794,9 @@
     "screenOk": "الشاشة سليمة",
     "overflowDetected": "تجاوز في العرض",
     "errorsCaught": "الأخطاء",
-    "autoRepairs": "الإصلاح التلقائي"
+    "autoRepairs": "الإصلاح التلقائي",
+    "flushApiCache": "مسح ذاكرة API",
+    "apiCacheFlushed": "تم مسح ذاكرة API والمتصفح بنجاح!"
   },
   "holidays": {
     "shuffleQuote": "رسالة أخرى",

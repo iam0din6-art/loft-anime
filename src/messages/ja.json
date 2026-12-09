@@ -75,7 +75,11 @@
     "topRated": "高評価順",
     "newest": "新着順",
     "categoriesAndFilters": "カテゴリーと絞り込み",
-    "sortBy": "並び替え"
+    "sortBy": "並び替え",
+    "audio": "音声",
+    "audioAll": "すべて",
+    "audioSub": "字幕版",
+    "audioDub": "吹替版"
   },
   "search": {
     "title": "検索",
@@ -319,7 +323,11 @@
       "tanabata": "プレビュー：七夕",
       "lunar": "プレビュー：旧正月",
       "off": "オフ"
-    }
+    },
+    "defaultDubLang": "優先する吹替言語",
+    "defaultDubLangSub": "対応作品では指定した吹替トラックを自動選択します。",
+    "defaultDubAuto": "自動（サイト言語）",
+    "subSizeLabel": "字幕サイズ"
   },
   "player": {
     "prev": "前の話",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · 純粋日本語 Raw 2（ミラー）",
     "subLangUnavailable": "このエピソードでは {lang} 字幕が見つかりませんでした。別の言語を選択するか .SRT/.VTT を読み込んでください。",
     "hlsRawClean": "HLS 1 · 日本語原音（字幕なし）",
-    "moreTools": "その他"
+    "moreTools": "その他",
+    "subSize": "字幕サイズ",
+    "dubLangsLabel": "利用可能な吹替言語",
+    "partyNick": "ルーム内のニックネーム",
+    "partyWaitingHost": "ホストの再生同期を待機中…",
+    "partyNotFound": "ルームの有効期限切れか見つかりません。",
+    "partyHostActive": "同期中 · ホスト: {name}",
+    "partyActiveUsers": "{count}人参加中"
   },
   "sorts": {
     "popular": "人気順",
@@ -476,7 +491,8 @@
     "statusLabel": "ステータス設定",
     "statusUnset": "リストから削除",
     "markWatchedUpTo": "第{ep}話まで視聴済みにする",
-    "episodeActions": "エピソード操作"
+    "episodeActions": "エピソード操作",
+    "dubLanguages": "対応吹替言語"
   },
   "actions": {
     "surprise": "おまかせ再生"
@@ -746,7 +762,8 @@
       "subtitles": "WebVTT 字幕（12言語）",
       "manga": "マンガ＆ウェブトゥーン (MangaDex)",
       "aniskip": "AniSkip（OP/EDスキップ）",
-      "oauth": "Discord & AniList OAuth"
+      "oauth": "Discord & AniList OAuth",
+      "party": "Watch Party同期 (ルーム)"
     },
     "changelog": {
       "fullscreenTitle": "全画面自動非表示＆タッチ改善",
@@ -777,7 +794,9 @@
     "screenOk": "正常",
     "overflowDetected": "はみ出し検出",
     "errorsCaught": "エラー",
-    "autoRepairs": "自動修復"
+    "autoRepairs": "自動修復",
+    "flushApiCache": "APIキャッシュを削除",
+    "apiCacheFlushed": "サーバーAPIとブラウザキャッシュを更新しました！"
   },
   "holidays": {
     "shuffleQuote": "別のメッセージ",

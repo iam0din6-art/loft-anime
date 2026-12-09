@@ -75,7 +75,11 @@
     "topRated": "Top rated",
     "newest": "Newest",
     "categoriesAndFilters": "Categories & filters",
-    "sortBy": "Sort by"
+    "sortBy": "Sort by",
+    "audio": "Audio",
+    "audioAll": "All",
+    "audioSub": "Subbed",
+    "audioDub": "Dubbed"
   },
   "search": {
     "title": "Search",
@@ -319,7 +323,11 @@
       "tanabata": "Preview: Tanabata (Starry Sky)",
       "lunar": "Preview: Lunar New Year (Lantern Sparkles)",
       "off": "Off"
-    }
+    },
+    "defaultDubLang": "Preferred dub language",
+    "defaultDubLangSub": "Automatically selects your preferred dubbed audio when available.",
+    "defaultDubAuto": "Auto (Site language)",
+    "subSizeLabel": "Subtitle size"
   },
   "player": {
     "prev": "Prev",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · Clean Raw JP 2 (Clean Mirror)",
     "subLangUnavailable": "{lang} subtitles are unavailable for this episode — pick another language or upload your own .SRT/.VTT file.",
     "hlsRawClean": "HLS 1 · Clean Japanese Raw",
-    "moreTools": "More"
+    "moreTools": "More",
+    "subSize": "Subtitle size",
+    "dubLangsLabel": "Available dubbed languages",
+    "partyNick": "Your room nickname",
+    "partyWaitingHost": "Waiting for host playback signal…",
+    "partyNotFound": "Room expired or code not found.",
+    "partyHostActive": "Live · Host: {name}",
+    "partyActiveUsers": "{count} in room"
   },
   "sorts": {
     "popular": "Popular",
@@ -476,7 +491,8 @@
     "statusLabel": "Set status",
     "statusUnset": "Remove status",
     "markWatchedUpTo": "Mark watched up to EP {ep}",
-    "episodeActions": "Episode actions"
+    "episodeActions": "Episode actions",
+    "dubLanguages": "Available dubs"
   },
   "actions": {
     "surprise": "Surprise me"
@@ -746,7 +762,8 @@
       "subtitles": "WebVTT Subtitles (12 Languages)",
       "manga": "Manga & Manhwa (MangaDex)",
       "aniskip": "AniSkip (Intro / Outro)",
-      "oauth": "Discord & AniList OAuth"
+      "oauth": "Discord & AniList OAuth",
+      "party": "Watch Party Sync (Rooms)"
     },
     "changelog": {
       "fullscreenTitle": "Fullscreen Auto-Hide & Touch Gestures",
@@ -777,7 +794,9 @@
     "screenOk": "Screen OK",
     "overflowDetected": "Overflow Found",
     "errorsCaught": "Errors",
-    "autoRepairs": "Auto-Repairs"
+    "autoRepairs": "Auto-Repairs",
+    "flushApiCache": "Flush API Cache",
+    "apiCacheFlushed": "Server API cache & browser storage cleared!"
   },
   "holidays": {
     "shuffleQuote": "Another wish",

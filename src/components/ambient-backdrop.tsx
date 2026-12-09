@@ -43,28 +43,35 @@ function drawBranchedSnowflake(
 ) {
   ctx.save();
   ctx.translate(x, y);
+  // Subtle icy bokeh halo behind larger flakes
+  if (r >= 2.6) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.14).toFixed(3)})`;
+    ctx.fill();
+  }
   ctx.rotate(rot);
   ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, r * 0.23);
-  const arm = r * 2.05;
-  const branchPos = arm * 0.52;
-  const branchLen = arm * 0.36;
+  const arm = r * 2.15;
+  const branchPos = arm * 0.5;
+  const branchLen = arm * 0.38;
 
   for (let i = 0; i < 6; i++) {
     ctx.rotate(Math.PI / 3);
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(arm, 0);
-    if (r >= 2.4) {
+    if (r >= 2.2) {
       ctx.moveTo(branchPos, 0);
       ctx.lineTo(branchPos + branchLen * 0.65, -branchLen * 0.58);
       ctx.moveTo(branchPos, 0);
       ctx.lineTo(branchPos + branchLen * 0.65, branchLen * 0.58);
     }
-    if (r >= 3.8) {
+    if (r >= 3.4) {
       const tipPos = arm * 0.78;
-      const tipLen = arm * 0.2;
+      const tipLen = arm * 0.22;
       ctx.moveTo(tipPos, 0);
       ctx.lineTo(tipPos + tipLen * 0.6, -tipLen * 0.55);
       ctx.moveTo(tipPos, 0);
@@ -84,15 +91,23 @@ function drawSakuraPetal(
   rgb: string,
   alpha: number
 ) {
-  const s = r * 1.45;
+  const s = r * 1.55;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
+  // Authentic notched sakura petal silhouette
   ctx.beginPath();
-  ctx.moveTo(0, -s);
-  ctx.bezierCurveTo(s * 0.95, -s * 0.5, s * 0.85, s * 0.65, 0, s * 0.9);
-  ctx.bezierCurveTo(-s * 0.85, s * 0.65, -s * 0.95, -s * 0.5, 0, -s);
+  ctx.moveTo(0, s * 0.85);
+  ctx.bezierCurveTo(s * 0.95, s * 0.45, s * 1.05, -s * 0.55, s * 0.32, -s * 0.95);
+  ctx.lineTo(0, -s * 0.62);
+  ctx.lineTo(-s * 0.32, -s * 0.95);
+  ctx.bezierCurveTo(-s * 1.05, -s * 0.55, -s * 0.95, s * 0.45, 0, s * 0.85);
+  ctx.closePath();
   ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, s * 0.52, Math.max(0.8, s * 0.16), 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(253, 224, 71, ${(alpha * 0.65).toFixed(3)})`;
   ctx.fill();
   ctx.restore();
 }
@@ -106,7 +121,7 @@ function drawAutumnLeaf(
   rgb: string,
   alpha: number
 ) {
-  const s = r * 1.5;
+  const s = r * 1.6;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
@@ -124,6 +139,12 @@ function drawAutumnLeaf(
   ctx.closePath();
   ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
   ctx.fill();
+  ctx.strokeStyle = `rgba(120, 53, 15, ${(alpha * 0.55).toFixed(3)})`;
+  ctx.lineWidth = Math.max(0.8, s * 0.12);
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.45);
+  ctx.lineTo(0, -s * 0.72);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -175,6 +196,7 @@ export function AmbientBackdrop() {
   const disabled = pathname?.startsWith('/watch') ?? false;
   const [activeSeason, setActiveSeason] = useState<SeasonId>('winter');
   const [activeHoliday, setActiveHoliday] = useState<HolidayId | null>(null);
+  const [allowSnowOverlay, setAllowSnowOverlay] = useState(true);
   const [introActive, setIntroActive] = useState(false);
   const [seasonalDecor, setSeasonalDecor] = useState(true);
   const [wallpaperUrl, setWallpaperUrl] = useState('');
@@ -205,6 +227,15 @@ export function AmbientBackdrop() {
 
     let isSyncing = false;
 
+    function isSnowyState(): boolean {
+      if (season === 'winter') return true;
+      if (holiday !== 'christmas') return false;
+      const seasonPref = getSavedSeasonPref();
+      const holidayPref = getSavedHolidayPref();
+      // If user explicitly picked Spring/Summer/Autumn, do not force snowflakes over their choice unless Christmas itself was manually selected
+      return holidayPref === 'christmas' || seasonPref === 'auto' || seasonPref === 'winter';
+    }
+
     function syncThemeAndSeason(triggerGust = false, syncDomAttr = true) {
       if (isSyncing) return;
       isSyncing = true;
@@ -227,6 +258,7 @@ export function AmbientBackdrop() {
 
         holiday = resolveHoliday(getSavedHolidayPref());
         setActiveHoliday(holiday);
+        setAllowSnowOverlay(isSnowyState());
         if (syncDomAttr) {
           const curHol = document.documentElement.getAttribute('data-holiday');
           if (holiday) {
@@ -258,7 +290,7 @@ export function AmbientBackdrop() {
 
     function makeParticle(randomY = false, isGust = false): Particle {
       const depth = 0.6 + Math.random() * 0.8;
-      const isSnow = season === 'winter' || holiday === 'christmas';
+      const isSnow = isSnowyState();
       const vw = width || 1200;
       const vh = height || 800;
       return {
@@ -269,11 +301,11 @@ export function AmbientBackdrop() {
             ? 1.5 + Math.random() * 2.5
             : 1.5 + Math.random() * 3.1 * depth
           : isGust
-            ? 1.8 + Math.random() * 2.6
-            : 1.4 + Math.random() * 2.8 * depth,
-        vx: isGust ? 1.8 + Math.random() * 2.4 : (Math.random() - 0.5) * 0.44 * depth,
+            ? 1.8 + Math.random() * 2.7
+            : 1.4 + Math.random() * 2.9 * depth,
+        vx: isGust ? 1.9 + Math.random() * 2.5 : (Math.random() - 0.5) * 0.44 * depth,
         vy: isGust ? 1.6 + Math.random() * 2.2 : (0.42 + Math.random() * 0.78) * depth,
-        alpha: isGust ? 0.5 + Math.random() * 0.38 : 0.32 + Math.random() * 0.48,
+        alpha: isGust ? 0.54 + Math.random() * 0.36 : 0.34 + Math.random() * 0.48,
         phase: Math.random() * Math.PI * 2,
         hi: Math.random() > 0.35,
         rot: Math.random() * Math.PI * 2,
@@ -305,12 +337,22 @@ export function AmbientBackdrop() {
       }
     }
 
+    function resetParticlePools() {
+      particles.length = 0;
+      gustParticles.length = 0;
+      fireworkSparks.length = 0;
+      ctx?.clearRect(0, 0, width, height);
+      const introCanvas = introCanvasRef.current;
+      const ictx = introCanvas?.getContext('2d');
+      ictx?.clearRect(0, 0, width, height);
+    }
+
     function startSeasonalGust() {
       if (reduced) return;
       gustUntil = performance.now() + 4200;
       gustParticles.length = 0;
-      const isSnowy = season === 'winter' || holiday === 'christmas';
-      const count = Math.min(isSnowy ? 95 : 75, Math.max(46, Math.floor((width || 1000) / (isSnowy ? 14 : 18))));
+      const isSnowy = isSnowyState();
+      const count = Math.min(isSnowy ? 98 : 80, Math.max(48, Math.floor((width || 1000) / (isSnowy ? 13 : 17))));
       for (let i = 0; i < count; i++) {
         gustParticles.push(makeParticle(false, true));
       }
@@ -346,7 +388,7 @@ export function AmbientBackdrop() {
 
       const multiplier =
         particlesLevel === 'off' ? 0 : particlesLevel === 'subtle' ? 0.48 : particlesLevel === 'rich' ? 1.7 : 1.08;
-      const seasonBoost = season === 'winter' || holiday === 'christmas' ? 1.25 : 1;
+      const seasonBoost = isSnowyState() ? 1.25 : 1;
       const baseCount = Math.min(130, Math.max(58, Math.floor((width * height) / 13000)));
       const targetCount = Math.round(baseCount * multiplier * seasonBoost);
       while (particles.length < targetCount) {
@@ -374,10 +416,12 @@ export function AmbientBackdrop() {
     });
 
     function onSeasonChanged() {
+      resetParticlePools();
       syncThemeAndSeason(loadPersonalization().entranceEffect);
       resize();
     }
     function onHolidayChanged() {
+      resetParticlePools();
       syncThemeAndSeason(loadPersonalization().entranceEffect);
       resize();
     }
@@ -478,7 +522,7 @@ export function AmbientBackdrop() {
         }
       }
 
-      if (season === 'winter' || holiday === 'christmas') {
+      if (isSnowyState()) {
         const snowPalette = ['240, 249, 255', '224, 242, 254', '255, 255, 255'];
         const snowRgb = snowPalette[p.tintIdx % 3] || '240, 249, 255';
         if (p.r > 2.0) {
@@ -492,23 +536,23 @@ export function AmbientBackdrop() {
       } else if (season === 'spring') {
         const petalPalette = ['251, 207, 232', '244, 114, 182', '253, 242, 248'];
         const petalRgb = petalPalette[p.tintIdx % 3] || '251, 207, 232';
-        drawSakuraPetal(targetCtx, p.x, p.y, p.r, p.rot, petalRgb, a * 0.92);
+        drawSakuraPetal(targetCtx, p.x, p.y, p.r, p.rot, petalRgb, a * 0.94);
       } else if (season === 'autumn') {
         const leafPalette = ['251, 146, 60', '234, 88, 12', '245, 158, 11'];
         const leafRgb = leafPalette[p.tintIdx % 3] || '251, 146, 60';
-        drawAutumnLeaf(targetCtx, p.x, p.y, p.r, p.rot, leafRgb, a * 0.9);
+        drawAutumnLeaf(targetCtx, p.x, p.y, p.r, p.rot, leafRgb, a * 0.92);
       } else {
-        // Summer: golden sun-motes & beach sea-glass sparkles
+        // Summer: golden sun-motes, luminous beach bokeh & warm fireflies
         const summerPalette = ['251, 191, 36', '56, 189, 248', '253, 224, 71'];
         const rgb = isCafe
           ? p.hi
             ? '245, 182, 96'
             : '217, 119, 6'
           : summerPalette[p.tintIdx % 3] || accentHi || accent;
-        if (p.r > 2.0) {
+        if (p.r > 1.8) {
           targetCtx.beginPath();
-          targetCtx.arc(p.x, p.y, p.r * 2.8, 0, Math.PI * 2);
-          targetCtx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
+          targetCtx.arc(p.x, p.y, p.r * 3.1, 0, Math.PI * 2);
+          targetCtx.fillStyle = `rgba(${rgb}, ${(a * 0.24).toFixed(3)})`;
           targetCtx.fill();
         }
         targetCtx.beginPath();
@@ -526,16 +570,16 @@ export function AmbientBackdrop() {
       ctx.clearRect(0, 0, width, height);
 
       const opacityScale = isLight ? 0.56 : 1;
+      const snowNow = isSnowyState();
       const falling =
         holiday === 'junina' || holiday === 'valentines' || holiday === 'tanabata'
           ? false
-          : holiday === 'christmas' ||
-              holiday === 'carnival' ||
+          : holiday === 'carnival' ||
               holiday === 'newyear' ||
               holiday === 'lunar' ||
               holiday === 'childrens'
             ? true
-            : season === 'winter' || season === 'spring' || season === 'autumn';
+            : snowNow || season === 'spring' || season === 'autumn';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -544,8 +588,8 @@ export function AmbientBackdrop() {
           p.rot += p.vrot * dt;
 
           if (falling) {
-            const sway = Math.sin(p.phase) * (season === 'spring' ? 0.58 : season === 'autumn' ? 0.62 : 0.42);
-            const speedY = season === 'winter' ? p.vy * 0.92 : season === 'spring' ? p.vy * 0.92 : p.vy * 1.05;
+            const sway = Math.sin(p.phase) * (season === 'spring' ? 0.62 : season === 'autumn' ? 0.64 : 0.44);
+            const speedY = snowNow ? p.vy * 0.92 : season === 'spring' ? p.vy * 0.92 : p.vy * 1.05;
             p.x += (p.vx + sway) * dt;
             p.y += speedY * dt;
             if (p.y > height + 22) {
@@ -553,8 +597,8 @@ export function AmbientBackdrop() {
               p.x = Math.random() * width;
             }
           } else {
-            p.x += (p.vx + Math.sin(p.phase) * 0.22) * dt;
-            p.y -= (0.24 + (p.vy % 0.45)) * dt;
+            p.x += (p.vx + Math.sin(p.phase) * 0.28) * dt;
+            p.y -= (0.28 + (p.vy % 0.48)) * dt;
             if (p.y < -20) {
               p.y = height + 20;
               p.x = Math.random() * width;
@@ -568,7 +612,7 @@ export function AmbientBackdrop() {
         renderParticleTo(ctx, p, p.alpha * twinkle * opacityScale);
       }
 
-      // New Year Fireworks bursts
+      // New Year & Tanabata Fireworks bursts
       if (!reduced && (holiday === 'newyear' || holiday === 'tanabata') && particlesLevel !== 'off') {
         if (now >= nextFireworkAt) {
           spawnFireworkBurst();
@@ -593,7 +637,7 @@ export function AmbientBackdrop() {
         }
       }
 
-      // Render foreground non-blocking seasonal entrance flurry ("nevasca de leve" / sakura / leaves)
+      // Render foreground non-blocking seasonal entrance flurry
       const introCanvas = introCanvasRef.current;
       const introCtx = introCanvas?.getContext('2d') || null;
       if (introCtx && introCanvas) {
@@ -621,24 +665,31 @@ export function AmbientBackdrop() {
           gp.phase += 0.042 * dt;
           gp.rot += gp.vrot * 2.1 * dt;
           gp.x += (gp.vx + Math.sin(gp.phase) * 1.15) * dt;
-          gp.y += (season === 'summer' && !holiday ? -gp.vy * 0.8 : gp.vy) * dt;
+          gp.y += (season === 'summer' && !snowNow ? -gp.vy * 0.8 : gp.vy) * dt;
           if (gp.x > width + 36) gp.x = -24;
           if (gp.y > height + 36) gp.y = -24;
           if (gp.y < -48) gp.y = height + 24;
           renderParticleTo(targetCtx, gp, gp.alpha * fade * opacityScale);
         }
 
-        // Subtle Winter blizzard breeze streaks on entrance
-        if ((season === 'winter' || holiday === 'christmas') && targetCtx) {
-          targetCtx.strokeStyle = `rgba(224, 242, 254, ${(0.16 * fade * opacityScale).toFixed(3)})`;
-          targetCtx.lineWidth = 1.25;
+        // Seasonal entrance wind streaks (blizzard for winter, soft petal breeze for spring/autumn, shimmer rays for summer)
+        if (targetCtx) {
+          const windRgb = snowNow
+            ? '224, 242, 254'
+            : season === 'spring'
+              ? '251, 207, 232'
+              : season === 'autumn'
+                ? '251, 146, 60'
+                : '253, 224, 71';
+          targetCtx.strokeStyle = `rgba(${windRgb}, ${((snowNow ? 0.18 : 0.12) * fade * opacityScale).toFixed(3)})`;
+          targetCtx.lineWidth = snowNow ? 1.3 : 1.05;
           targetCtx.lineCap = 'round';
           for (let w = 0; w < 9; w++) {
             const wx = ((now * (0.28 + (w % 3) * 0.08) + w * 210) % (width + 260)) - 130;
             const wy = ((w * 97 + now * 0.09) % (height + 80)) - 20;
             targetCtx.beginPath();
             targetCtx.moveTo(wx, wy);
-            targetCtx.lineTo(wx + 75 + (w % 4) * 18, wy + 24);
+            targetCtx.lineTo(wx + 75 + (w % 4) * 18, wy + (season === 'summer' && !snowNow ? -14 : 24));
             targetCtx.stroke();
           }
         }
@@ -713,7 +764,7 @@ export function AmbientBackdrop() {
         <canvas ref={canvasRef} className="block h-full w-full" />
 
         {/* SEASONAL NON-BLOCKING CORNER ARTWORK */}
-        {seasonalDecor && (activeSeason === 'winter' || activeHoliday === 'christmas') && (
+        {seasonalDecor && allowSnowOverlay && (
           <>
             <svg viewBox="0 0 240 64" className="pointer-events-none fixed bottom-0 start-0 h-14 w-52 opacity-55 sm:h-16 sm:w-64" preserveAspectRatio="none">
               <path d="M0 64 L0 24 Q38 6 84 26 T168 38 Q208 42 240 64 Z" fill="rgba(224,242,254,0.18)" />

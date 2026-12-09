@@ -75,7 +75,11 @@
     "topRated": "सर्वोच्च रेटेड",
     "newest": "नवीनतम",
     "categoriesAndFilters": "श्रेणियाँ और फ़िल्टर",
-    "sortBy": "क्रमबद्ध करें"
+    "sortBy": "क्रमबद्ध करें",
+    "audio": "ऑडियो",
+    "audioAll": "सभी",
+    "audioSub": "सबटाइटल",
+    "audioDub": "डब किया हुआ"
   },
   "search": {
     "title": "खोजें",
@@ -319,7 +323,11 @@
       "tanabata": "पूर्वावलोकन: तानाबाता",
       "lunar": "पूर्वावलोकन: चंद्र नव वर्ष",
       "off": "बंद"
-    }
+    },
+    "defaultDubLang": "पसंदीदा डब भाषा",
+    "defaultDubLangSub": "उपलब्ध होने पर आपकी पसंदीदा डब ऑडियो भाषा अपने आप चुनता है।",
+    "defaultDubAuto": "ऑटो (साइट की भाषा)",
+    "subSizeLabel": "सबटाइटल आकार"
   },
   "player": {
     "prev": "पिछला",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · प्योर जापानी Raw 2 (क्लीन मिरर)",
     "subLangUnavailable": "इस एपिसोड के लिए {lang} सबटाइटल उपलब्ध नहीं हैं — कोई अन्य भाषा चुनें या .SRT/.VTT अपलोड करें।",
     "hlsRawClean": "HLS 1 · शुद्ध जापानी ऑडियो (बिना सबटाइटल)",
-    "moreTools": "और"
+    "moreTools": "और",
+    "subSize": "सबटाइटल आकार",
+    "dubLangsLabel": "उपलब्ध डब भाषाएँ",
+    "partyNick": "रूम में आपका नाम",
+    "partyWaitingHost": "होस्ट के सिग्नल की प्रतीक्षा…",
+    "partyNotFound": "रूम समाप्त हो गया या कोड नहीं मिला।",
+    "partyHostActive": "लाइव · होस्ट: {name}",
+    "partyActiveUsers": "{count} लोग रूम में"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -476,7 +491,8 @@
     "statusLabel": "स्थिति चुनें",
     "statusUnset": "सूची से हटाएं",
     "markWatchedUpTo": "EP {ep} तक देखा हुआ चिह्नित करें",
-    "episodeActions": "एपिसोड विकल्प"
+    "episodeActions": "एपिसोड विकल्प",
+    "dubLanguages": "उपलब्ध डब भाषाएँ"
   },
   "actions": {
     "surprise": "मुझे चौंकाओ"
@@ -746,7 +762,8 @@
       "subtitles": "WebVTT सबटाइटल (12 भाषाएँ)",
       "manga": "मंगा और मनहवा (MangaDex)",
       "aniskip": "AniSkip (इंट्रो / आउट्रो)",
-      "oauth": "Discord और AniList OAuth"
+      "oauth": "Discord और AniList OAuth",
+      "party": "वॉच पार्टी सिंक (रूम्स)"
     },
     "changelog": {
       "fullscreenTitle": "फ़ुलस्क्रीन ऑटो-हाइड और टच जेस्चर",
@@ -777,7 +794,9 @@
     "screenOk": "स्क्रीन ठीक है",
     "overflowDetected": "ओवरफ़्लो मिला",
     "errorsCaught": "त्रुटियाँ",
-    "autoRepairs": "स्वतः सुधार"
+    "autoRepairs": "स्वतः सुधार",
+    "flushApiCache": "API कैश साफ़ करें",
+    "apiCacheFlushed": "सर्वर API और ब्राउज़र कैश साफ़ हो गया!"
   },
   "holidays": {
     "shuffleQuote": "एक और संदेश",

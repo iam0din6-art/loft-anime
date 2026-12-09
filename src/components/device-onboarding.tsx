@@ -25,12 +25,22 @@ const OPTIONS: { id: Device; Icon: typeof Monitor }[] = [
 ];
 
 const STAGE_FLURRY_POS = [
-  { left: '8%', delay: 0, dur: 4.4, size: 11 },
-  { left: '20%', delay: 0.9, dur: 5.2, size: 9 },
-  { left: '34%', delay: 0.4, dur: 4.8, size: 13 },
-  { left: '66%', delay: 0.7, dur: 4.9, size: 10 },
-  { left: '79%', delay: 1.4, dur: 5.3, size: 12 },
-  { left: '91%', delay: 0.2, dur: 4.6, size: 9 }
+  { left: '5%', delay: 0, dur: 3.6, size: 11, drift: 26 },
+  { left: '14%', delay: 0.7, dur: 4.3, size: 15, drift: 34 },
+  { left: '23%', delay: 0.25, dur: 3.9, size: 10, drift: 22 },
+  { left: '34%', delay: 1.1, dur: 4.5, size: 14, drift: 30 },
+  { left: '46%', delay: 0.5, dur: 4.1, size: 9, drift: 24 },
+  { left: '58%', delay: 0.9, dur: 3.8, size: 13, drift: 28 },
+  { left: '69%', delay: 0.15, dur: 4.4, size: 12, drift: 32 },
+  { left: '79%', delay: 1.35, dur: 4.0, size: 15, drift: 26 },
+  { left: '89%', delay: 0.45, dur: 3.7, size: 10, drift: 28 },
+  { left: '95%', delay: 1.0, dur: 4.2, size: 12, drift: 22 }
+];
+
+const WINTER_GUST_LINES = [
+  { top: '24%', delay: 0.1, dur: 2.3, width: 88 },
+  { top: '46%', delay: 0.9, dur: 2.6, width: 112 },
+  { top: '68%', delay: 0.5, dur: 2.1, width: 76 }
 ];
 
 export function DeviceOnboarding() {
@@ -133,47 +143,64 @@ export function DeviceOnboarding() {
       className="fixed inset-0 z-[90] grid place-items-center bg-black/75 p-4 backdrop-blur-md"
     >
       <motion.div
-        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 12 }}
+        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-        className="relative max-h-[92dvh] w-full max-w-[400px] overflow-y-auto rounded-3xl border border-line/25 bg-surface/95 text-center text-text shadow-[0_28px_80px_rgba(0,0,0,0.75)] sm:max-w-[580px]"
+        transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+        className="relative max-h-[92dvh] w-full max-w-[420px] overflow-y-auto rounded-3xl border border-line/25 bg-surface/95 text-center text-text shadow-[0_28px_80px_rgba(0,0,0,0.72)] sm:max-w-[600px]"
       >
         <button
           type="button"
           onClick={dismissWithSmartDefault}
           aria-label={tHolidays('dismiss')}
-          className="absolute end-3 top-3 z-20 grid h-11 w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-raised/70 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+          className="absolute end-3.5 top-3.5 z-20 grid h-11 w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-raised/70 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        {/* Clean, Warm Seasonal Companion Welcome Stage */}
-        <div className="relative flex flex-col items-center justify-end overflow-hidden border-b border-line/15 bg-gradient-to-b from-card/90 via-surface to-surface px-6 pb-4 pt-6 sm:pt-7">
+        {/* Frosted Seasonal Companion Welcome Stage */}
+        <div className="relative flex flex-col items-center justify-end overflow-hidden border-b border-line/15 bg-gradient-to-b from-card/95 via-surface to-surface px-6 pb-5 pt-6 sm:pt-7">
           <div
             className={`pointer-events-none absolute inset-0 ${
               season === 'winter'
-                ? 'bg-[radial-gradient(ellipse_at_50%_18%,rgba(186,230,253,0.22),transparent_72%)]'
+                ? 'bg-[radial-gradient(ellipse_at_50%_18%,rgba(186,230,253,0.28),transparent_72%)]'
                 : season === 'spring'
-                  ? 'bg-[radial-gradient(ellipse_at_50%_18%,rgba(244,114,182,0.22),transparent_72%)]'
+                  ? 'bg-[radial-gradient(ellipse_at_50%_18%,rgba(244,114,182,0.25),transparent_72%)]'
                   : season === 'autumn'
-                    ? 'bg-[radial-gradient(ellipse_at_50%_18%,rgba(245,158,11,0.22),transparent_72%)]'
-                    : 'bg-[radial-gradient(ellipse_at_50%_18%,rgb(var(--c-accent)/0.22),transparent_72%)]'
+                    ? 'bg-[radial-gradient(ellipse_at_50%_18%,rgba(245,158,11,0.25),transparent_72%)]'
+                    : 'bg-[radial-gradient(ellipse_at_50%_18%,rgb(var(--c-accent)/0.24),transparent_72%)]'
             }`}
             aria-hidden="true"
           />
 
-          {/* Delicate drifting seasonal crystals/petals inside welcome stage */}
+          {/* Layered drifting seasonal flurry & winter blizzard streaks */}
           {!prefersReducedMotion && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              {season === 'winter' &&
+                WINTER_GUST_LINES.map((gust, idx) => (
+                  <motion.span
+                    key={`gust-${idx}`}
+                    initial={{ x: '-25%', opacity: 0 }}
+                    animate={{ x: ['0%', '135%'], opacity: [0, 0.36, 0] }}
+                    transition={{
+                      duration: gust.dur,
+                      delay: gust.delay,
+                      repeat: Infinity,
+                      ease: 'easeInOut'
+                    }}
+                    style={{ top: gust.top, width: `${gust.width}px` }}
+                    className="absolute start-0 h-[1.5px] -rotate-6 rounded-full bg-gradient-to-r from-transparent via-sky-200/80 to-transparent"
+                  />
+                ))}
+
               {STAGE_FLURRY_POS.map((item, idx) => (
                 <motion.span
                   key={idx}
-                  initial={{ y: -14, x: 0, opacity: 0, rotate: 0 }}
+                  initial={{ y: -18, x: 0, opacity: 0, rotate: 0 }}
                   animate={{
-                    y: [0, 145],
-                    x: [0, idx % 2 === 0 ? 12 : -12, idx % 2 === 0 ? -4 : 4],
-                    opacity: [0, 0.85, 0.7, 0],
-                    rotate: [0, idx % 2 === 0 ? 120 : -120]
+                    y: [0, 175],
+                    x: season === 'winter' ? [0, item.drift, item.drift * 1.4] : [0, idx % 2 === 0 ? 14 : -14, 0],
+                    opacity: [0, 0.9, 0.78, 0],
+                    rotate: [0, idx % 2 === 0 ? 150 : -150]
                   }}
                   transition={{
                     duration: item.dur,
@@ -188,41 +215,42 @@ export function DeviceOnboarding() {
                     <svg width={item.size} height={item.size} viewBox="0 0 16 16" fill="none">
                       <path
                         d="M8 1V15M2 4.5L14 11.5M14 4.5L2 11.5"
-                        stroke="rgba(224,242,254,0.88)"
-                        strokeWidth="1.4"
+                        stroke="rgba(224,242,254,0.92)"
+                        strokeWidth="1.45"
                         strokeLinecap="round"
                       />
                     </svg>
                   ) : season === 'spring' ? (
                     <svg width={item.size} height={item.size} viewBox="0 0 14 14" fill="none">
                       <path
-                        d="M7 1C10 3.5 10 9.5 7 13C4 9.5 4 3.5 7 1Z"
-                        fill="rgba(251,207,232,0.85)"
+                        d="M7 13C11 9.5 11.5 3.5 8.5 1L7 3.2L5.5 1C2.5 3.5 3 9.5 7 13Z"
+                        fill="rgba(251,207,232,0.88)"
                       />
                     </svg>
                   ) : season === 'autumn' ? (
                     <svg width={item.size} height={item.size} viewBox="0 0 14 14" fill="none">
                       <path
                         d="M7 1L10 5L13 6L9 9L10 13L7 11L4 13L5 9L1 6L4 5Z"
-                        fill="rgba(251,146,60,0.82)"
+                        fill="rgba(251,146,60,0.85)"
                       />
                     </svg>
                   ) : (
-                    <span className="block h-1.5 w-1.5 rounded-full bg-amber-300/80" />
+                    <span className="block h-2 w-2 rounded-full bg-amber-300/85 shadow-[0_0_8px_rgba(251,191,36,0.75)]" />
                   )}
                 </motion.span>
               ))}
             </div>
           )}
 
+          {/* Soft aurora halo behind companion */}
           <motion.div
-            animate={prefersReducedMotion ? undefined : { opacity: [0.28, 0.48, 0.28], scale: [0.98, 1.04, 0.98] }}
-            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-            className="pointer-events-none absolute top-7 h-28 w-28 rounded-full bg-accent/20 blur-2xl"
+            animate={prefersReducedMotion ? undefined : { opacity: [0.3, 0.52, 0.3], scale: [0.98, 1.05, 0.98] }}
+            transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="pointer-events-none absolute top-9 h-32 w-32 rounded-full bg-accent/25 blur-2xl"
             aria-hidden="true"
           />
 
-          {/* Unboxed typographic brand metadata (zero pill) */}
+          {/* Clean unboxed typographic brand header (zero pill) */}
           <div className="relative z-10 mb-2 flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted">
             <span className="font-semibold text-accent-hi">Anime Loft</span>
             <span aria-hidden="true">·</span>
@@ -230,15 +258,19 @@ export function DeviceOnboarding() {
           </div>
 
           <motion.div
-            animate={prefersReducedMotion ? undefined : { y: [0, -4, 0] }}
-            transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-            className="relative z-10 flex h-24 items-end justify-center sm:h-28"
+            animate={prefersReducedMotion ? undefined : { y: [0, -5, 0] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="relative z-10 flex h-28 items-end justify-center sm:h-32"
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-1 h-3 w-20 rounded-full bg-black/40 blur-md"
+            />
             <NagisaChibi
               companion={companionId}
               accessory={kuboStyle}
-              size="lg"
-              className="drop-shadow-[0_12px_20px_rgba(0,0,0,0.55)]"
+              size="xl"
+              className="drop-shadow-[0_14px_24px_rgba(0,0,0,0.48)]"
             />
           </motion.div>
         </div>
@@ -248,7 +280,7 @@ export function DeviceOnboarding() {
           <h2 className="text-balance font-display text-xl font-bold tracking-tight text-text sm:text-2xl">
             {t('title')}
           </h2>
-          <p className="mx-auto mt-1.5 max-w-[38ch] text-xs leading-relaxed text-muted sm:text-sm">
+          <p className="mx-auto mt-1.5 max-w-[40ch] text-xs leading-relaxed text-muted sm:text-sm">
             {t('text')}
           </p>
 
@@ -265,7 +297,7 @@ export function DeviceOnboarding() {
                   whileHover={prefersReducedMotion ? undefined : { y: -2 }}
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
                   onClick={() => choose(o.id)}
-                  className="group flex min-h-[64px] items-center gap-3.5 rounded-2xl border border-line/20 bg-card/80 px-4 py-3 text-start transition-colors hover:border-accent-hi/70 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi sm:min-h-[128px] sm:flex-col sm:justify-center sm:gap-2 sm:p-4 sm:text-center"
+                  className="group flex min-h-[64px] items-center gap-3.5 rounded-2xl border border-line/20 bg-card/85 px-4 py-3 text-start transition-colors hover:border-accent-hi/70 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi sm:min-h-[132px] sm:flex-col sm:justify-center sm:gap-2.5 sm:p-4 sm:text-center"
                 >
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi transition-colors group-hover:bg-accent group-hover:text-white">
                     <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />

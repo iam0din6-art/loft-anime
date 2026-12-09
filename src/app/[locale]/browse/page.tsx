@@ -26,6 +26,7 @@ export default async function BrowsePage({
     format: searchParams.format || '',
     genre: searchParams.genre || '',
     studio: searchParams.studio || '',
+    audio: searchParams.audio === 'dub' || searchParams.audio === 'sub' ? searchParams.audio : '',
     sort: searchParams.sort || 'POPULARITY_DESC',
     adult: adultEnabled && searchParams.adult === '1' ? '1' : ''
   };
@@ -44,6 +45,7 @@ export default async function BrowsePage({
         format: value.format || null,
         genre: value.genre || null,
         studio: value.studio ? Number(value.studio) : null,
+        audio: value.audio === 'dub' || value.audio === 'sub' ? value.audio : null,
         sort: value.sort,
         adultOnly: value.adult === '1'
       })

@@ -75,7 +75,11 @@
     "topRated": "সেরা রেটিং",
     "newest": "নতুন",
     "categoriesAndFilters": "ক্যাটাগরি ও ফিল্টার",
-    "sortBy": "সাজান"
+    "sortBy": "সাজান",
+    "audio": "অডিও",
+    "audioAll": "সবগুলো",
+    "audioSub": "সাবটাইটেল",
+    "audioDub": "ডাবিং"
   },
   "search": {
     "title": "অনুসন্ধান",
@@ -319,7 +323,11 @@
       "tanabata": "প্রিভিউ: তানাবাতা",
       "lunar": "প্রিভিউ: চন্দ্র নববর্ষ",
       "off": "বন্ধ"
-    }
+    },
+    "defaultDubLang": "পছন্দের ডাব ভাষা",
+    "defaultDubLangSub": "পাওয়া গেলে স্বয়ংক্রিয়ভাবে আপনার পছন্দের ডাবিং অডিও বেছে নেয়।",
+    "defaultDubAuto": "অটো (সাইটের ভাষা)",
+    "subSizeLabel": "সাবটাইটেলের আকার"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · শুদ্ধ জাপানি Raw 2 (ক্লিন মিরর)",
     "subLangUnavailable": "এই পর্বের জন্য {lang} সাবটাইটেল পাওয়া যায়নি — অন্য ভাষা বেছে নিন অথবা .SRT/.VTT আপলোড করুন।",
     "hlsRawClean": "HLS 1 · মূল জাপানি (সাবটাইটেল ছাড়া)",
-    "moreTools": "আরও"
+    "moreTools": "আরও",
+    "subSize": "সাবটাইটেলের আকার",
+    "dubLangsLabel": "উপলব্ধ ডাব করা ভাষা",
+    "partyNick": "রুমে আপনার নাম",
+    "partyWaitingHost": "হোস্টের সিগন্যালের অপেক্ষায়…",
+    "partyNotFound": "রুমের মেয়াদ শেষ বা কোড পাওয়া যায়নি।",
+    "partyHostActive": "লাইভ · হোস্ট: {name}",
+    "partyActiveUsers": "{count} জন রুমে"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -476,7 +491,8 @@
     "statusLabel": "স্ট্যাটাস সেট করুন",
     "statusUnset": "তালিকা থেকে সরান",
     "markWatchedUpTo": "পর্ব {ep} পর্যন্ত দেখা হয়েছে",
-    "episodeActions": "পর্বের অপশন"
+    "episodeActions": "পর্বের অপশন",
+    "dubLanguages": "উপলব্ধ ডাব ভাষা"
   },
   "actions": {
     "surprise": "আমাকে অবাক করো"
@@ -746,7 +762,8 @@
       "subtitles": "WebVTT সাবটাইটেল (১২ ভাষা)",
       "manga": "মাঙ্গা ও মানহওয়া (MangaDex)",
       "aniskip": "AniSkip (ইন্ট্রো / আউট্রো)",
-      "oauth": "Discord ও AniList OAuth"
+      "oauth": "Discord ও AniList OAuth",
+      "party": "ওয়াচ পার্টি সিঙ্ক (রুম)"
     },
     "changelog": {
       "fullscreenTitle": "ফুলস্ক্রিন অটো-হাইড ও টাচ জেসচার",
@@ -777,7 +794,9 @@
     "screenOk": "স্ক্রিন ঠিক আছে",
     "overflowDetected": "ওভারফ্লো শনাক্ত",
     "errorsCaught": "ত্রুটি",
-    "autoRepairs": "স্বয়ংক্রিয় মেরামত"
+    "autoRepairs": "স্বয়ংক্রিয় মেরামত",
+    "flushApiCache": "API ক্যাশ মুছুন",
+    "apiCacheFlushed": "সার্ভার API ও ব্রাউজার ক্যাশ পরিষ্কার করা হয়েছে!"
   },
   "holidays": {
     "shuffleQuote": "আরেকটি বার্তা",

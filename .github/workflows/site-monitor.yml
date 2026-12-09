@@ -44,13 +44,14 @@ jobs:
             const routes = [
               '/pt',
               '/pt/browse',
+              '/pt/browse?audio=dub',
               '/pt/manga',
               '/pt/schedule',
               '/pt/list',
               '/pt/watch/154587',
-              '/api/v1/health',
-              '/api/v1/stream/154587/1',
-              '/api/v1/manga/30013'
+              '/api/v1/health?fresh=1',
+              '/api/v1/stream/154587/1?mode=hls',
+              '/api/v1/manga/105398'
             ];
             const results = [];
             let failed = false;
@@ -65,7 +66,7 @@ jobs:
                 let ok = res.status >= 200 && res.status < 400;
                 let note = `HTTP ${res.status}`;
 
-                if (path === '/api/v1/health' && ok) {
+                if (path.startsWith('/api/v1/health') && ok) {
                   healthPayload = await res.json();
                   if (!healthPayload.ok) ok = false;
                   note = healthPayload.ok
@@ -73,8 +74,15 @@ jobs:
                     : 'core outage';
                 } else if (path.startsWith('/api/v1/stream/') && ok) {
                   const data = await res.json();
-                  const count = Array.isArray(data.sources) ? data.sources.length : 0;
-                  note = `stream sources=${count}`;
+                  const count = Array.isArray(data.hls?.sources)
+                    ? data.hls.sources.length
+                    : Array.isArray(data.sources)
+                      ? data.sources.length
+                      : 0;
+                  const dubs = Array.isArray(data.audioAvailability?.allDubInitials)
+                    ? data.audioAvailability.allDubInitials.length
+                    : 0;
+                  note = `stream sources=${count} dubs=${dubs}`;
                 } else if (path.startsWith('/api/v1/manga/') && ok) {
                   const data = await res.json();
                   const count = Array.isArray(data.chapters) ? data.chapters.length : 0;

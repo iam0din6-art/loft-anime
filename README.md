@@ -1,16 +1,17 @@
 <div align="center">
 
-<img src="./public/assets/showcase/home-en.jpg" alt="Anime Loft — Real English Home Showcase" width="880" />
+<img src="./public/assets/og.png" alt="Anime Loft — Watch Anime, Read Manga & Watch Party" width="880" />
 
 # ☕🌸 Anime Loft
 
-**Every season, every story. A quiet, personal loft to watch anime and read manga.**
+**Every season, every story. A quiet, personal loft to watch anime, read manga, and share Watch Parties.**
 
 [![Live Site](https://img.shields.io/badge/Live-loft--anime.vercel.app-0193e9.svg)](https://loft-anime.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0193e9.svg)](./LICENSE)
 [![Next.js 14](https://img.shields.io/badge/Next.js-14-000000.svg)](https://nextjs.org/)
-[![Languages](https://img.shields.io/badge/Languages-12%20Locales-6366f1.svg)](./docs/ARCHITECTURE.md)
-[![24/7 Site Monitor](https://img.shields.io/badge/Loft%20Guardian-1h%20Monitor-10b981.svg)](./.github/workflows/site-monitor.yml)
+[![Languages](https://img.shields.io/badge/Languages-12%20Locales-0193e9.svg)](./docs/ARCHITECTURE.md)
+[![Universal APK](https://img.shields.io/badge/Android%20%26%20TV-Universal%20APK-10b981.svg)](./.github/workflows/build-shells.yml)
+[![24/7 Site Monitor](https://img.shields.io/badge/Loft%20Guardian-24%2F7%20Supervisor-10b981.svg)](./.github/workflows/site-monitor.yml)
 [![Non-Hosting Notice](https://img.shields.io/badge/Policy-Zero%20Media%20Hosting-10b981.svg)](./DMCA.md)
 
 </div>
@@ -19,18 +20,20 @@
 
 ## Welcome to Anime Loft
 
-Anime Loft is a private, ad-free, non-profit home for discovering, watching anime, and reading manga at your own pace. Designed for **PC, Mobile, and Android TV**, it gently shifts with the seasons, remembers your progress locally, and lets you customize every corner of your space.
+Anime Loft is a private, ad-free, open-source platform for watching anime, reading complete manga/manhwa chapters, and synchronizing Watch Parties with friends across **Desktop, Mobile, and Smart TV / Android TV**. Every surface adapts to your taste, season, and device.
 
 ---
 
-## ✨ What Makes It Cozy & Personal
+## ✨ Key Features
 
-- **Personal Visual Studio**: Pick any hex accent color, corner roundness, card style, grid density, typography mood, custom background wallpaper, floating chibi companion & accessories, nickname greeting, and shareable visual preset codes.
-- **Living Seasons, Coffee & Cozy, & Commemorative Dates**: Choose from **11 themes** (including **Coffee & Cozy** with soft rain) plus **Winter, Spring, Summer & Autumn** atmospheres, non-blocking entrance animations, Christmas Eve lights & sleigh, New Year fireworks & motivational quotes, Festa Junina, Carnival, Dia dos Namorados, Tanabata, Halloween, Children's Day, and Lunar New Year.
-- **Clean HLS Player & 12-Language Subtitles**: Responsive PC/touch/TV theater player with clean raw & dub stream presets, synced WebVTT subtitles across 12 languages, AniSkip, and ephemeral Watch Party rooms.
-- **Multi-Source Manga & Manhwa Reader (`/manga`)**: Complete chapter indexing across MangaDex, WeebCentral, and MangaPill with language filters, brightness dimmer, sticky progress, and offline vault.
-- **Two-Way Sync & Privacy First**: Optional sign-in & sync with **AniList**, **MyAnimeList**, **Kitsu**, **Simkl**, and **Discord Rich Presence**—zero ads, zero tracking databases.
-- **Loft Guardian Supervisor**: Automated hourly site & API health audits plus in-app diagnostics and 1-click self-repair.
+- **Multi-Language Dubs & Sub/Dub Discovery**: Filter Browse by **All / Subbed / Dubbed**, inspect exact **available dub language badges** (`PT`, `EN`, `ES`, `FR`, `DE`, `JP`, `KO`, `ZH`, `HI`, `AR`, `RU`, `BN`) on anime detail pages and inside the player, and set your **Preferred Dub Language** in Settings.
+- **Synchronized Watch Party + Live Chat**: Host or join shared playback rooms (`/api/v1/party/[room]`) with real-time play/pause/timestamp sync, custom nicknames, active participant count, invite links, and live room chat.
+- **Theater HLS Player & Dynamic Subtitles**: Clean Japanese raw streams alongside multi-language dub sources, WebVTT subtitles across 12 locales, **adjustable subtitle size (`sm` / `md` / `lg` / `xl`)**, top/bottom placement, AniSkip intro/outro detection, and custom `.srt/.vtt` uploads.
+- **Complete Multi-Source Manga & Manhwa Reader (`/manga`)**: Full chapter pagination without early truncation across MangaDex, WeebCentral, and MangaPill, language filtering, Webtoon/Paged modes, brightness control, and offline chapter caching.
+- **11 Themes (`Coffee & Cozy`) & Living Seasons**: Switch between **Dark, Light, OLED, Coffee & Cozy, Sakura, Midnight, Sunset, Emerald, Crimson, Anilili, and Animeflix**. Enjoy crisp seasonal particle effects (**Winter blizzard & snowflakes, Spring notched sakura petals, Summer glow bokeh, Autumn maple leaves**), winter-sweater mascot welcome stage, and dynamic commemorative quotes & decorations across **9 holidays**.
+- **Personal Visual Studio & Companions**: Customize accent colors, corner radius, grid density, typography mood, custom wallpaper, Nagisa Kubo / Sora / Ren / Mochi outfits (high-res winter sweater sprites), and portable style codes.
+- **24/7 Loft Guardian & Self-Repair**: Hourly GitHub Actions supervisor + in-app diagnostic modal probing AniList, HLS mirrors, WebVTT subtitles, MangaDex, AniSkip, OAuth, and Watch Party sync—with **1-click API cache flush** and client recovery.
+- **Universal Android Mobile & TV Packaging**: Automated GitHub Actions workflow building signed universal release APKs (`LEANBACK_LAUNCHER` for Android TV / Google TV / Fire TV + smartphones/tablets).
 
 ---
 
@@ -44,26 +47,41 @@ npm run dev
 
 Open **[http://localhost:3000](http://localhost:3000)** locally, or visit **[loft-anime.vercel.app](https://loft-anime.vercel.app)**.
 
-For production OAuth, Vercel, and GitHub Actions setup (AniList, Discord, Simkl, Android APK signing), read **[`docs/ENV_SETUP.md`](./docs/ENV_SETUP.md)**.
+### Verification Commands
+
+```bash
+npm run check:i18n   # Verify key parity across all 12 locale files
+npm run typecheck    # Strict TypeScript check
+npm run lint         # ESLint / Next.js audit
+npm run build        # Production Next.js bundle
+```
+
+For OAuth, Vercel deployment, and Android keystore secrets, see **[`docs/ENV_SETUP.md`](./docs/ENV_SETUP.md)**.
 
 ---
 
-## 📂 Project Map
+## 📂 Project Architecture
 
 ```text
-├── .github/            # Hourly 24/7 health monitor & Universal Android/TV APK builder
-├── docs/               # ENV_SETUP.md (OAuth/Env guide) & ARCHITECTURE.md
-├── public/assets/      # App icons, showcase screenshots & chibi companion sprites
-├── scripts/            # 12-locale i18n parity check & Capacitor Android/TV packaging
+├── .github/workflows/
+│   ├── build-shells.yml       # Typecheck/Build gate + Universal Mobile/TV APK builder
+│   └── site-monitor.yml       # 24/7 hourly live route & API supervisor
+├── docs/                      # ARCHITECTURE.md & ENV_SETUP.md
+├── public/assets/             # OG banner (og.png), icons, showcase & high-res sprites
+├── scripts/
+│   ├── prepare-android-shell.mjs  # Capacitor + Android TV Leanback patcher
+│   └── verify-i18n.mjs            # 12-locale parity guard
 └── src/
-    ├── app/            # Next.js 14 App Router pages & /api/v1 endpoints
-    ├── components/     # Modular UI (Player, Personal Studio, Mascots, Guardian)
-    ├── i18n/ & messages/ # 12 synced languages (including RTL Arabic)
-    └── lib/            # Seasonal/holiday engines, personalization store & catalog clients
+    ├── app/
+    │   ├── [locale]/          # Home, Browse, Anime Detail, Watch Player, Manga, Schedule, List, Settings
+    │   └── api/v1/            # Health/Cache Flush, Stream, Subtitles, Manga, Watch Party, OAuth
+    ├── components/            # AmbientBackdrop, DeviceOnboarding, HLSPlayer, WatchParty, Guardian, Studio
+    ├── i18n/ & messages/      # 12 synchronized locales (ar, bn, de, en, es, fr, hi, ja, ko, pt, ru, zh)
+    └── lib/                   # Seasonal & holiday quote engines, stream/manga aggregators, personalization store
 ```
 
 ---
 
 ## ⚖️ Open Source & Non-Hosting Notice
 
-Released under the **[MIT License](./LICENSE)**. Anime Loft hosts **zero** video, audio, or manga files—metadata comes from public APIs (AniList, MangaDex, Jikan, Kitsu) and external streams come from independent third-party providers. See [`DMCA.md`](./DMCA.md), [`PRIVACY.md`](./PRIVACY.md), and [`SECURITY.md`](./SECURITY.md).
+Released under the **[MIT License](./LICENSE)**. Anime Loft hosts **zero** video, audio, or manga image files—metadata comes from public community APIs (AniList, MangaDex, Jikan, Kitsu) and external streams come from independent third-party providers. See [`DMCA.md`](./DMCA.md), [`PRIVACY.md`](./PRIVACY.md), and [`SECURITY.md`](./SECURITY.md).

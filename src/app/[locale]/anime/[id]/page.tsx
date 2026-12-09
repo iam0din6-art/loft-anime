@@ -18,6 +18,7 @@ import { AnimeDetailTabs } from '@/components/anime-detail-tabs';
 import { AnimePeople } from '@/components/anime-people';
 import { AnimeReviews } from '@/components/anime-reviews';
 import { AnimePresenceBridge } from '@/components/discord-presence-tracker';
+import { AnimeDubBadges } from '@/components/anime-dub-badges';
 
 export const dynamic = 'force-dynamic';
 
@@ -260,6 +261,12 @@ export default async function AnimePage({
                   </span>
                 )}
               </div>
+              <AnimeDubBadges
+                animeId={m.id}
+                title={title}
+                format={m.format}
+                officialDubLangs={m.officialDubLangs || []}
+              />
               <div className="mt-1 flex flex-wrap gap-2.5">
                 <Link
                   href={`/watch/${m.id}`}

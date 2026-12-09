@@ -75,7 +75,11 @@
     "topRated": "高分",
     "newest": "最新",
     "categoriesAndFilters": "分类与筛选",
-    "sortBy": "排序方式"
+    "sortBy": "排序方式",
+    "audio": "音频",
+    "audioAll": "全部",
+    "audioSub": "字幕版",
+    "audioDub": "配音版"
   },
   "search": {
     "title": "搜索",
@@ -319,7 +323,11 @@
       "tanabata": "预览：七夕",
       "lunar": "预览：农历新年",
       "off": "关闭"
-    }
+    },
+    "defaultDubLang": "首选配音语言",
+    "defaultDubLangSub": "在视频支持时自动选择您的首选配音音轨。",
+    "defaultDubAuto": "自动（网站语言）",
+    "subSizeLabel": "字幕大小"
   },
   "player": {
     "prev": "上一集",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · 纯净日语 Raw 2（备用镜像）",
     "subLangUnavailable": "本集暂无 {lang} 字幕 — 请切换其他语言或上传 .SRT/.VTT 文件。",
     "hlsRawClean": "HLS 1 · 纯净日语原声（无字幕）",
-    "moreTools": "更多"
+    "moreTools": "更多",
+    "subSize": "字幕大小",
+    "dubLangsLabel": "可用的配音语言",
+    "partyNick": "房间昵称",
+    "partyWaitingHost": "正在等待房主同步信号…",
+    "partyNotFound": "房间已过期或未找到。",
+    "partyHostActive": "同步中 · 房主: {name}",
+    "partyActiveUsers": "{count} 人在线"
   },
   "sorts": {
     "popular": "热门",
@@ -476,7 +491,8 @@
     "statusLabel": "设置状态",
     "statusUnset": "从列表移除",
     "markWatchedUpTo": "标记已看至第 {ep} 集",
-    "episodeActions": "剧集操作"
+    "episodeActions": "剧集操作",
+    "dubLanguages": "可用配音语言"
   },
   "actions": {
     "surprise": "随机推荐"
@@ -746,7 +762,8 @@
       "subtitles": "WebVTT 字幕（12种语言）",
       "manga": "漫画与韩漫 (MangaDex)",
       "aniskip": "AniSkip（跳过片头片尾）",
-      "oauth": "Discord & AniList OAuth"
+      "oauth": "Discord & AniList OAuth",
+      "party": "同步放映室 (Watch Party)"
     },
     "changelog": {
       "fullscreenTitle": "全屏自动隐藏与触控优化",
@@ -777,7 +794,9 @@
     "screenOk": "显示正常",
     "overflowDetected": "检测到溢出",
     "errorsCaught": "异常数",
-    "autoRepairs": "自动修复"
+    "autoRepairs": "自动修复",
+    "flushApiCache": "清除 API 缓存",
+    "apiCacheFlushed": "已清除服务器 API 缓存与浏览器缓存！"
   },
   "holidays": {
     "shuffleQuote": "换一条寄语",

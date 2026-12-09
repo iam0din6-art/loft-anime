@@ -29,7 +29,7 @@ import {
 } from '@/lib/site-status';
 
 interface HealthService {
-  id: 'anilist' | 'hls' | 'subtitles' | 'manga' | 'aniskip' | 'oauth';
+  id: 'anilist' | 'hls' | 'subtitles' | 'manga' | 'aniskip' | 'oauth' | 'party';
   status: 'ok' | 'degraded' | 'down';
   latencyMs: number;
   detail?: string;
@@ -472,10 +472,10 @@ export function LoftGuardianModal() {
   const [repairMsg, setRepairMsg] = useState<string | null>(null);
   const [copiedReport, setCopiedReport] = useState(false);
 
-  const runHealthCheck = useCallback(async () => {
+  const runHealthCheck = useCallback(async (fresh = false) => {
     setChecking(true);
     try {
-      const r = await fetch('/api/v1/health', { cache: 'no-store' });
+      const r = await fetch(fresh ? '/api/v1/health?fresh=1' : '/api/v1/health', { cache: 'no-store' });
       if (r.ok) {
         const data = (await r.json()) as HealthResponse;
         setHealth(data);
@@ -500,7 +500,7 @@ export function LoftGuardianModal() {
       setOpen(true);
       setPreviewSections(getPreviewMaintenanceSections());
       setAudit(readAuditState());
-      runHealthCheck();
+      void runHealthCheck(false);
     }
     function onEscape() {
       setOpen(false);
@@ -546,6 +546,25 @@ export function LoftGuardianModal() {
       setTimeout(() => setRepairMsg(null), 3500);
     } catch {
       setRepairMsg(t('cacheRepairDone'));
+    }
+  }
+
+  async function handleFlushApiCache() {
+    setChecking(true);
+    try {
+      await fetch('/api/v1/health', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'flush-cache' })
+      });
+      await handleClearCaches();
+      await runHealthCheck(true);
+      setRepairMsg(t('apiCacheFlushed'));
+      setTimeout(() => setRepairMsg(null), 3500);
+    } catch {
+      setRepairMsg(t('cacheRepairDone'));
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -614,7 +633,7 @@ export function LoftGuardianModal() {
             <button
               type="button"
               disabled={checking}
-              onClick={runHealthCheck}
+              onClick={() => void runHealthCheck(true)}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-accent px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
@@ -826,6 +845,15 @@ export function LoftGuardianModal() {
               <span>{t('repairTitle')}</span>
             </h3>
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={checking}
+                onClick={handleFlushApiCache}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-accent-hi/35 bg-accent/10 px-3 text-xs font-bold text-accent-hi transition-colors hover:bg-accent hover:text-white disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{t('flushApiCache')}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleClearCaches}

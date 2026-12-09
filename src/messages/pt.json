@@ -75,7 +75,11 @@
     "topRated": "Mais bem avaliados",
     "newest": "Mais recentes",
     "categoriesAndFilters": "Categorias e filtros",
-    "sortBy": "Ordenar por"
+    "sortBy": "Ordenar por",
+    "audio": "Áudio",
+    "audioAll": "Todos",
+    "audioSub": "Legendado",
+    "audioDub": "Dublado"
   },
   "search": {
     "title": "Buscar",
@@ -319,7 +323,11 @@
       "tanabata": "Prévia: Tanabata (Estrelas)",
       "lunar": "Prévia: Ano Novo Lunar",
       "off": "Desligado"
-    }
+    },
+    "defaultDubLang": "Idioma de dublagem preferido",
+    "defaultDubLangSub": "Seleciona automaticamente sua dublagem preferida quando disponível no anime.",
+    "defaultDubAuto": "Automático (Idioma do site)",
+    "subSizeLabel": "Tamanho da legenda"
   },
   "player": {
     "prev": "Anterior",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · Japonês Puro 2 (Espelho Limpo)",
     "subLangUnavailable": "Legenda {lang} não disponível para este episódio — escolha outro idioma ou envie seu arquivo .SRT/.VTT.",
     "hlsRawClean": "HLS 1 · Japonês Puro (Sem Legenda)",
-    "moreTools": "Mais"
+    "moreTools": "Mais",
+    "subSize": "Tamanho da legenda",
+    "dubLangsLabel": "Idiomas dublados disponíveis",
+    "partyNick": "Seu apelido na sala",
+    "partyWaitingHost": "Aguardando sinal do anfitrião…",
+    "partyNotFound": "Sala expirada ou código não encontrado.",
+    "partyHostActive": "Ao vivo · Anfitrião: {name}",
+    "partyActiveUsers": "{count} na sala"
   },
   "sorts": {
     "popular": "Popular",
@@ -476,7 +491,8 @@
     "statusLabel": "Definir status",
     "statusUnset": "Remover da lista",
     "markWatchedUpTo": "Marcar até o EP {ep}",
-    "episodeActions": "Ações do episódio"
+    "episodeActions": "Ações do episódio",
+    "dubLanguages": "Dublagens disponíveis"
   },
   "actions": {
     "surprise": "Me surpreenda"
@@ -746,7 +762,8 @@
       "subtitles": "Legendas WebVTT (12 Idiomas)",
       "manga": "Mangás & Manhwas (MangaDex)",
       "aniskip": "AniSkip (Abertura / Encerramento)",
-      "oauth": "Discord & AniList OAuth"
+      "oauth": "Discord & AniList OAuth",
+      "party": "Watch Party Sync (Salas)"
     },
     "changelog": {
       "fullscreenTitle": "Tela Cheia & Toque Corrigidos",
@@ -777,7 +794,9 @@
     "screenOk": "Tela OK",
     "overflowDetected": "Corte na tela",
     "errorsCaught": "Erros",
-    "autoRepairs": "Auto-Reparos"
+    "autoRepairs": "Auto-Reparos",
+    "flushApiCache": "Limpar Cache da API",
+    "apiCacheFlushed": "Cache da API e navegador limpos com sucesso!"
   },
   "holidays": {
     "shuffleQuote": "Outra mensagem",

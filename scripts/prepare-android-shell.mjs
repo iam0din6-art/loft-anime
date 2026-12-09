@@ -72,23 +72,23 @@ function prepareConfig() {
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: radial-gradient(65% 50% at 50% 0%, rgba(99, 102, 241, 0.2), transparent), #07080f;
-      color: #f4f6ff;
+      background: radial-gradient(65% 50% at 50% 0%, rgba(1, 147, 233, 0.22), transparent), #050b14;
+      color: #f4f7fb;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       padding: 24px;
       text-align: center;
     }
     .shell {
       max-width: 420px;
-      background: rgba(14, 17, 29, 0.92);
-      border: 1px solid rgba(129, 140, 248, 0.24);
+      background: rgba(11, 20, 36, 0.92);
+      border: 1px solid rgba(1, 147, 233, 0.28);
       border-radius: 24px;
       padding: 32px 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
     }
     img { width: 76px; height: 76px; border-radius: 18px; margin-bottom: 16px; }
     h1 { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
-    p { margin: 0 0 22px; font-size: 14px; line-height: 1.55; color: #9ea6c3; }
+    p { margin: 0 0 22px; font-size: 14px; line-height: 1.55; color: #9db2cc; }
     button {
       display: inline-flex;
       align-items: center;
@@ -100,18 +100,18 @@ function prepareConfig() {
       font-size: 14px;
       font-weight: 700;
       color: #fff;
-      background: #6366f1;
+      background: #0193e9;
       cursor: pointer;
     }
-    button:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
+    button:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main class="shell">
     <img src="assets/icon-192.png" alt="Anime Loft" />
     <h1>Anime Loft</h1>
-    <p>Conectando ao catálogo e ao player...</p>
-    <button type="button" onclick="window.location.href='${resolvedAppUrl}'">Abrir Anime Loft</button>
+    <p>Mobile &amp; Smart TV · Connecting to catalog and player…</p>
+    <button type="button" onclick="window.location.href='${resolvedAppUrl}'">Open Anime Loft</button>
   </main>
 </body>
 </html>
@@ -250,10 +250,10 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().getDecorView().setBackgroundColor(Color.parseColor("#07080F"));
+        getWindow().getDecorView().setBackgroundColor(Color.parseColor("#050B14"));
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
-            webView.setBackgroundColor(Color.parseColor("#07080F"));
+            webView.setBackgroundColor(Color.parseColor("#050B14"));
             WebSettings settings = webView.getSettings();
             settings.setMediaPlaybackRequiresUserGesture(false);
             settings.setDomStorageEnabled(true);
@@ -272,7 +272,7 @@ function generateAndroidGraphics(androidDir) {
   fs.mkdirSync(valuesDir, { recursive: true });
   fs.writeFileSync(
     path.join(valuesDir, 'ic_launcher_background.xml'),
-    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#07080F</color>\n</resources>\n`
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#050B14</color>\n</resources>\n`
   );
 
   const im = findImageMagick();

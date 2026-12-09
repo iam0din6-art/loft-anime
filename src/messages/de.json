@@ -75,7 +75,11 @@
     "topRated": "Bestbewertet",
     "newest": "Neueste",
     "categoriesAndFilters": "Kategorien & Filter",
-    "sortBy": "Sortieren nach"
+    "sortBy": "Sortieren nach",
+    "audio": "Audio",
+    "audioAll": "Alle",
+    "audioSub": "Untertitel (Sub)",
+    "audioDub": "Synchronisiert (Dub)"
   },
   "search": {
     "title": "Suche",
@@ -319,7 +323,11 @@
       "tanabata": "Vorschau: Tanabata",
       "lunar": "Vorschau: Mond-Neujahr",
       "off": "Aus"
-    }
+    },
+    "defaultDubLang": "Bevorzugte Synchro-Sprache",
+    "defaultDubLangSub": "Wählt automatisch deine bevorzugte Synchro-Spur, sofern verfügbar.",
+    "defaultDubAuto": "Auto (Seitensprache)",
+    "subSizeLabel": "Untertitelgröße"
   },
   "player": {
     "prev": "Zurück",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · Japanisch Raw 2 (Sauberer Mirror)",
     "subLangUnavailable": "{lang}-Untertitel für diese Folge nicht verfügbar — wähle eine andere Sprache oder lade eine .SRT/.VTT-Datei hoch.",
     "hlsRawClean": "HLS 1 · Japanisch Pur (Ohne Untertitel)",
-    "moreTools": "Mehr"
+    "moreTools": "Mehr",
+    "subSize": "Untertitelgröße",
+    "dubLangsLabel": "Verfügbare Synchronisationen",
+    "partyNick": "Dein Raum-Spitzname",
+    "partyWaitingHost": "Warte auf Host-Signal…",
+    "partyNotFound": "Raum abgelaufen oder nicht gefunden.",
+    "partyHostActive": "Live · Host: {name}",
+    "partyActiveUsers": "{count} im Raum"
   },
   "sorts": {
     "popular": "Beliebt",
@@ -476,7 +491,8 @@
     "statusLabel": "Status festlegen",
     "statusUnset": "Status entfernen",
     "markWatchedUpTo": "Bis EP {ep} gesehen",
-    "episodeActions": "Episodenaktionen"
+    "episodeActions": "Episodenaktionen",
+    "dubLanguages": "Verfügbare Synchros"
   },
   "actions": {
     "surprise": "Überrasch mich"
@@ -746,7 +762,8 @@
       "subtitles": "WebVTT Untertitel (12 Sprachen)",
       "manga": "Manga & Manhwa (MangaDex)",
       "aniskip": "AniSkip (Intro / Outro)",
-      "oauth": "Discord & AniList OAuth"
+      "oauth": "Discord & AniList OAuth",
+      "party": "Watch Party Sync (Räume)"
     },
     "changelog": {
       "fullscreenTitle": "Vollbild Auto-Hide & Touch",
@@ -777,7 +794,9 @@
     "screenOk": "Bildschirm OK",
     "overflowDetected": "Überlauf erkannt",
     "errorsCaught": "Fehler",
-    "autoRepairs": "Auto-Reparaturen"
+    "autoRepairs": "Auto-Reparaturen",
+    "flushApiCache": "API-Cache leeren",
+    "apiCacheFlushed": "Server-API-Cache & Browserdaten geleert!"
   },
   "holidays": {
     "shuffleQuote": "Nächster Spruch",

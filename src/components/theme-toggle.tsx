@@ -55,7 +55,7 @@ export function ThemeToggle() {
       onClick={toggle}
       className="hidden h-9 w-9 place-items-center rounded-xl bg-raised text-text transition-colors hover:bg-accent/20 md:grid"
       aria-label={t('theme')}
-      title={`${t('theme')}: ${theme}`}
+      title={`${t('theme')}: ${theme === 'cafe' ? 'Coffee & Cozy' : theme}`}
     >
       {theme === 'light' ? (
         <Moon className="h-4 w-4" aria-hidden="true" />

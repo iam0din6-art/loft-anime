@@ -72,6 +72,21 @@ interface ParsedVttCue {
 }
 
 type SubAppearance = 'outline' | 'soft' | 'opaque';
+export type SubSize = 'sm' | 'md' | 'lg' | 'xl';
+
+const SUB_SIZE_OPTIONS: { id: SubSize; label: string }[] = [
+  { id: 'sm', label: 'S' },
+  { id: 'md', label: 'M' },
+  { id: 'lg', label: 'L' },
+  { id: 'xl', label: 'XL' }
+];
+
+const SUB_SIZE_CLASSES: Record<SubSize, string> = {
+  sm: 'text-[13px] sm:text-base md:text-lg',
+  md: 'text-[16px] sm:text-xl md:text-2xl',
+  lg: 'text-[19px] sm:text-2xl md:text-[28px]',
+  xl: 'text-[22px] sm:text-[28px] md:text-[34px]'
+};
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -276,6 +291,8 @@ export function HlsVideoPlayer({
   onNextEp,
   onSelectSubLang,
   onAudioTracksChange,
+  onPlaybackSync,
+  dubInitials = [],
   labels,
   onProgress,
   onNearEnd,
@@ -306,12 +323,15 @@ export function HlsVideoPlayer({
   onNextEp?: () => void;
   onSelectSubLang?: (lang: string) => void;
   onAudioTracksChange?: (tracks: AudioStreamTrack[], activeTrackId: number) => void;
+  onPlaybackSync?: (time: number, playing: boolean) => void;
+  dubInitials?: string[];
   labels: {
     quality: string;
     speed: string;
     auto: string;
     subtitles: string;
     subtitlesOff: string;
+    subSize?: string;
     skipIntro: string;
     skipIntroFallback?: string;
     skipOutro: string;
@@ -375,6 +395,7 @@ export function HlsVideoPlayer({
   const [activeTrack, setActiveTrack] = useState<number>(-1);
   const [subPos, setSubPos] = useState<'bottom' | 'top'>('bottom');
   const [subStyle, setSubStyle] = useState<SubAppearance>('outline');
+  const [subSize, setSubSize] = useState<SubSize>('md');
   const [captionLines, setCaptionLines] = useState<string[]>([]);
   const [speed, setSpeed] = useState<number>(defaultSpeed);
   const [isFs, setIsFs] = useState(false);
@@ -396,6 +417,9 @@ export function HlsVideoPlayer({
   speedRef.current = speed;
   const onStreamErrorRef = useRef(onStreamError);
   onStreamErrorRef.current = onStreamError;
+  const onPlaybackSyncRef = useRef(onPlaybackSync);
+  onPlaybackSyncRef.current = onPlaybackSync;
+  const remoteApplyingUntilRef = useRef(0);
   const streamErrorLabelRef = useRef(labels.streamError);
   streamErrorLabelRef.current = labels.streamError;
   const preferredLangRef = useRef(preferredLang);
@@ -480,18 +504,22 @@ export function HlsVideoPlayer({
     }
   }, [forcedAudioLang, audioTracks, pickTargetAudioTrackId]);
 
-  // Restore saved volume, mute state, subtitle position & explicit style on mount
+  // Restore saved volume, mute state, subtitle position, size & explicit style on mount
   useEffect(() => {
     const savedVol = Number(localStorage.getItem('loft_hls_volume'));
     const savedMute = localStorage.getItem('loft_hls_muted') === '1';
     const savedSubPos = localStorage.getItem('loft_sub_pos');
     const savedSubStyle = localStorage.getItem('loft_sub_style');
+    const savedSubSize = localStorage.getItem('loft_sub_size');
     if (savedSubPos === 'top' || savedSubPos === 'bottom') {
       setSubPos(savedSubPos);
     }
     if (savedSubStyle === 'outline' || savedSubStyle === 'soft' || savedSubStyle === 'opaque') {
       hasExplicitSubStyleRef.current = true;
       setSubStyle(savedSubStyle);
+    }
+    if (savedSubSize === 'sm' || savedSubSize === 'md' || savedSubSize === 'lg' || savedSubSize === 'xl') {
+      setSubSize(savedSubSize);
     }
     if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1 && localStorage.getItem('loft_hls_volume') !== null) {
       setVolume(savedVol);
@@ -501,6 +529,14 @@ export function HlsVideoPlayer({
       setMuted(true);
       if (videoRef.current) videoRef.current.muted = true;
     }
+    function onSubSizeExternal(e: Event) {
+      const next = (e as CustomEvent<SubSize>).detail;
+      if (next === 'sm' || next === 'md' || next === 'lg' || next === 'xl') {
+        setSubSize(next);
+      }
+    }
+    window.addEventListener('loft:sub-size', onSubSizeExternal);
+    return () => window.removeEventListener('loft:sub-size', onSubSizeExternal);
   }, []);
 
   useEffect(() => {
@@ -766,15 +802,36 @@ export function HlsVideoPlayer({
       }
     }
 
+    function onPartyApply(e: Event) {
+      const detail = (e as CustomEvent<{ time?: number; playing?: boolean; driftThreshold?: number }>).detail;
+      const v = videoRef.current;
+      if (!detail || !v) return;
+      remoteApplyingUntilRef.current = Date.now() + 900;
+      const threshold = typeof detail.driftThreshold === 'number' ? detail.driftThreshold : 2.2;
+      if (typeof detail.time === 'number' && Number.isFinite(detail.time) && Math.abs(v.currentTime - detail.time) > threshold) {
+        v.currentTime = Math.max(0, detail.time);
+        updateCaptionsForTime(v.currentTime);
+      }
+      if (typeof detail.playing === 'boolean') {
+        if (detail.playing && v.paused) {
+          v.play().catch(() => {});
+        } else if (!detail.playing && !v.paused) {
+          v.pause();
+        }
+      }
+    }
+
     window.addEventListener('loft:hls-seek', onExternalSeek);
     window.addEventListener('loft:hls-seek-delta', onExternalSeekDelta);
     window.addEventListener('loft:hls-select-track', onSelectTrackEvent);
     window.addEventListener('loft:hls-select-audio', onSelectAudioEvent);
+    window.addEventListener('loft:party-apply', onPartyApply);
     return () => {
       window.removeEventListener('loft:hls-seek', onExternalSeek);
       window.removeEventListener('loft:hls-seek-delta', onExternalSeekDelta);
       window.removeEventListener('loft:hls-select-track', onSelectTrackEvent);
       window.removeEventListener('loft:hls-select-audio', onSelectAudioEvent);
+      window.removeEventListener('loft:party-apply', onPartyApply);
     };
   }, [seekBy, orderedTracks, audioTracks]);
 
@@ -1131,6 +1188,18 @@ export function HlsVideoPlayer({
     });
   }
 
+  function changeSubSize(next: SubSize) {
+    setSubSize(next);
+    localStorage.setItem('loft_sub_size', next);
+    window.dispatchEvent(new CustomEvent('loft:sub-size', { detail: next }));
+  }
+
+  function cycleSubSize() {
+    const idx = SUB_SIZE_OPTIONS.findIndex((o) => o.id === subSize);
+    const next = SUB_SIZE_OPTIONS[(idx + 1) % SUB_SIZE_OPTIONS.length]?.id || 'md';
+    changeSubSize(next);
+  }
+
   const previewSafeSrc = useMemo(() => {
     if (!src) return '';
     if (src.startsWith('/') || src.startsWith('blob:')) return src;
@@ -1331,19 +1400,33 @@ export function HlsVideoPlayer({
         }}
         onTouchStart={handleVideoTouchStart}
         onTouchEnd={handleTouchTap}
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          setPlaying(true);
+          const v = videoRef.current;
+          if (v && Date.now() > remoteApplyingUntilRef.current) {
+            onPlaybackSyncRef.current?.(v.currentTime, true);
+          }
+        }}
         onPause={() => {
           setPlaying(false);
           const v = videoRef.current;
-          if (v && v.currentTime > 1) {
-            lastSavedProgressTimeRef.current = v.currentTime;
-            onProgress?.(v.currentTime, v.duration || 0);
+          if (v) {
+            if (Date.now() > remoteApplyingUntilRef.current) {
+              onPlaybackSyncRef.current?.(v.currentTime, false);
+            }
+            if (v.currentTime > 1) {
+              lastSavedProgressTimeRef.current = v.currentTime;
+              onProgress?.(v.currentTime, v.duration || 0);
+            }
           }
         }}
         onSeeked={() => {
           const v = videoRef.current;
           if (!v) return;
           updateCaptionsForTime(v.currentTime);
+          if (Date.now() > remoteApplyingUntilRef.current) {
+            onPlaybackSyncRef.current?.(v.currentTime, !v.paused);
+          }
           if (v.currentTime > 1) {
             lastSavedProgressTimeRef.current = v.currentTime;
             onProgress?.(v.currentTime, v.duration || 0);
@@ -1364,6 +1447,9 @@ export function HlsVideoPlayer({
           if (Math.abs(v.currentTime - lastSavedProgressTimeRef.current) >= 3) {
             lastSavedProgressTimeRef.current = v.currentTime;
             onProgress?.(v.currentTime, v.duration || 0);
+            if (Date.now() > remoteApplyingUntilRef.current) {
+              onPlaybackSyncRef.current?.(v.currentTime, !v.paused);
+            }
           }
         }}
         onLoadedMetadata={() => {
@@ -1417,16 +1503,29 @@ export function HlsVideoPlayer({
                   }
                 : undefined
             }
-            className={`whitespace-pre-line font-sans font-bold tracking-[0.012em] leading-[1.35] text-white ${
+            className={`whitespace-pre-line font-sans font-bold tracking-[0.012em] leading-[1.35] text-white ${SUB_SIZE_CLASSES[subSize]} ${
               subStyle === 'opaque'
-                ? 'w-full max-w-[94%] rounded-xl bg-black/95 px-5 py-2.5 text-[15px] shadow-[0_10px_32px_rgba(0,0,0,0.96)] sm:max-w-[82%] sm:text-xl md:text-[22px]'
+                ? 'w-full max-w-[94%] rounded-xl bg-black/95 px-5 py-2.5 shadow-[0_10px_32px_rgba(0,0,0,0.96)] sm:max-w-[82%]'
                 : subStyle === 'soft'
-                  ? 'max-w-[92%] rounded-md bg-black/65 px-4 py-1 text-[15px] backdrop-blur-[2px] sm:max-w-[82%] sm:text-xl md:text-[22px]'
-                  : 'max-w-[92%] px-2 py-0.5 text-[16px] sm:max-w-[82%] sm:text-xl md:text-2xl'
+                  ? 'max-w-[92%] rounded-md bg-black/65 px-4 py-1 backdrop-blur-[2px] sm:max-w-[82%]'
+                  : 'max-w-[92%] px-2 py-0.5 sm:max-w-[82%]'
             }`}
           >
             {captionLines.join('\n')}
           </p>
+        </div>
+      )}
+
+      {/* Available Dub Audio Language Initials Indicator inside Player Stage */}
+      {dubInitials.length > 0 && (
+        <div
+          className={`pointer-events-none absolute start-3 top-3 z-20 flex flex-wrap items-center gap-1 transition-opacity sm:start-4 sm:top-4 ${
+            showControls || !playing ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <span className="rounded-md border border-emerald-400/35 bg-black/70 px-2 py-0.5 font-mono text-[10px] font-extrabold tracking-wider text-emerald-300 backdrop-blur-md">
+            DUB · {dubInitials.slice(0, 6).join(' · ')}
+          </span>
         </div>
       )}
 
@@ -1671,7 +1770,7 @@ export function HlsVideoPlayer({
             </div>
 
             {activeTrack >= 0 && (
-              <div className="mt-2 flex items-center gap-2 border-t border-line/15 pt-2">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line/15 pt-2">
                 <button
                   type="button"
                   onClick={cycleSubStyle}
@@ -1679,6 +1778,14 @@ export function HlsVideoPlayer({
                 >
                   <Palette className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                   <span className="capitalize">{subStyle}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={cycleSubSize}
+                  className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-lg bg-card px-2.5 font-mono text-[11px] font-bold text-text"
+                >
+                  <span>{labels.subSize || 'Size'}:</span>
+                  <span className="text-accent-hi">{subSize.toUpperCase()}</span>
                 </button>
                 <button
                   type="button"
@@ -1997,6 +2104,15 @@ export function HlsVideoPlayer({
                       className="grid h-[34px] w-[34px] place-items-center rounded-lg bg-white/10 text-white/90 transition-colors hover:bg-white/20"
                     >
                       <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cycleSubSize}
+                      title={`${labels.subSize || 'Subtitle size'}: ${subSize.toUpperCase()}`}
+                      aria-label={`${labels.subSize || 'Subtitle size'}: ${subSize.toUpperCase()}`}
+                      className="inline-flex h-[34px] min-w-[34px] items-center justify-center rounded-lg bg-white/10 px-1.5 font-mono text-[11px] font-bold text-white/95 transition-colors hover:bg-white/20"
+                    >
+                      {subSize.toUpperCase()}
                     </button>
                     <button
                       type="button"

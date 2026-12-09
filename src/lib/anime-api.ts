@@ -84,20 +84,43 @@ export interface AudioAvailability {
 const g = globalThis as typeof globalThis & {
   __loftV1ZipCache?: Map<number, { data: AniZipFullResponse | null; expiresAt: number }>;
   __loftV1SubCache?: Map<string, { imdbId: string | null; tracks: ResolvedSubtitleTrack[]; expiresAt: number }>;
+  __loftV1SubInflight?: Map<string, Promise<{ imdbId: string | null; tracks: ResolvedSubtitleTrack[] }>>;
   __loftV1SkipCache?: Map<string, { intervals: SkipInterval[]; expiresAt: number }>;
   __loftV1HealthCache?: Map<string, { ok: boolean; checkedAt: number }>;
   __loftV1KitsuCache?: Map<string, { items: UnifiedEpisodeItem[]; expiresAt: number }>;
   __loftV1AudioAvailCache?: Map<string, { data: AudioAvailability; expiresAt: number }>;
   __loftV1ImdbLookupCache?: Map<string, { imdbId: string | null; expiresAt: number }>;
+  __loftV1HlsCache?: Map<string, { data: ResolvedHlsPayload; expiresAt: number }>;
+  __loftV1HlsInflight?: Map<string, Promise<ResolvedHlsPayload>>;
 };
+
+export interface ResolvedHlsPayload {
+  configured: boolean;
+  sources: HlsSourceItem[];
+  tracks: Array<{ url: string; label: string; lang: string; kind: string }>;
+  intro: { start: number; end: number } | null;
+  outro: { start: number; end: number } | null;
+}
 
 const zipCache = g.__loftV1ZipCache ?? (g.__loftV1ZipCache = new Map());
 const subCache = g.__loftV1SubCache ?? (g.__loftV1SubCache = new Map());
+const subInflight = g.__loftV1SubInflight ?? (g.__loftV1SubInflight = new Map());
 const skipCache = g.__loftV1SkipCache ?? (g.__loftV1SkipCache = new Map());
 const healthCache = g.__loftV1HealthCache ?? (g.__loftV1HealthCache = new Map());
 const kitsuCache = g.__loftV1KitsuCache ?? (g.__loftV1KitsuCache = new Map());
 const audioAvailCache = g.__loftV1AudioAvailCache ?? (g.__loftV1AudioAvailCache = new Map());
 const imdbLookupCache = g.__loftV1ImdbLookupCache ?? (g.__loftV1ImdbLookupCache = new Map());
+const hlsCache = g.__loftV1HlsCache ?? (g.__loftV1HlsCache = new Map());
+const hlsInflight = g.__loftV1HlsInflight ?? (g.__loftV1HlsInflight = new Map());
+
+export function clearAnimeApiCaches() {
+  zipCache.clear();
+  subCache.clear();
+  skipCache.clear();
+  healthCache.clear();
+  audioAvailCache.clear();
+  hlsCache.clear();
+}
 
 function capMap<K, V>(map: Map<K, V>, max = 250) {
   if (map.size > max) {
@@ -322,7 +345,11 @@ export async function resolveSubtitlesForEpisode(
     return { imdbId: cached.imdbId, tracks: cached.tracks };
   }
 
-  try {
+  const inflight = subInflight.get(cacheKey);
+  if (inflight) return inflight;
+
+  const task = (async () => {
+    try {
     const mapData = await fetchAniZipRaw(anilistId);
     const isMovie = cleanFormat === 'MOVIE' || mapData?.mappings?.type?.toUpperCase() === 'MOVIE';
     let imdbId = mapData?.mappings?.imdb_id?.trim() || null;
@@ -436,9 +463,15 @@ export async function resolveSubtitlesForEpisode(
     capMap(subCache);
     subCache.set(cacheKey, { imdbId, tracks, expiresAt: Date.now() + 30 * 60 * 1000 });
     return { imdbId, tracks };
-  } catch {
-    return { imdbId: null, tracks: [] };
-  }
+    } catch {
+      return { imdbId: null, tracks: [] };
+    } finally {
+      subInflight.delete(cacheKey);
+    }
+  })();
+
+  subInflight.set(cacheKey, task);
+  return task;
 }
 
 export async function resolveSkipIntervals(malId: number | null, ep: number): Promise<SkipInterval[]> {
@@ -499,7 +532,7 @@ async function probeSingleEmbed(url: string): Promise<boolean> {
     const res = await fetch(url, {
       method: 'GET',
       redirect: 'follow',
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(2200),
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
       }
@@ -596,6 +629,7 @@ function scoreAllAnimeEdge(
 }
 
 async function resolveFromAllAnime(opts: {
+  anilistId?: number;
   title: string;
   ep: number;
   audio: 'sub' | 'dub';
@@ -611,7 +645,7 @@ async function resolveFromAllAnime(opts: {
   try {
     const searchQuery = `query($search: SearchInput, $limit: Int, $translationType: VaildTranslationTypeEnumType) {
       shows(search: $search, limit: $limit, page: 1, translationType: $translationType, countryOrigin: ALL) {
-        edges { _id name englishName availableEpisodesDetail }
+        edges { _id name englishName aniListId availableEpisodesDetail }
       }
     }`;
     const sRes = await fetch(endpoint, {
@@ -625,7 +659,7 @@ async function resolveFromAllAnime(opts: {
           translationType: opts.audio
         }
       }),
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.timeout(4000)
     });
     if (!sRes.ok) return { sources: [], tracks: [] };
     const sJson = (await sRes.json()) as {
@@ -635,6 +669,7 @@ async function resolveFromAllAnime(opts: {
             _id?: string;
             name?: string;
             englishName?: string | null;
+            aniListId?: string | null;
             availableEpisodesDetail?: { sub?: string[]; dub?: string[] };
           }>;
         };
@@ -642,10 +677,19 @@ async function resolveFromAllAnime(opts: {
     };
 
     const edges = sJson.data?.shows?.edges || [];
-    const ranked = edges
-      .map((e) => ({ edge: e, score: scoreAllAnimeEdge(e, opts.title, opts.ep, opts.audio) }))
-      .filter((x) => x.score >= 300 && x.edge._id)
-      .sort((a, b) => b.score - a.score);
+    const exactIdMatch = opts.anilistId
+      ? edges.find(
+          (e) =>
+            Number(e.aniListId) === opts.anilistId &&
+            (e.availableEpisodesDetail?.[opts.audio] || []).includes(String(opts.ep))
+        )
+      : undefined;
+    const ranked = exactIdMatch
+      ? [{ edge: exactIdMatch, score: 2000 }]
+      : edges
+          .map((e) => ({ edge: e, score: scoreAllAnimeEdge(e, opts.title, opts.ep, opts.audio) }))
+          .filter((x) => x.score >= 300 && x.edge._id)
+          .sort((a, b) => b.score - a.score);
 
     const show = ranked[0]?.edge;
     if (!show?._id) return { sources: [], tracks: [] };
@@ -768,40 +812,61 @@ function buildStreamProxyUrl(targetUrl: string, referer?: string | null): string
 
 const gVidnest = globalThis as typeof globalThis & {
   __loftVidnestKey?: { value: string; expiresAt: number };
+  __loftVidnestKeyPromise?: Promise<string | null>;
 };
 
 async function getVidnestTransportKey(): Promise<string | null> {
   if (process.env.VIDNEST_CIPHER_KEY) return process.env.VIDNEST_CIPHER_KEY.trim();
   const cached = gVidnest.__loftVidnestKey;
   if (cached && Date.now() < cached.expiresAt && cached.value) return cached.value;
+  if (gVidnest.__loftVidnestKeyPromise) return gVidnest.__loftVidnestKeyPromise;
 
-  try {
-    const res = await fetch('https://vidnest.fun/anime/154587/1/sub', {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-      signal: AbortSignal.timeout(4000)
-    });
-    if (!res.ok) return null;
-    const html = await res.text();
-    const chunks = Array.from(
-      html.matchAll(/src=["']([^"']*\/_next\/static\/chunks\/[^"']+\.js)["']/g),
-      (m) => m[1]
-    );
-    for (const chunk of chunks.slice(0, 14)) {
-      const chunkUrl = chunk.startsWith('http') ? chunk : `https://vidnest.fun${chunk}`;
-      if (!isSafeExternalHttpsUrl(chunkUrl)) continue;
-      const cr = await fetch(chunkUrl, { signal: AbortSignal.timeout(3500) });
-      if (!cr.ok) continue;
-      const ct = await cr.text();
-      const match = ct.match(/([A-Za-z0-9_-]{24,64})["'],i=["']https:\/\/promox\.vidnest\.fun["']/);
-      if (match?.[1]) {
-        gVidnest.__loftVidnestKey = { value: match[1], expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
-        return match[1];
+  const task = (async () => {
+    try {
+      const res = await fetch('https://vidnest.fun/anime/154587/1/sub', {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+        signal: AbortSignal.timeout(3500)
+      });
+      if (!res.ok) return null;
+      const html = await res.text();
+      const chunks = Array.from(
+        html.matchAll(/src=["']([^"']*\/_next\/static\/chunks\/[^"']+\.js)["']/g),
+        (m) => (m[1].startsWith('http') ? m[1] : `https://vidnest.fun${m[1]}`)
+      ).filter((u) => isSafeExternalHttpsUrl(u) !== null);
+
+      const candidates = chunks.slice(0, 14);
+      if (!candidates.length) return null;
+
+      const controller = new AbortController();
+      const found = await Promise.any(
+        candidates.map(async (chunkUrl) => {
+          const cr = await fetch(chunkUrl, {
+            signal: AbortSignal.any([AbortSignal.timeout(3000), controller.signal])
+          });
+          if (!cr.ok) throw new Error('chunk HTTP error');
+          const ct = await cr.text();
+          const match = ct.match(/([A-Za-z0-9_-]{24,64})["'],i=["']https:\/\/promox\.vidnest\.fun["']/);
+          if (match?.[1]) {
+            controller.abort();
+            return match[1];
+          }
+          throw new Error('no match');
+        })
+      ).catch(() => null);
+
+      if (found) {
+        gVidnest.__loftVidnestKey = { value: found, expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
       }
+      return found;
+    } catch {
+      return null;
+    } finally {
+      gVidnest.__loftVidnestKeyPromise = undefined;
     }
-  } catch {
-    return null;
-  }
-  return null;
+  })();
+
+  gVidnest.__loftVidnestKeyPromise = task;
+  return task;
 }
 
 async function decryptVidnestPayload(
@@ -1002,17 +1067,20 @@ async function resolveVidnestHls(opts: {
         outro = { start: rawOutro.start, end: rawOutro.end };
       }
 
-      const rawTracks = Array.isArray(dec.tracks)
-        ? (dec.tracks as Array<{ file?: string; url?: string; label?: string; kind?: string }>)
-        : [];
-      const nonThumbTracks = rawTracks.filter((tr) => tr.kind !== 'thumbnails' && Boolean((tr.file || tr.url || '').trim()));
+      const mergedTrackList = [
+        ...(Array.isArray(dec.tracks) ? dec.tracks : []),
+        ...(Array.isArray(dec.subtitles) ? dec.subtitles : [])
+      ] as Array<{ file?: string; url?: string; label?: string; lang?: string; kind?: string }>;
+      const nonThumbTracks = mergedTrackList.filter(
+        (tr) => tr.kind !== 'thumbnails' && Boolean((tr.file || tr.url || '').trim())
+      );
 
       for (const tr of nonThumbTracks) {
         const rawUrl = (tr.file || tr.url || '').trim();
         const safeTr = isSafeExternalHttpsUrl(rawUrl);
         if (!safeTr) continue;
-        const label = (tr.label || 'Subtitles').trim();
-        const lang = mapSubtitleLabelToIso(label);
+        const label = (tr.label || tr.lang || 'Subtitles').trim();
+        const lang = mapSubtitleLabelToIso(label, tr.lang);
         const dedupKey = `${lang}:${safeTr.toString()}`;
         if (seenTrackKeys.has(dedupKey)) continue;
         seenTrackKeys.add(dedupKey);
@@ -1024,82 +1092,98 @@ async function resolveVidnestHls(opts: {
         });
       }
 
-      const rawSources = Array.isArray(dec.sources)
-        ? (dec.sources as Array<{ url?: string; file?: string; referer?: string; type?: string }>)
-        : [];
+      const rawSources = [
+        ...(Array.isArray(dec.sources) ? dec.sources : []),
+        ...(Array.isArray(dec.multiSrc) ? dec.multiSrc : [])
+      ] as Array<{ url?: string; file?: string; referer?: string; type?: string; label?: string; lang?: string }>;
 
-      for (const s of rawSources) {
-        const rawUrl = (s.url || s.file || '').trim();
-        const safeSrc = isSafeExternalHttpsUrl(rawUrl);
-        if (!safeSrc || seenUrls.has(rawUrl)) continue;
-        const refUrl = s.referer && isSafeExternalHttpsUrl(s.referer) ? s.referer : epDef.defaultRef;
+      const validSources = rawSources
+        .map((s) => ({
+          rawUrl: (s.url || s.file || '').trim(),
+          hintLabel: (s.label || s.lang || '').trim(),
+          refUrl: s.referer && isSafeExternalHttpsUrl(s.referer) ? s.referer : epDef.defaultRef
+        }))
+        .filter((s) => isSafeExternalHttpsUrl(s.rawUrl) !== null);
 
-        if (opts.audio === 'dub') {
-          let hasDubAudio = false;
-          let hasMultiAudio = false;
-          let detectedLangs: string[] = ['en'];
+      await Promise.all(
+        validSources.map(async (s, idx) => {
+          if (seenUrls.has(s.rawUrl)) return;
+          const hintedIso = s.hintLabel ? parseAudioMediaTagLang(`NAME="${s.hintLabel}"`) : null;
 
-          if (epDef.provider === 'hianime') {
-            const meta = await inspectM3u8MultiAudio(safeSrc.toString(), refUrl);
-            const dubOnlyLangs = meta.audioLangs.filter((l) => l !== 'ja');
-            if (hianimeSubUrls && hianimeSubUrls.has(rawUrl)) {
-              // Identical URL to sub: only treat as valid dub if its master playlist carries a non-Japanese audio track!
-              hasDubAudio = dubOnlyLangs.length > 0;
-              hasMultiAudio = meta.audioLangs.length > 1;
-              if (!hasDubAudio) continue;
-              detectedLangs = meta.audioLangs;
-            } else {
+          if (opts.audio === 'dub') {
+            let hasDubAudio = false;
+            let hasMultiAudio = false;
+            let detectedLangs: string[] = hintedIso && hintedIso !== 'ja' ? [hintedIso] : ['en'];
+
+            if (epDef.provider === 'hianime') {
+              const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
+              const dubOnlyLangs = meta.audioLangs.filter((l) => l !== 'ja');
+              if (hianimeSubUrls && hianimeSubUrls.has(s.rawUrl)) {
+                hasDubAudio = dubOnlyLangs.length > 0;
+                hasMultiAudio = meta.audioLangs.length > 1;
+                if (!hasDubAudio) return;
+                detectedLangs = meta.audioLangs;
+              } else {
+                hasDubAudio = true;
+                if (meta.audioLangs.length > 0) {
+                  detectedLangs = dubOnlyLangs.length > 0 ? meta.audioLangs : [hintedIso || 'en', ...meta.audioLangs];
+                  hasMultiAudio = meta.audioLangs.length > 1;
+                }
+              }
+            } else if (epDef.provider === 'animehub') {
+              if (animehubSubUrls && animehubSubUrls.has(s.rawUrl)) {
+                return;
+              }
               hasDubAudio = true;
+              if (idx === 0) {
+                const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
+                if (meta.audioLangs.length > 0) {
+                  detectedLangs = meta.audioLangs;
+                  hasMultiAudio = meta.audioLangs.length > 1;
+                }
+              }
+            } else {
+              hasDubAudio = !s.rawUrl.includes('shiora');
+            }
+
+            if (!hasDubAudio || seenUrls.has(s.rawUrl)) return;
+            seenUrls.add(s.rawUrl);
+            const dedupLangs = Array.from(new Set(detectedLangs.filter(Boolean)));
+            const primaryDubLang = dedupLangs.find((l) => l !== 'ja') || 'en';
+            collectedSources.push({
+              url: buildStreamProxyUrl(s.rawUrl, s.refUrl),
+              isM3U8: true,
+              provider: epDef.provider,
+              cleanRaw: true,
+              audioLang: primaryDubLang,
+              audioLangs: dedupLangs,
+              hasMultiAudio
+            });
+          } else {
+            const isCleanRaw = epDef.provider === 'hianime' || nonThumbTracks.length > 0;
+            let detectedLangs: string[] = ['ja'];
+            let hasMultiAudio = false;
+            if (epDef.provider === 'hianime' && idx < 3) {
+              const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
               if (meta.audioLangs.length > 0) {
-                detectedLangs = dubOnlyLangs.length > 0 ? meta.audioLangs : ['en', ...meta.audioLangs];
+                detectedLangs = meta.audioLangs;
                 hasMultiAudio = meta.audioLangs.length > 1;
               }
             }
-          } else if (epDef.provider === 'animehub') {
-            if (animehubSubUrls && animehubSubUrls.has(rawUrl)) {
-              continue; // Identical to sub hardsub stream — NOT an English dub!
-            }
-            hasDubAudio = true;
-          } else {
-            hasDubAudio = !rawUrl.includes('shiora');
+            if (seenUrls.has(s.rawUrl)) return;
+            seenUrls.add(s.rawUrl);
+            collectedSources.push({
+              url: buildStreamProxyUrl(s.rawUrl, s.refUrl),
+              isM3U8: true,
+              provider: epDef.provider,
+              cleanRaw: isCleanRaw,
+              audioLang: 'ja',
+              audioLangs: detectedLangs,
+              hasMultiAudio
+            });
           }
-
-          if (!hasDubAudio) continue;
-          seenUrls.add(rawUrl);
-          const primaryDubLang = detectedLangs.find((l) => l !== 'ja') || 'en';
-          collectedSources.push({
-            url: buildStreamProxyUrl(safeSrc.toString(), refUrl),
-            isM3U8: true,
-            provider: epDef.provider,
-            cleanRaw: true,
-            audioLang: primaryDubLang,
-            audioLangs: detectedLangs,
-            hasMultiAudio
-          });
-        } else {
-          // SUB / RAW: HiAnime (or any source with softsub tracks) is cleanRaw: true (zero burned-in captions!)
-          const isCleanRaw = epDef.provider === 'hianime' || nonThumbTracks.length > 0;
-          let detectedLangs: string[] = ['ja'];
-          let hasMultiAudio = false;
-          if (epDef.provider === 'hianime' && collectedSources.length < 2) {
-            const meta = await inspectM3u8MultiAudio(safeSrc.toString(), refUrl);
-            if (meta.audioLangs.length > 0) {
-              detectedLangs = meta.audioLangs;
-              hasMultiAudio = meta.audioLangs.length > 1;
-            }
-          }
-          seenUrls.add(rawUrl);
-          collectedSources.push({
-            url: buildStreamProxyUrl(safeSrc.toString(), refUrl),
-            isM3U8: true,
-            provider: epDef.provider,
-            cleanRaw: isCleanRaw,
-            audioLang: 'ja',
-            audioLangs: detectedLangs,
-            hasMultiAudio
-          });
-        }
-      }
+        })
+      );
     })
   );
 
@@ -1143,13 +1227,36 @@ export async function resolveHlsFromEndpoints(opts: {
   ep: number;
   audio: 'sub' | 'dub';
   customEndpoint?: string;
-}): Promise<{
-  configured: boolean;
-  sources: HlsSourceItem[];
-  tracks: Array<{ url: string; label: string; lang: string; kind: string }>;
-  intro: { start: number; end: number } | null;
-  outro: { start: number; end: number } | null;
-}> {
+}): Promise<ResolvedHlsPayload> {
+  const cacheKey = `${opts.anilistId || 0}:${opts.ep}:${opts.audio}:${(opts.customEndpoint || '').trim()}:${normMatchText(opts.title)}`;
+  const cached = hlsCache.get(cacheKey);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data;
+  }
+  const inflight = hlsInflight.get(cacheKey);
+  if (inflight) return inflight;
+
+  const task = resolveHlsFromEndpointsUncached(opts)
+    .then((result) => {
+      capMap(hlsCache, 220);
+      hlsCache.set(cacheKey, { data: result, expiresAt: Date.now() + 4 * 60 * 1000 });
+      return result;
+    })
+    .finally(() => {
+      hlsInflight.delete(cacheKey);
+    });
+
+  hlsInflight.set(cacheKey, task);
+  return task;
+}
+
+async function resolveHlsFromEndpointsUncached(opts: {
+  anilistId?: number;
+  title: string;
+  ep: number;
+  audio: 'sub' | 'dub';
+  customEndpoint?: string;
+}): Promise<ResolvedHlsPayload> {
   const candidates = [opts.customEndpoint, process.env.ANIWATCH_API_URL, process.env.HLS_EXTRACTOR_API_URL]
     .map((x) => (x || '').trim())
     .filter(Boolean);
@@ -1252,7 +1359,9 @@ export async function resolveHlsFromEndpoints(opts: {
   // Primary built-in zero-config direct HLS extractor by AniList ID (multi-server + VTT tracks + intro/outro)
   const [direct, allAnime] = await Promise.all([
     resolveVidnestHls({ anilistId: opts.anilistId, ep: opts.ep, audio: opts.audio }),
-    opts.title.trim() ? resolveFromAllAnime({ title: opts.title, ep: opts.ep, audio: opts.audio }) : Promise.resolve({ sources: [], tracks: [] })
+    opts.title.trim()
+      ? resolveFromAllAnime({ anilistId: opts.anilistId, title: opts.title, ep: opts.ep, audio: opts.audio })
+      : Promise.resolve({ sources: [], tracks: [] })
   ]);
 
   const mergedSources: HlsSourceItem[] = [];

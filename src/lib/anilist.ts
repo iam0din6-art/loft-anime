@@ -335,6 +335,7 @@ export interface BrowseVars {
   format?: string | null;
   genre?: string | null;
   studio?: number | null;
+  audio?: 'sub' | 'dub' | null;
   sort?: string;
   adultOnly?: boolean;
 }
@@ -402,6 +403,101 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     } catch (err) {
       if (hit) return hit;
       throw err;
+    }
+  }
+
+  // Audio availability filter (Subbed / Dubbed) via AllAnime AniList-mapped index
+  if (vars.audio === 'dub' || vars.audio === 'sub') {
+    try {
+      const aaPage = Math.max(1, vars.page ?? 1);
+      const aaSort =
+        vars.sort === 'SCORE_DESC' || vars.sort === 'TRENDING_DESC' ? 'Top' : 'Popular';
+      const aaRes = await fetch('https://api.allanime.day/api', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Referer: 'https://allanime.to',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        },
+        body: JSON.stringify({
+          query: `query($search: SearchInput, $limit: Int, $page: Int, $translationType: VaildTranslationTypeEnumType) {
+            shows(search: $search, limit: $limit, page: $page, translationType: $translationType, countryOrigin: ALL) {
+              edges { aniListId availableEpisodes }
+            }
+          }`,
+          variables: {
+            search: {
+              allowAdult: allowAdult && Boolean(vars.adultOnly),
+              allowUnknown: false,
+              sortBy: aaSort,
+              ...(vars.year ? { year: vars.year } : {}),
+              ...(vars.genre ? { genres: [vars.genre] } : {})
+            },
+            limit: 42,
+            page: aaPage,
+            translationType: vars.audio
+          }
+        }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4500)
+      });
+
+      if (aaRes.ok) {
+        const aaJson = (await aaRes.json()) as {
+          data?: {
+            shows?: {
+              edges?: Array<{ aniListId?: string | null; availableEpisodes?: { sub?: number; dub?: number } }>;
+            };
+          };
+        };
+        const ids = Array.from(
+          new Set(
+            (aaJson.data?.shows?.edges || [])
+              .filter((e) => {
+                const count = vars.audio === 'dub' ? e.availableEpisodes?.dub : e.availableEpisodes?.sub;
+                return typeof count === 'number' && count > 0;
+              })
+              .map((e) => Number(e.aniListId))
+              .filter((id) => Number.isInteger(id) && id > 0)
+          )
+        ).slice(0, 42);
+
+        if (ids.length > 0) {
+          const extraArgs: string[] = ['type: ANIME', 'id_in: $ids'];
+          if (vars.season) extraArgs.push(`season: ${vars.season}`);
+          if (vars.year) extraArgs.push(`seasonYear: ${vars.year}`);
+          if (vars.format) extraArgs.push(`format: ${vars.format}`);
+          if (vars.genre) extraArgs.push(`genre: ${JSON.stringify(vars.genre)}`);
+          if (clause) extraArgs.push(clause);
+          else if (vars.adultOnly) extraArgs.push('isAdult: true');
+
+          const alData = await queryAniList<{ Page: { media: Media[] } }>(
+            `query($ids: [Int]) {
+              Page(page: 1, perPage: 45) {
+                media(${extraArgs.join(', ')}) { ${MEDIA_FIELDS} }
+              }
+            }`,
+            { ids }
+          );
+          const byId = new Map((alData.Page?.media || []).map((m) => [m.id, m]));
+          let media = ids.map((id) => byId.get(id)).filter((m): m is Media => Boolean(m));
+          if (vars.sort === 'SCORE_DESC') {
+            media = [...media].sort((a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0));
+          } else if (vars.sort === 'START_DATE_DESC') {
+            media = [...media].sort((a, b) => (b.seasonYear ?? 0) - (a.seasonYear ?? 0));
+          }
+          const result: BrowseResult = {
+            media,
+            hasNext: (aaJson.data?.shows?.edges?.length ?? 0) >= 30,
+            total: Math.max(media.length, aaPage * 30 + (media.length >= 20 ? 30 : 0))
+          };
+          setCached(cacheKey, result, 2 * 60 * 1000);
+          return result;
+        }
+      }
+    } catch {
+      // Fall back gracefully to standard AniList query if AllAnime index times out
     }
   }
 
@@ -550,6 +646,12 @@ const DETAIL_QUERY = `query($id: Int) {
           name { full }
           image { large medium }
         }
+        ptVAs: voiceActors(language: PORTUGUESE, sort: RELEVANCE) { id }
+        esVAs: voiceActors(language: SPANISH, sort: RELEVANCE) { id }
+        frVAs: voiceActors(language: FRENCH, sort: RELEVANCE) { id }
+        deVAs: voiceActors(language: GERMAN, sort: RELEVANCE) { id }
+        itVAs: voiceActors(language: ITALIAN, sort: RELEVANCE) { id }
+        koVAs: voiceActors(language: KOREAN, sort: RELEVANCE) { id }
       }
     }
     relations {
@@ -607,6 +709,12 @@ export interface CharacterEdge {
   } | null;
   jpVAs: VoiceActorPerson[];
   enVAs: VoiceActorPerson[];
+  ptVAs?: Array<{ id: number }>;
+  esVAs?: Array<{ id: number }>;
+  frVAs?: Array<{ id: number }>;
+  deVAs?: Array<{ id: number }>;
+  itVAs?: Array<{ id: number }>;
+  koVAs?: Array<{ id: number }>;
 }
 
 export type MediaDetail = Media & {
@@ -619,6 +727,7 @@ export type MediaDetail = Media & {
   streamingEpisodes?: StreamingEpisodeInfo[] | null;
   staff?: { edges: StaffEdge[] } | null;
   characters?: { edges: CharacterEdge[] } | null;
+  officialDubLangs?: string[];
   relations?: {
     edges: MediaRelationEdge[];
   } | null;
@@ -627,16 +736,32 @@ export type MediaDetail = Media & {
   } | null;
 };
 
+export function extractOfficialDubLangs(characters?: { edges?: CharacterEdge[] | null } | null): string[] {
+  const edges = characters?.edges || [];
+  const langs: string[] = [];
+  if (edges.some((e) => (e.ptVAs?.length || 0) > 0)) langs.push('pt');
+  if (edges.some((e) => (e.enVAs?.length || 0) > 0)) langs.push('en');
+  if (edges.some((e) => (e.esVAs?.length || 0) > 0)) langs.push('es');
+  if (edges.some((e) => (e.frVAs?.length || 0) > 0)) langs.push('fr');
+  if (edges.some((e) => (e.deVAs?.length || 0) > 0)) langs.push('de');
+  if (edges.some((e) => (e.itVAs?.length || 0) > 0)) langs.push('it');
+  if (edges.some((e) => (e.koVAs?.length || 0) > 0)) langs.push('ko');
+  return langs;
+}
+
 export async function getMedia(id: number): Promise<MediaDetail | null> {
   if (!Number.isInteger(id) || id <= 0) return null;
-  const cacheKey = `media:${id}`;
+  const cacheKey = `media-v2:${id}`;
   const { hit, fresh } = getCached<MediaDetail | null>(cacheKey);
   if (hit && fresh) return hit;
 
   try {
     const d = await queryAniList<{ Media: MediaDetail | null }>(DETAIL_QUERY, { id });
     const media = d.Media ?? null;
-    if (media) setCached(cacheKey, media, 15 * 60 * 1000);
+    if (media) {
+      media.officialDubLangs = extractOfficialDubLangs(media.characters);
+      setCached(cacheKey, media, 15 * 60 * 1000);
+    }
     return media;
   } catch {
     return hit ?? null;

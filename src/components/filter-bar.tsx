@@ -22,6 +22,7 @@ export interface FilterState {
   format: string;
   genre: string;
   studio: string;
+  audio?: string;
   sort: string;
   adult?: string;
 }
@@ -64,6 +65,7 @@ export function FilterBar({
       value.format ||
       value.genre ||
       value.studio ||
+      value.audio ||
       value.adult === '1' ||
       (value.sort && value.sort !== 'POPULARITY_DESC')
   );
@@ -91,6 +93,34 @@ export function FilterBar({
         </h2>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={t('audio')}
+            className="inline-flex min-h-[36px] shrink-0 overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5"
+          >
+            {(
+              [
+                { id: '', label: t('audioAll') },
+                { id: 'sub', label: t('audioSub') },
+                { id: 'dub', label: t('audioDub') }
+              ] as const
+            ).map((opt) => {
+              const active = (value.audio || '') === opt.id;
+              return (
+                <button
+                  key={opt.id || 'all'}
+                  type="button"
+                  onClick={() => update({ audio: opt.id })}
+                  className={`min-h-[30px] rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                    active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
           <button
             type="button"
             onClick={() =>

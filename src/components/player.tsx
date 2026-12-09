@@ -36,8 +36,9 @@ import {
   X
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { ADULT_EXTERNAL_SOURCES, DEFAULT_SERVERS, buildEmbedUrl } from '@/lib/servers';
+import { loadPersonalization } from '@/lib/personalization';
 import {
   type OfflinePlayableSource,
   createOfflinePlayableSource,
@@ -50,7 +51,8 @@ import {
   getLangRegex,
   HlsVideoPlayer,
   type HlsSubtitleTrack,
-  SITE_LANGUAGES
+  SITE_LANGUAGES,
+  type SubSize
 } from './hls-player';
 import { AdblockTip } from './adblock-tip';
 import { CoverImage } from './cover-image';
@@ -159,6 +161,7 @@ export function Player({
   const total = Math.max(1, episodes);
   const maxEp = unknownEpisodes ? 5000 : total;
 
+  const router = useRouter();
   const [ep, setEp] = useState(Math.min(Math.max(1, initialEp), maxEp));
   const [audio, setAudio] = useState<'sub' | 'dub'>('sub');
   // Default to HLS-first Theater mode with instant silent fallback to healthy embed mirrors
@@ -175,7 +178,17 @@ export function Player({
   const [partyRoom, setPartyRoom] = useState<string>('');
   const [partyIsHost, setPartyIsHost] = useState(false);
   const [partyJoinInput, setPartyJoinInput] = useState('');
+  const [partyNickname, setPartyNickname] = useState('');
   const [partyCopied, setPartyCopied] = useState(false);
+  const [partyStatus, setPartyStatus] = useState<{
+    active: boolean;
+    hostActive: boolean;
+    hostName?: string;
+    participantCount: number;
+    members: Array<{ id: string; name: string; isHost: boolean }>;
+    animeId?: number;
+    ep?: number;
+  } | null>(null);
   const [partyMessages, setPartyMessages] = useState<
     Array<{ id: string; sender: string; text: string; reaction?: string; ts: number }>
   >([]);
@@ -200,10 +213,12 @@ export function Player({
     sub: boolean;
     dub: boolean;
     dubLangs?: string[];
+    officialDubLangs?: string[];
+    allDubInitials?: string[];
   } | null>(null);
   const [dubFallbackNotice, setDubFallbackNotice] = useState(false);
 
-  // Multi-source HLS (raw Japanese vs verified English Dub) & Serverless Subtitles state
+  // Multi-source HLS (raw Japanese vs verified multi-lang Dub) & Serverless Subtitles state
   const [hlsSources, setHlsSources] = useState<HlsSourceMeta[]>([]);
   const [hlsRawSources, setHlsRawSources] = useState<HlsSourceMeta[]>([]);
   const [hlsDubSources, setHlsDubSources] = useState<HlsSourceMeta[]>([]);
@@ -217,6 +232,7 @@ export function Player({
   const [hlsResolving, setHlsResolving] = useState(true);
   const [hlsQuality, setHlsQuality] = useState('highest');
   const [hlsSpeed, setHlsSpeed] = useState(1);
+  const [subSize, setSubSize] = useState<SubSize>('md');
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
   const [autoSyncDub, setAutoSyncDub] = useState(true);
@@ -227,7 +243,27 @@ export function Player({
   const [subNoticeDismissed, setSubNoticeDismissed] = useState(false);
   const autoSyncedEpRef = useRef<Set<number>>(new Set());
   const hostTokenRef = useRef<string>('');
+  const pidRef = useRef<string>('');
+  const playbackRef = useRef<{ time: number; playing: boolean; updatedAt: number }>({
+    time: 0,
+    playing: false,
+    updatedAt: 0
+  });
   const serverMenuRef = useRef<HTMLDivElement>(null);
+
+  const dubInitials = useMemo(() => {
+    const raw =
+      audioAvailability?.allDubInitials && audioAvailability.allDubInitials.length > 0
+        ? audioAvailability.allDubInitials
+        : [
+            ...(audioAvailability?.dubLangs || []),
+            ...(audioAvailability?.officialDubLangs || [])
+          ];
+    const unique = Array.from(
+      new Set(raw.map((c) => c.trim().toUpperCase()).filter((c) => c && c !== 'JA'))
+    );
+    return unique;
+  }, [audioAvailability]);
 
   const applyHlsPreset = useCallback(
     (preset: 1 | 2 | 3 | 4) => {
@@ -498,6 +534,10 @@ export function Player({
     if (savedQ) setHlsQuality(savedQ);
     const savedSpd = Number(localStorage.getItem('loft_hls_speed'));
     if (savedSpd >= 0.5 && savedSpd <= 2) setHlsSpeed(savedSpd);
+    const savedSubSize = localStorage.getItem('loft_sub_size');
+    if (savedSubSize === 'sm' || savedSubSize === 'md' || savedSubSize === 'lg' || savedSubSize === 'xl') {
+      setSubSize(savedSubSize);
+    }
     const savedSkip = localStorage.getItem('loft_aniskip');
     if (savedSkip === 'off' || savedSkip === 'button' || savedSkip === 'auto') setAniSkipMode(savedSkip);
     const syncSubs = localStorage.getItem('loft_auto_sync_subs') !== '0';
@@ -511,6 +551,21 @@ export function Player({
     if (!hostTokenRef.current) {
       hostTokenRef.current = Math.random().toString(36).slice(2, 12);
     }
+    if (!pidRef.current) {
+      try {
+        const storedPid = sessionStorage.getItem('loft_party_pid');
+        if (storedPid) pidRef.current = storedPid;
+        else {
+          pidRef.current = 'p_' + Math.random().toString(36).slice(2, 12);
+          sessionStorage.setItem('loft_party_pid', pidRef.current);
+        }
+      } catch {
+        pidRef.current = 'p_' + Math.random().toString(36).slice(2, 12);
+      }
+    }
+    const savedPartyNick = localStorage.getItem('loft_party_nick') || loadPersonalization().nickname || '';
+    if (savedPartyNick) setPartyNickname(savedPartyNick.slice(0, 24));
+
     const qs = new URLSearchParams(window.location.search);
     if (qs.get('download') === '1') {
       setShowDownloadModal(true);
@@ -520,56 +575,171 @@ export function Player({
       setPartyRoom(urlParty);
       setPartyIsHost(false);
     }
+
+    function onExternalSubSize(e: Event) {
+      const next = (e as CustomEvent<SubSize>).detail;
+      if (next === 'sm' || next === 'md' || next === 'lg' || next === 'xl') setSubSize(next);
+    }
+    window.addEventListener('loft:sub-size', onExternalSubSize);
+    return () => window.removeEventListener('loft:sub-size', onExternalSubSize);
   }, [locale]);
 
-  // Watch Party room synchronization & live chat
+  const sendPartyLeave = useCallback((room: string, asHost: boolean) => {
+    if (!room) return;
+    fetch(`/api/v1/party/${encodeURIComponent(room)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        action: 'leave',
+        pid: pidRef.current,
+        hostToken: asHost ? hostTokenRef.current : undefined
+      })
+    }).catch(() => {});
+  }, []);
+
+  const pushPlaybackToParty = useCallback(
+    (timeSec: number, isPlaying: boolean) => {
+      playbackRef.current = { time: timeSec, playing: isPlaying, updatedAt: Date.now() };
+      if (!partyRoom || !partyIsHost) return;
+      const senderName = (partyNickname || '').trim() || 'Host';
+      fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sync',
+          animeId: anime.id,
+          ep,
+          time: timeSec,
+          playing: isPlaying,
+          hostToken: hostTokenRef.current,
+          sender: senderName,
+          pid: pidRef.current
+        })
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!d) return;
+          if (Array.isArray(d.messages)) setPartyMessages(d.messages);
+          setPartyStatus({
+            active: true,
+            hostActive: true,
+            hostName: d.hostName || senderName,
+            participantCount: typeof d.participantCount === 'number' ? d.participantCount : 1,
+            members: Array.isArray(d.members) ? d.members : [],
+            animeId: d.animeId,
+            ep: d.ep
+          });
+        })
+        .catch(() => {});
+    },
+    [partyRoom, partyIsHost, partyNickname, anime.id, ep]
+  );
+
+  // Authoritative Watch Party synchronization, member presence & live chat
   useEffect(() => {
     if (!partyRoom) {
       setPartyMessages([]);
+      setPartyStatus(null);
       return;
     }
     let alive = true;
+    const roomSnapshot = partyRoom;
+    const hostSnapshot = partyIsHost;
 
     async function syncRoom() {
-      if (!alive || !partyRoom) return;
-      if (partyIsHost) {
+      if (!alive || !roomSnapshot) return;
+      const senderName = (partyNickname || '').trim() || (hostSnapshot ? 'Host' : 'Viewer');
+      if (hostSnapshot) {
+        const snap = playbackRef.current;
+        const extrapolatedTime = snap.playing && snap.updatedAt > 0
+          ? snap.time + Math.max(0, (Date.now() - snap.updatedAt) / 1000)
+          : snap.time;
         try {
-          const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
+          const r = await fetch(`/api/v1/party/${encodeURIComponent(roomSnapshot)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+              action: 'sync',
               animeId: anime.id,
               ep,
-              time: 0,
-              playing: true,
-              hostToken: hostTokenRef.current
+              time: extrapolatedTime,
+              playing: snap.playing,
+              hostToken: hostTokenRef.current,
+              sender: senderName,
+              pid: pidRef.current
             })
           });
-          if (r.ok) {
+          if (r.ok && alive) {
             const d = (await r.json()) as {
+              hostName?: string;
+              participantCount?: number;
+              members?: Array<{ id: string; name: string; isHost: boolean }>;
               messages?: Array<{ id: string; sender: string; text: string; reaction?: string; ts: number }>;
             };
-            if (Array.isArray(d.messages) && alive) setPartyMessages(d.messages);
+            if (Array.isArray(d.messages)) setPartyMessages(d.messages);
+            setPartyStatus({
+              active: true,
+              hostActive: true,
+              hostName: d.hostName || senderName,
+              participantCount: typeof d.participantCount === 'number' ? d.participantCount : 1,
+              members: Array.isArray(d.members) ? d.members : []
+            });
           }
         } catch {
           // ignore transient error
         }
       } else {
         try {
-          const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, { cache: 'no-store' });
-          if (!r.ok) return;
+          const qs = new URLSearchParams({
+            pid: pidRef.current || 'guest',
+            name: senderName
+          });
+          const reqStart = Date.now();
+          const r = await fetch(`/api/v1/party/${encodeURIComponent(roomSnapshot)}?${qs.toString()}`, {
+            cache: 'no-store'
+          });
+          if (!r.ok || !alive) return;
+          const reqEnd = Date.now();
           const d = (await r.json()) as {
             active?: boolean;
+            hostActive?: boolean;
+            hostName?: string;
+            participantCount?: number;
+            members?: Array<{ id: string; name: string; isHost: boolean }>;
+            animeId?: number;
             ep?: number;
             time?: number;
+            projectedTime?: number;
+            playing?: boolean;
             messages?: Array<{ id: string; sender: string; text: string; reaction?: string; ts: number }>;
           };
-          if (Array.isArray(d.messages) && alive) setPartyMessages(d.messages);
+          if (Array.isArray(d.messages)) setPartyMessages(d.messages);
+          setPartyStatus({
+            active: Boolean(d.active),
+            hostActive: Boolean(d.hostActive),
+            hostName: d.hostName,
+            participantCount: typeof d.participantCount === 'number' ? d.participantCount : 0,
+            members: Array.isArray(d.members) ? d.members : [],
+            animeId: d.animeId,
+            ep: d.ep
+          });
+          if (d.active && typeof d.animeId === 'number' && d.animeId > 0 && d.animeId !== anime.id) {
+            router.replace(`/watch/${d.animeId}?ep=${d.ep || 1}&party=${encodeURIComponent(roomSnapshot)}`);
+            return;
+          }
           if (d.active && typeof d.ep === 'number' && d.ep >= 1 && d.ep <= maxEp && d.ep !== ep) {
             setEp(d.ep);
           }
-          if (d.active && typeof d.time === 'number' && d.time > 3 && engine === 'hls') {
-            window.dispatchEvent(new CustomEvent('loft:hls-seek', { detail: d.time }));
+          if (d.active && engine === 'hls') {
+            const halfRtt = (reqEnd - reqStart) / 2000;
+            const baseTime = typeof d.projectedTime === 'number' ? d.projectedTime : d.time ?? 0;
+            const targetTime = d.playing ? baseTime + Math.min(2, halfRtt) : baseTime;
+            window.dispatchEvent(
+              new CustomEvent('loft:party-apply', {
+                detail: { time: targetTime, playing: Boolean(d.playing), driftThreshold: 2.2 }
+              })
+            );
           }
         } catch {
           // ignore
@@ -578,12 +748,12 @@ export function Player({
     }
 
     syncRoom();
-    const interval = setInterval(syncRoom, 3500);
+    const interval = setInterval(syncRoom, 2000);
     return () => {
       alive = false;
       clearInterval(interval);
     };
-  }, [partyRoom, partyIsHost, anime.id, ep, maxEp, engine]);
+  }, [partyRoom, partyIsHost, partyNickname, anime.id, ep, maxEp, engine, router]);
 
   const availableServers = useMemo(() => {
     return DEFAULT_SERVERS.filter((s) =>
@@ -667,7 +837,13 @@ export function Player({
       .then(
         (
           d: {
-            audioAvailability?: { sub: boolean; dub: boolean; dubLangs?: string[] };
+            audioAvailability?: {
+              sub: boolean;
+              dub: boolean;
+              dubLangs?: string[];
+              officialDubLangs?: string[];
+              allDubInitials?: string[];
+            };
             servers?: ResolvedServerInfo[];
             hls?: {
               configured?: boolean;
@@ -1049,39 +1225,49 @@ export function Player({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {/* Quick Audio Switch in Top Bar */}
-          <div className="hidden overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5 sm:inline-flex">
-            {(['sub', 'dub'] as const).map((a) => {
-              const dubUnavailable = a === 'dub' && audioAvailability !== null && !audioAvailability.dub;
-              return (
-                <button
-                  key={a}
-                  type="button"
-                  title={dubUnavailable ? t('dubUnavailable') : undefined}
-                  onClick={() => {
-                    if (engine === 'hls') {
-                      applyHlsPreset(a === 'dub' ? 2 : hlsPreset === 2 ? 1 : hlsPreset);
-                    } else {
-                      setDubFallbackNotice(false);
-                      setAudio(a);
-                      localStorage.setItem('loft_audio', a);
-                    }
-                  }}
-                  className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold uppercase transition-colors ${
-                    audio === a
-                      ? 'bg-accent text-white shadow-sm'
-                      : dubUnavailable
-                        ? 'text-muted/50 hover:text-muted'
-                        : 'text-muted hover:text-text'
-                  }`}
-                >
-                  <span>{t(a)}</span>
-                  {a === 'dub' && audioAvailability?.dub && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
+          {/* Quick Audio Switch + Dubbed Initials in Top Bar */}
+          <div className="hidden items-center gap-1.5 sm:inline-flex">
+            {dubInitials.length > 0 && (
+              <span
+                title={t('dubLangsLabel')}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2 py-1 font-mono text-[10px] font-extrabold tracking-wider text-emerald-300"
+              >
+                DUB: {dubInitials.slice(0, 6).join(' · ')}
+              </span>
+            )}
+            <div className="inline-flex overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5">
+              {(['sub', 'dub'] as const).map((a) => {
+                const dubUnavailable = a === 'dub' && audioAvailability !== null && !audioAvailability.dub;
+                return (
+                  <button
+                    key={a}
+                    type="button"
+                    title={dubUnavailable ? t('dubUnavailable') : undefined}
+                    onClick={() => {
+                      if (engine === 'hls') {
+                        applyHlsPreset(a === 'dub' ? 2 : hlsPreset === 2 ? 1 : hlsPreset);
+                      } else {
+                        setDubFallbackNotice(false);
+                        setAudio(a);
+                        localStorage.setItem('loft_audio', a);
+                      }
+                    }}
+                    className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold uppercase transition-colors ${
+                      audio === a
+                        ? 'bg-accent text-white shadow-sm'
+                        : dubUnavailable
+                          ? 'text-muted/50 hover:text-muted'
+                          : 'text-muted hover:text-text'
+                    }`}
+                  >
+                    <span>{t(a)}</span>
+                    {a === 'dub' && audioAvailability?.dub && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <button
@@ -1290,12 +1476,26 @@ export function Player({
                   setPreferredSubLang(lang);
                   localStorage.setItem('loft_pref_sub_lang', lang);
                 }}
+                onProgress={(time, dur) => {
+                  saveContinue({
+                    id: anime.id,
+                    title: anime.title,
+                    cover: anime.cover,
+                    ep,
+                    time,
+                    duration: dur,
+                    updated: Date.now()
+                  });
+                }}
+                onPlaybackSync={pushPlaybackToParty}
+                dubInitials={dubInitials}
                 labels={{
                   quality: t('quality'),
                   speed: t('speed'),
                   auto: t('auto'),
                   subtitles: t('subtitles'),
                   subtitlesOff: t('subtitlesOff'),
+                  subSize: t('subSize'),
                   skipIntro: t('skipIntro'),
                   skipIntroFallback: t('skipIntroFallback'),
                   skipOutro: t('skipOutro'),
@@ -1311,17 +1511,6 @@ export function Player({
                   pip: t('pip'),
                   fullscreen: t('fullscreen'),
                   streamError: t('hlsError')
-                }}
-                onProgress={(time, dur) => {
-                  saveContinue({
-                    id: anime.id,
-                    title: anime.title,
-                    cover: anime.cover,
-                    ep,
-                    time,
-                    duration: dur,
-                    updated: Date.now()
-                  });
                 }}
                 onEnded={() => {
                   if (autoNext) setEp((e) => Math.min(maxEp, e + 1));
@@ -1354,6 +1543,8 @@ export function Player({
                   onNextEp={() => go(1)}
                   onNearEnd={handleAutoSyncNearEnd}
                   onStreamError={handleHlsStreamError}
+                  onPlaybackSync={pushPlaybackToParty}
+                  dubInitials={dubInitials}
                   onAudioTracksChange={(trs, activeId) => {
                     setEmbeddedAudioTracks(trs);
                     setActiveEmbeddedAudioId(activeId);
@@ -1368,6 +1559,7 @@ export function Player({
                     auto: t('auto'),
                     subtitles: t('subtitles'),
                     subtitlesOff: t('subtitlesOff'),
+                    subSize: t('subSize'),
                     skipIntro: t('skipIntro'),
                     skipIntroFallback: t('skipIntroFallback'),
                     skipOutro: t('skipOutro'),
@@ -1737,10 +1929,19 @@ export function Player({
                   <button
                     type="button"
                     onClick={() => setShowPartyModal(true)}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-emerald-400 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold text-white ${
+                      partyStatus && !partyStatus.hostActive && !partyIsHost
+                        ? 'border-amber-400 bg-amber-600'
+                        : 'border-emerald-400 bg-emerald-600'
+                    }`}
                   >
                     <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{partyRoom}</span>
+                    <span className="font-mono">{partyRoom}</span>
+                    {typeof partyStatus?.participantCount === 'number' && partyStatus.participantCount > 0 && (
+                      <span className="rounded bg-black/30 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums">
+                        {partyStatus.participantCount}
+                      </span>
+                    )}
                   </button>
                 )}
               </div>
@@ -1781,7 +1982,7 @@ export function Player({
                           }
                         }}
                         title={audioAvailability && !audioAvailability.dub ? t('dubUnavailable') : undefined}
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
                           audio === 'dub'
                             ? 'bg-accent text-white shadow-sm'
                             : audioAvailability && !audioAvailability.dub
@@ -1790,15 +1991,36 @@ export function Player({
                         }`}
                       >
                         <span>
-                          {audioAvailability?.dubLangs?.length
-                            ? `Dub · ${audioAvailability.dubLangs.map((c) => c.toUpperCase()).join(' / ')}`
-                            : 'English / Dub'}
+                          {dubInitials.length
+                            ? `Dub · ${dubInitials.slice(0, 6).join(' · ')}`
+                            : 'Dub'}
                         </span>
                         {audioAvailability?.dub && (
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                         )}
                       </button>
                     </div>
+
+                    {dubInitials.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {dubInitials.map((code) => {
+                          const isStreamVerified = audioAvailability?.dubLangs?.map((c) => c.toUpperCase()).includes(code);
+                          return (
+                            <span
+                              key={code}
+                              title={t('dubLangsLabel')}
+                              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${
+                                isStreamVerified
+                                  ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300'
+                                  : 'border-accent-hi/35 bg-accent/10 text-accent-hi'
+                              }`}
+                            >
+                              {code}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     {embeddedAudioTracks.length > 1 && (
                       <select
@@ -1820,11 +2042,36 @@ export function Player({
                     )}
                   </div>
 
-                  <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised">
-                    <Upload className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-                    <span>{t('uploadSub')}</span>
-                    <input type="file" accept=".srt,.vtt,text/vtt" onChange={handleSubtitleUpload} className="sr-only" />
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Subtitle Font Size Quick Selector */}
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-line/20 bg-surface p-0.5">
+                      <span className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted">
+                        {t('subSize')}
+                      </span>
+                      {(['sm', 'md', 'lg', 'xl'] as const).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => {
+                            setSubSize(sz);
+                            localStorage.setItem('loft_sub_size', sz);
+                            window.dispatchEvent(new CustomEvent('loft:sub-size', { detail: sz }));
+                          }}
+                          className={`min-h-[28px] rounded-lg px-2 font-mono text-[11px] font-bold uppercase transition-colors ${
+                            subSize === sz ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+                          }`}
+                        >
+                          {sz.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+
+                    <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised">
+                      <Upload className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                      <span>{t('uploadSub')}</span>
+                      <input type="file" accept=".srt,.vtt,text/vtt" onChange={handleSubtitleUpload} className="sr-only" />
+                    </label>
+                  </div>
                 </div>
 
                 {/* 12-Language Subtitle Switcher */}
@@ -2383,7 +2630,7 @@ export function Player({
           aria-modal="true"
           aria-label={t('watchParty')}
         >
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-line/25 bg-surface p-5 text-text shadow-2xl">
+          <div className="max-h-[92vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-line/25 bg-surface p-5 text-text shadow-2xl">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Users className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -2399,17 +2646,68 @@ export function Player({
             </div>
             <p className="text-xs leading-relaxed text-muted">{t('watchPartyDesc')}</p>
 
+            {/* Editable Watch Party Nickname */}
+            <label className="block space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted">{t('partyNick')}</span>
+              <input
+                value={partyNickname}
+                onChange={(e) => {
+                  const next = e.target.value.slice(0, 24);
+                  setPartyNickname(next);
+                  localStorage.setItem('loft_party_nick', next);
+                }}
+                placeholder={partyIsHost ? 'Host' : 'Viewer'}
+                className="min-h-[38px] w-full rounded-xl border border-line/20 bg-card px-3 text-xs font-semibold text-text outline-none focus-visible:border-accent-hi"
+              />
+            </label>
+
             {partyRoom ? (
               <div className="space-y-3">
-                <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-emerald-300">
-                      {partyIsHost ? t('partyHosting') : t('partyJoined')}
+                <div
+                  className={`space-y-3 rounded-xl border p-3.5 ${
+                    partyStatus && !partyStatus.active && !partyIsHost
+                      ? 'border-red-500/35 bg-red-500/10'
+                      : partyStatus && !partyStatus.hostActive && !partyIsHost
+                        ? 'border-amber-500/35 bg-amber-500/10'
+                        : 'border-emerald-500/30 bg-emerald-500/10'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-text">
+                      {partyIsHost
+                        ? t('partyHosting')
+                        : !partyStatus?.active
+                          ? t('partyNotFound')
+                          : !partyStatus.hostActive
+                            ? t('partyWaitingHost')
+                            : t('partyHostActive', { name: partyStatus.hostName || 'Host' })}
                     </span>
                     <span className="font-mono text-sm font-extrabold tracking-widest text-text">
                       {partyRoom}
                     </span>
                   </div>
+
+                  {partyStatus && partyStatus.members.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line/15 pt-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                        {t('partyActiveUsers', { count: partyStatus.participantCount })}:
+                      </span>
+                      {partyStatus.members.map((mem) => (
+                        <span
+                          key={mem.id}
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                            mem.isHost
+                              ? 'bg-accent/25 text-accent-hi'
+                              : 'bg-surface/80 text-text/90'
+                          }`}
+                        >
+                          {mem.name}
+                          {mem.isHost ? ' ★' : ''}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -2427,9 +2725,11 @@ export function Player({
                     <button
                       type="button"
                       onClick={() => {
+                        sendPartyLeave(partyRoom, partyIsHost);
                         setPartyRoom('');
                         setPartyIsHost(false);
                         setPartyMessages([]);
+                        setPartyStatus(null);
                       }}
                       className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-raised px-3 text-xs font-semibold text-text hover:bg-red-500/30"
                     >
@@ -2455,6 +2755,7 @@ export function Player({
                             if (!partyRoom) return;
                             setPartySending(true);
                             try {
+                              const senderName = (partyNickname || '').trim() || (partyIsHost ? 'Host' : 'Viewer');
                               const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
@@ -2462,7 +2763,8 @@ export function Player({
                                   action: 'chat',
                                   animeId: anime.id,
                                   ep,
-                                  sender: partyIsHost ? 'Host' : 'Viewer',
+                                  sender: senderName,
+                                  pid: pidRef.current,
                                   reaction: emoji
                                 })
                               });
@@ -2504,6 +2806,7 @@ export function Player({
                       if (!clean || !partyRoom || partySending) return;
                       setPartySending(true);
                       try {
+                        const senderName = (partyNickname || '').trim() || (partyIsHost ? 'Host' : 'Viewer');
                         const r = await fetch(`/api/v1/party/${encodeURIComponent(partyRoom)}`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
@@ -2511,7 +2814,8 @@ export function Player({
                             action: 'chat',
                             animeId: anime.id,
                             ep,
-                            sender: partyIsHost ? 'Host' : 'Viewer',
+                            sender: senderName,
+                            pid: pidRef.current,
                             text: clean
                           })
                         });

@@ -145,6 +145,8 @@ export function Settings() {
   const [playerEngine, setPlayerEngine] = useState<'embed' | 'hls'>('hls');
   const [defaultServer, setDefaultServer] = useState(DEFAULT_SERVERS[0].id);
   const [defaultAudio, setDefaultAudio] = useState<'sub' | 'dub'>('sub');
+  const [prefDubLang, setPrefDubLang] = useState('auto');
+  const [subSize, setSubSize] = useState<'sm' | 'md' | 'lg' | 'xl'>('md');
   const [hlsQuality, setHlsQuality] = useState('highest');
   const [hlsSpeed, setHlsSpeed] = useState(1);
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
@@ -204,6 +206,9 @@ export function Settings() {
     const srv = localStorage.getItem('loft_default_server');
     setDefaultServer(srv && DEFAULT_SERVERS.some((s) => s.id === srv) ? srv : DEFAULT_SERVERS[0].id);
     setDefaultAudio(localStorage.getItem('loft_audio') === 'dub' ? 'dub' : 'sub');
+    setPrefDubLang(localStorage.getItem('loft_pref_dub_lang') || 'auto');
+    const savedSubSz = localStorage.getItem('loft_sub_size');
+    setSubSize(savedSubSz === 'sm' || savedSubSz === 'lg' || savedSubSz === 'xl' ? savedSubSz : 'md');
     setHlsQuality(localStorage.getItem('loft_hls_quality') || 'highest');
     const spd = Number(localStorage.getItem('loft_hls_speed'));
     setHlsSpeed(spd >= 0.5 && spd <= 2 ? spd : 1);
@@ -1114,6 +1119,54 @@ setInterval(pollRelay, POLL_MS);
                     {tp(a)}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="grid gap-3 pt-1 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                <span>{t('defaultDubLang')}</span>
+                <span className="text-xs text-muted">{t('defaultDubLangSub')}</span>
+                <select
+                  value={prefDubLang}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setPrefDubLang(next);
+                    localStorage.setItem('loft_pref_dub_lang', next);
+                  }}
+                  className={selectField}
+                >
+                  <option value="auto">{t('defaultDubAuto')}</option>
+                  <option value="pt">PT · Português</option>
+                  <option value="en">EN · English</option>
+                  <option value="es">ES · Español</option>
+                  <option value="fr">FR · Français</option>
+                  <option value="de">DE · Deutsch</option>
+                  <option value="ja">JA · 日本語</option>
+                </select>
+              </label>
+
+              <div className="flex flex-col justify-between gap-1.5 text-sm">
+                <span>{t('subSizeLabel')}</span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(['sm', 'md', 'lg', 'xl'] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => {
+                        setSubSize(sz);
+                        localStorage.setItem('loft_sub_size', sz);
+                        window.dispatchEvent(new CustomEvent('loft:sub-size', { detail: sz }));
+                      }}
+                      className={`min-h-[42px] rounded-xl border text-xs font-bold uppercase transition-colors ${
+                        subSize === sz
+                          ? 'border-accent-hi bg-accent text-white'
+                          : 'border-line/20 bg-raised/60 text-muted hover:text-text'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

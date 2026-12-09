@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AudioLines, Captions, Dices, Palette, Play, Shuffle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
+import type { SubSize } from './hls-player';
 
 type SubStyle = 'outline' | 'soft' | 'opaque';
 
@@ -19,20 +20,27 @@ const DEMO_ANIME_POOL = [
 const DEMO_SCRIPTS: Record<string, string[]> = {
   pt: [
     '“Você finalmente dominou a técnica do fluxo limpo, sem legendas presas na tela.”',
-    '“Áudio japonês original, VTT sincronizado em tempo real e troca instantânea de HLS 1–5.”'
+    '“Áudio limpo, VTT sincronizado em tempo real e troca instantânea entre HLS 1–4.”'
   ],
   en: [
     '“Clean Japanese raw audio—zero burned-in captions overlapping your player.”',
-    '“Switch freely between HLS 1–5 presets, verified English dubs, or pure raw mode.”'
+    '“Switch freely between HLS 1–4 presets, verified English/Portuguese dubs, or pure raw mode.”'
   ],
   es: [
     '“Audio japonés limpio sin subtítulos incrustados en el vídeo.”',
-    '“Cambia libremente entre HLS 1–5 o activa subtítulos externos VTT al instante.”'
+    '“Cambia libremente entre HLS 1–4 o activa subtítulos externos VTT al instante.”'
   ],
   ja: [
     '「映像に字幕が焼き付けられていない、高画質なクリーンストリームです。」',
-    '「HLS 1〜5 プリセットやVTT外部字幕をワンクリックで切り替えられます。」'
+    '「HLS 1〜4 プリセットやVTT外部字幕をワンクリックで切り替えられます。」'
   ]
+};
+
+const SUB_SIZE_CLASS: Record<SubSize, string> = {
+  sm: 'text-xs sm:text-sm',
+  md: 'text-sm sm:text-base',
+  lg: 'text-base sm:text-lg',
+  xl: 'text-lg sm:text-xl'
 };
 
 export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
@@ -41,8 +49,9 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('settings');
   const tp = useTranslations('player');
 
-  const [preset, setPreset] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [preset, setPreset] = useState<1 | 2 | 3 | 4>(1);
   const [subStyle, setSubStyle] = useState<SubStyle>('outline');
+  const [subSize, setSubSize] = useState<SubSize>('md');
   const [subPos, setSubPos] = useState<'bottom' | 'top'>('bottom');
   const [lineIdx, setLineIdx] = useState(0);
   const [demoIdx, setDemoIdx] = useState(0);
@@ -52,31 +61,51 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
     if (savedStyle === 'outline' || savedStyle === 'soft' || savedStyle === 'opaque') {
       setSubStyle(savedStyle);
     }
+    const savedSize = localStorage.getItem('loft_sub_size');
+    if (savedSize === 'sm' || savedSize === 'md' || savedSize === 'lg' || savedSize === 'xl') {
+      setSubSize(savedSize);
+    }
     const savedPos = localStorage.getItem('loft_sub_pos');
     if (savedPos === 'top' || savedPos === 'bottom') {
       setSubPos(savedPos);
     }
+    function onSubSizeEvent(e: Event) {
+      const next = (e as CustomEvent<SubSize>).detail;
+      if (next === 'sm' || next === 'md' || next === 'lg' || next === 'xl') {
+        setSubSize(next);
+      }
+    }
+    window.addEventListener('loft:sub-size', onSubSizeEvent);
     const id = setInterval(() => {
       setLineIdx((n) => (n + 1) % 2);
     }, 3600);
-    return () => clearInterval(id);
+    return () => {
+      window.removeEventListener('loft:sub-size', onSubSizeEvent);
+      clearInterval(id);
+    };
   }, []);
 
-  const preset3Target = locale === 'en' ? 'pt' : locale;
+  const targetLang = locale === 'en' ? 'pt' : locale.slice(0, 2);
   const activeLines =
-    preset === 3 && preset3Target === 'pt'
+    preset === 1 && targetLang === 'pt'
       ? DEMO_SCRIPTS.pt
       : preset === 2
         ? DEMO_SCRIPTS.en
         : DEMO_SCRIPTS[locale.slice(0, 2)] || DEMO_SCRIPTS.en;
 
   const subsActive = preset === 1 || preset === 3;
-  const audioLabel = preset === 2 ? 'EN DUB' : 'JA RAW';
+  const audioLabel = preset === 2 ? 'MULTI DUB' : 'JA RAW';
   const activeAnime = DEMO_ANIME_POOL[demoIdx];
 
   function updateStyle(next: SubStyle) {
     setSubStyle(next);
     localStorage.setItem('loft_sub_style', next);
+  }
+
+  function updateSize(next: SubSize) {
+    setSubSize(next);
+    localStorage.setItem('loft_sub_size', next);
+    window.dispatchEvent(new CustomEvent('loft:sub-size', { detail: next }));
   }
 
   function togglePos() {
@@ -127,7 +156,6 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
           compact ? 'aspect-[21/9]' : 'aspect-video'
         }`}
       >
-        {/* Atmospheric Cinema Frame Art (Zero burned-in hardsubs) */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_25%_20%,rgba(56,189,248,0.22),transparent_55%),radial-gradient(ellipse_at_80%_75%,rgba(99,102,241,0.22),transparent_55%)]" />
         <div
           aria-hidden="true"
@@ -167,7 +195,7 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
                     }
                   : undefined
               }
-              className={`max-w-[92%] font-sans text-sm font-bold leading-snug text-white sm:text-base ${
+              className={`max-w-[92%] font-sans font-bold leading-snug text-white ${SUB_SIZE_CLASS[subSize]} ${
                 subStyle === 'opaque'
                   ? 'rounded-xl bg-black/95 px-4 py-2 shadow-2xl'
                   : subStyle === 'soft'
@@ -193,10 +221,9 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
           {(
             [
               { id: 1 as const, label: `HLS 1 · JP+${locale.toUpperCase()}` },
-              { id: 2 as const, label: 'HLS 2 · EN DUB' },
-              { id: 3 as const, label: `HLS 3 · ${preset3Target.toUpperCase()}` },
-              { id: 4 as const, label: 'HLS 4 · RAW 1' },
-              { id: 5 as const, label: 'HLS 5 · RAW 2' }
+              { id: 2 as const, label: 'HLS 2 · DUB' },
+              { id: 3 as const, label: 'HLS 3 · EN' },
+              { id: 4 as const, label: 'HLS 4 · RAW' }
             ]
           ).map((p) => (
             <button
@@ -209,10 +236,8 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
                   : p.id === 2
                     ? tp('hlsLocaleDub')
                     : p.id === 3
-                      ? tp('hlsLocaleSub', { lang: preset3Target.toUpperCase() })
-                      : p.id === 4
-                        ? tp('hlsRaw1')
-                        : tp('hlsRaw2')
+                      ? tp('hlsLocaleSub', { lang: targetLang.toUpperCase() })
+                      : tp('hlsRaw1')
               }
               className={`min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
                 preset === p.id ? 'bg-accent text-white' : 'text-muted hover:bg-raised hover:text-text'
@@ -223,7 +248,22 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(['sm', 'md', 'lg', 'xl'] as const).map((sz) => (
+            <button
+              key={sz}
+              type="button"
+              onClick={() => updateSize(sz)}
+              className={`min-h-[30px] rounded-lg border px-2 py-1 text-[11px] font-bold uppercase transition-colors ${
+                subSize === sz
+                  ? 'border-accent-hi bg-accent text-white'
+                  : 'border-line/20 bg-surface text-muted hover:text-text'
+              }`}
+            >
+              {sz}
+            </button>
+          ))}
+
           {(['outline', 'soft', 'opaque'] as const).map((st) => (
             <button
               key={st}

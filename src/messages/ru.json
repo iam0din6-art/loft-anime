@@ -75,7 +75,11 @@
     "topRated": "По рейтингу",
     "newest": "Новинки",
     "categoriesAndFilters": "Категории и фильтры",
-    "sortBy": "Сортировка"
+    "sortBy": "Сортировка",
+    "audio": "Аудио",
+    "audioAll": "Все",
+    "audioSub": "Субтитры",
+    "audioDub": "Дубляж"
   },
   "search": {
     "title": "Поиск",
@@ -319,7 +323,11 @@
       "tanabata": "Предпросмотр: Танабата",
       "lunar": "Предпросмотр: Лунный Новый год",
       "off": "Выкл"
-    }
+    },
+    "defaultDubLang": "Предпочитаемый дубляж",
+    "defaultDubLangSub": "Автоматически выбирает нужную звуковую дорожку дубляжа при наличии.",
+    "defaultDubAuto": "Авто (Язык сайта)",
+    "subSizeLabel": "Размер субтитров"
   },
   "player": {
     "prev": "Пред.",
@@ -400,7 +408,14 @@
     "hlsRaw2": "HLS 5 · Чистый Raw JP 2 (Зеркало)",
     "subLangUnavailable": "Субтитры {lang} для этой серии не найдены — выберите другой язык или загрузите .SRT/.VTT.",
     "hlsRawClean": "HLS 1 · Чистый японский (Без субтитров)",
-    "moreTools": "Ещё"
+    "moreTools": "Ещё",
+    "subSize": "Размер субтитров",
+    "dubLangsLabel": "Доступные языки дубляжа",
+    "partyNick": "Ваш ник в комнате",
+    "partyWaitingHost": "Ожидание сигнала хоста…",
+    "partyNotFound": "Комната не найдена или истекла.",
+    "partyHostActive": "В эфире · Хост: {name}",
+    "partyActiveUsers": "{count} в комнате"
   },
   "sorts": {
     "popular": "Популярные",
@@ -476,7 +491,8 @@
     "statusLabel": "Задать статус",
     "statusUnset": "Убрать из списка",
     "markWatchedUpTo": "Отметить до {ep} серии",
-    "episodeActions": "Действия с серией"
+    "episodeActions": "Действия с серией",
+    "dubLanguages": "Доступный дубляж"
   },
   "actions": {
     "surprise": "Удиви меня"
@@ -746,7 +762,8 @@
       "subtitles": "Субтитры WebVTT (12 языков)",
       "manga": "Манга и Манхва (MangaDex)",
       "aniskip": "AniSkip (Интро / Аутро)",
-      "oauth": "Discord и AniList OAuth"
+      "oauth": "Discord и AniList OAuth",
+      "party": "Синхронизация Watch Party"
     },
     "changelog": {
       "fullscreenTitle": "Полноэкранный режим и жесты",
@@ -777,7 +794,9 @@
     "screenOk": "Экран ОК",
     "overflowDetected": "Сдвиг экрана",
     "errorsCaught": "Ошибки",
-    "autoRepairs": "Авто-испр."
+    "autoRepairs": "Авто-испр.",
+    "flushApiCache": "Сбросить кэш API",
+    "apiCacheFlushed": "Кэш сервера и браузера очищен!"
   },
   "holidays": {
     "shuffleQuote": "Другое пожелание",
