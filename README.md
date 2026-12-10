@@ -33,7 +33,22 @@ Anime Loft is a private, ad-free, open-source platform for watching anime, readi
 - **11 Themes (`Coffee & Cozy`) & Living Seasons**: Switch between **Dark, Light, OLED, Coffee & Cozy, Sakura, Midnight, Sunset, Emerald, Crimson, Anilili, and Animeflix**. Enjoy crisp seasonal particle effects (**Winter blizzard & snowflakes, Spring notched sakura petals, Summer glow bokeh, Autumn maple leaves**), winter-sweater mascot welcome stage, and dynamic commemorative quotes & decorations across **9 holidays**.
 - **Personal Visual Studio & Companions**: Customize accent colors, corner radius, grid density, typography mood, custom wallpaper, Nagisa Kubo / Sora / Ren / Mochi outfits (high-res winter sweater sprites), and portable style codes.
 - **24/7 Loft Guardian & Self-Repair**: Hourly GitHub Actions supervisor + in-app diagnostic modal probing AniList, HLS mirrors, WebVTT subtitles, MangaDex, AniSkip, OAuth, and Watch Party sync—with **1-click API cache flush** and client recovery.
-- **Universal Android Mobile & TV Packaging**: Automated GitHub Actions workflow building signed universal release APKs (`LEANBACK_LAUNCHER` for Android TV / Google TV / Fire TV + smartphones/tablets).
+- **Universal Android/TV APK & PC Desktop Installers**: Automated GitHub Actions workflow building signed universal Android/TV APKs (`LEANBACK_LAUNCHER`) alongside native **Windows (`.exe`), macOS (`.dmg`), and Linux (`.AppImage` / `.deb`)** desktop packages.
+
+---
+
+## 📦 Download Builds (Android APK & PC Windows / macOS / Linux)
+
+Every push to `main` or manual run of **Actions → Build & Package Shells** compiles ready-to-install packages:
+
+- **Android Mobile & Android TV**: `AnimeLoft-Universal-Mobile-TV.apk`
+- **Windows PC**: `AnimeLoft-Windows-nsis-*.exe` (installer) & `AnimeLoft-Windows-portable-*.exe`
+- **Linux**: `AnimeLoft-Linux-*.AppImage` & `.deb`
+- **macOS**: `AnimeLoft-macOS-*.dmg` & `.zip`
+
+**Automatic GitHub Releases & Direct Downloads:**
+1. Every push to `main`, manual run of **Actions → Build & Package Shells**, or `v*` tag build compiles all packages and automatically publishes/updates the latest public **GitHub Release** under **Releases** (plus workflow **Artifacts**).
+2. Open your repository's **Releases** page to download the `.apk`, `.exe`, `.dmg`, `.AppImage`, or `.deb` directly—no local Android SDK or Electron toolchain required.
 
 ---
 
@@ -64,12 +79,13 @@ For OAuth, Vercel deployment, and Android keystore secrets, see **[`docs/ENV_SET
 
 ```text
 ├── .github/workflows/
-│   ├── build-shells.yml       # Typecheck/Build gate + Universal Mobile/TV APK builder
+│   ├── build-shells.yml       # Typecheck/Build gate + Universal APK & PC Desktop builders
 │   └── site-monitor.yml       # 24/7 hourly live route & API supervisor
 ├── docs/                      # ARCHITECTURE.md & ENV_SETUP.md
-├── public/assets/             # OG banner (og.png), icons, showcase & high-res sprites
+├── public/assets/             # OG banner (og.png), icons & high-res companion sprites
 ├── scripts/
 │   ├── prepare-android-shell.mjs  # Capacitor + Android TV Leanback patcher
+│   ├── prepare-desktop-shell.mjs  # Electron desktop wrapper (Windows/macOS/Linux)
 │   └── verify-i18n.mjs            # 12-locale parity guard
 └── src/
     ├── app/

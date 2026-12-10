@@ -327,7 +327,10 @@
     "defaultDubLang": "선호 더빙 언어",
     "defaultDubLangSub": "지원되는 경우 선호하는 더빙 오디오를 자동으로 선택합니다.",
     "defaultDubAuto": "자동 (사이트 언어)",
-    "subSizeLabel": "자막 크기"
+    "subSizeLabel": "자막 크기",
+    "desktopTitle": "PC 데스크톱 앱 (Windows, macOS & Linux)",
+    "desktopSub": "Releases에서 자동 빌드되는 네이티브 설치 파일(.exe, .dmg, .AppImage, .deb).",
+    "desktopBtn": "PC용 다운로드"
   },
   "player": {
     "prev": "이전화",

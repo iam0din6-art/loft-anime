@@ -327,7 +327,10 @@
     "defaultDubLang": "لغة الدبلجة المفضلة",
     "defaultDubLangSub": "يختار الصوت المدبلج المفضل لديك تلقائيًا عند توفره.",
     "defaultDubAuto": "تلقائي (لغة الموقع)",
-    "subSizeLabel": "حجم الترجمة"
+    "subSizeLabel": "حجم الترجمة",
+    "desktopTitle": "تطبيق الكمبيوتر (Windows و macOS و Linux)",
+    "desktopSub": "حزم تثبيت أصلية (.exe و .dmg و .AppImage و .deb) متوفرة في Releases.",
+    "desktopBtn": "تنزيل للكمبيوتر"
   },
   "player": {
     "prev": "السابق",

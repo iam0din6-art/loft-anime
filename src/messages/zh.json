@@ -327,7 +327,10 @@
     "defaultDubLang": "首选配音语言",
     "defaultDubLangSub": "在视频支持时自动选择您的首选配音音轨。",
     "defaultDubAuto": "自动（网站语言）",
-    "subSizeLabel": "字幕大小"
+    "subSizeLabel": "字幕大小",
+    "desktopTitle": "PC 桌面客户端 (Windows / macOS / Linux)",
+    "desktopSub": "Releases 中自动构建的原生安装包 (.exe / .dmg / .AppImage / .deb)。",
+    "desktopBtn": "下载 PC 版"
   },
   "player": {
     "prev": "上一集",

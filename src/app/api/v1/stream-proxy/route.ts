@@ -4,7 +4,8 @@ import { isSafeExternalHttpsUrl } from '@/lib/anime-api';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const MAX_BYTES = 48 * 1024 * 1024; // 48 MB cap per media segment or playlist
+const MAX_BYTES = 48 * 1024 * 1024; // 48 MB cap per segmented chunk
+const MAX_VIDEO_STREAM_BYTES = 2048 * 1024 * 1024; // 2 GB cap for chunk-streamed direct MP4/WebM episodes
 const MAX_TEXT_SNIFF_BYTES = 2 * 1024 * 1024; // 2 MB cap when buffering playlist/subtitle text
 const MAX_TS_UNWRAP_BYTES = 16384; // Scan first 16 KB for disguised TS packet sync byte 0x47
 const PROXY_UA =
@@ -183,11 +184,6 @@ export async function GET(req: NextRequest) {
       return Response.json({ error: 'Blocked upstream content type' }, { status: 415 });
     }
 
-    const cl = Number(upstream.headers.get('content-length') || 0);
-    if (Number.isFinite(cl) && cl > MAX_BYTES) {
-      return Response.json({ error: 'Stream segment exceeds cap' }, { status: 413 });
-    }
-
     const isLikelyPlaylist =
       contentType.includes('mpegurl') ||
       contentType.includes('m3u8') ||
@@ -206,6 +202,17 @@ export async function GET(req: NextRequest) {
       contentType.includes('image/') ||
       MEDIA_EXT_RE.test(safeTarget.pathname) ||
       safeTarget.pathname.includes('/cdn');
+
+    const isDirectMediaStream =
+      !isLikelyPlaylist &&
+      !isLikelySubtitle &&
+      (contentType.startsWith('video/') || contentType.startsWith('audio/') || contentType.includes('mp4'));
+
+    const cl = Number(upstream.headers.get('content-length') || 0);
+    const activeCap = isDirectMediaStream ? MAX_VIDEO_STREAM_BYTES : MAX_BYTES;
+    if (Number.isFinite(cl) && cl > activeCap) {
+      return Response.json({ error: 'Stream segment exceeds cap' }, { status: 413 });
+    }
 
     if (!isLikelyPlaylist && !isLikelySubtitle && !allowedBinary) {
       return Response.json({ error: 'Unsupported media content type' }, { status: 415 });

@@ -327,7 +327,10 @@
     "defaultDubLang": "Bevorzugte Synchro-Sprache",
     "defaultDubLangSub": "Wählt automatisch deine bevorzugte Synchro-Spur, sofern verfügbar.",
     "defaultDubAuto": "Auto (Seitensprache)",
-    "subSizeLabel": "Untertitelgröße"
+    "subSizeLabel": "Untertitelgröße",
+    "desktopTitle": "PC-Desktop-App (Windows, macOS & Linux)",
+    "desktopSub": "Native Installer (.exe, .dmg, .AppImage & .deb) automatisch in Releases.",
+    "desktopBtn": "Für PC laden"
   },
   "player": {
     "prev": "Zurück",

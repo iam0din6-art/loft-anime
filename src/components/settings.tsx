@@ -1136,11 +1136,14 @@ setInterval(pollRelay, POLL_MS);
                   className={selectField}
                 >
                   <option value="auto">{t('defaultDubAuto')}</option>
-                  <option value="pt">PT · Português</option>
+                  <option value="pt">PT · Português (BR)</option>
                   <option value="en">EN · English</option>
+                  <option value="it">IT · Italiano</option>
                   <option value="es">ES · Español</option>
                   <option value="fr">FR · Français</option>
                   <option value="de">DE · Deutsch</option>
+                  <option value="bn">BN · বাংলা</option>
+                  <option value="hi">HI · हिन्दी</option>
                   <option value="ja">JA · 日本語</option>
                 </select>
               </label>
@@ -1708,6 +1711,40 @@ setInterval(pollRelay, POLL_MS);
                 <Download className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                 <span>{t('apkBtn')}</span>
                 <ExternalLink className="h-3 w-3 text-muted" aria-hidden="true" />
+              </a>
+            </div>
+
+            <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-line/20 bg-raised/35 p-3.5 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
+                  <Monitor className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold text-text">{t('desktopTitle')}</p>
+                  <p className="text-xs leading-relaxed text-muted">{t('desktopSub')}</p>
+                </div>
+              </div>
+              <a
+                href={`${(process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime').replace(/\/+$/, '')}/releases`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl border border-line/25 bg-surface px-3.5 py-2 text-xs font-bold text-text transition-colors hover:border-accent-hi/50 hover:bg-card"
+              >
+                <Download className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                <span>{t('desktopBtn')}</span>
+                <ExternalLink className="h-3 w-3 text-muted" aria-hidden="true" />
+              </a>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+              <span>{t('appParityNote')}</span>
+              <a
+                href={`${(process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime').replace(/\/+$/, '')}/actions/workflows/build-shells.yml`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-accent-hi hover:underline"
+              >
+                <span>GitHub Actions</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             </div>
           </Card>

@@ -327,7 +327,10 @@
     "defaultDubLang": "Предпочитаемый дубляж",
     "defaultDubLangSub": "Автоматически выбирает нужную звуковую дорожку дубляжа при наличии.",
     "defaultDubAuto": "Авто (Язык сайта)",
-    "subSizeLabel": "Размер субтитров"
+    "subSizeLabel": "Размер субтитров",
+    "desktopTitle": "Приложение для ПК (Windows, macOS и Linux)",
+    "desktopSub": "Нативные установщики (.exe, .dmg, .AppImage и .deb) в разделе Releases.",
+    "desktopBtn": "Скачать для ПК"
   },
   "player": {
     "prev": "Пред.",

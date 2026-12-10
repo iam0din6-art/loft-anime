@@ -327,7 +327,10 @@
     "defaultDubLang": "Langue de doublage préférée",
     "defaultDubLangSub": "Sélectionne automatiquement la piste audio doublée préférée si disponible.",
     "defaultDubAuto": "Auto (Langue du site)",
-    "subSizeLabel": "Taille des sous-titres"
+    "subSizeLabel": "Taille des sous-titres",
+    "desktopTitle": "Application PC (Windows, macOS & Linux)",
+    "desktopSub": "Installateurs natifs (.exe, .dmg, .AppImage & .deb) disponibles dans Releases.",
+    "desktopBtn": "Télécharger pour PC"
   },
   "player": {
     "prev": "Préc.",

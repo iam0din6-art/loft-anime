@@ -91,7 +91,8 @@ export function OfflineDownloadModal({
     const params = new URLSearchParams({
       audio,
       title: anime.title,
-      mode: 'hls'
+      mode: 'hls',
+      withSubs: '1'
     });
     if (anime.format) params.set('format', anime.format);
     if (customEndpoint.trim()) params.set('endpoint', customEndpoint.trim());
@@ -226,7 +227,8 @@ export function OfflineDownloadModal({
         const params = new URLSearchParams({
           audio,
           title: anime.title,
-          mode: 'hls'
+          mode: 'hls',
+          withSubs: '1'
         });
         if (anime.format) params.set('format', anime.format);
         if (customEndpoint.trim()) params.set('endpoint', customEndpoint.trim());

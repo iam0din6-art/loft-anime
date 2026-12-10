@@ -327,7 +327,10 @@
     "defaultDubLang": "पसंदीदा डब भाषा",
     "defaultDubLangSub": "उपलब्ध होने पर आपकी पसंदीदा डब ऑडियो भाषा अपने आप चुनता है।",
     "defaultDubAuto": "ऑटो (साइट की भाषा)",
-    "subSizeLabel": "सबटाइटल आकार"
+    "subSizeLabel": "सबटाइटल आकार",
+    "desktopTitle": "PC डेस्कटॉप ऐप (Windows, macOS और Linux)",
+    "desktopSub": "Releases में स्वचालित रूप से तैयार नेटिव इंस्टॉलर (.exe, .dmg, .AppImage और .deb)।",
+    "desktopBtn": "PC के लिए डाउनलोड"
   },
   "player": {
     "prev": "पिछला",

@@ -327,7 +327,10 @@
     "defaultDubLang": "優先する吹替言語",
     "defaultDubLangSub": "対応作品では指定した吹替トラックを自動選択します。",
     "defaultDubAuto": "自動（サイト言語）",
-    "subSizeLabel": "字幕サイズ"
+    "subSizeLabel": "字幕サイズ",
+    "desktopTitle": "PCデスクトップアプリ (Windows / macOS / Linux)",
+    "desktopSub": "Releases で自動生成されるネイティブインストーラー (.exe / .dmg / .AppImage / .deb)。",
+    "desktopBtn": "PC版をダウンロード"
   },
   "player": {
     "prev": "前の話",

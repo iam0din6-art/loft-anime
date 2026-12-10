@@ -434,14 +434,18 @@ export function HlsVideoPlayer({
   const hasExplicitSubStyleRef = useRef(false);
 
   const isHlsSource = useMemo(() => {
-    if (forceHls) return true;
     let decoded = src;
     try {
       decoded = decodeURIComponent(src);
     } catch {
       decoded = src;
     }
-    return decoded.toLowerCase().includes('.m3u8');
+    const lower = decoded.toLowerCase();
+    if (lower.includes('ext=mp4') || /\.mp4(\?|$|&)/i.test(lower) || /\.webm(\?|$|&)/i.test(lower)) {
+      return false;
+    }
+    if (forceHls) return true;
+    return lower.includes('.m3u8');
   }, [forceHls, src]);
 
   const orderedTracks = useMemo(() => {
@@ -725,7 +729,26 @@ export function HlsVideoPlayer({
 
     video.src = src;
     video.playbackRate = speedRef.current;
+    const onNativeMeta = () => {
+      const resumeAt = initialTimeRef.current;
+      if (!appliedInitialSeekRef.current && resumeAt > 5 && video.duration && resumeAt < video.duration - 15) {
+        video.currentTime = resumeAt;
+        appliedInitialSeekRef.current = true;
+      }
+      video.play().catch(() => {});
+    };
+    const onNativeErr = () => {
+      if (onStreamErrorRef.current) {
+        onStreamErrorRef.current();
+      } else {
+        setErrorText(streamErrorLabelRef.current);
+      }
+    };
+    video.addEventListener('loadedmetadata', onNativeMeta, { once: true });
+    video.addEventListener('error', onNativeErr, { once: true });
     return () => {
+      video.removeEventListener('loadedmetadata', onNativeMeta);
+      video.removeEventListener('error', onNativeErr);
       video.removeAttribute('src');
       video.load();
     };

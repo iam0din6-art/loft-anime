@@ -237,6 +237,11 @@ export function Player({
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
   const [autoSyncDub, setAutoSyncDub] = useState(true);
   const [preferredSubLang, setPreferredSubLang] = useState(locale);
+  const [selectedDubLang, setSelectedDubLang] = useState<string>(
+    locale === 'pt' || locale === 'en' || locale === 'it' || locale === 'es' || locale === 'fr' || locale === 'de'
+      ? locale
+      : 'en'
+  );
   const [hlsPreset, setHlsPreset] = useState<1 | 2 | 3 | 4>(1);
   const [embeddedAudioTracks, setEmbeddedAudioTracks] = useState<AudioStreamTrack[]>([]);
   const [activeEmbeddedAudioId, setActiveEmbeddedAudioId] = useState<number>(-1);
@@ -251,6 +256,33 @@ export function Player({
   });
   const serverMenuRef = useRef<HTMLDivElement>(null);
 
+  const playableDubCodes = useMemo(() => {
+    const found = new Set<string>();
+    for (const s of hlsDubSources) {
+      for (const l of s.audioLangs || (s.audioLang ? [s.audioLang] : [])) {
+        const up = l.trim().toUpperCase();
+        if (up && up !== 'JA') found.add(up);
+      }
+    }
+    for (const l of audioAvailability?.dubLangs || []) {
+      const up = l.trim().toUpperCase();
+      if (up && up !== 'JA') found.add(up);
+    }
+    if (found.size === 0 && hlsDubSources.length > 0) found.add('EN');
+    const order = ['PT', 'EN', 'IT', 'ES', 'FR', 'DE', 'BN', 'HI', 'KO'];
+    return Array.from(found).sort((a, b) => {
+      const ia = order.indexOf(a);
+      const ib = order.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
+    });
+  }, [hlsDubSources, audioAvailability?.dubLangs]);
+
+  const activeDubCode = useMemo(() => {
+    const wanted = selectedDubLang.trim().toUpperCase();
+    if (wanted && playableDubCodes.includes(wanted)) return wanted;
+    return playableDubCodes[0] || wanted || 'EN';
+  }, [selectedDubLang, playableDubCodes]);
+
   const dubInitials = useMemo(() => {
     const raw =
       audioAvailability?.allDubInitials && audioAvailability.allDubInitials.length > 0
@@ -260,10 +292,10 @@ export function Player({
             ...(audioAvailability?.officialDubLangs || [])
           ];
     const unique = Array.from(
-      new Set(raw.map((c) => c.trim().toUpperCase()).filter((c) => c && c !== 'JA'))
+      new Set([...playableDubCodes, ...raw.map((c) => c.trim().toUpperCase())].filter((c) => c && c !== 'JA'))
     );
     return unique;
-  }, [audioAvailability]);
+  }, [audioAvailability, playableDubCodes]);
 
   const applyHlsPreset = useCallback(
     (preset: 1 | 2 | 3 | 4) => {
@@ -321,6 +353,24 @@ export function Player({
     [audioAvailability, autoSyncSubs, hlsDubSources.length, hlsRawSources.length, preferredSubLang]
   );
 
+  const selectDubLanguage = useCallback(
+    (code: string) => {
+      const iso = code.trim().toLowerCase();
+      if (!iso || iso === 'ja') return;
+      setSelectedDubLang(iso);
+      localStorage.setItem('loft_pref_dub_lang', iso);
+      setHlsSourceIdx(0);
+      if (engine === 'hls') {
+        applyHlsPreset(2);
+        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: iso } }));
+      } else {
+        setAudio('dub');
+        localStorage.setItem('loft_audio', 'dub');
+      }
+    },
+    [applyHlsPreset, engine]
+  );
+
   useEffect(() => {
     if (!showServerMenu && epMenuOpen === null) return;
     function onPointerDown(e: PointerEvent) {
@@ -337,10 +387,20 @@ export function Player({
   }, [showServerMenu, epMenuOpen]);
 
   const activePresetPool = useMemo(() => {
-    if (hlsPreset === 2 && hlsDubSources.length > 0) return hlsDubSources;
+    if (hlsPreset === 2 && hlsDubSources.length > 0) {
+      const targetIso = activeDubCode.toLowerCase();
+      const matched = hlsDubSources.filter(
+        (s) => s.audioLang === targetIso || (s.audioLangs || []).includes(targetIso)
+      );
+      if (matched.length > 0) {
+        const rest = hlsDubSources.filter((s) => !matched.includes(s));
+        return [...matched, ...rest];
+      }
+      return hlsDubSources;
+    }
     if (hlsRawSources.length > 0) return hlsRawSources;
     return hlsSources;
-  }, [hlsPreset, hlsDubSources, hlsRawSources, hlsSources]);
+  }, [hlsPreset, hlsDubSources, hlsRawSources, hlsSources, activeDubCode]);
 
   const activeHlsMeta = useMemo<HlsSourceMeta | null>(() => {
     if (!activePresetPool.length) return null;
@@ -364,7 +424,7 @@ export function Player({
   }, [activePresetPool, hlsPreset, hlsSourceIdx]);
 
   const activeHlsUrl = customStreamUrl || activeHlsMeta?.url || '';
-  const forcedAudioLang: string = hlsPreset === 2 || audio === 'dub' ? 'dub' : 'ja';
+  const forcedAudioLang: string = hlsPreset === 2 || audio === 'dub' ? activeDubCode.toLowerCase() : 'ja';
   const isCleanRawStream = activeHlsMeta ? activeHlsMeta.cleanRaw !== false : true;
 
   const combinedTracks = useMemo<HlsSubtitleTrack[]>(() => {
@@ -547,6 +607,14 @@ export function Player({
     setWatchPartyEnabled(localStorage.getItem('loft_watch_party_enabled') !== '0');
     const customSub = localStorage.getItem('loft_pref_sub_lang');
     setPreferredSubLang(syncSubs ? locale : customSub || locale);
+    const savedDubPref = (localStorage.getItem('loft_pref_dub_lang') || '').trim().toLowerCase();
+    if (savedDubPref && savedDubPref !== 'auto' && savedDubPref !== 'ja') {
+      setSelectedDubLang(savedDubPref);
+    } else if (locale === 'pt' || locale === 'en' || locale === 'it' || locale === 'es' || locale === 'fr' || locale === 'de') {
+      setSelectedDubLang(locale);
+    } else {
+      setSelectedDubLang('en');
+    }
 
     if (!hostTokenRef.current) {
       hostTokenRef.current = Math.random().toString(36).slice(2, 12);
@@ -820,9 +888,13 @@ export function Player({
   useEffect(() => {
     let alive = true;
     const customEndpoint = (localStorage.getItem('loft_hls_api') || '').trim();
+    const storedDubPref = (localStorage.getItem('loft_pref_dub_lang') || '').trim().toLowerCase();
+    const resolvedDubLang =
+      storedDubPref && storedDubPref !== 'auto' && storedDubPref !== 'ja' ? storedDubPref : locale;
     const params = new URLSearchParams({
       audio,
       lang: locale,
+      dubLang: resolvedDubLang,
       title: anime.title,
       mode: 'all'
     });
@@ -1265,7 +1337,11 @@ export function Player({
                           : 'text-muted hover:text-text'
                     }`}
                   >
-                    <span>{t(a)}</span>
+                    <span>
+                      {a === 'dub' && audio === 'dub' && playableDubCodes.length > 0
+                        ? `${t(a)} · ${activeDubCode}`
+                        : t(a)}
+                    </span>
                     {a === 'dub' && audioAvailability?.dub && (
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                     )}
@@ -1525,7 +1601,7 @@ export function Player({
               activeHlsUrl ? (
                 <HlsVideoPlayer
                   src={activeHlsUrl}
-                  forceHls
+                  forceHls={activeHlsMeta?.isM3U8 !== false}
                   poster={anime.cover}
                   previewFallback={episodeMeta[ep]?.thumbnail || anime.cover}
                   tracks={combinedTracks}
@@ -1810,7 +1886,13 @@ export function Player({
                         {(
                           [
                             { id: 1 as const, label: t('hlsRawClean') },
-                            { id: 2 as const, label: t('hlsLocaleDub') },
+                            {
+                              id: 2 as const,
+                              label:
+                                playableDubCodes.length > 0
+                                  ? `${t('hlsLocaleDub')} (${playableDubCodes.join(' · ')})`
+                                  : t('hlsLocaleDub')
+                            },
                             { id: 3 as const, label: t('hlsRaw1') },
                             { id: 4 as const, label: t('hlsRaw2') }
                           ]
@@ -1895,7 +1977,8 @@ export function Player({
                 >
                   <Captions className={`h-3.5 w-3.5 ${dockPanel === 'tracks' ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
                   <span>
-                    {audio === 'dub' ? 'DUB' : 'JA'} · {autoSyncSubs ? preferredSubLang.toUpperCase() : t('subtitlesOff')}
+                    {audio === 'dub' ? `DUB (${activeDubCode})` : 'JA'} ·{' '}
+                    {autoSyncSubs ? preferredSubLang.toUpperCase() : t('subtitlesOff')}
                   </span>
                 </button>
 
@@ -1996,8 +2079,8 @@ export function Player({
                         }`}
                       >
                         <span>
-                          {dubInitials.length
-                            ? `Dub · ${dubInitials.slice(0, 6).join(' · ')}`
+                          {playableDubCodes.length
+                            ? `Dub · ${playableDubCodes.slice(0, 6).join(' · ')}`
                             : 'Dub'}
                         </span>
                         {audioAvailability?.dub && (
@@ -2009,19 +2092,40 @@ export function Player({
                     {dubInitials.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1">
                         {dubInitials.map((code) => {
-                          const isStreamVerified = audioAvailability?.dubLangs?.map((c) => c.toUpperCase()).includes(code);
+                          const isStreamVerified = playableDubCodes.includes(code);
+                          const isActiveLang = audio === 'dub' && activeDubCode === code;
+                          if (!isStreamVerified) {
+                            return (
+                              <span
+                                key={code}
+                                title={`${t('dubLangsLabel')}: ${code} (AniList)`}
+                                className="rounded-lg border border-line/15 bg-surface/40 px-2 py-1 font-mono text-[10px] font-bold text-muted/55"
+                              >
+                                {code}
+                              </span>
+                            );
+                          }
                           return (
-                            <span
+                            <button
                               key={code}
-                              title={t('dubLangsLabel')}
-                              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${
-                                isStreamVerified
-                                  ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300'
-                                  : 'border-accent-hi/35 bg-accent/10 text-accent-hi'
+                              type="button"
+                              onClick={() => selectDubLanguage(code)}
+                              aria-pressed={isActiveLang}
+                              title={`${t('audioTrack')}: Dub ${code}`}
+                              className={`inline-flex min-h-[28px] items-center gap-1 rounded-lg border px-2.5 py-0.5 font-mono text-[11px] font-extrabold transition-colors ${
+                                isActiveLang
+                                  ? 'border-accent-hi bg-accent text-white shadow-sm'
+                                  : 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/30'
                               }`}
                             >
-                              {code}
-                            </span>
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  isActiveLang ? 'bg-white' : 'bg-emerald-400'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span>{code}</span>
+                            </button>
                           );
                         })}
                       </div>

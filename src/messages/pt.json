@@ -327,7 +327,10 @@
     "defaultDubLang": "Idioma de dublagem preferido",
     "defaultDubLangSub": "Seleciona automaticamente sua dublagem preferida quando disponível no anime.",
     "defaultDubAuto": "Automático (Idioma do site)",
-    "subSizeLabel": "Tamanho da legenda"
+    "subSizeLabel": "Tamanho da legenda",
+    "desktopTitle": "App Desktop para PC (Windows, macOS e Linux)",
+    "desktopSub": "Instaladores nativos (.exe, .dmg, .AppImage e .deb) gerados automaticamente nos Releases.",
+    "desktopBtn": "Baixar para PC"
   },
   "player": {
     "prev": "Anterior",
@@ -401,7 +404,7 @@
     "partyChatEmpty": "Nenhuma mensagem ainda. Mande um oi ou reação!",
     "partyChatSend": "Enviar mensagem",
     "hlsEnglish": "HLS 1 · Japonês Limpo + Legenda ({lang})",
-    "hlsLocaleDub": "HLS 2 · Dublado em Inglês (Sem Legenda)",
+    "hlsLocaleDub": "HLS 2 · Dublado (Sem Legenda)",
     "hlsLocaleSub": "HLS 3 · Japonês Limpo + {lang} VTT",
     "markWatched": "Marcar como assistido",
     "hlsRaw1": "HLS 4 · Japonês Puro 1 (Sem Legenda)",

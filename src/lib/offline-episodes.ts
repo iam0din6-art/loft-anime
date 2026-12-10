@@ -278,30 +278,55 @@ async function fetchMediaResilient(
   signal?: AbortSignal,
   referer?: string
 ): Promise<Response> {
-  // Try direct fetch first when CORS allows, fall back to same-origin safe offline-media proxy
-  if (targetUrl.startsWith('/')) {
-    return fetch(targetUrl, { signal });
+  const attempts = 2;
+  let lastErr: unknown;
+
+  for (let i = 0; i < attempts; i++) {
+    try {
+      if (targetUrl.startsWith('/')) {
+        const sameOrigin = await fetch(targetUrl, { signal });
+        if (!sameOrigin.ok) throw new Error(`HTTP ${sameOrigin.status}`);
+        return sameOrigin;
+      }
+      try {
+        const direct = await fetch(targetUrl, { signal, mode: 'cors' });
+        if (direct.ok) return direct;
+      } catch {
+        // CORS or network hiccup -> fall back to proxy
+      }
+      const proxyParams = new URLSearchParams({ url: targetUrl });
+      if (referer) proxyParams.set('referer', referer);
+      const proxied = await fetch(`/api/v1/offline-media?${proxyParams.toString()}`, { signal });
+      if (!proxied.ok) {
+        throw new Error(`HTTP ${proxied.status}`);
+      }
+      return proxied;
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') throw err;
+      lastErr = err;
+      if (i + 1 < attempts) {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    }
   }
-  try {
-    const direct = await fetch(targetUrl, { signal, mode: 'cors' });
-    if (direct.ok) return direct;
-  } catch {
-    // CORS or network hiccup -> fall back to proxy
-  }
-  const proxyParams = new URLSearchParams({ url: targetUrl });
-  if (referer) proxyParams.set('referer', referer);
-  const proxied = await fetch(`/api/v1/offline-media?${proxyParams.toString()}`, { signal });
-  if (!proxied.ok) {
-    throw new Error(`HTTP ${proxied.status}`);
-  }
-  return proxied;
+  throw lastErr instanceof Error ? lastErr : new Error('DOWNLOAD_FETCH_FAILED');
 }
 
 function resolveUri(baseUrl: string, relOrAbs: string): string {
+  const cleanRel = relOrAbs.trim();
   try {
-    return new URL(relOrAbs.trim(), baseUrl).toString();
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://loft-anime.vercel.app';
+    const fullBase = baseUrl.startsWith('/') ? `${origin}${baseUrl}` : baseUrl;
+    const resolved = new URL(cleanRel, fullBase);
+    if (baseUrl.startsWith('/') && resolved.origin === origin) {
+      return `${resolved.pathname}${resolved.search}`;
+    }
+    return resolved.toString();
   } catch {
-    return relOrAbs.trim();
+    return cleanRel;
   }
 }
 
@@ -418,7 +443,8 @@ export async function downloadEpisodeMedia(options: {
   } catch {
     decodedForExt = cleanUrl;
   }
-  const isM3u8 = /\.m3u8(\?|$|&)/i.test(decodedForExt) || decodedForExt.includes('stream-proxy');
+  const isExplicitMp4 = /(?:\?|&)ext=mp4(?:&|$)|\.mp4(\?|$|&)/i.test(decodedForExt);
+  const isM3u8 = !isExplicitMp4 && (/\.m3u8(\?|$|&)/i.test(decodedForExt) || decodedForExt.includes('stream-proxy'));
   if (!isM3u8) {
     onProgress?.({
       phase: 'video',

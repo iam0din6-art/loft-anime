@@ -165,15 +165,6 @@ jobs:
             capacitor.config.json
             twa-manifest.resolved.json
 
-      - name: Attach APK to GitHub Release (on v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: |
-            dist-apk/AnimeLoft-Universal-Mobile-TV.apk
-            dist-apk/AnimeLoft-v${{ steps.stage.outputs.version }}-Mobile-TV.apk
-
       - name: Write APK build summary
         run: |
           RESOLVED_URL="$(node -e "console.log(require('./capacitor.config.json').server.url)")"
@@ -188,3 +179,108 @@ jobs:
               echo "> **Tip:** Using default \`https://loft-anime.vercel.app\`. Set repository variable \`ANIMELOFT_SITE_URL\` (Settings -> Secrets and variables -> Actions -> Variables) if you move to a custom domain."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  package-desktop:
+    name: Build PC Desktop (${{ matrix.label }})
+    needs: verify-web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows (.exe)
+            target_flag: --win
+            artifact: animeloft-pc-windows
+          - os: ubuntu-latest
+            label: Linux (.AppImage & .deb)
+            target_flag: --linux
+            artifact: animeloft-pc-linux
+          - os: macos-latest
+            label: macOS (.dmg & .zip)
+            target_flag: --mac
+            artifact: animeloft-pc-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Generate Windows icon on Linux/Windows when ImageMagick is present
+        if: matrix.os != 'macos-latest'
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+          fi
+
+      - name: Prepare Electron desktop shell
+        shell: bash
+        run: node scripts/prepare-desktop-shell.mjs
+        env:
+          SITE_URL: ${{ github.event.inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://loft-anime.vercel.app' }}
+
+      - name: Install Electron & electron-builder inside .desktop-shell
+        working-directory: .desktop-shell
+        shell: bash
+        run: npm install --no-audit --no-fund --save-dev electron@^33 electron-builder@^25
+
+      - name: Package ${{ matrix.label }}
+        working-directory: .desktop-shell
+        shell: bash
+        run: npx electron-builder ${{ matrix.target_flag }} --publish never
+
+      - name: Stage desktop installers
+        shell: bash
+        run: |
+          mkdir -p dist-desktop
+          find .desktop-shell/dist -maxdepth 1 -type f \( -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' -o -name '*.zip' \) -exec cp {} dist-desktop/ \;
+          ls -lh dist-desktop/
+
+      - name: Upload ${{ matrix.label }} artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          retention-days: 30
+          path: dist-desktop/*
+
+  publish-release:
+    name: Publish GitHub Release (APK + PC Desktop)
+    needs: [package-android-apk, package-desktop]
+    if: >-
+      always() &&
+      (needs.package-android-apk.result == 'success' || needs.package-desktop.result == 'success') &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all built shell installers
+        uses: actions/download-artifact@v4
+        with:
+          path: collected-artifacts
+          pattern: animeloft-*
+
+      - name: Prepare release files & tag
+        id: rel
+        run: |
+          mkdir -p release-files
+          find collected-artifacts -type f \( -name '*.apk' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' -o -name '*.zip' \) -exec cp -f {} release-files/ \;
+          ls -lh release-files/
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            VER="$(node -e "console.log(require('./package.json').version)")"
+            TAG="v${VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: Anime Loft ${{ steps.rel.outputs.tag }}
+          make_latest: true
+          generate_release_notes: true
+          files: release-files/*

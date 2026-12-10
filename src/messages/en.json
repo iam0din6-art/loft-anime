@@ -327,7 +327,10 @@
     "defaultDubLang": "Preferred dub language",
     "defaultDubLangSub": "Automatically selects your preferred dubbed audio when available.",
     "defaultDubAuto": "Auto (Site language)",
-    "subSizeLabel": "Subtitle size"
+    "subSizeLabel": "Subtitle size",
+    "desktopTitle": "PC Desktop App (Windows, macOS & Linux)",
+    "desktopSub": "Native installers (.exe, .dmg, .AppImage & .deb) built automatically in Releases.",
+    "desktopBtn": "Download for PC"
   },
   "player": {
     "prev": "Prev",
@@ -401,7 +404,7 @@
     "partyChatEmpty": "No messages yet. Say hi or send a reaction!",
     "partyChatSend": "Send message",
     "hlsEnglish": "HLS 1 · Clean Japanese + {lang} Sub",
-    "hlsLocaleDub": "HLS 2 · English Dub (No Sub)",
+    "hlsLocaleDub": "HLS 2 · Dubbed Audio (No Sub)",
     "hlsLocaleSub": "HLS 3 · Clean Japanese + {lang} VTT",
     "markWatched": "Mark as watched",
     "hlsRaw1": "HLS 4 · Clean Raw JP 1 (No Sub)",

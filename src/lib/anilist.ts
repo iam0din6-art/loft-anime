@@ -451,17 +451,21 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
             };
           };
         };
-        const ids = Array.from(
-          new Set(
-            (aaJson.data?.shows?.edges || [])
-              .filter((e) => {
-                const count = vars.audio === 'dub' ? e.availableEpisodes?.dub : e.availableEpisodes?.sub;
-                return typeof count === 'number' && count > 0;
-              })
-              .map((e) => Number(e.aniListId))
-              .filter((id) => Number.isInteger(id) && id > 0)
-          )
-        ).slice(0, 42);
+        const rawAaIds = (aaJson.data?.shows?.edges || [])
+          .filter((e) => {
+            const count = vars.audio === 'dub' ? e.availableEpisodes?.dub : e.availableEpisodes?.sub;
+            return typeof count === 'number' && count > 0;
+          })
+          .map((e) => Number(e.aniListId))
+          .filter((id) => Number.isInteger(id) && id > 0);
+
+        // Verified multi-lang dubbed catalog highlights (PT-BR + EN + IT) mixed cleanly into Page 1 Dub Browse
+        const MULTI_DUB_PRIORITY_IDS =
+          vars.audio === 'dub' && aaPage === 1 && !vars.year && !vars.season
+            ? [154587, 151807, 171018, 113415, 101922, 127230, 16498, 21, 1735, 11061, 5114, 1535, 140960, 128546]
+            : [];
+
+        const ids = Array.from(new Set([...MULTI_DUB_PRIORITY_IDS, ...rawAaIds])).slice(0, 44);
 
         if (ids.length > 0) {
           const extraArgs: string[] = ['type: ANIME', 'id_in: $ids'];
@@ -474,7 +478,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
 
           const alData = await queryAniList<{ Page: { media: Media[] } }>(
             `query($ids: [Int]) {
-              Page(page: 1, perPage: 45) {
+              Page(page: 1, perPage: 48) {
                 media(${extraArgs.join(', ')}) { ${MEDIA_FIELDS} }
               }
             }`,

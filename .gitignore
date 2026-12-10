@@ -40,6 +40,10 @@ next-env.d.ts
 *.jks
 twa-manifest.resolved.json
 
+# desktop / electron shell builds
+/.desktop-shell
+/dist-desktop
+
 # temporary chat screenshots & local diagnostics
 /public/assets/aistudio/
 *.diag.json

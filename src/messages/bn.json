@@ -327,7 +327,10 @@
     "defaultDubLang": "পছন্দের ডাব ভাষা",
     "defaultDubLangSub": "পাওয়া গেলে স্বয়ংক্রিয়ভাবে আপনার পছন্দের ডাবিং অডিও বেছে নেয়।",
     "defaultDubAuto": "অটো (সাইটের ভাষা)",
-    "subSizeLabel": "সাবটাইটেলের আকার"
+    "subSizeLabel": "সাবটাইটেলের আকার",
+    "desktopTitle": "PC ডেস্কটপ অ্যাপ (Windows, macOS ও Linux)",
+    "desktopSub": "Releases-এ স্বয়ংক্রিয়ভাবে তৈরি নেটিভ ইনস্টলার (.exe, .dmg, .AppImage ও .deb)।",
+    "desktopBtn": "PC-র জন্য ডাউনলোড"
   },
   "player": {
     "prev": "পূর্ববর্তী",
