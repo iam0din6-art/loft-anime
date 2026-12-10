@@ -16,12 +16,15 @@ import {
   ExternalLink,
   Globe,
   Heart,
+  Layers,
   Loader2,
   Play,
+  RotateCcw,
   Rows3,
   Search,
   Sparkles,
   Sun,
+  X,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';
@@ -156,12 +159,22 @@ export function MangaReader({
   const [zoomPct, setZoomPct] = useState<number>(100);
   const [brightnessPct, setBrightnessPct] = useState<number>(100);
   const [scrollReadPct, setScrollReadPct] = useState<number>(0);
+  const [failedPageIndexes, setFailedPageIndexes] = useState<Record<number, boolean>>({});
+  const [retryPageTokens, setRetryPageTokens] = useState<Record<number, number>>({});
 
   const [savedProgress, setSavedProgress] = useState<MangaProgressRecord | null>(null);
   const [readChapterIds, setReadChapterIds] = useState<Set<string>>(new Set());
   const [offlineChapterIds, setOfflineChapterIds] = useState<Set<string>>(new Set());
   const [downloadingChapterId, setDownloadingChapterId] = useState<string | null>(null);
   const [downloadPct, setDownloadPct] = useState(0);
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchRunning, setBatchRunning] = useState(false);
+  const [batchDone, setBatchDone] = useState(0);
+  const [batchTotal, setBatchTotal] = useState(0);
+  const [batchCurrentCh, setBatchCurrentCh] = useState('');
+  const [batchFromIdx, setBatchFromIdx] = useState(0);
+  const [batchToIdx, setBatchToIdx] = useState(0);
+  const batchAbortRef = useRef<AbortController | null>(null);
   const [aniStatusSaving, setAniStatusSaving] = useState(false);
   const [aniSyncedLabel, setAniSyncedLabel] = useState<string | null>(null);
 
@@ -284,7 +297,7 @@ export function MangaReader({
           const prefCount = prefLangMatch ? countByLang.get(prefLangMatch) || 0 : 0;
           const prefIsComplete =
             Boolean(prefLangMatch) &&
-            (prefCount >= maxLangCount * 0.7 || (maxLangCount <= 15 && prefCount >= 1));
+            (prefCount >= maxLangCount * 0.85 || (maxLangCount <= 15 && prefCount >= maxLangCount));
 
           const initialCh = initialChapterId ? list.find((c) => c.id === initialChapterId) : null;
           const exactMatch =
@@ -343,6 +356,80 @@ export function MangaReader({
       : langChaptersDesc;
     return sortOrder === 'asc' ? [...filtered].reverse() : filtered;
   }, [langChaptersDesc, chapterQuery, sortOrder]);
+
+  const langChaptersAsc = useMemo(() => [...langChaptersDesc].reverse(), [langChaptersDesc]);
+  const missingOfflineAsc = useMemo(
+    () => langChaptersAsc.filter((c) => !offlineChapterIds.has(c.id)),
+    [langChaptersAsc, offlineChapterIds]
+  );
+
+  useEffect(() => {
+    if (!langChaptersAsc.length) return;
+    setBatchFromIdx(0);
+    setBatchToIdx(Math.min(langChaptersAsc.length - 1, 9));
+  }, [langChaptersAsc.length, selectedLang]);
+
+  useEffect(() => {
+    return () => {
+      batchAbortRef.current?.abort();
+    };
+  }, []);
+
+  const startBatchDownload = useCallback(
+    async (queueItems: MangaChapterItem[]) => {
+      if (batchRunning) return;
+      const pending = queueItems.filter((c) => !offlineChapterIds.has(c.id));
+      if (!pending.length) return;
+
+      const ctrl = new AbortController();
+      batchAbortRef.current = ctrl;
+      setBatchRunning(true);
+      setBatchDone(0);
+      setBatchTotal(pending.length);
+
+      let completed = 0;
+      for (const ch of pending) {
+        if (ctrl.signal.aborted) break;
+        setDownloadingChapterId(ch.id);
+        setDownloadPct(0);
+        setBatchCurrentCh(ch.chapter);
+        try {
+          await downloadMangaChapterOffline({
+            mangaId,
+            chapterId: ch.id,
+            mangaTitle,
+            chapterNum: ch.chapter,
+            chapterTitle: ch.title,
+            cover: mangaCover,
+            lang: ch.lang,
+            signal: ctrl.signal,
+            onProgress: (pct) => setDownloadPct(pct)
+          });
+          setOfflineChapterIds((prev) => {
+            const next = new Set(prev);
+            next.add(ch.id);
+            return next;
+          });
+        } catch (err) {
+          if ((err as DOMException)?.name === 'AbortError' || ctrl.signal.aborted) break;
+        } finally {
+          completed += 1;
+          setBatchDone(completed);
+        }
+      }
+
+      batchAbortRef.current = null;
+      setDownloadingChapterId(null);
+      setDownloadPct(0);
+      setBatchRunning(false);
+      setBatchCurrentCh('');
+    },
+    [batchRunning, offlineChapterIds, mangaId, mangaTitle, mangaCover]
+  );
+
+  const stopBatchDownload = useCallback(() => {
+    batchAbortRef.current?.abort();
+  }, []);
 
   // First chapter & Resume target for primary CTA
   const firstChapter = useMemo(() => {
@@ -530,6 +617,51 @@ export function MangaReader({
     if (saverPages.length > 0) return saverPages;
     return highPages;
   }, [highQuality, highPages, saverPages]);
+
+  useEffect(() => {
+    setFailedPageIndexes({});
+    setRetryPageTokens({});
+  }, [activeChapter?.id, highQuality]);
+
+  useEffect(() => {
+    if (viewMode !== 'reader' || readerMode !== 'single' || pages.length === 0) return;
+    const preloaded: HTMLImageElement[] = [];
+    for (const offset of [1, 2]) {
+      const nextUrl = pages[pageIdx + offset];
+      if (!nextUrl) continue;
+      const img = new window.Image();
+      img.referrerPolicy = 'no-referrer';
+      img.src = nextUrl;
+      preloaded.push(img);
+    }
+    return () => {
+      for (const img of preloaded) {
+        img.src = '';
+      }
+    };
+  }, [viewMode, readerMode, pageIdx, pages]);
+
+  const withRetryToken = useCallback(
+    (src: string, idx: number) => {
+      const retryCount = retryPageTokens[idx] || 0;
+      if (!retryCount || src.startsWith('blob:') || src.startsWith('data:')) return src;
+      return `${src}${src.includes('?') ? '&' : '?'}retry=${retryCount}`;
+    },
+    [retryPageTokens]
+  );
+
+  const retryFailedPage = useCallback((idx: number) => {
+    setFailedPageIndexes((prev) => {
+      if (!prev[idx]) return prev;
+      const next = { ...prev };
+      delete next[idx];
+      return next;
+    });
+    setRetryPageTokens((prev) => ({
+      ...prev,
+      [idx]: (prev[idx] || 0) + 1
+    }));
+  }, []);
 
   const activeIndex = langChaptersDesc.findIndex((c) => c.id === activeChapter?.id);
   const prevChapter = activeIndex >= 0 && activeIndex < langChaptersDesc.length - 1 ? langChaptersDesc[activeIndex + 1] : null;
@@ -737,7 +869,7 @@ export function MangaReader({
                 · {langChaptersDesc.length}
                 {totalChapters && totalChapters > langChaptersDesc.length ? ` / ${totalChapters}` : ''}
               </span>
-              {fullestLang && fullestLang !== selectedLang && fullestCount > langChaptersDesc.length * 1.4 && (
+              {fullestLang && fullestLang !== selectedLang && fullestCount > langChaptersDesc.length && (
                 <button
                   type="button"
                   onClick={() => setSelectedLang(fullestLang)}
@@ -789,8 +921,145 @@ export function MangaReader({
                   className="min-h-[40px] w-full min-w-[140px] rounded-xl border border-line/15 bg-surface pe-3 ps-8 text-xs text-text placeholder:text-muted outline-none focus-visible:ring-2 focus-visible:ring-accent-hi sm:w-52"
                 />
               </label>
+
+              <button
+                type="button"
+                onClick={() => setBatchOpen((v) => !v)}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                  batchOpen || batchRunning
+                    ? 'border-accent-hi bg-accent text-white shadow-sm'
+                    : 'border-line/15 bg-surface text-text hover:bg-raised'
+                }`}
+              >
+                <Layers className={`h-3.5 w-3.5 ${batchOpen || batchRunning ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                <span>{t('batchDownloadBtn')}</span>
+                {missingOfflineAsc.length > 0 && (
+                  <span className="rounded bg-black/25 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+                    {missingOfflineAsc.length}
+                  </span>
+                )}
+              </button>
             </div>
           </div>
+
+          {batchOpen && langChaptersAsc.length > 0 && (
+            <div className="space-y-3 rounded-2xl border border-accent-hi/30 bg-surface/90 p-3.5 shadow-lg">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-text">{t('batchDownloadTitle')}</p>
+                  <p className="text-[11px] text-muted">{t('batchDownloadSub')}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBatchOpen(false)}
+                  aria-label="Close"
+                  className="grid h-7 w-7 place-items-center rounded-lg bg-raised text-muted hover:text-text"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              {batchRunning ? (
+                <div className="space-y-2 rounded-xl border border-line/20 bg-raised/50 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                    <span className="inline-flex items-center gap-2 text-text">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-hi" aria-hidden="true" />
+                      {t('batchProgress', { done: batchDone, total: batchTotal, ch: batchCurrentCh })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={stopBatchDownload}
+                      className="rounded-lg bg-red-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-red-500"
+                    >
+                      {t('batchStop')}
+                    </button>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
+                    <div
+                      className="h-full rounded-full bg-accent-hi transition-all duration-300"
+                      style={{ width: `${batchTotal > 0 ? Math.round((batchDone / batchTotal) * 100) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!missingOfflineAsc.length}
+                    onClick={() => startBatchDownload(missingOfflineAsc.slice(0, 5))}
+                    className="min-h-[36px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
+                  >
+                    {t('batchNextN', { n: 5 })}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!missingOfflineAsc.length}
+                    onClick={() => startBatchDownload(missingOfflineAsc.slice(0, 10))}
+                    className="min-h-[36px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
+                  >
+                    {t('batchNextN', { n: 10 })}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!missingOfflineAsc.length}
+                    onClick={() => startBatchDownload(missingOfflineAsc)}
+                    className="min-h-[36px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
+                  >
+                    {t('batchAllMissing', { n: missingOfflineAsc.length })}
+                  </button>
+
+                  <div className="ms-auto flex flex-wrap items-center gap-1.5">
+                    <select
+                      value={batchFromIdx}
+                      onChange={(e) => {
+                        const nextFrom = Number(e.target.value);
+                        setBatchFromIdx(nextFrom);
+                        if (batchToIdx < nextFrom) setBatchToIdx(nextFrom);
+                      }}
+                      aria-label={t('batchFrom')}
+                      className="loft-select min-h-[36px] rounded-xl border border-line/20 bg-card px-2.5 text-xs font-semibold text-text outline-none"
+                    >
+                      {langChaptersAsc.map((c, idx) => (
+                        <option key={c.id} value={idx}>
+                          {t('chapterNum', { ch: c.chapter })}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-xs text-muted">→</span>
+                    <select
+                      value={batchToIdx}
+                      onChange={(e) => {
+                        const nextTo = Number(e.target.value);
+                        setBatchToIdx(nextTo);
+                        if (nextTo < batchFromIdx) setBatchFromIdx(nextTo);
+                      }}
+                      aria-label={t('batchTo')}
+                      className="loft-select min-h-[36px] rounded-xl border border-line/20 bg-card px-2.5 text-xs font-semibold text-text outline-none"
+                    >
+                      {langChaptersAsc.map((c, idx) => (
+                        <option key={c.id} value={idx}>
+                          {t('chapterNum', { ch: c.chapter })}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!langChaptersAsc.length}
+                      onClick={() => {
+                        const lo = Math.min(batchFromIdx, batchToIdx);
+                        const hi = Math.max(batchFromIdx, batchToIdx);
+                        startBatchDownload(langChaptersAsc.slice(lo, hi + 1));
+                      }}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t('batchStartRange')}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="max-h-[580px] divide-y divide-line/10 overflow-y-auto rounded-2xl border border-line/15 bg-surface/85">
             {displayedChapters.map((c) => {
@@ -1182,18 +1451,42 @@ export function MangaReader({
                 className="mx-auto flex flex-col items-center"
                 style={{ maxWidth: `${Math.round((zoomPct / 100) * 860)}px` }}
               >
-                {pages.map((src, idx) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={`${activeChapter?.id}-p${idx}`}
-                    src={src}
-                    alt={`${mangaTitle} — ${idx + 1}`}
-                    referrerPolicy="no-referrer"
-                    loading={idx < 3 ? 'eager' : 'lazy'}
-                    decoding="async"
-                    className="block w-full select-none bg-[#0a0c14] object-contain"
-                  />
-                ))}
+                {pages.map((src, idx) => {
+                  const retryCount = retryPageTokens[idx] || 0;
+                  if (failedPageIndexes[idx]) {
+                    return (
+                      <div
+                        key={`${activeChapter?.id}-p${idx}-err`}
+                        className="my-2 flex min-h-[220px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-line/20 bg-[#0a0c14] p-6 text-center text-white/80"
+                      >
+                        <p className="text-xs font-medium text-white/70">
+                          {t('pageLoadError', { page: idx + 1 })}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => retryFailedPage(idx)}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/30 bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t('retryPage')}</span>
+                        </button>
+                      </div>
+                    );
+                  }
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={`${activeChapter?.id}-p${idx}-${retryCount}`}
+                      src={withRetryToken(src, idx)}
+                      alt={`${mangaTitle} — ${idx + 1}`}
+                      referrerPolicy="no-referrer"
+                      loading={idx < 3 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      onError={() => setFailedPageIndexes((prev) => ({ ...prev, [idx]: true }))}
+                      className="block w-full select-none bg-[#0a0c14] object-contain"
+                    />
+                  );
+                })}
               </div>
             ) : (
               <div className="space-y-4">
@@ -1206,13 +1499,37 @@ export function MangaReader({
                   className="mx-auto cursor-pointer select-none"
                   style={{ maxWidth: `${Math.round((zoomPct / 100) * 900)}px` }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={pages[pageIdx]}
-                    alt={`${mangaTitle} — ${pageIdx + 1}`}
-                    referrerPolicy="no-referrer"
-                    className="mx-auto max-h-[84vh] w-auto rounded-lg object-contain shadow-2xl"
-                  />
+                  {failedPageIndexes[pageIdx] ? (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="mx-auto flex min-h-[380px] max-w-lg flex-col items-center justify-center gap-3 rounded-xl border border-line/20 bg-[#0a0c14] p-6 text-center text-white/80"
+                    >
+                      <p className="text-sm font-medium text-white/75">
+                        {t('pageLoadError', { page: pageIdx + 1 })}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          retryFailedPage(pageIdx);
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('retryPage')}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={`${activeChapter?.id}-single-${pageIdx}-${retryPageTokens[pageIdx] || 0}`}
+                      src={withRetryToken(pages[pageIdx], pageIdx)}
+                      alt={`${mangaTitle} — ${pageIdx + 1}`}
+                      referrerPolicy="no-referrer"
+                      onError={() => setFailedPageIndexes((prev) => ({ ...prev, [pageIdx]: true }))}
+                      className="mx-auto max-h-[84vh] w-auto rounded-lg object-contain shadow-2xl"
+                    />
+                  )}
                 </div>
 
                 <div className="flex items-center justify-center gap-3">

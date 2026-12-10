@@ -8,6 +8,8 @@ import {
   Calendar,
   Captions,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Cloud,
   Download,
@@ -36,6 +38,7 @@ import {
 import {
   type OfflineMangaChapterSummary,
   deleteOfflineMangaChapter,
+  deleteOfflineMangaSeries,
   listOfflineMangaChapters
 } from '@/lib/offline-manga';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
@@ -115,6 +118,7 @@ export function MyList() {
   const [originUrl, setOriginUrl] = useState('');
   const [offlineItems, setOfflineItems] = useState<OfflineEpisodeSummary[]>([]);
   const [offlineMangaItems, setOfflineMangaItems] = useState<OfflineMangaChapterSummary[]>([]);
+  const [expandedOfflineManga, setExpandedOfflineManga] = useState<Record<number, boolean>>({});
   const [offlineTotalBytes, setOfflineTotalBytes] = useState(0);
   const [mangaHistory, setMangaHistory] = useState<LocalMangaHistoryItem[]>([]);
   const [localReadChaptersCount, setLocalReadChaptersCount] = useState(0);
@@ -241,6 +245,49 @@ export function MyList() {
     () => Object.values(continueMap).sort((a, b) => b.updated - a.updated),
     [continueMap]
   );
+
+  const groupedOfflineManga = useMemo(() => {
+    const map = new Map<
+      number,
+      {
+        mangaId: number;
+        mangaTitle: string;
+        cover: string;
+        totalBytes: number;
+        latestAt: number;
+        chapters: OfflineMangaChapterSummary[];
+      }
+    >();
+    for (const ch of offlineMangaItems) {
+      const existing = map.get(ch.mangaId);
+      if (existing) {
+        existing.chapters.push(ch);
+        existing.totalBytes += ch.sizeBytes || 0;
+        if (ch.downloadedAt > existing.latestAt) existing.latestAt = ch.downloadedAt;
+        if (!existing.cover && ch.cover) existing.cover = ch.cover;
+      } else {
+        map.set(ch.mangaId, {
+          mangaId: ch.mangaId,
+          mangaTitle: ch.mangaTitle,
+          cover: ch.cover,
+          totalBytes: ch.sizeBytes || 0,
+          latestAt: ch.downloadedAt,
+          chapters: [ch]
+        });
+      }
+    }
+    return Array.from(map.values())
+      .map((group) => ({
+        ...group,
+        chapters: [...group.chapters].sort((a, b) => {
+          const na = Number.parseFloat(a.chapterNum);
+          const nb = Number.parseFloat(b.chapterNum);
+          if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+          return b.downloadedAt - a.downloadedAt;
+        })
+      }))
+      .sort((a, b) => b.latestAt - a.latestAt);
+  }, [offlineMangaItems]);
 
   const isAniListConnected = Boolean(token && viewer);
 
@@ -660,6 +707,9 @@ export function MyList() {
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                     <CoverImage
                       src={f.cover}
+                      animeId={f.id}
+                      mediaType="anime"
+                      alt={f.title}
                       fallbackTitle={f.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
@@ -703,7 +753,9 @@ export function MyList() {
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                     <CoverImage
                       src={f.cover}
-                      preferHighRes={false}
+                      animeId={f.id}
+                      mediaType="manga"
+                      alt={f.title}
                       fallbackTitle={f.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
@@ -752,6 +804,9 @@ export function MyList() {
                     <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                       <CoverImage
                         src={c.cover}
+                        animeId={c.id}
+                        mediaType="anime"
+                        alt={c.title}
                         fallbackTitle={c.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
@@ -807,7 +862,9 @@ export function MyList() {
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                     <CoverImage
                       src={m.cover}
-                      preferHighRes={false}
+                      animeId={m.id}
+                      mediaType="manga"
+                      alt={m.title}
                       fallbackTitle={m.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
@@ -869,7 +926,7 @@ export function MyList() {
                           href={`/watch/${item.animeId}?ep=${item.ep}`}
                           className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-line/20 bg-card"
                         >
-                          <CoverImage src={item.cover} fallbackTitle={item.animeTitle} className="h-full w-full object-cover" />
+                          <CoverImage src={item.cover} animeId={item.animeId} mediaType="anime" preferHighRes={false} alt={item.animeTitle} fallbackTitle={item.animeTitle} className="h-full w-full object-cover" />
                         </Link>
                         <div className="min-w-0 flex-1">
                           <Link
@@ -929,53 +986,142 @@ export function MyList() {
                 </div>
               )}
 
-              {offlineMangaItems.length > 0 && (
-                <div className="divide-y divide-line/15 overflow-hidden rounded-2xl border border-line/20 bg-surface/80">
-                  {offlineMangaItems.map((m) => (
-                    <div key={m.key} className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <Link
-                          href={`/manga/${m.mangaId}?ch=${encodeURIComponent(m.chapterId)}`}
-                          className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-line/20 bg-card"
-                        >
-                          <CoverImage src={m.cover} preferHighRes={false} fallbackTitle={m.mangaTitle} className="h-full w-full object-cover" />
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                          <Link
-                            href={`/manga/${m.mangaId}?ch=${encodeURIComponent(m.chapterId)}`}
-                            className="block truncate text-sm font-semibold text-text hover:text-accent-hi"
-                          >
-                            {m.mangaTitle}
-                          </Link>
-                          <p className="mt-0.5 truncate text-xs font-medium text-muted">
-                            {tAl('readChProgress', { ch: m.chapterNum })}
-                            {m.chapterTitle ? ` · ${m.chapterTitle}` : ''}
-                          </p>
-                          <p className="mt-1 text-[11px] font-medium tabular-nums text-muted">
-                            {formatBytes(m.sizeBytes)} · {tManga('pagesCount', { n: m.pageCount })}
-                          </p>
-                        </div>
-                      </div>
+              {groupedOfflineManga.length > 0 && (
+                <div className="space-y-3">
+                  {groupedOfflineManga.map((group) => {
+                    const isSingle = group.chapters.length === 1;
+                    const isExpanded = isSingle || Boolean(expandedOfflineManga[group.mangaId]);
+                    const primaryChapter = group.chapters[0];
+                    return (
+                      <div
+                        key={`offline-manga-${group.mangaId}`}
+                        className="overflow-hidden rounded-2xl border border-line/20 bg-surface/80"
+                      >
+                        <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <Link
+                              href={`/manga/${group.mangaId}?ch=${encodeURIComponent(primaryChapter.chapterId)}`}
+                              className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-line/20 bg-card"
+                            >
+                              <CoverImage
+                                src={group.cover}
+                                animeId={group.mangaId}
+                                mediaType="manga"
+                                preferHighRes={false}
+                                alt={group.mangaTitle}
+                                fallbackTitle={group.mangaTitle}
+                                className="h-full w-full object-cover"
+                              />
+                            </Link>
+                            <div className="min-w-0 flex-1">
+                              <Link
+                                href={`/manga/${group.mangaId}`}
+                                className="block truncate text-sm font-semibold text-text hover:text-accent-hi"
+                              >
+                                {group.mangaTitle}
+                              </Link>
+                              <p className="mt-0.5 truncate text-xs font-medium text-muted">
+                                {isSingle ? (
+                                  <>
+                                    {tAl('readChProgress', { ch: primaryChapter.chapterNum })}
+                                    {primaryChapter.chapterTitle ? ` · ${primaryChapter.chapterTitle}` : ''}
+                                  </>
+                                ) : (
+                                  tOff('chaptersSavedCount', { count: group.chapters.length })
+                                )}
+                              </p>
+                              <p className="mt-1 text-[11px] font-medium tabular-nums text-muted">
+                                {formatBytes(group.totalBytes)}
+                                {isSingle ? ` · ${tManga('pagesCount', { n: primaryChapter.pageCount })}` : ''}
+                              </p>
+                            </div>
+                          </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/manga/${m.mangaId}?ch=${encodeURIComponent(m.chapterId)}`}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
-                        >
-                          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{tOff('watchOffline')}</span>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => deleteOfflineMangaChapter(m.mangaId, m.chapterId)}
-                          aria-label={tOff('deleteOffline')}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500/10 px-3 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/manga/${group.mangaId}?ch=${encodeURIComponent(primaryChapter.chapterId)}`}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+                            >
+                              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{tOff('readOffline')}</span>
+                            </Link>
+
+                            {!isSingle && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedOfflineManga((prev) => ({
+                                    ...prev,
+                                    [group.mangaId]: !prev[group.mangaId]
+                                  }))
+                                }
+                                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-card"
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                ) : (
+                                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                <span>{tManga('chaptersList')}</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                isSingle
+                                  ? deleteOfflineMangaChapter(group.mangaId, primaryChapter.chapterId)
+                                  : deleteOfflineMangaSeries(group.mangaId)
+                              }
+                              aria-label={isSingle ? tOff('deleteOffline') : tOff('deleteAllSeries')}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500/10 px-3 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              {!isSingle && <span>{tOff('deleteAllSeries')}</span>}
+                            </button>
+                          </div>
+                        </div>
+
+                        {!isSingle && isExpanded && (
+                          <div className="divide-y divide-line/10 border-t border-line/15 bg-raised/35">
+                            {group.chapters.map((m) => (
+                              <div
+                                key={m.key}
+                                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-semibold text-text">
+                                    {tAl('readChProgress', { ch: m.chapterNum })}
+                                    {m.chapterTitle ? ` · ${m.chapterTitle}` : ''}
+                                  </p>
+                                  <p className="mt-0.5 text-[11px] font-medium tabular-nums text-muted">
+                                    {formatBytes(m.sizeBytes)} · {tManga('pagesCount', { n: m.pageCount })}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Link
+                                    href={`/manga/${m.mangaId}?ch=${encodeURIComponent(m.chapterId)}`}
+                                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-accent/90 px-3 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+                                  >
+                                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>{tOff('readOffline')}</span>
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteOfflineMangaChapter(m.mangaId, m.chapterId)}
+                                    aria-label={tOff('deleteOffline')}
+                                    className="inline-flex min-h-[34px] items-center rounded-lg bg-red-500/10 px-2.5 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1027,6 +1173,9 @@ export function MyList() {
                     <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                       <CoverImage
                         src={entry.cover}
+                        animeId={entry.anilistId ?? undefined}
+                        mediaType="anime"
+                        alt={entry.title}
                         fallbackTitle={entry.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
@@ -1093,7 +1242,9 @@ export function MyList() {
                     <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
                       <CoverImage
                         src={entry.cover}
-                        preferHighRes={!isManga}
+                        animeId={entry.mediaId}
+                        mediaType={isManga ? 'manga' : 'anime'}
+                        alt={entry.title}
                         fallbackTitle={entry.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />

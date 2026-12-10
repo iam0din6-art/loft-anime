@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Calendar, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
+import { Calendar, ExternalLink, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
@@ -15,6 +15,16 @@ const SORT_KEYS: Record<string, string> = {
   FAVOURITES_DESC: 'mostFavorited'
 };
 const QUICK_GENRES = ['Action', 'Romance', 'Fantasy', 'Comedy', 'Drama', 'Sci-Fi', 'Slice of Life', 'Mystery'];
+const ADULT_STUDIOS: { id: number; name: string }[] = [
+  { id: 365, name: 'PoRO' },
+  { id: 45, name: 'Pink Pineapple' },
+  { id: 405, name: 'T-REX' },
+  { id: 6128, name: 'Bunny Walker' },
+  { id: 274, name: 'Suzuki Mirano' },
+  { id: 6093, name: 'Queen Bee' },
+  { id: 424, name: 'Mary Jane' },
+  { id: 6099, name: 'CHIPPAI' }
+];
 
 export interface FilterState {
   year: string;
@@ -155,6 +165,59 @@ export function FilterBar({
         </div>
       </div>
 
+      {isAdultFilter && (
+        <div className="space-y-2 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold text-red-300">
+                <ShieldAlert className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
+                {t('hentaiApiActive')}
+              </span>
+              <span className="text-muted">{t('hentaiApiActiveSub')}</span>
+            </div>
+            <a
+              href="/api/v1/hentai?genre=Hentai"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-2.5 py-1 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+            >
+              <span>/api/v1/hentai</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          </div>
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5">
+            <button
+              type="button"
+              onClick={() => update({ format: value.format === 'OVA' ? '' : 'OVA' })}
+              className={`min-h-[28px] shrink-0 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.format === 'OVA'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              OVA
+            </button>
+            {ADULT_STUDIOS.slice(0, 6).map((st) => {
+              const active = value.studio === String(st.id);
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => update({ studio: active ? '' : String(st.id) })}
+                  className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                    active
+                      ? 'border-red-400 bg-red-600 text-white'
+                      : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+                  }`}
+                >
+                  {st.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Main Blue-Bordered 6-Column Labeled Filter Bar */}
       <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/90 p-3.5 shadow-lg backdrop-blur-xl md:p-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -211,7 +274,7 @@ export function FilterBar({
             <span className={labelCls}>{t('studio')}</span>
             <select value={value.studio} onChange={(e) => update({ studio: e.target.value })} className={field}>
               <option value="">{t('anyStudio')}</option>
-              {studios.map((st) => (
+              {(isAdultFilter ? ADULT_STUDIOS : studios).map((st) => (
                 <option key={st.id} value={String(st.id)}>
                   {st.name}
                 </option>

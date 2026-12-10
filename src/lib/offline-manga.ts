@@ -129,6 +129,26 @@ export async function deleteOfflineMangaChapter(mangaId: number, chapterId: stri
   notifyMangaOfflineChanged();
 }
 
+export async function deleteOfflineMangaSeries(mangaId: number): Promise<void> {
+  const db = await openMangaDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const index = store.index('byManga');
+    const req = index.getAllKeys(mangaId);
+    req.onsuccess = () => {
+      const keys = req.result || [];
+      for (const key of keys) {
+        store.delete(key);
+      }
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB series delete failed'));
+  });
+  db.close();
+  notifyMangaOfflineChanged();
+}
+
 export function createOfflineMangaPageUrls(record: OfflineMangaChapterRecord): {
   urls: string[];
   revoke: () => void;

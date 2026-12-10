@@ -31,6 +31,23 @@ function isMangaKatanaHost(host: string): boolean {
   return lower === 'mangakatana.com' || lower.endsWith('.mangakatana.com');
 }
 
+function isMangakakalotHost(host: string): boolean {
+  const lower = host.toLowerCase();
+  return (
+    lower === 'mangakakalot.gg' ||
+    lower.endsWith('.mangakakalot.gg') ||
+    lower === '2xstorage.com' ||
+    lower.endsWith('.2xstorage.com') ||
+    lower === 'natomanga.com' ||
+    lower.endsWith('.natomanga.com') ||
+    lower === 'nelomanga.com' ||
+    lower.endsWith('.nelomanga.com') ||
+    lower === 'mangagoku.com' ||
+    lower.endsWith('.mangagoku.com') ||
+    /^(?:[a-z0-9-]+\.)?mkklcdnv\d*(?:temp)?\.com$/i.test(lower)
+  );
+}
+
 function sniffRasterImageMime(bytes: Uint8Array): string | null {
   if (bytes.length < 12) return null;
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
@@ -58,6 +75,7 @@ function isAllowedMangaImageHost(host: string): boolean {
     isMangaPillHost(lower) ||
     isAsuraHost(lower) ||
     isMangaKatanaHost(lower) ||
+    isMangakakalotHost(lower) ||
     lower.endsWith('.anilist.co') ||
     lower === 'weebcentral.com' ||
     lower.endsWith('.weebcentral.com') ||
@@ -92,7 +110,9 @@ export async function GET(req: NextRequest) {
         ? 'https://asurascans.com/'
         : isMangaKatanaHost(parsed.hostname)
           ? 'https://mangakatana.com/'
-          : 'https://weebcentral.com/';
+          : isMangakakalotHost(parsed.hostname)
+            ? 'https://www.mangakakalot.gg/'
+            : 'https://weebcentral.com/';
 
   try {
     const upstream = await fetch(parsed.toString(), {

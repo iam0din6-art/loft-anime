@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverAdultEnabled } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
+  const adultEnabled = serverAdultEnabled();
 
   return NextResponse.json(
     {
@@ -16,6 +18,7 @@ export async function GET(req: NextRequest) {
         'AniList GraphQL',
         'MangaDex',
         'WeebCentral Full-Chapter Index',
+        'Mangakakalot.gg Full-Chapter Index',
         'Ani.zip',
         'Cinemeta IMDb',
         'Kitsu',
@@ -24,7 +27,8 @@ export async function GET(req: NextRequest) {
         'AniSkip',
         'OpenSubtitles Stremio v3',
         'Embed Prober',
-        'HiAnime Clean Raw HLS (1–5)'
+        'HiAnime Clean Raw HLS (1–5)',
+        ...(adultEnabled ? ['HentaiMama +18 Streams', 'AllAnime +18', 'AnimesDigital +18'] : [])
       ],
       endpoints: {
         search: {
@@ -47,7 +51,7 @@ export async function GET(req: NextRequest) {
         stream: {
           method: 'GET',
           path: '/api/v1/stream/{anilistId}/{ep}',
-          params: ['audio (sub|dub)', 'lang', 'format', 'title', 'endpoint'],
+          params: ['audio (sub|dub)', 'lang', 'dubLang', 'format', 'title', 'endpoint'],
           example: `${origin}/api/v1/stream/154587/1?audio=sub&lang=pt`
         },
         manga: {
@@ -80,13 +84,24 @@ export async function GET(req: NextRequest) {
         subtitleProxy: {
           method: 'GET',
           path: '/api/player/subtitles/vtt?url={encodedSubtitleUrl}'
-        }
+        },
+        ...(adultEnabled
+          ? {
+              hentai: {
+                method: 'GET',
+                path: '/api/v1/hentai',
+                params: ['id', 'ep', 'audio (sub|dub)', 'q', 'genre', 'page', 'endpoint'],
+                description: 'Unlocked +18 Hentai catalog & direct stream resolver',
+                example: `${origin}/api/v1/hentai?genre=Hentai`
+              }
+            }
+          : {})
       },
       supportedLanguages: ['pt', 'en', 'bn', 'hi', 'es', 'fr', 'de', 'ja', 'ko', 'ru', 'zh', 'ar']
     },
     {
       headers: {
-        'Cache-Control': 'public, max-age=300, s-maxage=300'
+        'Cache-Control': adultEnabled ? 'no-store' : 'public, max-age=300, s-maxage=300'
       }
     }
   );

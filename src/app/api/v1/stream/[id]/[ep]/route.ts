@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { extractOfficialDubLangs, getMedia, titleOf } from '@/lib/anilist';
+import { extractOfficialDubLangs, getMedia, serverAdultEnabled, titleOf } from '@/lib/anilist';
 import {
   extractCrossIds,
   fetchAniZipRaw,
@@ -39,7 +39,7 @@ interface StreamResponsePayload {
 
 const gStream = globalThis as typeof globalThis & {
   __loftStreamRouteCache?: Map<string, { data: StreamResponsePayload; expiresAt: number }>;
-  __loftStreamRouteInflight?: Map<string, Promise<StreamResponsePayload>>;
+  __loftStreamRouteInflight?: Map<string, Promise<StreamResponsePayload | { error: string; status: number }>>;
 };
 
 const routeCache = gStream.__loftStreamRouteCache ?? (gStream.__loftStreamRouteCache = new Map());
@@ -70,13 +70,17 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
   const sp = req.nextUrl.searchParams;
   const audio: 'sub' | 'dub' = sp.get('audio') === 'dub' ? 'dub' : 'sub';
   const langParam = (sp.get('lang') || '').trim().toLowerCase().slice(0, 8);
+  const dubLangParam = (sp.get('dubLang') || '').trim().toLowerCase().slice(0, 8);
   const formatParam = (sp.get('format') || '').trim().toUpperCase().slice(0, 20);
   const titleParam = (sp.get('title') || '').trim().slice(0, 160);
   const customEndpoint = (sp.get('endpoint') || '').trim();
+  const customHentaiEndpoint = (sp.get('hentaiEndpoint') || '').trim();
+  const allowAdult = serverAdultEnabled();
   const skipProbes = sp.get('mode') === 'hls';
   const fresh = sp.get('fresh') === '1';
 
-  const cacheKey = `${anilistId}:${ep}:${audio}:${langParam || 'en'}:${skipProbes ? 'hls' : 'full'}:${customEndpoint}`;
+  const effectiveDubLang = dubLangParam && dubLangParam !== 'auto' && dubLangParam !== 'ja' ? dubLangParam : langParam;
+  const cacheKey = `${anilistId}:${ep}:${audio}:${langParam || 'en'}:${effectiveDubLang || 'auto'}:${allowAdult ? '18' : 'sfw'}:${skipProbes ? 'hls' : 'full'}:${customEndpoint}:${allowAdult ? customHentaiEndpoint : ''}`;
 
   if (!fresh) {
     const cached = routeCache.get(cacheKey);
@@ -89,15 +93,34 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
 
   let task = !fresh ? routeInflight.get(cacheKey) : undefined;
   if (!task) {
-    task = (async (): Promise<StreamResponsePayload> => {
+    task = (async (): Promise<StreamResponsePayload | { error: string; status: number }> => {
       const [aniZip, media] = await Promise.all([
         fetchAniZipRaw(anilistId),
         getMedia(anilistId)
       ]);
 
+      if (media?.isAdult && !allowAdult) {
+        return { error: 'Adult (+18) filter is locked', status: 403 };
+      }
+
+      const isAdult = Boolean(media?.isAdult);
       const crossIds = extractCrossIds(anilistId, aniZip);
       const malId = media?.idMal ?? crossIds.malId;
       const resolvedTitle = titleParam || (media ? titleOf(media, 'en') : '');
+      const altTitles = Array.from(
+        new Set(
+          [
+            media?.title?.romaji,
+            media?.title?.english,
+            titleParam,
+            ...(Array.isArray((media as { synonyms?: unknown } | null)?.synonyms)
+              ? ((media as { synonyms?: string[] }).synonyms || [])
+              : [])
+          ]
+            .map((t) => (typeof t === 'string' ? t.trim() : ''))
+            .filter(Boolean)
+        )
+      );
       const resolvedFormat = formatParam || media?.format || crossIds.type || '';
       const officialDubLangs = media ? (media.officialDubLangs ?? extractOfficialDubLangs(media.characters)) : [];
 
@@ -111,8 +134,29 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
         skipProbes
           ? Promise.resolve([])
           : resolveEmbedServers({ anilistId, malId, ep, audio }),
-        resolveHlsFromEndpoints({ anilistId, title: resolvedTitle, ep, audio: 'sub', customEndpoint }),
-        resolveHlsFromEndpoints({ anilistId, title: resolvedTitle, ep, audio: 'dub', customEndpoint })
+        resolveHlsFromEndpoints({
+          anilistId,
+          title: resolvedTitle,
+          altTitles,
+          ep,
+          audio: 'sub',
+          customEndpoint,
+          customHentaiEndpoint: allowAdult && isAdult ? customHentaiEndpoint : undefined,
+          isAdult,
+          allowAdult
+        }),
+        resolveHlsFromEndpoints({
+          anilistId,
+          title: resolvedTitle,
+          altTitles,
+          ep,
+          audio: 'dub',
+          dubLang: effectiveDubLang || 'pt',
+          customEndpoint,
+          customHentaiEndpoint: allowAdult && isAdult ? customHentaiEndpoint : undefined,
+          isAdult,
+          allowAdult
+        })
       ]);
 
       const rawSources = subHlsData.sources;
@@ -120,6 +164,16 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
       const dubSources = [...dubHlsData.sources];
       for (const ms of multiAudioDubs) {
         if (!dubSources.some((d) => d.url === ms.url)) dubSources.push(ms);
+      }
+
+      if (effectiveDubLang) {
+        dubSources.sort((a, b) => {
+          const aMatch =
+            a.audioLang === effectiveDubLang || (a.audioLangs || []).includes(effectiveDubLang) ? 0 : 1;
+          const bMatch =
+            b.audioLang === effectiveDubLang || (b.audioLangs || []).includes(effectiveDubLang) ? 0 : 1;
+          return aMatch - bMatch;
+        });
       }
 
       const dubLangSet = new Set<string>();
@@ -188,6 +242,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
 
   try {
     const payload = await task;
+    if ('error' in payload) {
+      return NextResponse.json({ error: payload.error }, { status: payload.status });
+    }
     return NextResponse.json(payload, {
       headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' }
     });

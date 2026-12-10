@@ -79,7 +79,9 @@
     "audio": "Audio",
     "audioAll": "All",
     "audioSub": "Subbed",
-    "audioDub": "Dubbed"
+    "audioDub": "Dubbed",
+    "hentaiApiActive": "18+ / Hentai API active",
+    "hentaiApiActiveSub": "Direct 18+ streams and adult catalog unlocked alongside the H filter."
   },
   "search": {
     "title": "Search",
@@ -330,7 +332,11 @@
     "subSizeLabel": "Subtitle size",
     "desktopTitle": "PC Desktop App (Windows, macOS & Linux)",
     "desktopSub": "Native installers (.exe, .dmg, .AppImage & .deb) built automatically in Releases.",
-    "desktopBtn": "Download for PC"
+    "desktopBtn": "Download for PC",
+    "hentaiEndpoint": "Optional external 18+ / Hentai API URL",
+    "hentaiEndpointSub": "Visible only while 18+ mode is unlocked. Extends the built-in 18+ API (/api/v1/hentai).",
+    "hentaiApiTitle": "Hosted 18+ / Hentai API (v1)",
+    "hentaiApiSub": "Active only when 18+ mode is unlocked: adult catalog and integrated direct streams."
   },
   "player": {
     "prev": "Prev",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "Waiting for host playback signal…",
     "partyNotFound": "Room expired or code not found.",
     "partyHostActive": "Live · Host: {name}",
-    "partyActiveUsers": "{count} in room"
+    "partyActiveUsers": "{count} in room",
+    "adultApiBadge": "Built-in 18+ API",
+    "adultApiOpen": "18+ API JSON"
   },
   "sorts": {
     "popular": "Popular",
@@ -665,7 +673,10 @@
       "done": "Saved",
       "subs-only": "Subs Saved",
       "error": "Unavailable"
-    }
+    },
+    "readOffline": "Read Offline",
+    "chaptersSavedCount": "{count} chapters saved",
+    "deleteAllSeries": "Remove all"
   },
   "cardMenu": {
     "open": "Quick actions",
@@ -734,7 +745,22 @@
     "statusHiatus": "Hiatus",
     "brightness": "Page brightness",
     "downloadChapter": "Save offline",
-    "offlineReady": "Saved offline"
+    "offlineReady": "Saved offline",
+    "hentaiApiActive": "Full 18+ chapter mirrors active",
+    "hentaiApiActiveSub": "Full chapters from MangaDex, WeebCentral & Mangakakalot + 18+ API.",
+    "batchDownloadBtn": "Batch",
+    "batchDownloadTitle": "Batch download chapters for offline reading",
+    "batchDownloadSub": "Sequentially saves multiple chapters inside browser storage.",
+    "batchProgress": "Downloading {done} of {total} · Ch. {ch}",
+    "batchStop": "Stop queue",
+    "batchNextN": "Next {n}",
+    "batchAllMissing": "All missing ({n})",
+    "batchFrom": "From chapter",
+    "batchTo": "To chapter",
+    "batchStartRange": "Download range",
+    "pageLoadError": "Could not load page {page}.",
+    "retryPage": "Retry page",
+    "chapterCountShort": "{n} ch."
   },
   "footerLegal": "Non-profit open-source metadata interface (MIT). Zero video or manga files hosted on our servers — all media originates from public third-party APIs and external hosts.",
   "guardian": {

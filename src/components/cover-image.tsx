@@ -9,28 +9,33 @@ interface PosterResolution {
   candidates: string[];
 }
 
-const posterClientCache = new Map<number, PosterResolution>();
-const posterInFlight = new Map<number, Promise<PosterResolution | null>>();
+const posterClientCache = new Map<string, PosterResolution>();
+const posterInFlight = new Map<string, Promise<PosterResolution | null>>();
 
-function fetchPosterResolution(animeId: number): Promise<PosterResolution | null> {
-  const cached = posterClientCache.get(animeId);
+function fetchPosterResolution(
+  mediaId: number,
+  mediaType: 'anime' | 'manga' = 'anime'
+): Promise<PosterResolution | null> {
+  const key = `${mediaType}:${mediaId}`;
+  const cached = posterClientCache.get(key);
   if (cached) return Promise.resolve(cached);
 
-  const pending = posterInFlight.get(animeId);
+  const pending = posterInFlight.get(key);
   if (pending) return pending;
 
-  const p = fetch(`/api/v1/poster/${animeId}`)
+  const qs = mediaType === 'manga' ? '?type=manga' : '';
+  const p = fetch(`/api/v1/poster/${mediaId}${qs}`)
     .then((r) => (r.ok ? (r.json() as Promise<PosterResolution>) : null))
     .then((data) => {
-      if (data) posterClientCache.set(animeId, data);
+      if (data) posterClientCache.set(key, data);
       return data;
     })
     .catch(() => null)
     .finally(() => {
-      posterInFlight.delete(animeId);
+      posterInFlight.delete(key);
     });
 
-  posterInFlight.set(animeId, p);
+  posterInFlight.set(key, p);
   return p;
 }
 
@@ -38,6 +43,7 @@ export function CoverImage({
   src,
   fallbackSrc,
   animeId,
+  mediaType = 'anime',
   preferHighRes = true,
   alt = '',
   className = 'h-full w-full object-cover',
@@ -47,6 +53,7 @@ export function CoverImage({
   src: string;
   fallbackSrc?: string | null;
   animeId?: number;
+  mediaType?: 'anime' | 'manga';
   preferHighRes?: boolean;
   alt?: string;
   className?: string;
@@ -73,7 +80,7 @@ export function CoverImage({
       setActiveSrc('');
       setFailed(true);
     }
-  }, [src, fallbackSrc, animeId]);
+  }, [src, fallbackSrc, animeId, mediaType]);
 
   useEffect(() => {
     if (!animeId || !preferHighRes || upgradedRef.current) return;
@@ -82,7 +89,7 @@ export function CoverImage({
     const tryUpgradeHighRes = async () => {
       if (cancelled || upgradedRef.current) return;
       upgradedRef.current = true;
-      const res = await fetchPosterResolution(animeId);
+      const res = await fetchPosterResolution(animeId, mediaType);
       if (cancelled || !res) return;
 
       const pool = [res.poster, ...(res.candidates || [])].filter(
@@ -145,7 +152,7 @@ export function CoverImage({
       cancelled = true;
       io.disconnect();
     };
-  }, [animeId, preferHighRes, loading, activeSrc, src]);
+  }, [animeId, mediaType, preferHighRes, loading, activeSrc, src]);
 
   async function handleImgError() {
     if (activeSrc) triedSetRef.current.add(activeSrc);
@@ -157,7 +164,7 @@ export function CoverImage({
     }
 
     if (animeId) {
-      const res = await fetchPosterResolution(animeId);
+      const res = await fetchPosterResolution(animeId, mediaType);
       const pool = [res?.poster, ...(res?.candidates || []), res?.fanart].filter(
         (u): u is string => Boolean(u && !triedSetRef.current.has(u))
       );

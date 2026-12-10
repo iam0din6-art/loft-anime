@@ -110,6 +110,17 @@ function rankUpload(ch: RawChapterRow): number {
   return score;
 }
 
+function normalizeChapterKey(raw: string): string {
+  const cleaned = raw.trim().replace(/^0+(\d)/, '$1');
+  if (/^\d+\.0+$/.test(cleaned)) {
+    return cleaned.replace(/\.0+$/, '');
+  }
+  if (/^\d+\.\d+$/.test(cleaned)) {
+    return cleaned.replace(/(\.\d*?[1-9])0+$/, '$1');
+  }
+  return cleaned || '0';
+}
+
 function parseFeedItems(items: MangaDexFeedItem[]) {
   const langSet = new Set<string>();
   const dedupMap = new Map<string, RawChapterRow>();
@@ -119,7 +130,7 @@ function parseFeedItems(items: MangaDexFeedItem[]) {
     if (ch.attributes?.externalUrl || (ch.attributes?.pages ?? 0) <= 0) continue;
     const lang = (ch.attributes?.translatedLanguage || 'en').toLowerCase();
     langSet.add(lang);
-    const chapterStr = (ch.attributes?.chapter || '0').trim();
+    const chapterStr = normalizeChapterKey(ch.attributes?.chapter || '0');
     const group = ch.relationships?.find((r) => r.type === 'scanlation_group')?.attributes?.name || null;
     const candidate: RawChapterRow = {
       id: ch.id,
@@ -166,7 +177,7 @@ async function fetchLangFeed(mdId: string, contentRatings: string[], lang: strin
   const first = await fetchFeedPage(mdId, contentRatings, 0, [lang]).catch(() => null);
   if (!first) return [];
   const items: MangaDexFeedItem[] = [...(first.data || [])];
-  const total = typeof first.total === 'number' ? Math.min(first.total, 2500) : items.length;
+  const total = typeof first.total === 'number' ? Math.min(first.total, 5000) : items.length;
   if (total > 500) {
     const offsets: number[] = [];
     for (let off = 500; off < total; off += 500) offsets.push(off);
@@ -190,7 +201,7 @@ async function fetchFullFeed(mdId: string, contentRatings: string[], userLocale?
   // Popular series with >1500 multi-language uploads truncate at offset 5000 across all languages combined:
   // fetch primary languages explicitly so earlier chapters (1..200) are never cut off!
   if (rawTotal > 1500) {
-    const targetLangs = Array.from(new Set([userLocale || 'en', 'en', 'pt-br', 'es', 'fr'].filter(Boolean)));
+    const targetLangs = Array.from(new Set([userLocale || 'en', 'en', 'pt-br', 'es', 'es-la', 'fr'].filter(Boolean)));
     const langBatches = await Promise.all(
       targetLangs.map((l) => fetchLangFeed(mdId, contentRatings, l))
     );
@@ -755,6 +766,117 @@ async function fetchMangaKatanaChapters(searchQueries: string[]): Promise<RawCha
   }
 }
 
+async function fetchMangakakalotGgChapters(searchQueries: string[]): Promise<RawChapterRow[]> {
+  const normTargets = Array.from(new Set(searchQueries.map(normTitle).filter((s) => s.length >= 2)));
+  if (!normTargets.length) return [];
+  const compactTargets = normTargets.map((t) => t.replace(/\s+/g, ''));
+
+  try {
+    const queries = buildSearchQueries(searchQueries).slice(0, 4);
+    const searchPages = await Promise.all(
+      queries.map(async (q) => {
+        const slugQuery = normTitle(q).replace(/\s+/g, '_');
+        if (!slugQuery) return '';
+        try {
+          const r = await fetch(`https://www.mangakakalot.gg/search/story/${encodeURIComponent(slugQuery)}`, {
+            cache: 'no-store',
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+            },
+            signal: AbortSignal.timeout(5000)
+          });
+          return r.ok ? await r.text() : '';
+        } catch {
+          return '';
+        }
+      })
+    );
+
+    let bestSlug: string | null = null;
+    let bestScore = 0;
+
+    for (const html of searchPages) {
+      if (!html) continue;
+      for (const m of html.matchAll(/href=["'](?:https:\/\/www\.mangakakalot\.gg)?\/manga\/([a-z0-9-]+)["']/gi)) {
+        const slug = m[1];
+        if (!slug || slug.includes('/')) continue;
+        const score = scoreTitleCandidate(slug, normTargets, compactTargets);
+        if (score > bestScore) {
+          bestScore = score;
+          bestSlug = slug;
+        }
+      }
+    }
+
+    if (!bestSlug || bestScore < 520) return [];
+
+    const chRes = await fetch(
+      `https://www.mangakakalot.gg/api/manga/${encodeURIComponent(bestSlug)}/chapters?limit=2500&offset=0`,
+      {
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/json',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Referer: `https://www.mangakakalot.gg/manga/${bestSlug}`
+        },
+        signal: AbortSignal.timeout(6500)
+      }
+    );
+    if (!chRes.ok) return [];
+
+    const chJson = (await chRes.json()) as {
+      success?: boolean;
+      data?: {
+        chapters?: Array<{
+          chapter_name?: string;
+          chapter_slug?: string;
+          chapter_num?: number | string;
+          updated_at?: string | null;
+        }>;
+      };
+    };
+
+    const list = Array.isArray(chJson?.data?.chapters) ? chJson.data.chapters : [];
+    const rows: RawChapterRow[] = [];
+    const seen = new Set<string>();
+
+    for (const ch of list) {
+      const chapSlug = (ch.chapter_slug || '').trim();
+      if (!chapSlug) continue;
+      const rawNum =
+        ch.chapter_num !== undefined && ch.chapter_num !== null
+          ? String(ch.chapter_num)
+          : chapSlug.match(/chapter[-_](\d+(?:\.\d+)?)/i)?.[1] || '';
+      if (!rawNum) continue;
+      const chapterStr = normalizeChapterKey(rawNum);
+      const key = `en:${chapterStr}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const cleanTitle = (ch.chapter_name || '')
+        .replace(/^(?:chapter|ch\.?)\s*#?\s*\d+(?:\.\d+)?\s*[-:—–]?\s*/i, '')
+        .trim();
+
+      rows.push({
+        id: `mkg:${bestSlug}/${chapSlug}`,
+        chapter: chapterStr,
+        volume: null,
+        title: cleanTitle && !/^\d+(?:\.\d+)?$/.test(cleanTitle) ? cleanTitle : null,
+        lang: 'en',
+        pages: 0,
+        group: 'MangaKakalot',
+        publishedAt: ch.updated_at || null
+      });
+    }
+
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
 interface MangaRouteResult {
   mangadexId: string | null;
   languages: string[];
@@ -914,8 +1036,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       bestFeed = primaryFeed;
       let bestScore = primaryFeed ? primaryFeed.maxPerLang * 100 + primaryFeed.chapters.length : -1;
 
+      const primaryEnCount = primaryFeed ? primaryFeed.chapters.filter((c) => c.lang === 'en').length : 0;
       const primaryLooksIncomplete =
         !primaryFeed ||
+        primaryEnCount === 0 ||
         (expectedTotal > 0 ? primaryFeed.maxPerLang < expectedTotal * 0.92 : primaryFeed.maxPerLang < 80);
 
       if (primaryLooksIncomplete && candidates.length > 1) {
@@ -954,39 +1078,42 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return Number.isFinite(v) && v > mx ? v : mx;
     }, 0);
 
-    // Trigger mirror fallback whenever English run is missing chapters, has gaps vs expected/highest chapter, or has <600 chapters
+    // Run mirror aggregation for ALL series (including +18 & ongoing/long runs) whenever chapters may still be ahead
     const targetBaseline = Math.max(expectedTotal, highestAny, highestEn);
     const needsFallback =
-      !manga.isAdult &&
-      (initialChapters.length === 0 ||
-        targetBaseline === 0 ||
-        enIntSet.size < targetBaseline * 0.94 ||
-        highestEn < targetBaseline - 2 ||
-        enChaps.length < 600);
+      initialChapters.length === 0 ||
+      manga.status === 'RELEASING' ||
+      targetBaseline === 0 ||
+      enIntSet.size < targetBaseline * 0.96 ||
+      highestEn < targetBaseline ||
+      enChaps.length < 2000;
 
-    const [wcChapters, mpChapters, asChapters, mkChapters] = needsFallback
+    const [wcChapters, mkgChapters, mpChapters, asChapters, mkChapters] = needsFallback
       ? await Promise.all([
           fetchWeebCentralChapters(latinQueries),
+          fetchMangakakalotGgChapters(latinQueries),
           fetchMangaPillChapters(latinQueries),
           fetchAsuraChapters(latinQueries),
           fetchMangaKatanaChapters(latinQueries)
         ])
-      : [[], [], [], []];
+      : [[], [], [], [], []];
 
     const mergedMap = new Map<string, RawChapterRow>();
     for (const ch of initialChapters) {
-      mergedMap.set(`${ch.lang}:${ch.chapter}`, ch);
+      const normCh = normalizeChapterKey(ch.chapter);
+      mergedMap.set(`${ch.lang}:${normCh}`, { ...ch, chapter: normCh });
     }
 
-    const rankedSources = [wcChapters, asChapters, mkChapters, mpChapters].sort(
+    const rankedSources = [wcChapters, mkgChapters, asChapters, mkChapters, mpChapters].sort(
       (a, b) => b.length - a.length
     );
 
     for (const pool of rankedSources) {
       for (const ch of pool) {
-        const k = `${ch.lang}:${ch.chapter}`;
+        const normCh = normalizeChapterKey(ch.chapter);
+        const k = `${ch.lang}:${normCh}`;
         if (!mergedMap.has(k)) {
-          mergedMap.set(k, ch);
+          mergedMap.set(k, { ...ch, chapter: normCh });
         }
       }
     }

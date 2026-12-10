@@ -79,7 +79,9 @@
     "audio": "오디오",
     "audioAll": "전체",
     "audioSub": "자막",
-    "audioDub": "더빙"
+    "audioDub": "더빙",
+    "hentaiApiActive": "18+ / Hentai API 활성",
+    "hentaiApiActiveSub": "H 필터와 함께 18+ 다이렉트 스트림 및 성인 카탈로그가 활성화됩니다."
   },
   "search": {
     "title": "검색",
@@ -330,7 +332,11 @@
     "subSizeLabel": "자막 크기",
     "desktopTitle": "PC 데스크톱 앱 (Windows, macOS & Linux)",
     "desktopSub": "Releases에서 자동 빌드되는 네이티브 설치 파일(.exe, .dmg, .AppImage, .deb).",
-    "desktopBtn": "PC용 다운로드"
+    "desktopBtn": "PC용 다운로드",
+    "hentaiEndpoint": "선택적 외부 18+ / Hentai API URL",
+    "hentaiEndpointSub": "18+ 잠금 해제 시에만 표시됩니다. 내장 18+ API(/api/v1/hentai)를 보완합니다.",
+    "hentaiApiTitle": "호스팅 18+ / Hentai API (v1)",
+    "hentaiApiSub": "18+ 모드 해제 시에만 작동: 성인 카탈로그 및 통합 직접 스트림."
   },
   "player": {
     "prev": "이전화",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "호스트 재생 신호 대기 중…",
     "partyNotFound": "방이 만료되었거나 찾을 수 없습니다.",
     "partyHostActive": "실시간 · 호스트: {name}",
-    "partyActiveUsers": "{count}명 참여 중"
+    "partyActiveUsers": "{count}명 참여 중",
+    "adultApiBadge": "내장 18+ API",
+    "adultApiOpen": "18+ API JSON"
   },
   "sorts": {
     "popular": "인기순",
@@ -665,7 +673,10 @@
       "done": "완료",
       "subs-only": "자막 저장",
       "error": "오류"
-    }
+    },
+    "readOffline": "오프라인 읽기",
+    "chaptersSavedCount": "{count}화 저장됨",
+    "deleteAllSeries": "모두 삭제"
   },
   "cardMenu": {
     "open": "빠른 메뉴",
@@ -734,7 +745,22 @@
     "statusHiatus": "휴재",
     "brightness": "페이지 밝기",
     "downloadChapter": "오프라인 저장",
-    "offlineReady": "저장됨"
+    "offlineReady": "저장됨",
+    "hentaiApiActive": "전체 18+ 챕터 소스 활성",
+    "hentaiApiActiveSub": "MangaDex, WeebCentral, Mangakakalot 전체 회차 + 18+ API.",
+    "batchDownloadBtn": "일괄",
+    "batchDownloadTitle": "오프라인 읽기용 챕터 일괄 다운로드",
+    "batchDownloadSub": "여러 챕터를 브라우저 저장소에 순차 저장합니다.",
+    "batchProgress": "{done}/{total} 다운로드 중 · {ch}화",
+    "batchStop": "중지",
+    "batchNextN": "다음 {n}개",
+    "batchAllMissing": "미저장 전체 ({n})",
+    "batchFrom": "시작 화",
+    "batchTo": "끝 화",
+    "batchStartRange": "범위 저장",
+    "pageLoadError": "{page}페이지를 불러오지 못했습니다.",
+    "retryPage": "다시 시도",
+    "chapterCountShort": "{n}화"
   },
   "footerLegal": "비영리 오픈소스 인터페이스(MIT). 서버에 영상이나 만화 파일을 저장하지 않으며 공개 API와 외부 소스를 연결합니다.",
   "guardian": {

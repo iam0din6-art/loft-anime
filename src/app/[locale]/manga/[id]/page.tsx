@@ -5,7 +5,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CoverImage } from '@/components/cover-image';
 import { MangaReader } from '@/components/manga-reader';
-import { type MangaMedia, coverOf, getMangaDetail, titleOf } from '@/lib/anilist';
+import { type MangaMedia, coverOf, getMangaDetail, serverAdultEnabled, titleOf } from '@/lib/anilist';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -81,6 +81,9 @@ export default async function MangaDetailPage({
 
   const title = titleOf(manga, locale);
   const cover = coverOf(manga);
+  const adultEnabled = serverAdultEnabled();
+  const hasBanner = Boolean(manga.bannerImage);
+  const backdropArt = manga.bannerImage || cover;
   const score = manga.averageScore ? (manga.averageScore / 10).toFixed(1) : null;
 
   // Deduplicate authors & staff, prioritizing Story & Art / Story / Original Creator
@@ -158,13 +161,15 @@ export default async function MangaDetailPage({
       <main id="main" className="min-h-screen">
         {/* Banner + Overview */}
         <div className="relative overflow-hidden border-b border-line/15 bg-surface">
-          {manga.bannerImage && (
+          {backdropArt && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={manga.bannerImage}
+              src={backdropArt}
               alt=""
               referrerPolicy="no-referrer"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+              className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+                hasBanner ? 'opacity-30' : 'scale-105 opacity-25 blur-sm'
+              }`}
             />
           )}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-bg/45" />
@@ -180,11 +185,15 @@ export default async function MangaDetailPage({
 
             <div className="flex flex-col gap-6 sm:flex-row">
               {cover && (
-                <div className="w-36 shrink-0 overflow-hidden rounded-2xl border border-line/25 bg-card shadow-2xl sm:w-44">
+                <div
+                  className="w-36 shrink-0 overflow-hidden rounded-2xl border border-line/25 bg-card shadow-2xl sm:w-44"
+                  style={manga.coverImage?.color ? { backgroundColor: manga.coverImage.color } : undefined}
+                >
                   <CoverImage
                     src={cover}
                     fallbackSrc={manga.coverImage?.large}
-                    preferHighRes={false}
+                    animeId={manga.id}
+                    mediaType="manga"
                     alt={title}
                     fallbackTitle={title}
                     loading="eager"
@@ -205,7 +214,7 @@ export default async function MangaDetailPage({
                   {manga.chapters && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{manga.chapters} cap.</span>
+                      <span className="tabular-nums">{t('chapterCountShort', { n: manga.chapters })}</span>
                     </>
                   )}
                   {score && (
@@ -323,15 +332,33 @@ export default async function MangaDetailPage({
                       href={`/manga/${w.id}${preferredLang ? `?lang=${encodeURIComponent(preferredLang)}` : ''}`}
                       className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                     >
-                      <div className="aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                      <div
+                        className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1"
+                        style={w.coverImage?.color ? { backgroundColor: w.coverImage.color } : undefined}
+                      >
                         <CoverImage
                           src={coverOf(w)}
                           fallbackSrc={w.coverImage?.large}
-                          preferHighRes={false}
+                          animeId={w.id}
+                          mediaType="manga"
                           alt={wTitle}
                           fallbackTitle={wTitle}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
+                        {(wScore || (adultEnabled && w.isAdult)) && (
+                          <div className="pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1">
+                            {wScore && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md border border-white/15 bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-amber-400 shadow backdrop-blur-sm">
+                                ★ {wScore}
+                              </span>
+                            )}
+                            {adultEnabled && w.isAdult && (
+                              <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                                18+
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
                         {wTitle}
@@ -355,6 +382,7 @@ export default async function MangaDetailPage({
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
                 {relations.map((rel) => {
                   const rTitle = titleOf(rel.media, locale);
+                  const rScore = rel.media.averageScore ? (rel.media.averageScore / 10).toFixed(1) : null;
                   const href =
                     rel.type === 'ANIME'
                       ? `/anime/${rel.id}`
@@ -365,15 +393,33 @@ export default async function MangaDetailPage({
                       href={href}
                       className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                     >
-                      <div className="aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                      <div
+                        className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1"
+                        style={rel.media.coverImage?.color ? { backgroundColor: rel.media.coverImage.color } : undefined}
+                      >
                         <CoverImage
                           src={coverOf(rel.media)}
                           fallbackSrc={rel.media.coverImage?.large}
-                          preferHighRes={false}
+                          animeId={rel.id}
+                          mediaType={rel.type === 'ANIME' ? 'anime' : 'manga'}
                           alt={rTitle}
                           fallbackTitle={rTitle}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
+                        {(rScore || (adultEnabled && rel.media.isAdult)) && (
+                          <div className="pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1">
+                            {rScore && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md border border-white/15 bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-amber-400 shadow backdrop-blur-sm">
+                                ★ {rScore}
+                              </span>
+                            )}
+                            {adultEnabled && rel.media.isAdult && (
+                              <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                                18+
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
                         {rTitle}
@@ -396,21 +442,40 @@ export default async function MangaDetailPage({
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
                 {recs.slice(0, 5).map((r) => {
                   const rTitle = titleOf(r, locale);
+                  const rScore = r.averageScore ? (r.averageScore / 10).toFixed(1) : null;
                   return (
                     <Link
                       key={r.id}
                       href={`/manga/${r.id}${preferredLang ? `?lang=${encodeURIComponent(preferredLang)}` : ''}`}
                       className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                     >
-                      <div className="aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                      <div
+                        className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1"
+                        style={r.coverImage?.color ? { backgroundColor: r.coverImage.color } : undefined}
+                      >
                         <CoverImage
                           src={coverOf(r)}
                           fallbackSrc={r.coverImage?.large}
-                          preferHighRes={false}
+                          animeId={r.id}
+                          mediaType="manga"
                           alt={rTitle}
                           fallbackTitle={rTitle}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
+                        {(rScore || (adultEnabled && r.isAdult)) && (
+                          <div className="pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1">
+                            {rScore && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md border border-white/15 bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-amber-400 shadow backdrop-blur-sm">
+                                ★ {rScore}
+                              </span>
+                            )}
+                            {adultEnabled && r.isAdult && (
+                              <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                                18+
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
                         {rTitle}

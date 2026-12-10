@@ -334,6 +334,7 @@ export interface BrowseVars {
   year?: number | null;
   format?: string | null;
   genre?: string | null;
+  search?: string | null;
   studio?: number | null;
   audio?: 'sub' | 'dub' | null;
   sort?: string;
@@ -510,6 +511,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   if (vars.year) args.push(`seasonYear: ${vars.year}`);
   if (vars.format) args.push(`format: ${vars.format}`);
   if (vars.genre) args.push(`genre: ${JSON.stringify(vars.genre)}`);
+  if (vars.search) args.push('search: $search');
   args.push(`sort: [${vars.sort || 'POPULARITY_DESC'}]`);
   if (clause) {
     args.push(clause);
@@ -517,7 +519,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     args.push('isAdult: true');
   }
 
-  const query = `query($page: Int) {
+  const query = `query($page: Int${vars.search ? ', $search: String' : ''}) {
     Page(page: $page, perPage: 30) {
       pageInfo { hasNextPage total }
       media(${args.join(', ')}) { ${MEDIA_FIELDS} }
@@ -527,7 +529,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   try {
     const d = await queryAniList<{
       Page: { pageInfo: { hasNextPage: boolean; total: number }; media: Media[] };
-    }>(query, { page: vars.page ?? 1 });
+    }>(query, { page: vars.page ?? 1, ...(vars.search ? { search: vars.search } : {}) });
     const result: BrowseResult = {
       media: d.Page.media ?? [],
       hasNext: d.Page.pageInfo.hasNextPage,

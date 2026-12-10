@@ -79,7 +79,9 @@
     "audio": "الصوت",
     "audioAll": "الكل",
     "audioSub": "مترجم",
-    "audioDub": "مدبلج"
+    "audioDub": "مدبلج",
+    "hentaiApiActive": "واجهة +18 / Hentai مفعّلة",
+    "hentaiApiActiveSub": "تظهر روابط البث المباشر +18 وكتالوج البالغين مع فلتر H فقط."
   },
   "search": {
     "title": "بحث",
@@ -330,7 +332,11 @@
     "subSizeLabel": "حجم الترجمة",
     "desktopTitle": "تطبيق الكمبيوتر (Windows و macOS و Linux)",
     "desktopSub": "حزم تثبيت أصلية (.exe و .dmg و .AppImage و .deb) متوفرة في Releases.",
-    "desktopBtn": "تنزيل للكمبيوتر"
+    "desktopBtn": "تنزيل للكمبيوتر",
+    "hentaiEndpoint": "رابط واجهة +18 / Hentai خارجي (اختياري)",
+    "hentaiEndpointSub": "يظهر فقط عند فتح وضع +18. يُكمّل الواجهة المدمجة (/api/v1/hentai).",
+    "hentaiApiTitle": "واجهة +18 / Hentai المستضافة (v1)",
+    "hentaiApiSub": "تعمل فقط عند فتح وضع +18: كتالوج البالغين والبث المباشر المدمج."
   },
   "player": {
     "prev": "السابق",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "في انتظار إشارة المضيف…",
     "partyNotFound": "الغرفة غير موجودة أو انتهت صلاحيتها.",
     "partyHostActive": "مباشر · المضيف: {name}",
-    "partyActiveUsers": "{count} في الغرفة"
+    "partyActiveUsers": "{count} في الغرفة",
+    "adultApiBadge": "واجهة +18 مدمجة",
+    "adultApiOpen": "JSON واجهة +18"
   },
   "sorts": {
     "popular": "شائع",
@@ -665,7 +673,10 @@
       "done": "محفوظ",
       "subs-only": "ترجمة فقط",
       "error": "غير متاح"
-    }
+    },
+    "readOffline": "قراءة دون اتصال",
+    "chaptersSavedCount": "تم حفظ {count} فصول",
+    "deleteAllSeries": "حذف الكل"
   },
   "cardMenu": {
     "open": "خيارات سريعة",
@@ -734,7 +745,22 @@
     "statusHiatus": "متوقف مؤقتاً",
     "brightness": "سطوع الصفحة",
     "downloadChapter": "حفظ بدون إنترنت",
-    "offlineReady": "محفوظ بدون إنترنت"
+    "offlineReady": "محفوظ بدون إنترنت",
+    "hentaiApiActive": "مصادر الفصول الكاملة +18 مفعّلة",
+    "hentaiApiActiveSub": "فصول كاملة من MangaDex وWeebCentral وMangakakalot مع واجهة +18.",
+    "batchDownloadBtn": "دفعة",
+    "batchDownloadTitle": "تنزيل عدة فصول للقراءة دون اتصال",
+    "batchDownloadSub": "يحفظ الفصول تباعاً في تخزين المتصفح.",
+    "batchProgress": "جارٍ التنزيل {done} من {total} · فصل {ch}",
+    "batchStop": "إيقاف",
+    "batchNextN": "التالي {n}",
+    "batchAllMissing": "المتبقية ({n})",
+    "batchFrom": "من فصل",
+    "batchTo": "إلى فصل",
+    "batchStartRange": "تنزيل النطاق",
+    "pageLoadError": "تعذر تحميل الصفحة {page}.",
+    "retryPage": "إعادة المحاولة",
+    "chapterCountShort": "{n} فصل"
   },
   "footerLegal": "واجهة مفتوحة المصدر غير ربحية (MIT). لا نستضيف أي ملفات فيديو أو مانجا على خوادمنا — جميع البيانات من واجهات عامة ومصادر خارجية.",
   "guardian": {

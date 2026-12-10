@@ -404,11 +404,13 @@ export function Player({
 
   const activeHlsMeta = useMemo<HlsSourceMeta | null>(() => {
     if (!activePresetPool.length) return null;
+    if (hlsSourceIdx > 0 && activePresetPool[hlsSourceIdx]) {
+      return activePresetPool[hlsSourceIdx];
+    }
     if (hlsPreset === 3) {
       return (
         activePresetPool.find((s, idx) => idx > 0 && s.cleanRaw) ||
         activePresetPool[1] ||
-        activePresetPool[hlsSourceIdx] ||
         activePresetPool[0]
       );
     }
@@ -416,7 +418,6 @@ export function Player({
       return (
         activePresetPool[2] ||
         activePresetPool[1] ||
-        activePresetPool[hlsSourceIdx] ||
         activePresetPool[0]
       );
     }
@@ -888,6 +889,7 @@ export function Player({
   useEffect(() => {
     let alive = true;
     const customEndpoint = (localStorage.getItem('loft_hls_api') || '').trim();
+    const customHentaiEndpoint = anime.isAdult ? (localStorage.getItem('loft_hentai_api') || '').trim() : '';
     const storedDubPref = (localStorage.getItem('loft_pref_dub_lang') || '').trim().toLowerCase();
     const resolvedDubLang =
       storedDubPref && storedDubPref !== 'auto' && storedDubPref !== 'ja' ? storedDubPref : locale;
@@ -900,6 +902,7 @@ export function Player({
     });
     if (anime.format) params.set('format', anime.format);
     if (customEndpoint) params.set('endpoint', customEndpoint);
+    if (customHentaiEndpoint) params.set('hentaiEndpoint', customHentaiEndpoint);
 
     setSubLoading(true);
     setHlsResolving(true);
@@ -1015,7 +1018,7 @@ export function Player({
     return () => {
       alive = false;
     };
-  }, [anime.id, anime.title, anime.format, ep, audio, locale]);
+  }, [anime.id, anime.title, anime.format, anime.isAdult, ep, audio, locale]);
 
   // Embed loading timeout & auto-switch
   useEffect(() => {
@@ -2391,18 +2394,32 @@ export function Player({
 
           {engine === 'embed' && <AdblockTip variant="player" dismissible />}
 
-          {/* Dedicated 18+ External Fallback Bar */}
+          {/* Dedicated 18+ Integrated API & External Fallback Bar */}
           {anime.isAdult && (
             <div className="rounded-2xl border border-red-500/30 bg-red-950/30 p-3.5 text-xs text-text">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
                   <div>
-                    <p className="font-semibold text-text">{t('adultTitle')}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-text">{t('adultTitle')}</p>
+                      <span className="rounded-md border border-red-500/40 bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-300">
+                        {t('adultApiBadge')}
+                      </span>
+                    </div>
                     <p className="text-muted">{t('adultSub')}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <a
+                    href={`/api/v1/hentai?id=${anime.id}&ep=${ep}&audio=${audio}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-3 py-1.5 font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+                  >
+                    <span>{t('adultApiOpen')}</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
                   {ADULT_EXTERNAL_SOURCES.map((src) => (
                     <a
                       key={src.id}

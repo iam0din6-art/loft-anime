@@ -79,7 +79,9 @@
     "audio": "音声",
     "audioAll": "すべて",
     "audioSub": "字幕版",
-    "audioDub": "吹替版"
+    "audioDub": "吹替版",
+    "hentaiApiActive": "18+ / Hentai API 有効",
+    "hentaiApiActiveSub": "Hフィルターと連動して18+ダイレクトストリームと作品カタログが有効になります。"
   },
   "search": {
     "title": "検索",
@@ -330,7 +332,11 @@
     "subSizeLabel": "字幕サイズ",
     "desktopTitle": "PCデスクトップアプリ (Windows / macOS / Linux)",
     "desktopSub": "Releases で自動生成されるネイティブインストーラー (.exe / .dmg / .AppImage / .deb)。",
-    "desktopBtn": "PC版をダウンロード"
+    "desktopBtn": "PC版をダウンロード",
+    "hentaiEndpoint": "外部 18+ / Hentai API URL（任意）",
+    "hentaiEndpointSub": "18+モード解除時のみ表示されます。内蔵API（/api/v1/hentai）を補完します。",
+    "hentaiApiTitle": "内蔵 18+ / Hentai API (v1)",
+    "hentaiApiSub": "18+モード解除時のみ有効：成人向けカタログと直接ストリーム再生。"
   },
   "player": {
     "prev": "前の話",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "ホストの再生同期を待機中…",
     "partyNotFound": "ルームの有効期限切れか見つかりません。",
     "partyHostActive": "同期中 · ホスト: {name}",
-    "partyActiveUsers": "{count}人参加中"
+    "partyActiveUsers": "{count}人参加中",
+    "adultApiBadge": "内蔵18+ API",
+    "adultApiOpen": "18+ API JSON"
   },
   "sorts": {
     "popular": "人気順",
@@ -665,7 +673,10 @@
       "done": "完了",
       "subs-only": "字幕のみ",
       "error": "エラー"
-    }
+    },
+    "readOffline": "オフラインで読む",
+    "chaptersSavedCount": "{count}話を保存済み",
+    "deleteAllSeries": "すべて削除"
   },
   "cardMenu": {
     "open": "クイック操作",
@@ -734,7 +745,22 @@
     "statusHiatus": "休載中",
     "brightness": "ページの明るさ",
     "downloadChapter": "オフライン保存",
-    "offlineReady": "保存済み"
+    "offlineReady": "保存済み",
+    "hentaiApiActive": "18+ 全話ミラー有効",
+    "hentaiApiActiveSub": "MangaDex・WeebCentral・Mangakakalotの全話＋18+ APIに対応。",
+    "batchDownloadBtn": "一括",
+    "batchDownloadTitle": "オフライン用にチャプターを一括保存",
+    "batchDownloadSub": "複数のチャプターをブラウザに順番に保存します。",
+    "batchProgress": "ダウンロード中 {done}/{total} · 第{ch}話",
+    "batchStop": "停止",
+    "batchNextN": "次の{n}話",
+    "batchAllMissing": "未保存すべて ({n})",
+    "batchFrom": "開始話",
+    "batchTo": "終了話",
+    "batchStartRange": "範囲を保存",
+    "pageLoadError": "{page}ページを読み込めませんでした。",
+    "retryPage": "再読み込み",
+    "chapterCountShort": "{n}話"
   },
   "footerLegal": "非営利オープンソースUI（MITライセンス）。動画や漫画ファイルは一切サーバーに保存せず、公開APIと外部プロバイダーを参照しています。",
   "guardian": {

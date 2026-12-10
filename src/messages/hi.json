@@ -79,7 +79,9 @@
     "audio": "ऑडियो",
     "audioAll": "सभी",
     "audioSub": "सबटाइटल",
-    "audioDub": "डब किया हुआ"
+    "audioDub": "डब किया हुआ",
+    "hentaiApiActive": "18+ / Hentai API सक्रिय",
+    "hentaiApiActiveSub": "H फ़िल्टर के साथ 18+ डायरेक्ट स्ट्रीम और वयस्क कैटलॉग अनलॉक हैं।"
   },
   "search": {
     "title": "खोजें",
@@ -330,7 +332,11 @@
     "subSizeLabel": "सबटाइटल आकार",
     "desktopTitle": "PC डेस्कटॉप ऐप (Windows, macOS और Linux)",
     "desktopSub": "Releases में स्वचालित रूप से तैयार नेटिव इंस्टॉलर (.exe, .dmg, .AppImage और .deb)।",
-    "desktopBtn": "PC के लिए डाउनलोड"
+    "desktopBtn": "PC के लिए डाउनलोड",
+    "hentaiEndpoint": "वैकल्पिक बाहरी 18+ / Hentai API URL",
+    "hentaiEndpointSub": "केवल 18+ मोड अनलॉक होने पर दिखाई देता है। इनबिल्ट 18+ API (/api/v1/hentai) को बढ़ाता है।",
+    "hentaiApiTitle": "होस्टेड 18+ / Hentai API (v1)",
+    "hentaiApiSub": "केवल 18+ मोड अनलॉक होने पर सक्रिय: वयस्क कैटलॉग और डायरेक्ट स्ट्रीम।"
   },
   "player": {
     "prev": "पिछला",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "होस्ट के सिग्नल की प्रतीक्षा…",
     "partyNotFound": "रूम समाप्त हो गया या कोड नहीं मिला।",
     "partyHostActive": "लाइव · होस्ट: {name}",
-    "partyActiveUsers": "{count} लोग रूम में"
+    "partyActiveUsers": "{count} लोग रूम में",
+    "adultApiBadge": "इनबिल्ट 18+ API",
+    "adultApiOpen": "18+ API JSON"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -665,7 +673,10 @@
       "done": "सेव हुआ",
       "subs-only": "सबटाइटल सेव",
       "error": "अनुपलब्ध"
-    }
+    },
+    "readOffline": "ऑफ़लाइन पढ़ें",
+    "chaptersSavedCount": "{count} अध्याय सहेजे गए",
+    "deleteAllSeries": "सभी हटाएं"
   },
   "cardMenu": {
     "open": "त्वरित विकल्प",
@@ -734,7 +745,22 @@
     "statusHiatus": "विराम पर",
     "brightness": "पेज की चमक",
     "downloadChapter": "ऑफ़लाइन सहेजें",
-    "offlineReady": "ऑफ़लाइन सहेजा गया"
+    "offlineReady": "ऑफ़लाइन सहेजा गया",
+    "hentaiApiActive": "पूर्ण 18+ अध्याय स्रोत सक्रिय",
+    "hentaiApiActiveSub": "MangaDex, WeebCentral और Mangakakalot के सभी अध्याय + 18+ API।",
+    "batchDownloadBtn": "बैच",
+    "batchDownloadTitle": "ऑफ़लाइन पढ़ने के लिए अध्याय एक साथ डाउनलोड करें",
+    "batchDownloadSub": "ब्राउज़र स्टोरेज में कई अध्याय क्रम से सहेजता है।",
+    "batchProgress": "{done} / {total} डाउनलोड हो रहा है · अध्याय {ch}",
+    "batchStop": "कतार रोकें",
+    "batchNextN": "अगले {n}",
+    "batchAllMissing": "सभी बचे ({n})",
+    "batchFrom": "अध्याय से",
+    "batchTo": "अध्याय तक",
+    "batchStartRange": "रेंज डाउनलोड",
+    "pageLoadError": "पृष्ठ {page} लोड नहीं हो सका।",
+    "retryPage": "पुनः प्रयास करें",
+    "chapterCountShort": "{n} अ."
   },
   "footerLegal": "गैर-लाभकारी ओपन-सोर्स इंटरफ़ेस (MIT)। हमारे सर्वर पर कोई वीडियो या मंगा फ़ाइल होस्ट नहीं की जाती — सभी डेटा पब्लिक API से आता है।",
   "guardian": {

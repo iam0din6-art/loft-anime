@@ -9,6 +9,7 @@ const WC_CH_RE = /^wc:([0-9a-zA-Z]{16,40})$/;
 const MP_CH_RE = /^mp:([0-9-]+\/[a-z0-9-]+)$/i;
 const AS_CH_RE = /^as:([a-z0-9-]+):(\d+(?:\.\d+)?)$/i;
 const MK_CH_RE = /^mk:([a-z0-9-]+\.\d+\/[a-z0-9._-]+)$/i;
+const MKG_CH_RE = /^mkg:([a-z0-9-]+\/[a-z0-9._-]+)$/i;
 
 export async function GET(_req: NextRequest, { params }: { params: { chapterId: string } }) {
   const chapterId = (params.chapterId || '').trim();
@@ -16,12 +17,53 @@ export async function GET(_req: NextRequest, { params }: { params: { chapterId: 
   const mpMatch = MP_CH_RE.exec(chapterId);
   const asMatch = AS_CH_RE.exec(chapterId);
   const mkMatch = MK_CH_RE.exec(chapterId);
+  const mkgMatch = MKG_CH_RE.exec(chapterId);
 
-  if (!UUID_RE.test(chapterId) && !wcMatch && !mpMatch && !asMatch && !mkMatch) {
+  if (!UUID_RE.test(chapterId) && !wcMatch && !mpMatch && !asMatch && !mkMatch && !mkgMatch) {
     return NextResponse.json({ error: 'Invalid chapter ID' }, { status: 400 });
   }
 
   try {
+    if (mkgMatch) {
+      const mkgPath = mkgMatch[1];
+      const mkgRes = await fetch(`https://www.mangakakalot.gg/manga/${mkgPath}`, {
+        cache: 'no-store',
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Referer: 'https://www.mangakakalot.gg/'
+        },
+        signal: AbortSignal.timeout(8000)
+      });
+
+      if (!mkgRes.ok) {
+        return NextResponse.json({ error: 'Chapter server unavailable' }, { status: 502 });
+      }
+
+      const html = await mkgRes.text();
+      const pages: string[] = [];
+      const seen = new Set<string>();
+
+      for (const m of html.matchAll(/<img[^>]+(?:data-src|src)=["'](https:\/\/[^"']+)["'][^>]*>/gi)) {
+        const raw = m[1];
+        if (/\/(?:logo|icon|avatar|banner|themes|ads?|favicon)/i.test(raw)) continue;
+        if (!/(?:2xstorage|mkklcdn|mangakakalot|natomanga|nelomanga|mangagoku)/i.test(raw)) continue;
+        const safe = isSafeExternalHttpsUrl(raw);
+        if (!safe || seen.has(safe.toString())) continue;
+        seen.add(safe.toString());
+        pages.push(`/api/v1/manga/image?url=${encodeURIComponent(safe.toString())}`);
+      }
+
+      if (!pages.length) {
+        return NextResponse.json({ error: 'No pages returned' }, { status: 502 });
+      }
+
+      return NextResponse.json(
+        { chapterId, pages, dataSaverPages: pages },
+        { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200' } }
+      );
+    }
+
     if (asMatch) {
       const [, slug, chapNum] = asMatch;
       const asRes = await fetch(

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Flame, RotateCcw, Search } from 'lucide-react';
+import { ExternalLink, Flame, RotateCcw, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 
@@ -150,6 +150,27 @@ export function MangaFilters({
           </button>
         </form>
       </div>
+
+      {adultEnabled && value.adult === '1' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 font-bold text-red-300">
+              <Flame className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
+              {t('hentaiApiActive')}
+            </span>
+            <span className="text-muted">{t('hentaiApiActiveSub')}</span>
+          </div>
+          <a
+            href="/api/v1/hentai?genre=Hentai"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-2.5 py-1 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+          >
+            <span>/api/v1/hentai</span>
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        </div>
+      )}
 
       {/* Unified Glass Filter Panel matching Anime FilterBar */}
       <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/90 p-3.5 shadow-lg backdrop-blur-xl md:p-4">

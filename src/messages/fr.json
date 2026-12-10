@@ -79,7 +79,9 @@
     "audio": "Audio",
     "audioAll": "Tous",
     "audioSub": "VOST",
-    "audioDub": "VF / Doublé"
+    "audioDub": "VF / Doublé",
+    "hentaiApiActive": "API +18 / Hentai active",
+    "hentaiApiActiveSub": "Flux directs +18 et catalogue adulte débloqués avec le filtre H."
   },
   "search": {
     "title": "Recherche",
@@ -330,7 +332,11 @@
     "subSizeLabel": "Taille des sous-titres",
     "desktopTitle": "Application PC (Windows, macOS & Linux)",
     "desktopSub": "Installateurs natifs (.exe, .dmg, .AppImage & .deb) disponibles dans Releases.",
-    "desktopBtn": "Télécharger pour PC"
+    "desktopBtn": "Télécharger pour PC",
+    "hentaiEndpoint": "URL externe optionnelle API +18 / Hentai",
+    "hentaiEndpointSub": "Visible uniquement lorsque le mode +18 est débloqué. Complète /api/v1/hentai.",
+    "hentaiApiTitle": "API +18 / Hentai Hébergée (v1)",
+    "hentaiApiSub": "Active uniquement avec le mode +18 débloqué : catalogue adulte et flux directs intégrés."
   },
   "player": {
     "prev": "Préc.",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "En attente du signal de l’hôte…",
     "partyNotFound": "Salle expirée ou code introuvable.",
     "partyHostActive": "En direct · Hôte : {name}",
-    "partyActiveUsers": "{count} dans la salle"
+    "partyActiveUsers": "{count} dans la salle",
+    "adultApiBadge": "API +18 intégrée",
+    "adultApiOpen": "JSON API +18"
   },
   "sorts": {
     "popular": "Populaires",
@@ -665,7 +673,10 @@
       "done": "Enregistré",
       "subs-only": "Sous-titres OK",
       "error": "Indisponible"
-    }
+    },
+    "readOffline": "Lire hors ligne",
+    "chaptersSavedCount": "{count} chapitres enregistrés",
+    "deleteAllSeries": "Tout supprimer"
   },
   "cardMenu": {
     "open": "Actions rapides",
@@ -734,7 +745,22 @@
     "statusHiatus": "En pause",
     "brightness": "Luminosité de page",
     "downloadChapter": "Sauver hors ligne",
-    "offlineReady": "Enregistré hors ligne"
+    "offlineReady": "Enregistré hors ligne",
+    "hentaiApiActive": "Sources complètes +18 actives",
+    "hentaiApiActiveSub": "Chapitres complets MangaDex, WeebCentral et Mangakakalot + API +18.",
+    "batchDownloadBtn": "Lot",
+    "batchDownloadTitle": "Télécharger plusieurs chapitres hors ligne",
+    "batchDownloadSub": "Enregistre plusieurs chapitres à la suite dans le navigateur.",
+    "batchProgress": "Téléchargement {done} sur {total} · Ch. {ch}",
+    "batchStop": "Arrêter",
+    "batchNextN": "{n} suivants",
+    "batchAllMissing": "Manquants ({n})",
+    "batchFrom": "Du chapitre",
+    "batchTo": "Au chapitre",
+    "batchStartRange": "Télécharger plage",
+    "pageLoadError": "Impossible de charger la page {page}.",
+    "retryPage": "Réessayer",
+    "chapterCountShort": "{n} ch."
   },
   "footerLegal": "Interface open-source à but non lucratif (MIT). Aucun fichier vidéo ou manga hébergé sur nos serveurs — toutes les données proviennent d’APIs publiques.",
   "guardian": {

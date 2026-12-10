@@ -79,7 +79,9 @@
     "audio": "Аудио",
     "audioAll": "Все",
     "audioSub": "Субтитры",
-    "audioDub": "Дубляж"
+    "audioDub": "Дубляж",
+    "hentaiApiActive": "API 18+ / Hentai активно",
+    "hentaiApiActiveSub": "Прямые потоки 18+ и взрослый каталог открываются вместе с фильтром H."
   },
   "search": {
     "title": "Поиск",
@@ -330,7 +332,11 @@
     "subSizeLabel": "Размер субтитров",
     "desktopTitle": "Приложение для ПК (Windows, macOS и Linux)",
     "desktopSub": "Нативные установщики (.exe, .dmg, .AppImage и .deb) в разделе Releases.",
-    "desktopBtn": "Скачать для ПК"
+    "desktopBtn": "Скачать для ПК",
+    "hentaiEndpoint": "Внешний URL API 18+ / Hentai (необяз.)",
+    "hentaiEndpointSub": "Отображается только при разблокированном 18+. Дополняет встроенный API (/api/v1/hentai).",
+    "hentaiApiTitle": "Встроенный API 18+ / Hentai (v1)",
+    "hentaiApiSub": "Активен только в режиме 18+: взрослый каталог и прямые потоки."
   },
   "player": {
     "prev": "Пред.",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "Ожидание сигнала хоста…",
     "partyNotFound": "Комната не найдена или истекла.",
     "partyHostActive": "В эфире · Хост: {name}",
-    "partyActiveUsers": "{count} в комнате"
+    "partyActiveUsers": "{count} в комнате",
+    "adultApiBadge": "Встроенный API 18+",
+    "adultApiOpen": "JSON API 18+"
   },
   "sorts": {
     "popular": "Популярные",
@@ -665,7 +673,10 @@
       "done": "Сохранено",
       "subs-only": "Субтитры ОК",
       "error": "Недоступно"
-    }
+    },
+    "readOffline": "Читать офлайн",
+    "chaptersSavedCount": "Сохранено глав: {count}",
+    "deleteAllSeries": "Удалить все"
   },
   "cardMenu": {
     "open": "Действия",
@@ -734,7 +745,22 @@
     "statusHiatus": "Пауза",
     "brightness": "Яркость страницы",
     "downloadChapter": "Сохранить офлайн",
-    "offlineReady": "Сохранено офлайн"
+    "offlineReady": "Сохранено офлайн",
+    "hentaiApiActive": "Полные источники 18+ активны",
+    "hentaiApiActiveSub": "Все главы с MangaDex, WeebCentral и Mangakakalot + API 18+.",
+    "batchDownloadBtn": "Пакет",
+    "batchDownloadTitle": "Пакетная загрузка глав для офлайна",
+    "batchDownloadSub": "Последовательно сохраняет главы в память браузера.",
+    "batchProgress": "Загрузка {done} из {total} · Гл. {ch}",
+    "batchStop": "Остановить",
+    "batchNextN": "След. {n}",
+    "batchAllMissing": "Недостающие ({n})",
+    "batchFrom": "С главы",
+    "batchTo": "По главу",
+    "batchStartRange": "Скачать диапазон",
+    "pageLoadError": "Не удалось загрузить страницу {page}.",
+    "retryPage": "Повторить",
+    "chapterCountShort": "{n} гл."
   },
   "footerLegal": "Некоммерческий open-source интерфейс (MIT). Видео и манга не хранятся на сервере — все данные поступают из публичных API и внешних источников.",
   "guardian": {

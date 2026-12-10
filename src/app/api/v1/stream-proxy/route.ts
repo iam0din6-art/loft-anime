@@ -206,7 +206,10 @@ export async function GET(req: NextRequest) {
     const isDirectMediaStream =
       !isLikelyPlaylist &&
       !isLikelySubtitle &&
-      (contentType.startsWith('video/') || contentType.startsWith('audio/') || contentType.includes('mp4'));
+      (contentType.startsWith('video/') ||
+        contentType.startsWith('audio/') ||
+        contentType.includes('mp4') ||
+        /\.(mp4|webm)(\?|$)/i.test(safeTarget.pathname));
 
     const cl = Number(upstream.headers.get('content-length') || 0);
     const activeCap = isDirectMediaStream ? MAX_VIDEO_STREAM_BYTES : MAX_BYTES;

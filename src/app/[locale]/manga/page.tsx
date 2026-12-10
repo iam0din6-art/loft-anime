@@ -2,9 +2,9 @@ import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
-import { CoverImage } from '@/components/cover-image';
+import { MangaCard } from '@/components/manga-card';
 import { MangaFilters, type MangaFilterState } from '@/components/manga-filters';
-import { coverOf, getGenres, getMangaBrowse, serverAdultEnabled, titleOf } from '@/lib/anilist';
+import { getGenres, getMangaBrowse, serverAdultEnabled } from '@/lib/anilist';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -102,52 +102,14 @@ export default async function MangaBrowsePage({
           ) : result.media.length ? (
             <>
               <div className="card-grid mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {result.media.map((m) => {
-                  const title = titleOf(m, locale);
-                  const cover = coverOf(m);
-                  return (
-                    <Link
-                      key={m.id}
-                      href={`/manga/${m.id}${detailQuery}`}
-                      className="group relative flex flex-col overflow-hidden rounded-xl border border-line/20 bg-card transition-all duration-200 hover:-translate-y-1 hover:border-accent-hi/70 hover:bg-raised hover:shadow-[0_14px_34px_rgba(0,0,0,0.45)]"
-                    >
-                      <div className="loft-card-cap relative aspect-[2/3] w-full overflow-hidden bg-surface">
-                        <CoverImage
-                          src={cover}
-                          fallbackSrc={m.coverImage?.large || m.bannerImage}
-                          preferHighRes={false}
-                          alt={title}
-                          fallbackTitle={title}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                        />
-
-                        {adultEnabled && m.isAdult && (
-                          <span className="absolute bottom-2 start-2 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                            18+
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-1 flex-col justify-between p-2.5">
-                        <h3 className="clamp-2 text-[13px] font-semibold leading-snug text-text transition-colors group-hover:text-accent-hi">
-                          {title}
-                        </h3>
-                        <p className="mt-1 truncate font-mono text-[11px] tabular-nums text-muted">
-                          {[
-                            m.countryOfOrigin === 'KR'
-                              ? 'Manhwa'
-                              : m.countryOfOrigin === 'CN'
-                                ? 'Manhua'
-                                : t('formatManga'),
-                            m.startDate?.year ? String(m.startDate.year) : null,
-                            m.chapters ? `${m.chapters} cap.` : null
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
+                {result.media.map((m) => (
+                  <MangaCard
+                    key={m.id}
+                    media={m}
+                    adultEnabled={adultEnabled}
+                    hrefSuffix={detailQuery}
+                  />
+                ))}
               </div>
 
               {(page > 1 || result.hasNext) && (

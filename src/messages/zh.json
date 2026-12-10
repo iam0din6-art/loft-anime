@@ -79,7 +79,9 @@
     "audio": "音频",
     "audioAll": "全部",
     "audioSub": "字幕版",
-    "audioDub": "配音版"
+    "audioDub": "配音版",
+    "hentaiApiActive": "18+ / Hentai API 已启用",
+    "hentaiApiActiveSub": "随 H 筛选器一同解锁 18+ 直连视频流与成人目录。"
   },
   "search": {
     "title": "搜索",
@@ -330,7 +332,11 @@
     "subSizeLabel": "字幕大小",
     "desktopTitle": "PC 桌面客户端 (Windows / macOS / Linux)",
     "desktopSub": "Releases 中自动构建的原生安装包 (.exe / .dmg / .AppImage / .deb)。",
-    "desktopBtn": "下载 PC 版"
+    "desktopBtn": "下载 PC 版",
+    "hentaiEndpoint": "可选外部 18+ / Hentai API URL",
+    "hentaiEndpointSub": "仅在解锁 18+ 模式后显示，用于扩展内置 18+ API（/api/v1/hentai）。",
+    "hentaiApiTitle": "内置托管 18+ / Hentai API (v1)",
+    "hentaiApiSub": "仅在解锁 18+ 模式后激活：成人目录与直连播放接口。"
   },
   "player": {
     "prev": "上一集",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "正在等待房主同步信号…",
     "partyNotFound": "房间已过期或未找到。",
     "partyHostActive": "同步中 · 房主: {name}",
-    "partyActiveUsers": "{count} 人在线"
+    "partyActiveUsers": "{count} 人在线",
+    "adultApiBadge": "内置 18+ API",
+    "adultApiOpen": "18+ API JSON"
   },
   "sorts": {
     "popular": "热门",
@@ -665,7 +673,10 @@
       "done": "已保存",
       "subs-only": "已存字幕",
       "error": "不可用"
-    }
+    },
+    "readOffline": "离线阅读",
+    "chaptersSavedCount": "已保存 {count} 话",
+    "deleteAllSeries": "全部删除"
   },
   "cardMenu": {
     "open": "快捷操作",
@@ -734,7 +745,22 @@
     "statusHiatus": "休刊中",
     "brightness": "页面亮度",
     "downloadChapter": "离线保存",
-    "offlineReady": "已离线保存"
+    "offlineReady": "已离线保存",
+    "hentaiApiActive": "完整 18+ 章节源已激活",
+    "hentaiApiActiveSub": "整合 MangaDex、WeebCentral、Mangakakalot 全章节与 18+ API。",
+    "batchDownloadBtn": "批量",
+    "batchDownloadTitle": "批量下载章节以离线阅读",
+    "batchDownloadSub": "依次将多个章节保存到浏览器本地存储。",
+    "batchProgress": "正在下载 {done}/{total} · 第 {ch} 话",
+    "batchStop": "停止队列",
+    "batchNextN": "下 {n} 话",
+    "batchAllMissing": "全部未下载 ({n})",
+    "batchFrom": "起始章节",
+    "batchTo": "结束章节",
+    "batchStartRange": "下载区间",
+    "pageLoadError": "无法加载第 {page} 页。",
+    "retryPage": "重新加载",
+    "chapterCountShort": "{n}话"
   },
   "footerLegal": "非营利开源前端项目（MIT）。服务器不托管任何视频或漫画文件，所有数据均来自公共 API 与第三方源。",
   "guardian": {

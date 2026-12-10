@@ -151,6 +151,7 @@ export function Settings() {
   const [hlsSpeed, setHlsSpeed] = useState(1);
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
   const [hlsEndpoint, setHlsEndpoint] = useState('');
+  const [hentaiEndpoint, setHentaiEndpoint] = useState('');
   const [autoSwitch, setAutoSwitch] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
@@ -171,6 +172,7 @@ export function Settings() {
   const [syncCodeInput, setSyncCodeInput] = useState('');
   const [copiedSync, setCopiedSync] = useState(false);
   const [copiedApi, setCopiedApi] = useState(false);
+  const [copiedHentaiApi, setCopiedHentaiApi] = useState(false);
   const [backupNotice, setBackupNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [version, setVersion] = useState('');
   const [originUrl, setOriginUrl] = useState('');
@@ -215,6 +217,7 @@ export function Settings() {
     const skip = localStorage.getItem('loft_aniskip');
     setAniSkipMode(skip === 'off' || skip === 'auto' ? skip : 'button');
     setHlsEndpoint(localStorage.getItem('loft_hls_api') || '');
+    setHentaiEndpoint(localStorage.getItem('loft_hentai_api') || '');
     setAutoSwitch(localStorage.getItem('loft_auto_switch') !== '0');
     setAutoNext(localStorage.getItem('loft_autonext') !== '0');
     setAutoSyncSubs(localStorage.getItem('loft_auto_sync_subs') !== '0');
@@ -1080,6 +1083,26 @@ setInterval(pollRelay, POLL_MS);
               />
               <span className="text-xs text-muted">{t('hlsEndpointSub')}</span>
             </label>
+
+            {nsfw && (
+              <label className="flex flex-col gap-1.5 rounded-xl border border-red-500/30 bg-red-950/20 p-3 text-sm">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-red-300">
+                  <ShieldAlert className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
+                  {t('hentaiEndpoint')}
+                </span>
+                <input
+                  value={hentaiEndpoint}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setHentaiEndpoint(val);
+                    localStorage.setItem('loft_hentai_api', val.trim());
+                  }}
+                  placeholder="https://your-hentai-api.vercel.app"
+                  className={field}
+                />
+                <span className="text-xs text-muted">{t('hentaiEndpointSub')}</span>
+              </label>
+            )}
           </Card>
 
           <Card title={tp('servers')} Icon={Server}>
@@ -1788,6 +1811,55 @@ setInterval(pollRelay, POLL_MS);
               <span className="truncate">/api/v1/stream/154587/1?audio=sub</span>
               <span className="truncate">/api/v1/manga/30013</span>
             </div>
+
+            {nsfw && (
+              <div className="mt-2 space-y-2 rounded-xl border border-red-500/35 bg-red-950/25 p-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-red-300">
+                  <ShieldAlert className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
+                  <span>{t('hentaiApiTitle')}</span>
+                </div>
+                <p className="text-xs leading-relaxed text-muted">{t('hentaiApiSub')}</p>
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-red-500/20 bg-surface/70 p-2.5">
+                  <code className="min-w-0 flex-1 truncate font-mono text-xs text-red-300">
+                    {originUrl ? `${originUrl}/api/v1/hentai` : '/api/v1/hentai'}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const target = originUrl ? `${originUrl}/api/v1/hentai` : '/api/v1/hentai';
+                      try {
+                        await navigator.clipboard.writeText(target);
+                        setCopiedHentaiApi(true);
+                        setTimeout(() => setCopiedHentaiApi(false), 2500);
+                      } catch {
+                        /* ignore */
+                      }
+                    }}
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-raised px-2.5 py-1 text-xs font-semibold text-text transition-colors hover:bg-card"
+                  >
+                    {copiedHentaiApi ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{copiedHentaiApi ? t('apiCopied') : t('apiCopy')}</span>
+                  </button>
+                  <a
+                    href="/api/v1/hentai?genre=Hentai"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-red-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-red-500"
+                  >
+                    <span>{t('apiOpen')}</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+                <div className="grid gap-1 text-[11px] font-mono text-muted sm:grid-cols-2">
+                  <span className="truncate">/api/v1/hentai?genre=Hentai</span>
+                  <span className="truncate">/api/v1/hentai?id=113417&ep=1</span>
+                </div>
+              </div>
+            )}
           </Card>
 
           <Card title={tg('title')} Icon={ShieldCheck}>

@@ -79,7 +79,9 @@
     "audio": "অডিও",
     "audioAll": "সবগুলো",
     "audioSub": "সাবটাইটেল",
-    "audioDub": "ডাবিং"
+    "audioDub": "ডাবিং",
+    "hentaiApiActive": "18+ / Hentai API সক্রিয়",
+    "hentaiApiActiveSub": "H ফিল্টারের সাথে সরাসরি 18+ স্ট্রিম এবং অ্যাডাল্ট ক্যাটালগ চালু আছে।"
   },
   "search": {
     "title": "অনুসন্ধান",
@@ -330,7 +332,11 @@
     "subSizeLabel": "সাবটাইটেলের আকার",
     "desktopTitle": "PC ডেস্কটপ অ্যাপ (Windows, macOS ও Linux)",
     "desktopSub": "Releases-এ স্বয়ংক্রিয়ভাবে তৈরি নেটিভ ইনস্টলার (.exe, .dmg, .AppImage ও .deb)।",
-    "desktopBtn": "PC-র জন্য ডাউনলোড"
+    "desktopBtn": "PC-র জন্য ডাউনলোড",
+    "hentaiEndpoint": "ঐচ্ছিক বাহ্যিক 18+ / Hentai API URL",
+    "hentaiEndpointSub": "শুধুমাত্র 18+ মোড আনলক থাকলে দেখা যায়। বিল্ট-ইন 18+ API (/api/v1/hentai) এর সাথে কাজ করে।",
+    "hentaiApiTitle": "হোস্টেড 18+ / Hentai API (v1)",
+    "hentaiApiSub": "শুধুমাত্র 18+ আনলক থাকলে সক্রিয়: অ্যাডাল্ট ক্যাটালগ ও ডাইরেক্ট স্ট্রিম।"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -418,7 +424,9 @@
     "partyWaitingHost": "হোস্টের সিগন্যালের অপেক্ষায়…",
     "partyNotFound": "রুমের মেয়াদ শেষ বা কোড পাওয়া যায়নি।",
     "partyHostActive": "লাইভ · হোস্ট: {name}",
-    "partyActiveUsers": "{count} জন রুমে"
+    "partyActiveUsers": "{count} জন রুমে",
+    "adultApiBadge": "বিল্ট-ইন 18+ API",
+    "adultApiOpen": "18+ API JSON"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -665,7 +673,10 @@
       "done": "সংরক্ষিত",
       "subs-only": "সাবটাইটেল সেভড",
       "error": "ব্যর্থ"
-    }
+    },
+    "readOffline": "অফলাইনে পড়ুন",
+    "chaptersSavedCount": "{count}টি অধ্যায় সংরক্ষিত",
+    "deleteAllSeries": "সব মুছুন"
   },
   "cardMenu": {
     "open": "অতিরিক্ত বিকল্প",
@@ -734,7 +745,22 @@
     "statusHiatus": "বিরতিতে",
     "brightness": "পৃষ্ঠার উজ্জ্বলতা",
     "downloadChapter": "অফলাইনে সংরক্ষণ",
-    "offlineReady": "অফলাইনে সংরক্ষিত"
+    "offlineReady": "অফলাইনে সংরক্ষিত",
+    "hentaiApiActive": "সম্পূর্ণ 18+ অধ্যায় মিরর সক্রিয়",
+    "hentaiApiActiveSub": "MangaDex, WeebCentral ও Mangakakalot-এর সব অধ্যায় + 18+ API।",
+    "batchDownloadBtn": "ব্যাচ",
+    "batchDownloadTitle": "অফলাইন পড়ার জন্য একসাথে অধ্যায় ডাউনলোড",
+    "batchDownloadSub": "একাধিক অধ্যায় ব্রাউজার স্টোরেজে ধারাবাহিকভাবে সংরক্ষণ করে।",
+    "batchProgress": "ডাউনলোড হচ্ছে {done}/{total} · অধ্যায় {ch}",
+    "batchStop": "থামান",
+    "batchNextN": "পরবর্তী {n}টি",
+    "batchAllMissing": "বাকি সব ({n})",
+    "batchFrom": "শুরুর অধ্যায়",
+    "batchTo": "শেষ অধ্যায়",
+    "batchStartRange": "রেঞ্জ ডাউনলোড",
+    "pageLoadError": "পৃষ্ঠা {page} লোড করা যায়নি।",
+    "retryPage": "আবার চেষ্টা করুন",
+    "chapterCountShort": "{n} অ."
   },
   "footerLegal": "অলাভজনক ওপেন-সোর্স ইন্টারফেস (MIT)। আমাদের সার্ভারে কোনো ভিডিও বা মাঙ্গা ফাইল হোস্ট করা হয় না — সব ডেটা পাবলিক API থেকে আসে।",
   "guardian": {
