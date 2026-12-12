@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BookOpen, Clock, Loader2, Search, Tv, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -9,21 +9,29 @@ import { CoverImage } from './cover-image';
 
 interface SearchResult {
   id: number;
-  title: { romaji: string; english: string | null };
+  title: { romaji: string; english: string | null; native?: string | null };
   coverImage: { large: string; extraLarge: string };
   format: string | null;
-  seasonYear: number | null;
+  seasonYear?: number | null;
+  startDate?: { year: number | null } | null;
   averageScore: number | null;
   isAdult: boolean;
 }
 
+const RECENT_KEY = 'loft_recent_searches_v1';
+
 export function SearchBar() {
   const t = useTranslations('nav');
+  const ts = useTranslations('search');
+  const tAl = useTranslations('anilistSync');
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlQuery = searchParams.get('q') || '';
   const [q, setQ] = useState(urlQuery);
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [animeResults, setAnimeResults] = useState<SearchResult[]>([]);
+  const [mangaResults, setMangaResults] = useState<SearchResult[]>([]);
+  const [searchTab, setSearchTab] = useState<'anime' | 'manga'>('anime');
+  const [recentQueries, setRecentQueries] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -33,6 +41,43 @@ export function SearchBar() {
   useEffect(() => {
     setQ(urlQuery);
   }, [urlQuery]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(RECENT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setRecentQueries(parsed.filter((s): s is string => typeof s === 'string').slice(0, 6));
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const pushRecent = useCallback((term: string) => {
+    const clean = term.trim();
+    if (clean.length < 2) return;
+    setRecentQueries((prev) => {
+      const next = [clean, ...prev.filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const clearRecent = useCallback(() => {
+    setRecentQueries([]);
+    try {
+      localStorage.removeItem(RECENT_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   useEffect(() => {
     function onEscape() {
@@ -56,7 +101,8 @@ export function SearchBar() {
   useEffect(() => {
     const term = q.trim();
     if (term.length < 2) {
-      setResults([]);
+      setAnimeResults([]);
+      setMangaResults([]);
       setLoading(false);
       return;
     }
@@ -65,17 +111,28 @@ export function SearchBar() {
       setLoading(true);
       try {
         const res = await fetch(`/api/anilist/search?q=${encodeURIComponent(term)}`);
-        const data = (await res.json()) as { results?: SearchResult[] };
+        const data = (await res.json()) as {
+          results?: SearchResult[];
+          mangaResults?: SearchResult[];
+        };
         if (alive) {
-          setResults(data.results || []);
+          const animes = data.results || [];
+          const mangas = data.mangaResults || [];
+          setAnimeResults(animes);
+          setMangaResults(mangas);
           setActiveIdx(-1);
+          if (animes.length === 0 && mangas.length > 0) setSearchTab('manga');
+          else if (animes.length > 0 && mangas.length === 0) setSearchTab('anime');
         }
       } catch {
-        if (alive) setResults([]);
+        if (alive) {
+          setAnimeResults([]);
+          setMangaResults([]);
+        }
       } finally {
         if (alive) setLoading(false);
       }
-    }, 280);
+    }, 260);
 
     return () => {
       alive = false;
@@ -83,15 +140,21 @@ export function SearchBar() {
     };
   }, [q]);
 
+  const activeList = searchTab === 'manga' ? mangaResults : animeResults;
+  const totalFound = animeResults.length + mangaResults.length;
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (activeIdx >= 0 && results[activeIdx]) {
+    if (activeIdx >= 0 && activeList[activeIdx]) {
+      const picked = activeList[activeIdx];
+      pushRecent(q.trim() || picked.title.english || picked.title.romaji);
       setOpen(false);
-      router.push(`/anime/${results[activeIdx].id}`);
+      router.push(searchTab === 'manga' ? `/manga/${picked.id}` : `/anime/${picked.id}`);
       return;
     }
     const term = q.trim();
     if (term) {
+      pushRecent(term);
       setOpen(false);
       router.push(`/search?q=${encodeURIComponent(term)}`);
     }
@@ -104,15 +167,18 @@ export function SearchBar() {
       inputRef.current?.blur();
       return;
     }
-    if (!open || !results.length) return;
+    if (!open || !activeList.length) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIdx((i) => Math.min(results.length - 1, i + 1));
+      setActiveIdx((i) => Math.min(activeList.length - 1, i + 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIdx((i) => Math.max(-1, i - 1));
     }
   }
+
+  const showRecentDropdown = open && q.trim().length < 2 && recentQueries.length > 0;
+  const showResultsDropdown = open && q.trim().length >= 2 && (totalFound > 0 || loading);
 
   return (
     <div ref={wrapRef} className="relative flex-1 lg:max-w-sm">
@@ -141,7 +207,8 @@ export function SearchBar() {
             type="button"
             onClick={() => {
               setQ('');
-              setResults([]);
+              setAnimeResults([]);
+              setMangaResults([]);
               inputRef.current?.focus();
             }}
             aria-label="Clear search"
@@ -153,27 +220,105 @@ export function SearchBar() {
         <kbd className="hidden rounded border border-line/25 px-1.5 text-[10px] text-muted sm:block">S</kbd>
       </form>
 
-      {open && q.trim().length >= 2 && (results.length > 0 || loading) && (
+      {showRecentDropdown && (
+        <div className="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-2xl border border-line/25 bg-surface p-2 shadow-2xl">
+          <div className="mb-1.5 flex items-center justify-between px-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <Clock className="h-3 w-3 text-accent-hi" aria-hidden="true" />
+              {ts('recentSearches')}
+            </span>
+            <button
+              type="button"
+              onClick={clearRecent}
+              className="text-[11px] font-semibold text-muted hover:text-text"
+            >
+              {ts('clearRecent')}
+            </button>
+          </div>
+          <div className="flex flex-col">
+            {recentQueries.map((term) => (
+              <button
+                key={term}
+                type="button"
+                onClick={() => {
+                  setQ(term);
+                  setOpen(true);
+                  inputRef.current?.focus();
+                }}
+                className="flex min-h-[36px] items-center justify-between rounded-xl px-2.5 text-start text-xs font-medium text-text transition-colors hover:bg-raised hover:text-accent-hi"
+              >
+                <span className="truncate">{term}</span>
+                <Search className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {showResultsDropdown && (
         <div className="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-2xl border border-line/25 bg-surface shadow-2xl">
-          {results.map((item, idx) => {
-            const title = item.title.english || item.title.romaji;
+          {/* Quick Anime / Manga Segmented Switcher */}
+          <div className="flex items-center gap-1 border-b border-line/15 bg-raised/50 p-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTab('anime');
+                setActiveIdx(-1);
+              }}
+              className={`inline-flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors ${
+                searchTab === 'anime' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+              }`}
+            >
+              <Tv className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tAl('animeTab')}</span>
+              <span className="font-mono text-[10px] tabular-nums opacity-80">({animeResults.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTab('manga');
+                setActiveIdx(-1);
+              }}
+              className={`inline-flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors ${
+                searchTab === 'manga' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tAl('mangaTab')}</span>
+              <span className="font-mono text-[10px] tabular-nums opacity-80">({mangaResults.length})</span>
+            </button>
+          </div>
+
+          {activeList.map((item, idx) => {
+            const title = item.title.english || item.title.romaji || item.title.native || 'Untitled';
             const score = item.averageScore ? (item.averageScore / 10).toFixed(1) : null;
+            const year = item.seasonYear || item.startDate?.year || null;
+            const href = searchTab === 'manga' ? `/manga/${item.id}` : `/anime/${item.id}`;
             return (
               <Link
-                key={item.id}
-                href={`/anime/${item.id}`}
-                onClick={() => setOpen(false)}
+                key={`${searchTab}-${item.id}`}
+                href={href}
+                onClick={() => {
+                  pushRecent(q.trim());
+                  setOpen(false);
+                }}
                 className={`flex items-center gap-3 px-3 py-2 text-start transition-colors ${
                   idx === activeIdx ? 'bg-accent/20' : 'hover:bg-raised'
                 }`}
               >
                 <div className="h-12 w-8 shrink-0 overflow-hidden rounded-md bg-card">
-                  <CoverImage src={item.coverImage.large || item.coverImage.extraLarge} fallbackTitle={title} />
+                  <CoverImage
+                    src={item.coverImage.large || item.coverImage.extraLarge}
+                    animeId={item.id}
+                    mediaType={searchTab}
+                    isAdult={item.isAdult}
+                    fallbackTitle={title}
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-text">{title}</p>
-                  <p className="truncate text-xs text-muted">
-                    {[item.format, item.seasonYear, score ? `★ ${score}` : null, item.isAdult ? '18+' : null]
+                  <p className="truncate font-mono text-xs tabular-nums text-muted">
+                    {[item.format, year, score ? `★ ${score}` : null, item.isAdult ? '18+' : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
@@ -184,6 +329,7 @@ export function SearchBar() {
           <button
             type="button"
             onClick={() => {
+              pushRecent(q.trim());
               setOpen(false);
               router.push(`/search?q=${encodeURIComponent(q.trim())}`);
             }}

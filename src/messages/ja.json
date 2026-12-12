@@ -81,7 +81,19 @@
     "audioSub": "字幕版",
     "audioDub": "吹替版",
     "hentaiApiActive": "18+ / Hentai API 有効",
-    "hentaiApiActiveSub": "Hフィルターと連動して18+ダイレクトストリームと作品カタログが有効になります。"
+    "hentaiApiActiveSub": "Hフィルターと連動して18+ダイレクトストリームと作品カタログが有効になります。",
+    "statusLabel": "放送状況",
+    "anyStatus": "すべて",
+    "statusReleasing": "放送中",
+    "statusFinished": "完結",
+    "statusUpcoming": "放送予定",
+    "minScoreLabel": "最低スコア",
+    "anyScore": "指定なし",
+    "lengthLabel": "話数",
+    "anyLength": "すべて",
+    "lengthShort": "短期 (1–13話)",
+    "lengthMedium": "2クール (14–26話)",
+    "lengthLong": "長期 (27話以上)"
   },
   "search": {
     "title": "検索",
@@ -89,7 +101,9 @@
     "empty": "上の検索バーにタイトルを入力してください。",
     "noResults": "見つかりませんでした。スペルや英語・日本語タイトルをお試しください。",
     "retry": "再試行",
-    "failed": "AniList に接続できませんでした。"
+    "failed": "AniList に接続できませんでした。",
+    "recentSearches": "最近の検索",
+    "clearRecent": "クリア"
   },
   "list": {
     "empty": "お気に入りはまだありません。作品ページのハートをタップするとここに保存されます。",
@@ -104,7 +118,9 @@
     "statsAnime": "登録アニメ数",
     "statsEpisodes": "視聴エピソード",
     "statsHours": "視聴時間",
-    "statsChapters": "読了チャプター"
+    "statsChapters": "読了チャプター",
+    "filterPlaceholder": "リストを絞り込む…",
+    "myRating": "マイ評価"
   },
   "settings": {
     "appearance": "外観",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "適用",
       "presetApplied": "スタイルを適用しました！",
       "presetInvalid": "無効なコードです。",
-      "moodPresets": "ワンクリック・プリセット"
+      "moodPresets": "ワンクリック・プリセット",
+      "livePreviewTitle": "ライブプレビュー"
     },
     "holidayLabel": "季節のイベント・祝日",
     "holidayDesc": "12月24日23時・年末年始・各地のお祭りで自動点灯（プレビュー可）。",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "外部 18+ / Hentai API URL（任意）",
     "hentaiEndpointSub": "18+モード解除時のみ表示されます。内蔵API（/api/v1/hentai）を補完します。",
     "hentaiApiTitle": "内蔵 18+ / Hentai API (v1)",
-    "hentaiApiSub": "18+モード解除時のみ有効：成人向けカタログと直接ストリーム再生。"
+    "hentaiApiSub": "18+モード解除時のみ有効：成人向けカタログと直接ストリーム再生。",
+    "allReleases": "すべてのリリース"
   },
   "player": {
     "prev": "前の話",
@@ -506,7 +524,9 @@
     "episodeActions": "エピソード操作",
     "dubLanguages": "対応吹替言語",
     "nextUpEp": "次の話 EP {ep}",
-    "filterEpisode": "話数・タイトル検索…"
+    "filterEpisode": "話数・タイトル検索…",
+    "canonOnly": "本編のみ ({canon}/{total})",
+    "fillerBadge": "オリジナル"
   },
   "actions": {
     "surprise": "おまかせ再生"
@@ -550,7 +570,9 @@
     "empty": "この日の放送予定はありません。",
     "aired": "配信済み",
     "epLabel": "第{ep}話",
-    "watchEp": "観る"
+    "watchEp": "観る",
+    "myListOnly": "マイリストのみ",
+    "myListEmpty": "この日に放送されるマイリストのアニメはありません。"
   },
   "anilistSync": {
     "connect": "AniList でログイン",
@@ -764,7 +786,10 @@
     "pageLoadError": "{page}ページを読み込めませんでした。",
     "retryPage": "再読み込み",
     "chapterCountShort": "{n}話",
-    "readerBgLabel": "リーダー背景"
+    "readerBgLabel": "リーダー背景",
+    "modeDouble": "見開き表示",
+    "dirRtl": "右→左",
+    "dirLtr": "左→右"
   },
   "footerLegal": "非営利オープンソースUI（MITライセンス）。動画や漫画ファイルは一切サーバーに保存せず、公開APIと外部プロバイダーを参照しています。",
   "guardian": {

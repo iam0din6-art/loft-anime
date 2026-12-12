@@ -1,6 +1,6 @@
 {
   "name": "loft-anime",
-  "version": "2.6.3",
+  "version": "2.7.0",
   "private": true,
   "description": "Anime Loft — private, non-profit multilingual anime catalog and player.",
   "scripts": {

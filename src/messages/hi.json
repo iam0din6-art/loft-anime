@@ -81,7 +81,19 @@
     "audioSub": "सबटाइटल",
     "audioDub": "डब किया हुआ",
     "hentaiApiActive": "18+ / Hentai API सक्रिय",
-    "hentaiApiActiveSub": "H फ़िल्टर के साथ 18+ डायरेक्ट स्ट्रीम और वयस्क कैटलॉग अनलॉक हैं।"
+    "hentaiApiActiveSub": "H फ़िल्टर के साथ 18+ डायरेक्ट स्ट्रीम और वयस्क कैटलॉग अनलॉक हैं।",
+    "statusLabel": "स्थिति",
+    "anyStatus": "सभी स्थितियाँ",
+    "statusReleasing": "जारी है",
+    "statusFinished": "पूर्ण",
+    "statusUpcoming": "आने वाला",
+    "minScoreLabel": "न्यूनतम स्कोर",
+    "anyScore": "कोई भी स्कोर",
+    "lengthLabel": "अवधि",
+    "anyLength": "कोई भी अवधि",
+    "lengthShort": "छोटा (1–13 एपिसोड)",
+    "lengthMedium": "मध्यम (14–26 एपिसोड)",
+    "lengthLong": "लंबा (27+ एपिसोड)"
   },
   "search": {
     "title": "खोजें",
@@ -89,7 +101,9 @@
     "empty": "ऊपर खोज पट्टी में कुछ लिखें।",
     "noResults": "कुछ नहीं मिला। वर्तनी जांचें या जापानी शीर्षक आज़मां।",
     "retry": "फिर कोशिश करें",
-    "failed": "AniList तक पहुंचा नहीं हो सका।"
+    "failed": "AniList तक पहुंचा नहीं हो सका।",
+    "recentSearches": "हाल की खोजें",
+    "clearRecent": "साफ़ करें"
   },
   "list": {
     "empty": "अभी कोई पसंदीदा नहीं। किसी anime पर दिल दबाएं और वह यहां आपका इंतज़ार करेगा।",
@@ -104,7 +118,9 @@
     "statsAnime": "सूची में एनीमे",
     "statsEpisodes": "देखे गए एपिसोड",
     "statsHours": "देखने का समय",
-    "statsChapters": "पढ़े गए अध्याय"
+    "statsChapters": "पढ़े गए अध्याय",
+    "filterPlaceholder": "अपनी सूची फ़िल्टर करें…",
+    "myRating": "मेरी रेटिंग"
   },
   "settings": {
     "appearance": "दिखावाट",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "लागू करें",
       "presetApplied": "स्टाइल लागू हो गया!",
       "presetInvalid": "अमान्य प्रीसेट कोड।",
-      "moodPresets": "1-क्लिक स्टाइल प्रीसेट"
+      "moodPresets": "1-क्लिक स्टाइल प्रीसेट",
+      "livePreviewTitle": "लाइव स्टाइल प्रीव्यू"
     },
     "holidayLabel": "उत्सव और विशेष तिथियाँ",
     "holidayDesc": "24 दिसंबर रात 11 बजे, नए साल और त्योहारों पर स्वतः चालू होता है।",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "वैकल्पिक बाहरी 18+ / Hentai API URL",
     "hentaiEndpointSub": "केवल 18+ मोड अनलॉक होने पर दिखाई देता है। इनबिल्ट 18+ API (/api/v1/hentai) को बढ़ाता है।",
     "hentaiApiTitle": "होस्टेड 18+ / Hentai API (v1)",
-    "hentaiApiSub": "केवल 18+ मोड अनलॉक होने पर सक्रिय: वयस्क कैटलॉग और डायरेक्ट स्ट्रीम।"
+    "hentaiApiSub": "केवल 18+ मोड अनलॉक होने पर सक्रिय: वयस्क कैटलॉग और डायरेक्ट स्ट्रीम।",
+    "allReleases": "सभी रिलीज़"
   },
   "player": {
     "prev": "पिछला",
@@ -506,7 +524,9 @@
     "episodeActions": "एपिसोड विकल्प",
     "dubLanguages": "उपलब्ध डब भाषाएँ",
     "nextUpEp": "अगला EP {ep}",
-    "filterEpisode": "EP # या शीर्षक…"
+    "filterEpisode": "EP # या शीर्षक…",
+    "canonOnly": "केवल कैनन ({canon}/{total})",
+    "fillerBadge": "फ़िलर"
   },
   "actions": {
     "surprise": "मुझे चौंकाओ"
@@ -550,7 +570,9 @@
     "empty": "इस दिन के लिए कोई नया एपिसोड नहीं मिला।",
     "aired": "प्रसारित",
     "epLabel": "EP {ep}",
-    "watchEp": "देखें"
+    "watchEp": "देखें",
+    "myListOnly": "केवल मेरी सूची",
+    "myListEmpty": "इस दिन आपकी सूची का कोई एनीमे प्रसारित नहीं होता।"
   },
   "anilistSync": {
     "connect": "AniList से साइन इन करें",
@@ -764,7 +786,10 @@
     "pageLoadError": "पृष्ठ {page} लोड नहीं हो सका।",
     "retryPage": "पुनः प्रयास करें",
     "chapterCountShort": "{n} अ.",
-    "readerBgLabel": "रीडर बैकड्रॉप"
+    "readerBgLabel": "रीडर बैकड्रॉप",
+    "modeDouble": "डबल पेज",
+    "dirRtl": "दाएं→बाएं",
+    "dirLtr": "बाएं→दाएं"
   },
   "footerLegal": "गैर-लाभकारी ओपन-सोर्स इंटरफ़ेस (MIT)। हमारे सर्वर पर कोई वीडियो या मंगा फ़ाइल होस्ट नहीं की जाती — सभी डेटा पब्लिक API से आता है।",
   "guardian": {

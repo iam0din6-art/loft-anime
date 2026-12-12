@@ -2,10 +2,12 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, '.desktop-shell');
 const ASSETS_DIR = path.join(OUT_DIR, 'build');
+const ICONS_DIR = path.join(ASSETS_DIR, 'icons');
 
 function readRootPkg() {
   return JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -22,7 +24,8 @@ function resolveSiteUrl(rawInput) {
 }
 
 function findImageMagick() {
-  for (const bin of ['magick', 'convert']) {
+  const candidates = process.platform === 'win32' ? ['magick'] : ['magick', 'convert'];
+  for (const bin of candidates) {
     try {
       execFileSync(bin, ['-version'], { stdio: 'ignore' });
       return bin;
@@ -33,9 +36,260 @@ function findImageMagick() {
   return null;
 }
 
+// Pure-Node CRC32 & PNG helpers so Windows .ico and Linux multi-size PNG icons
+// build cleanly with zero external binary dependencies.
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+function paethPredictor(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+function decodeRgbaPng(filePath) {
+  const buf = fs.readFileSync(filePath);
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  if (!buf.subarray(0, 8).equals(sig)) {
+    throw new Error(`Invalid PNG signature: ${filePath}`);
+  }
+
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = 0;
+  const idatChunks = [];
+
+  let offset = 8;
+  while (offset + 8 <= buf.length) {
+    const length = buf.readUInt32BE(offset);
+    const type = buf.subarray(offset + 4, offset + 8).toString('ascii');
+    const data = buf.subarray(offset + 8, offset + 8 + length);
+    offset += 12 + length;
+
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      bitDepth = data[8];
+      colorType = data[9];
+    } else if (type === 'IDAT') {
+      idatChunks.push(data);
+    } else if (type === 'IEND') {
+      break;
+    }
+  }
+
+  if (bitDepth !== 8 || colorType !== 6 || !width || !height) {
+    throw new Error(`Expected 8-bit RGBA PNG (${filePath}), got ${width}x${height} depth=${bitDepth} type=${colorType}`);
+  }
+
+  const raw = zlib.inflateSync(Buffer.concat(idatChunks));
+  const bpp = 4;
+  const stride = width * bpp;
+  const pixels = Buffer.alloc(height * stride);
+
+  for (let y = 0; y < height; y += 1) {
+    const rowStart = y * (stride + 1);
+    const filterType = raw[rowStart];
+    const outRow = y * stride;
+    const prevRow = (y - 1) * stride;
+
+    for (let x = 0; x < stride; x += 1) {
+      const val = raw[rowStart + 1 + x];
+      const a = x >= bpp ? pixels[outRow + x - bpp] : 0;
+      const b = y > 0 ? pixels[prevRow + x] : 0;
+      const c = y > 0 && x >= bpp ? pixels[prevRow + x - bpp] : 0;
+
+      let recon = val;
+      if (filterType === 1) recon = (val + a) & 0xff;
+      else if (filterType === 2) recon = (val + b) & 0xff;
+      else if (filterType === 3) recon = (val + ((a + b) >> 1)) & 0xff;
+      else if (filterType === 4) recon = (val + paethPredictor(a, b, c)) & 0xff;
+
+      pixels[outRow + x] = recon;
+    }
+  }
+
+  return { width, height, pixels };
+}
+
+function encodeRgbaPng(width, height, pixels) {
+  const stride = width * 4;
+  const raw = Buffer.alloc(height * (stride + 1));
+  for (let y = 0; y < height; y += 1) {
+    const outRow = y * (stride + 1);
+    raw[outRow] = 0; // filter None
+    pixels.copy(raw, outRow + 1, y * stride, (y + 1) * stride);
+  }
+
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const compressed = zlib.deflateSync(raw, { level: 9 });
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', compressed),
+    pngChunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+function resizeRgbaNearestBilinear(src, targetSize) {
+  const { width, height, pixels } = src;
+  const out = Buffer.alloc(targetSize * targetSize * 4);
+  const scaleX = width / targetSize;
+  const scaleY = height / targetSize;
+
+  for (let y = 0; y < targetSize; y += 1) {
+    const fy = (y + 0.5) * scaleY - 0.5;
+    const y0 = Math.max(0, Math.min(height - 1, Math.floor(fy)));
+    const y1 = Math.max(0, Math.min(height - 1, y0 + 1));
+    const dy = Math.max(0, Math.min(1, fy - y0));
+
+    for (let x = 0; x < targetSize; x += 1) {
+      const fx = (x + 0.5) * scaleX - 0.5;
+      const x0 = Math.max(0, Math.min(width - 1, Math.floor(fx)));
+      const x1 = Math.max(0, Math.min(width - 1, x0 + 1));
+      const dx = Math.max(0, Math.min(1, fx - x0));
+
+      const i00 = (y0 * width + x0) * 4;
+      const i10 = (y0 * width + x1) * 4;
+      const i01 = (y1 * width + x0) * 4;
+      const i11 = (y1 * width + x1) * 4;
+      const oi = (y * targetSize + x) * 4;
+
+      for (let c = 0; c < 4; c += 1) {
+        const top = pixels[i00 + c] * (1 - dx) + pixels[i10 + c] * dx;
+        const bot = pixels[i01 + c] * (1 - dx) + pixels[i11 + c] * dx;
+        out[oi + c] = Math.round(top * (1 - dy) + bot * dy);
+      }
+    }
+  }
+
+  return out;
+}
+
+function buildIcoFromPngBuffers(entries) {
+  // entries: Array<{ size: number, png: Buffer }>
+  const count = entries.length;
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type = 1 (ICO)
+  header.writeUInt16LE(count, 4);
+
+  const dirEntries = [];
+  let offset = 6 + count * 16;
+
+  for (const { size, png } of entries) {
+    const dir = Buffer.alloc(16);
+    dir[0] = size >= 256 ? 0 : size;
+    dir[1] = size >= 256 ? 0 : size;
+    dir[2] = 0; // color palette
+    dir[3] = 0; // reserved
+    dir.writeUInt16LE(1, 4); // planes
+    dir.writeUInt16LE(32, 6); // bit count
+    dir.writeUInt32LE(png.length, 8);
+    dir.writeUInt32LE(offset, 12);
+    dirEntries.push(dir);
+    offset += png.length;
+  }
+
+  return Buffer.concat([header, ...dirEntries, ...entries.map((e) => e.png)]);
+}
+
+function prepareDesktopIcons(icon512Src, icon192Src) {
+  fs.mkdirSync(ICONS_DIR, { recursive: true });
+  const iconPngOut = path.join(ASSETS_DIR, 'icon.png');
+  const icoOut = path.join(ASSETS_DIR, 'icon.ico');
+
+  if (!fs.existsSync(icon512Src)) return;
+
+  fs.copyFileSync(icon512Src, iconPngOut);
+  fs.copyFileSync(icon512Src, path.join(ICONS_DIR, '512x512.png'));
+
+  if (fs.existsSync(icon192Src)) {
+    fs.copyFileSync(icon192Src, path.join(ICONS_DIR, '192x192.png'));
+  }
+
+  const im = findImageMagick();
+  if (im) {
+    try {
+      execFileSync(im, [icon512Src, '-resize', '256x256!', path.join(ICONS_DIR, '256x256.png')]);
+      execFileSync(im, [icon512Src, '-define', 'icon:auto-resize=256,128,64,48,32,16', icoOut]);
+      if (fs.existsSync(icoOut) && fs.existsSync(path.join(ICONS_DIR, '256x256.png'))) {
+        return;
+      }
+    } catch {
+      // fall through to pure-Node generator
+    }
+  }
+
+  // Pure-Node PNG resizing + Vista+ PNG-wrapped ICO (works cleanly on Windows & Linux)
+  try {
+    const decoded = decodeRgbaPng(icon512Src);
+    const png256 = encodeRgbaPng(256, 256, resizeRgbaNearestBilinear(decoded, 256));
+    const png128 = encodeRgbaPng(128, 128, resizeRgbaNearestBilinear(decoded, 128));
+    const png64 = encodeRgbaPng(64, 64, resizeRgbaNearestBilinear(decoded, 64));
+    const png48 = encodeRgbaPng(48, 48, resizeRgbaNearestBilinear(decoded, 48));
+    const png32 = encodeRgbaPng(32, 32, resizeRgbaNearestBilinear(decoded, 32));
+    const png16 = encodeRgbaPng(16, 16, resizeRgbaNearestBilinear(decoded, 16));
+
+    fs.writeFileSync(path.join(ICONS_DIR, '256x256.png'), png256);
+    fs.writeFileSync(path.join(ICONS_DIR, '128x128.png'), png128);
+
+    const icoBuf = buildIcoFromPngBuffers([
+      { size: 256, png: png256 },
+      { size: 128, png: png128 },
+      { size: 64, png: png64 },
+      { size: 48, png: png48 },
+      { size: 32, png: png32 },
+      { size: 16, png: png16 }
+    ]);
+    fs.writeFileSync(icoOut, icoBuf);
+  } catch (err) {
+    console.warn('[prepare-desktop-shell] Pure-Node icon generation fallback:', err?.message || err);
+  }
+}
+
 function main() {
   const rootPkg = readRootPkg();
-  const version = String(rootPkg.version || '2.6.4');
+  const version = String(rootPkg.version || '2.7.0');
   const siteUrl = resolveSiteUrl(process.env.SITE_URL);
   const targetOrigin = siteUrl.origin;
   const startUrl = siteUrl.toString();
@@ -43,19 +297,10 @@ function main() {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(ASSETS_DIR, { recursive: true });
 
-  const iconPngSrc = path.join(ROOT, 'public/assets/icon-512.png');
-  const iconPngOut = path.join(ASSETS_DIR, 'icon.png');
-  if (fs.existsSync(iconPngSrc)) {
-    fs.copyFileSync(iconPngSrc, iconPngOut);
-    const im = findImageMagick();
-    if (im) {
-      try {
-        execFileSync(im, [iconPngSrc, '-define', 'icon:auto-resize=256,128,64,48,32,16', path.join(ASSETS_DIR, 'icon.ico')]);
-      } catch {
-        // fallback cleanly to png icon if ico conversion is unavailable on host
-      }
-    }
-  }
+  prepareDesktopIcons(
+    path.join(ROOT, 'public/assets/icon-512.png'),
+    path.join(ROOT, 'public/assets/icon-192.png')
+  );
 
   const offlineHtml = `<!DOCTYPE html>
 <html lang="pt">
@@ -151,8 +396,8 @@ function createWindow() {
   win.setMenuBarVisibility(false);
   win.loadURL(START_URL);
 
-  win.webContents.on('did-fail-load', (_event, errorCode) => {
-    if (errorCode === -3) return;
+  win.webContents.on('did-fail-load', (_event, errorCode, _errorDescription, _validatedURL, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3) return;
     win.loadFile(path.join(__dirname, 'offline.html')).catch(() => {});
   });
 
@@ -191,13 +436,16 @@ app.on('window-all-closed', () => {
 `;
   fs.writeFileSync(path.join(OUT_DIR, 'main.js'), mainJs);
 
+  const hasIco = fs.existsSync(path.join(ASSETS_DIR, 'icon.ico'));
+
   const pkgJson = {
     name: 'anime-loft-desktop',
     productName: 'Anime Loft',
     version,
     description: 'Anime Loft — Desktop app for Windows, macOS, and Linux.',
     main: 'main.js',
-    author: 'Anime Loft Community',
+    homepage: 'https://loft-anime.vercel.app',
+    author: 'Anime Loft Community <community@animeloft.app>',
     license: 'MIT',
     scripts: {
       start: 'electron .'
@@ -205,42 +453,56 @@ app.on('window-all-closed', () => {
     build: {
       appId: 'app.animeloft.desktop',
       productName: 'Anime Loft',
+      forceCodeSigning: false,
       directories: {
-        output: 'dist'
+        output: 'dist',
+        buildResources: 'build'
       },
       files: ['main.js', 'preload.js', 'offline.html', 'build/**/*'],
       win: {
-        icon: 'build/icon.png',
+        icon: hasIco ? 'build/icon.ico' : 'build/icon.png',
+        signAndEditExecutable: false,
+        verifyUpdateCodeSignature: false,
         target: [
           { target: 'nsis', arch: ['x64'] },
           { target: 'portable', arch: ['x64'] }
-        ],
-        artifactName: 'AnimeLoft-Windows-${target}-${version}.${ext}'
+        ]
       },
       nsis: {
         oneClick: false,
         allowToChangeInstallationDirectory: true,
         createDesktopShortcut: true,
-        createStartMenuShortcut: true
+        createStartMenuShortcut: true,
+        ...(hasIco ? { installerIcon: 'build/icon.ico', uninstallerIcon: 'build/icon.ico' } : {}),
+        artifactName: 'AnimeLoft-Windows-Setup-${version}.${ext}'
+      },
+      portable: {
+        artifactName: 'AnimeLoft-Windows-Portable-${version}.${ext}'
       },
       linux: {
-        icon: 'build/icon.png',
-        category: 'AudioVideo;Video;Player;',
-        target: ['AppImage', 'deb'],
-        artifactName: 'AnimeLoft-Linux-${version}.${ext}'
+        icon: 'build/icons',
+        category: 'AudioVideo',
+        maintainer: 'Anime Loft Community <community@animeloft.app>',
+        vendor: 'Anime Loft',
+        synopsis: 'Anime Loft Desktop App',
+        target: [
+          { target: 'AppImage', arch: ['x64'] },
+          { target: 'deb', arch: ['x64'] }
+        ],
+        artifactName: 'AnimeLoft-Linux-${version}-${arch}.${ext}'
       },
       mac: {
         icon: 'build/icon.png',
         identity: null,
         category: 'public.app-category.entertainment',
         target: ['dmg', 'zip'],
-        artifactName: 'AnimeLoft-macOS-${version}.${ext}'
+        artifactName: 'AnimeLoft-macOS-${version}-${arch}.${ext}'
       }
     }
   };
   fs.writeFileSync(path.join(OUT_DIR, 'package.json'), JSON.stringify(pkgJson, null, 2) + '\n');
 
-  console.log(`[prepare-desktop-shell] Generated Electron desktop shell v${version} for ${startUrl}`);
+  console.log(`[prepare-desktop-shell] Generated Electron desktop shell v${version} (ico=${hasIco}) for ${startUrl}`);
 }
 
 main();

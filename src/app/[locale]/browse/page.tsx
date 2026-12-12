@@ -29,6 +29,9 @@ export default async function BrowsePage({
     tag: isAdultOn ? sanitizeAdultTag(searchParams.tag) || '' : '',
     studio: searchParams.studio || '',
     audio: searchParams.audio === 'dub' || searchParams.audio === 'sub' ? searchParams.audio : '',
+    status: searchParams.status || '',
+    minScore: searchParams.minScore || '',
+    length: searchParams.length || '',
     sort: searchParams.sort || 'POPULARITY_DESC',
     adult: isAdultOn ? '1' : ''
   };
@@ -49,6 +52,9 @@ export default async function BrowsePage({
         tag: value.tag || null,
         studio: value.studio ? Number(value.studio) : null,
         audio: value.audio === 'dub' || value.audio === 'sub' ? value.audio : null,
+        status: value.status || null,
+        minScore: value.minScore ? Number(value.minScore) : null,
+        length: value.length || null,
         sort: value.sort,
         adultOnly: value.adult === '1'
       })
@@ -77,6 +83,14 @@ export default async function BrowsePage({
     value.tag,
     value.genre,
     value.format ? value.format.replace('_', ' ') : null,
+    value.status === 'RELEASING'
+      ? t('statusReleasing')
+      : value.status === 'FINISHED'
+        ? t('statusFinished')
+        : value.status === 'NOT_YET_RELEASED'
+          ? t('statusUpcoming')
+          : null,
+    value.minScore ? `★ ${(Number(value.minScore) / 10).toFixed(1)}+` : null,
     value.year
   ]
     .filter(Boolean)

@@ -1,7 +1,7 @@
 {
   "appId": "app.animeloft.client",
   "appName": "Anime Loft",
-  "webDir": "public",
+  "webDir": "capacitor-www",
   "server": {
     "url": "https://loft-anime.vercel.app/pt",
     "errorPath": "offline.html",
@@ -9,6 +9,7 @@
     "allowNavigation": [
       "loft-anime.vercel.app",
       "*.loft-anime.vercel.app",
+      "animeloft.vercel.app",
       "*.vercel.app",
       "graphql.anilist.co",
       "anilist.co",
@@ -17,7 +18,8 @@
       "kitsu.io",
       "api.jikan.moe",
       "www.youtube.com",
-      "www.youtube-nocookie.com"
+      "www.youtube-nocookie.com",
+      "*.animeloft.vercel.app"
     ]
   },
   "android": {

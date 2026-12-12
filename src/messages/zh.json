@@ -81,7 +81,19 @@
     "audioSub": "字幕版",
     "audioDub": "配音版",
     "hentaiApiActive": "18+ / Hentai API 已启用",
-    "hentaiApiActiveSub": "随 H 筛选器一同解锁 18+ 直连视频流与成人目录。"
+    "hentaiApiActiveSub": "随 H 筛选器一同解锁 18+ 直连视频流与成人目录。",
+    "statusLabel": "状态",
+    "anyStatus": "全部状态",
+    "statusReleasing": "连载中",
+    "statusFinished": "已完结",
+    "statusUpcoming": "即将开播",
+    "minScoreLabel": "最低评分",
+    "anyScore": "不限评分",
+    "lengthLabel": "集数",
+    "anyLength": "不限集数",
+    "lengthShort": "短篇 (1–13集)",
+    "lengthMedium": "中篇 (14–26集)",
+    "lengthLong": "长篇 (27集以上)"
   },
   "search": {
     "title": "搜索",
@@ -89,7 +101,9 @@
     "empty": "在上方搜索栏输入内容。",
     "noResults": "未找到。请检查拼写或尝试日文标题。",
     "retry": "重试",
-    "failed": "无法连接 AniList。"
+    "failed": "无法连接 AniList。",
+    "recentSearches": "最近搜索",
+    "clearRecent": "清除"
   },
   "list": {
     "empty": "还没有收藏。点击任意动漫的心形按钮，它会在这里等你。",
@@ -104,7 +118,9 @@
     "statsAnime": "追番总数",
     "statsEpisodes": "已看集数",
     "statsHours": "观看时长",
-    "statsChapters": "已读章节"
+    "statsChapters": "已读章节",
+    "filterPlaceholder": "筛选列表…",
+    "myRating": "我的评分"
   },
   "settings": {
     "appearance": "外观",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "应用",
       "presetApplied": "视觉预设已应用！",
       "presetInvalid": "无效的预设代码。",
-      "moodPresets": "一键风格预设"
+      "moodPresets": "一键风格预设",
+      "livePreviewTitle": "实时样式预览"
     },
     "holidayLabel": "节日与纪念日特效",
     "holidayDesc": "平安夜23点、跨年烟花与全球节日自动触发，也可随时预览。",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "可选外部 18+ / Hentai API URL",
     "hentaiEndpointSub": "仅在解锁 18+ 模式后显示，用于扩展内置 18+ API（/api/v1/hentai）。",
     "hentaiApiTitle": "内置托管 18+ / Hentai API (v1)",
-    "hentaiApiSub": "仅在解锁 18+ 模式后激活：成人目录与直连播放接口。"
+    "hentaiApiSub": "仅在解锁 18+ 模式后激活：成人目录与直连播放接口。",
+    "allReleases": "全部发布版本"
   },
   "player": {
     "prev": "上一集",
@@ -506,7 +524,9 @@
     "episodeActions": "剧集操作",
     "dubLanguages": "可用配音语言",
     "nextUpEp": "下一集 EP {ep}",
-    "filterEpisode": "集数或标题…"
+    "filterEpisode": "集数或标题…",
+    "canonOnly": "仅主线 ({canon}/{total})",
+    "fillerBadge": "原创"
   },
   "actions": {
     "surprise": "随机推荐"
@@ -550,7 +570,9 @@
     "empty": "当天暂无更新安排。",
     "aired": "已播出",
     "epLabel": "第 {ep} 集",
-    "watchEp": "观看"
+    "watchEp": "观看",
+    "myListOnly": "仅我的列表",
+    "myListEmpty": "这一天没有你列表中的番剧更新。"
   },
   "anilistSync": {
     "connect": "使用 AniList 登录",
@@ -764,7 +786,10 @@
     "pageLoadError": "无法加载第 {page} 页。",
     "retryPage": "重新加载",
     "chapterCountShort": "{n}话",
-    "readerBgLabel": "阅读器背景"
+    "readerBgLabel": "阅读器背景",
+    "modeDouble": "双页阅读",
+    "dirRtl": "右→左",
+    "dirLtr": "左→右"
   },
   "footerLegal": "非营利开源前端项目（MIT）。服务器不托管任何视频或漫画文件，所有数据均来自公共 API 与第三方源。",
   "guardian": {

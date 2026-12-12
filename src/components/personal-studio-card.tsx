@@ -163,6 +163,39 @@ export function PersonalStudioCard() {
           </div>
         </div>
 
+        {/* Live Visual Preview Stage */}
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line/15 bg-bg/65 p-3.5">
+          <div className="card-grid w-[92px] shrink-0">
+            <div className="group flex flex-col gap-1.5">
+              <div className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-gradient-to-br from-accent/65 via-surface to-raised p-2">
+                <span className="text-[10px] font-bold text-white/90">TV · 2026</span>
+                <span className="absolute bottom-2 end-2 rounded bg-accent px-1.5 py-0.5 text-[9px] font-bold text-white">
+                  ★ 8.9
+                </span>
+              </div>
+              <h3 className="truncate text-[11px] font-semibold text-text">
+                {pref.nickname.trim() ? `${pref.nickname.trim()} Loft` : 'Anime Loft'}
+              </h3>
+            </div>
+          </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-xs font-semibold text-text">
+              {t('livePreviewTitle')}
+            </p>
+            <p className="text-[11px] leading-relaxed text-muted">
+              {t(`cardStyleOpts.${pref.cardStyle}`)} · {t(`radiusOpts.${pref.radius}`)} · {t(`densityOpts.${pref.density}`)} · {t(`fontStyleOpts.${pref.fontStyle}`)}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex min-h-[28px] items-center rounded-lg bg-accent px-2.5 text-[11px] font-semibold text-white">
+                {t('applyPresetBtn')}
+              </span>
+              <span className="inline-flex min-h-[28px] items-center rounded-lg border border-accent-hi/40 bg-raised px-2.5 text-[11px] font-semibold text-accent-hi">
+                {pref.accentHex || t('accentThemeDefault')}
+              </span>
+            </div>
+          </div>
+        </div>
+
         {/* Nickname */}
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium text-text">{t('nicknameLabel')}</span>

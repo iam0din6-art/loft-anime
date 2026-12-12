@@ -172,6 +172,15 @@ export default async function MangaDetailPage({
               }`}
             />
           )}
+          {manga.coverImage?.color && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-30"
+              style={{
+                background: `radial-gradient(circle at 18% 78%, ${manga.coverImage.color}, transparent 62%)`
+              }}
+            />
+          )}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-bg/45" />
 
           <div className="wrap relative py-8">

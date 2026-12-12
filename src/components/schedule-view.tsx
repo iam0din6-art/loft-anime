@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Clock, Play } from 'lucide-react';
+import { CalendarDays, Clock, Heart, Play } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { CoverImage } from './cover-image';
+import { ANILIST_STATUSES, useAuth } from './auth-provider';
 
 export interface SerializedScheduleItem {
   id: number;
@@ -40,8 +41,24 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
   const locale = useLocale();
   const t = useTranslations('schedule');
   const tTabs = useTranslations('tabs');
+  const { favs, continueMap, anilistLists, localStatuses } = useAuth();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'aired'>('all');
+  const [myListOnly, setMyListOnly] = useState(false);
+
+  const myAnimeIds = useMemo(() => {
+    const ids = new Set<number>();
+    for (const f of favs) ids.add(f.id);
+    for (const k of Object.keys(continueMap)) ids.add(Number(k));
+    for (const entry of Object.values(localStatuses)) {
+      if (entry && entry.status !== 'DROPPED') ids.add(entry.mediaId);
+    }
+    for (const st of ANILIST_STATUSES) {
+      if (st === 'DROPPED') continue;
+      for (const entry of anilistLists[st] ?? []) ids.add(entry.mediaId);
+    }
+    return ids;
+  }, [favs, continueMap, localStatuses, anilistLists]);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 60000);
@@ -72,11 +89,12 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
     const map: Record<string, SerializedScheduleItem[]> = {};
     for (const d of days) map[d.key] = [];
     for (const item of items) {
+      if (myListOnly && !myAnimeIds.has(item.mediaId)) continue;
       const k = dayKey(item.airingAt);
       if (map[k]) map[k].push(item);
     }
     return map;
-  }, [days, items]);
+  }, [days, items, myListOnly, myAnimeIds]);
 
   const dayItems = useMemo(() => grouped[selectedDay] ?? [], [grouped, selectedDay]);
   const activeItems = useMemo(() => {
@@ -126,30 +144,46 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
           })}
         </div>
 
-        {/* All / Upcoming / Aired Filter */}
-        <div className="inline-flex shrink-0 self-start rounded-xl border border-line/20 bg-surface/80 p-1">
-          {(['all', 'upcoming', 'aired'] as const).map((mode) => {
-            const label = mode === 'all' ? tTabs('all') : mode === 'upcoming' ? tTabs('upcoming') : t('aired');
-            return (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setStatusFilter(mode)}
-                className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  statusFilter === mode ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
+        {/* All / Upcoming / Aired + My List Only */}
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <button
+            type="button"
+            onClick={() => setMyListOnly((v) => !v)}
+            aria-pressed={myListOnly}
+            className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
+              myListOnly
+                ? 'border-accent-hi bg-accent text-white shadow-sm'
+                : 'border-line/20 bg-surface/80 text-muted hover:border-accent-hi/50 hover:text-text'
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${myListOnly ? 'fill-current' : 'text-accent-hi'}`} aria-hidden="true" />
+            <span>{t('myListOnly')}</span>
+          </button>
+
+          <div className="inline-flex shrink-0 rounded-xl border border-line/20 bg-surface/80 p-1">
+            {(['all', 'upcoming', 'aired'] as const).map((mode) => {
+              const label = mode === 'all' ? tTabs('all') : mode === 'upcoming' ? tTabs('upcoming') : t('aired');
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setStatusFilter(mode)}
+                  className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors ${
+                    statusFilter === mode ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {!activeItems.length ? (
         <div className="rounded-2xl border border-line/15 bg-surface/60 py-16 text-center text-muted">
           <CalendarDays className="mx-auto mb-3 h-8 w-8 text-accent-hi" aria-hidden="true" />
-          <p>{t('empty')}</p>
+          <p>{myListOnly ? t('myListEmpty') : t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">

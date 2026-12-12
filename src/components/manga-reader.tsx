@@ -138,6 +138,7 @@ export function MangaReader({
   const readerTopRef = useRef<HTMLDivElement>(null);
   const readerViewportRef = useRef<HTMLDivElement>(null);
   const isWebtoonDefault = countryOfOrigin === 'KR' || countryOfOrigin === 'CN';
+  const defaultReadDir: 'rtl' | 'ltr' = isWebtoonDefault ? 'ltr' : 'rtl';
   const [viewMode, setViewMode] = useState<'overview' | 'reader'>(initialChapterId ? 'reader' : 'overview');
 
   const [loadingChapters, setLoadingChapters] = useState(true);
@@ -154,7 +155,8 @@ export function MangaReader({
   const [highPages, setHighPages] = useState<string[]>([]);
   const [saverPages, setSaverPages] = useState<string[]>([]);
   const [highQuality, setHighQuality] = useState(true);
-  const [readerMode, setReaderMode] = useState<'webtoon' | 'single'>(isWebtoonDefault ? 'webtoon' : 'single');
+  const [readerMode, setReaderMode] = useState<'webtoon' | 'single' | 'double'>(isWebtoonDefault ? 'webtoon' : 'single');
+  const [readDir, setReadDir] = useState<'rtl' | 'ltr'>(defaultReadDir);
   const [pageIdx, setPageIdx] = useState(0);
   const [zoomPct, setZoomPct] = useState<number>(100);
   const [brightnessPct, setBrightnessPct] = useState<number>(100);
@@ -162,6 +164,7 @@ export function MangaReader({
   const [scrollReadPct, setScrollReadPct] = useState<number>(0);
   const [failedPageIndexes, setFailedPageIndexes] = useState<Record<number, boolean>>({});
   const [retryPageTokens, setRetryPageTokens] = useState<Record<number, number>>({});
+  const prefetchedChaptersRef = useRef<Set<string>>(new Set());
 
   const [savedProgress, setSavedProgress] = useState<MangaProgressRecord | null>(null);
   const [readChapterIds, setReadChapterIds] = useState<Set<string>>(new Set());
@@ -216,12 +219,16 @@ export function MangaReader({
           zoomPct?: number;
           highQuality?: boolean;
           brightnessPct?: number;
-          readerMode?: 'webtoon' | 'single';
+          readerMode?: 'webtoon' | 'single' | 'double';
+          readDir?: 'rtl' | 'ltr';
           readerBg?: 'obsidian' | 'oled' | 'warm';
         };
         if (typeof p.zoomPct === 'number' && p.zoomPct >= 70 && p.zoomPct <= 145) setZoomPct(p.zoomPct);
         if (typeof p.highQuality === 'boolean') setHighQuality(p.highQuality);
-        if (p.readerMode === 'webtoon' || p.readerMode === 'single') setReaderMode(p.readerMode);
+        if (p.readerMode === 'webtoon' || p.readerMode === 'single' || p.readerMode === 'double') {
+          setReaderMode(p.readerMode);
+        }
+        if (p.readDir === 'rtl' || p.readDir === 'ltr') setReadDir(p.readDir);
         if (p.readerBg === 'obsidian' || p.readerBg === 'oled' || p.readerBg === 'warm') setReaderBg(p.readerBg);
         if (typeof p.brightnessPct === 'number' && p.brightnessPct >= 60 && p.brightnessPct <= 110) {
           setBrightnessPct(p.brightnessPct);
@@ -243,7 +250,8 @@ export function MangaReader({
         zoomPct: number;
         highQuality: boolean;
         brightnessPct: number;
-        readerMode: 'webtoon' | 'single';
+        readerMode: 'webtoon' | 'single' | 'double';
+        readDir: 'rtl' | 'ltr';
         readerBg: 'obsidian' | 'oled' | 'warm';
       }>
     ) => {
@@ -664,9 +672,9 @@ export function MangaReader({
   }, [activeChapter?.id, highQuality]);
 
   useEffect(() => {
-    if (viewMode !== 'reader' || readerMode !== 'single' || pages.length === 0) return;
+    if (viewMode !== 'reader' || readerMode === 'webtoon' || pages.length === 0) return;
     const preloaded: HTMLImageElement[] = [];
-    for (const offset of [1, 2]) {
+    for (const offset of [1, 2, 3]) {
       const nextUrl = pages[pageIdx + offset];
       if (!nextUrl) continue;
       const img = new window.Image();
@@ -709,8 +717,11 @@ export function MangaReader({
 
   const stepPage = useCallback(
     (delta: number) => {
-      if (readerMode !== 'single') return;
-      setPageIdx((idx) => Math.max(0, Math.min(pages.length - 1, idx + delta)));
+      if (readerMode === 'webtoon') return;
+      const isSpread =
+        readerMode === 'double' && typeof window !== 'undefined' && window.innerWidth >= 640;
+      const jump = isSpread ? 2 : 1;
+      setPageIdx((idx) => Math.max(0, Math.min(pages.length - 1, idx + delta * jump)));
     },
     [readerMode, pages.length]
   );
@@ -724,19 +735,20 @@ export function MangaReader({
         closeReaderToChapters();
         return;
       }
-      if (readerMode === 'single') {
-        if (e.key === 'ArrowRight') stepPage(1);
-        else if (e.key === 'ArrowLeft') stepPage(-1);
+      if (readerMode !== 'webtoon') {
+        if (e.key === 'ArrowRight') stepPage(readDir === 'rtl' ? -1 : 1);
+        else if (e.key === 'ArrowLeft') stepPage(readDir === 'rtl' ? 1 : -1);
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [viewMode, readerMode, stepPage, closeReaderToChapters]);
+  }, [viewMode, readerMode, readDir, stepPage, closeReaderToChapters]);
 
   useEffect(() => {
     if (viewMode !== 'reader') return;
-    if (readerMode === 'single') {
-      const pct = pages.length > 0 ? Math.round(((pageIdx + 1) / pages.length) * 100) : 0;
+    if (readerMode !== 'webtoon') {
+      const lastVisible = readerMode === 'double' ? Math.min(pages.length, pageIdx + 2) : pageIdx + 1;
+      const pct = pages.length > 0 ? Math.min(100, Math.round((lastVisible / pages.length) * 100)) : 0;
       setScrollReadPct(pct);
       return;
     }
@@ -764,6 +776,35 @@ export function MangaReader({
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [viewMode, readerMode, pageIdx, pages.length, activeChapter?.id]);
+
+  // Silent prefetch for next chapter once reader passes 75% progress
+  useEffect(() => {
+    if (viewMode !== 'reader' || !nextChapter?.id || scrollReadPct < 75) return;
+    if (prefetchedChaptersRef.current.has(nextChapter.id)) return;
+    prefetchedChaptersRef.current.add(nextChapter.id);
+
+    let alive = true;
+    fetch(`/api/v1/manga/chapter/${encodeURIComponent(nextChapter.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { pages?: string[]; dataSaverPages?: string[] } | null) => {
+        if (!alive || !d) return;
+        const list = highQuality && Array.isArray(d.pages) && d.pages.length
+          ? d.pages
+          : Array.isArray(d.dataSaverPages)
+            ? d.dataSaverPages
+            : [];
+        for (const src of list.slice(0, 2)) {
+          const img = new window.Image();
+          img.referrerPolicy = 'no-referrer';
+          img.src = src;
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      alive = false;
+    };
+  }, [viewMode, nextChapter?.id, scrollReadPct, highQuality]);
 
   const updateBrightness = useCallback(
     (nextVal: number) => {
@@ -1234,8 +1275,8 @@ export function MangaReader({
                 {activeChapter ? t('chapterNum', { ch: activeChapter.chapter }) : mangaTitle}
               </span>
               <span>
-                {readerMode === 'single' && pages.length > 0
-                  ? `${pageIdx + 1} / ${pages.length} · ${scrollReadPct}%`
+                {readerMode !== 'webtoon' && pages.length > 0
+                  ? `${pageIdx + 1}${readerMode === 'double' && pageIdx + 1 < pages.length ? `–${pageIdx + 2}` : ''} / ${pages.length} · ${scrollReadPct}%`
                   : `${scrollReadPct}%`}
               </span>
             </div>
@@ -1370,10 +1411,37 @@ export function MangaReader({
                     readerMode === 'single' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
-                  <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('modePaged')}</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReaderMode('double');
+                    saveReaderPref({ readerMode: 'double' });
+                  }}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                    readerMode === 'double' ? 'bg-accent text-white' : 'text-muted hover:text-text'
+                  }`}
+                >
+                  <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('modeDouble')}</span>
+                </button>
               </div>
+
+              {readerMode !== 'webtoon' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextDir = readDir === 'rtl' ? 'ltr' : 'rtl';
+                    setReadDir(nextDir);
+                    saveReaderPref({ readDir: nextDir });
+                  }}
+                  className="inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-xl border border-line/20 bg-raised px-2.5 font-mono text-xs font-bold text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi"
+                >
+                  {readDir === 'rtl' ? t('dirRtl') : t('dirLtr')}
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1597,12 +1665,66 @@ export function MangaReader({
                   onClick={(e) => {
                     const rect = e.currentTarget.getBoundingClientRect();
                     const ratio = (e.clientX - rect.left) / rect.width;
-                    stepPage(ratio < 0.4 ? -1 : 1);
+                    if (readDir === 'rtl') {
+                      stepPage(ratio < 0.5 ? 1 : -1);
+                    } else {
+                      stepPage(ratio < 0.4 ? -1 : 1);
+                    }
                   }}
                   className="mx-auto cursor-pointer select-none"
-                  style={{ maxWidth: `${Math.round((zoomPct / 100) * 900)}px` }}
+                  style={{
+                    maxWidth: `${Math.round((zoomPct / 100) * (readerMode === 'double' ? 1240 : 900))}px`
+                  }}
                 >
-                  {failedPageIndexes[pageIdx] ? (
+                  {readerMode === 'double' ? (
+                    <div
+                      className={`flex items-center justify-center gap-2 ${
+                        readDir === 'rtl' ? 'sm:flex-row-reverse' : 'sm:flex-row'
+                      }`}
+                    >
+                      {[pageIdx, pageIdx + 1]
+                        .filter((idx) => idx < pages.length)
+                        .map((idx, pos) => (
+                          <div
+                            key={`${activeChapter?.id}-dbl-${idx}-${retryPageTokens[idx] || 0}`}
+                            className={`flex min-w-0 flex-1 justify-center ${
+                              pos === 1 ? 'hidden sm:flex' : ''
+                            }`}
+                          >
+                            {failedPageIndexes[idx] ? (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex min-h-[360px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-line/20 bg-[#0a0c14] p-6 text-center text-white/80"
+                              >
+                                <p className="text-sm font-medium text-white/75">
+                                  {t('pageLoadError', { page: idx + 1 })}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    retryFailedPage(idx);
+                                  }}
+                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{t('retryPage')}</span>
+                                </button>
+                              </div>
+                            ) : (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={withRetryToken(pages[idx], idx)}
+                                alt={`${mangaTitle} — ${idx + 1}`}
+                                referrerPolicy="no-referrer"
+                                onError={() => setFailedPageIndexes((prev) => ({ ...prev, [idx]: true }))}
+                                className="max-h-[84vh] w-auto rounded-lg object-contain shadow-2xl"
+                              />
+                            )}
+                          </div>
+                        ))}
+                    </div>
+                  ) : failedPageIndexes[pageIdx] ? (
                     <div
                       onClick={(e) => e.stopPropagation()}
                       className="mx-auto flex min-h-[380px] max-w-lg flex-col items-center justify-center gap-3 rounded-xl border border-line/20 bg-[#0a0c14] p-6 text-center text-white/80"
@@ -1646,11 +1768,16 @@ export function MangaReader({
                     <span>{t('prevPageBtn')}</span>
                   </button>
                   <span className="text-xs font-bold tabular-nums text-white/85">
-                    {pageIdx + 1} / {pages.length}
+                    {pageIdx + 1}
+                    {readerMode === 'double' && pageIdx + 1 < pages.length ? `–${pageIdx + 2}` : ''} / {pages.length}
                   </span>
                   <button
                     type="button"
-                    disabled={pageIdx >= pages.length - 1}
+                    disabled={
+                      readerMode === 'double'
+                        ? pageIdx + 2 >= pages.length
+                        : pageIdx >= pages.length - 1
+                    }
                     onClick={() => stepPage(1)}
                     className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi disabled:opacity-35"
                   >

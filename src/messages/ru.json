@@ -81,7 +81,19 @@
     "audioSub": "Субтитры",
     "audioDub": "Дубляж",
     "hentaiApiActive": "API 18+ / Hentai активно",
-    "hentaiApiActiveSub": "Прямые потоки 18+ и взрослый каталог открываются вместе с фильтром H."
+    "hentaiApiActiveSub": "Прямые потоки 18+ и взрослый каталог открываются вместе с фильтром H.",
+    "statusLabel": "Статус",
+    "anyStatus": "Все статусы",
+    "statusReleasing": "Выходит",
+    "statusFinished": "Завершён",
+    "statusUpcoming": "Анонс",
+    "minScoreLabel": "Мин. рейтинг",
+    "anyScore": "Любой рейтинг",
+    "lengthLabel": "Длина",
+    "anyLength": "Любая длина",
+    "lengthShort": "Короткие (1–13)",
+    "lengthMedium": "Средние (14–26)",
+    "lengthLong": "Длинные (27+)"
   },
   "search": {
     "title": "Поиск",
@@ -89,7 +101,9 @@
     "empty": "Введите запрос в строку поиска выше.",
     "noResults": "Ничего не найдено. Проверьте написание или попробуйте японское название.",
     "retry": "Повторить",
-    "failed": "Не удалось связаться с AniList."
+    "failed": "Не удалось связаться с AniList.",
+    "recentSearches": "Недавние запросы",
+    "clearRecent": "Очистить"
   },
   "list": {
     "empty": "Пока нет избранного. Нажмите на сердечко у любого аниме, и оно появится здесь.",
@@ -104,7 +118,9 @@
     "statsAnime": "Аниме в списке",
     "statsEpisodes": "Просмотрено серий",
     "statsHours": "Время просмотра",
-    "statsChapters": "Прочитано глав"
+    "statsChapters": "Прочитано глав",
+    "filterPlaceholder": "Поиск по списку…",
+    "myRating": "Моя оценка"
   },
   "settings": {
     "appearance": "Оформление",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "Применить",
       "presetApplied": "Стиль применён!",
       "presetInvalid": "Некорректный код.",
-      "moodPresets": "Быстрые пресеты стиля"
+      "moodPresets": "Быстрые пресеты стиля",
+      "livePreviewTitle": "Предпросмотр стиля"
     },
     "holidayLabel": "Праздники и события",
     "holidayDesc": "Включается автоматически в сочельник с 23:00, на Новый год и праздники.",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "Внешний URL API 18+ / Hentai (необяз.)",
     "hentaiEndpointSub": "Отображается только при разблокированном 18+. Дополняет встроенный API (/api/v1/hentai).",
     "hentaiApiTitle": "Встроенный API 18+ / Hentai (v1)",
-    "hentaiApiSub": "Активен только в режиме 18+: взрослый каталог и прямые потоки."
+    "hentaiApiSub": "Активен только в режиме 18+: взрослый каталог и прямые потоки.",
+    "allReleases": "Все релизы"
   },
   "player": {
     "prev": "Пред.",
@@ -506,7 +524,9 @@
     "episodeActions": "Действия с серией",
     "dubLanguages": "Доступный дубляж",
     "nextUpEp": "След. EP {ep}",
-    "filterEpisode": "Серия или название…"
+    "filterEpisode": "Серия или название…",
+    "canonOnly": "Только канон ({canon}/{total})",
+    "fillerBadge": "ФИЛЛЕР"
   },
   "actions": {
     "surprise": "Удиви меня"
@@ -550,7 +570,9 @@
     "empty": "На этот день выходов не найдено.",
     "aired": "Вышла",
     "epLabel": "Серия {ep}",
-    "watchEp": "Смотреть"
+    "watchEp": "Смотреть",
+    "myListOnly": "Только мой список",
+    "myListEmpty": "В этот день нет аниме из вашего списка."
   },
   "anilistSync": {
     "connect": "Войти через AniList",
@@ -764,7 +786,10 @@
     "pageLoadError": "Не удалось загрузить страницу {page}.",
     "retryPage": "Повторить",
     "chapterCountShort": "{n} гл.",
-    "readerBgLabel": "Фон читалки"
+    "readerBgLabel": "Фон читалки",
+    "modeDouble": "Разворот (2 стр.)",
+    "dirRtl": "П→Л",
+    "dirLtr": "Л→П"
   },
   "footerLegal": "Некоммерческий open-source интерфейс (MIT). Видео и манга не хранятся на сервере — все данные поступают из публичных API и внешних источников.",
   "guardian": {

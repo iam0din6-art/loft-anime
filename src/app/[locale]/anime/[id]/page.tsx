@@ -20,6 +20,7 @@ import { AnimePeople } from '@/components/anime-people';
 import { AnimeReviews } from '@/components/anime-reviews';
 import { AnimePresenceBridge } from '@/components/discord-presence-tracker';
 import { AnimeDubBadges } from '@/components/anime-dub-badges';
+import { AiringCountdown } from '@/components/airing-countdown';
 
 export const dynamic = 'force-dynamic';
 
@@ -221,6 +222,15 @@ export default async function AnimePage({
         {/* Full-bleed Crunchyroll-style hero banner melting into page background */}
         <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[380px]">
           <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} isAdult={m.isAdult} fallbackTitle={title} loading="eager" preferHighRes={false} className="h-full w-full object-cover" />
+          {m.coverImage.color && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-35"
+              style={{
+                background: `radial-gradient(circle at 20% 80%, ${m.coverImage.color}, transparent 65%)`
+              }}
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/85 to-black/35" />
           <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent" />
         </div>
@@ -260,10 +270,8 @@ export default async function AnimePage({
                   ) : (
                     <span>{studio}</span>
                   ))}
-                {nextEpLabel && (
-                  <span className="rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent-hi">
-                    {nextEpLabel}
-                  </span>
+                {m.nextAiringEpisode && nextEpLabel && (
+                  <AiringCountdown airingAt={m.nextAiringEpisode.airingAt} baseLabel={nextEpLabel} />
                 )}
               </div>
               <AnimeDubBadges

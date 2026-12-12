@@ -39,16 +39,16 @@ Anime Loft is a private, ad-free, open-source platform for watching anime, readi
 
 ## 📦 Download Builds (Android APK & PC Windows / macOS / Linux)
 
-Every push to `main` or manual run of **Actions → Build & Package Shells** compiles ready-to-install packages:
+Every push to `main` or manual run of **Actions → Build & Package Shells** compiles ready-to-install packages and publishes stable **Latest Release** links:
 
-- **Android Mobile & Android TV**: `AnimeLoft-Universal-Mobile-TV.apk`
-- **Windows PC**: `AnimeLoft-Windows-nsis-*.exe` (installer) & `AnimeLoft-Windows-portable-*.exe`
-- **Linux**: `AnimeLoft-Linux-*.AppImage` & `.deb`
-- **macOS**: `AnimeLoft-macOS-*.dmg` & `.zip`
+- **Android Mobile & Android TV**: `AnimeLoft-Universal-Mobile-TV.apk` (`AnimeLoft-v2.7.0-Mobile-TV.apk`)
+- **Windows PC**: `AnimeLoft-Windows-Setup.exe` (installer) & `AnimeLoft-Windows-Portable.exe`
+- **Linux**: `AnimeLoft-Linux.AppImage` & `AnimeLoft-Linux.deb`
+- **macOS**: `AnimeLoft-macOS.dmg`
 
 **Automatic GitHub Releases & Direct Downloads:**
 1. Every push to `main`, manual run of **Actions → Build & Package Shells**, or `v*` tag build compiles all packages and automatically publishes/updates the latest public **GitHub Release** under **Releases** (plus workflow **Artifacts**).
-2. Open your repository's **Releases** page to download the `.apk`, `.exe`, `.dmg`, `.AppImage`, or `.deb` directly—no local Android SDK or Electron toolchain required.
+2. Download directly from **Settings → Apps & Devices** inside the app or from the repository's **Releases** page — no local Android SDK or Electron toolchain required.
 
 ---
 

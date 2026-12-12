@@ -25,6 +25,9 @@ export interface FilterState {
   tag?: string;
   studio: string;
   audio?: string;
+  status?: string;
+  minScore?: string;
+  length?: string;
   sort: string;
   adult?: string;
 }
@@ -69,6 +72,9 @@ export function FilterBar({
       value.tag ||
       value.studio ||
       value.audio ||
+      value.status ||
+      value.minScore ||
+      value.length ||
       value.adult === '1' ||
       (value.sort && value.sort !== 'POPULARITY_DESC')
   );
@@ -347,6 +353,42 @@ export function FilterBar({
                   {ts(SORT_KEYS[s])}
                 </option>
               ))}
+            </select>
+          </label>
+        </div>
+
+        {/* Compact Precision Row: Status, Minimum Score, Episode Length */}
+        <div className="grid grid-cols-1 gap-3 border-t border-line/10 pt-3 sm:grid-cols-3">
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('statusLabel')}</span>
+            <select value={value.status || ''} onChange={(e) => update({ status: e.target.value })} className={field}>
+              <option value="">{t('anyStatus')}</option>
+              <option value="RELEASING">{t('statusReleasing')}</option>
+              <option value="FINISHED">{t('statusFinished')}</option>
+              <option value="NOT_YET_RELEASED">{t('statusUpcoming')}</option>
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('minScoreLabel')}</span>
+            <select value={value.minScore || ''} onChange={(e) => update({ minScore: e.target.value })} className={field}>
+              <option value="">{t('anyScore')}</option>
+              <option value="60">★ 6.0+</option>
+              <option value="70">★ 7.0+</option>
+              <option value="75">★ 7.5+</option>
+              <option value="80">★ 8.0+</option>
+              <option value="85">★ 8.5+</option>
+              <option value="90">★ 9.0+</option>
+            </select>
+          </label>
+
+          <label className="space-y-1.5">
+            <span className={labelCls}>{t('lengthLabel')}</span>
+            <select value={value.length || ''} onChange={(e) => update({ length: e.target.value })} className={field}>
+              <option value="">{t('anyLength')}</option>
+              <option value="short">{t('lengthShort')}</option>
+              <option value="medium">{t('lengthMedium')}</option>
+              <option value="long">{t('lengthLong')}</option>
             </select>
           </label>
         </div>

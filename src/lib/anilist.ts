@@ -61,6 +61,8 @@ import { sanitizeAdultTag } from './studios';
 const ALLOWED_ANIME_FORMATS = new Set(['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT', 'MUSIC']);
 const ALLOWED_MANGA_FORMATS = new Set(['MANGA', 'ONE_SHOT', 'NOVEL']);
 const ALLOWED_SEASONS = new Set(['WINTER', 'SPRING', 'SUMMER', 'FALL']);
+const ALLOWED_ANIME_STATUSES = new Set(['RELEASING', 'FINISHED', 'NOT_YET_RELEASED']);
+const ALLOWED_LENGTHS = new Set(['short', 'medium', 'long']);
 const ALLOWED_SORTS = new Set([
   'POPULARITY_DESC',
   'TRENDING_DESC',
@@ -412,6 +414,9 @@ export interface BrowseVars {
   search?: string | null;
   studio?: number | null;
   audio?: 'sub' | 'dub' | null;
+  status?: string | null;
+  minScore?: number | null;
+  length?: string | null;
   sort?: string;
   adultOnly?: boolean;
 }
@@ -422,11 +427,26 @@ export interface BrowseResult {
   total: number;
 }
 
+function matchesLength(episodes: number | null, length: string | null): boolean {
+  if (!length) return true;
+  if (episodes == null) return false;
+  if (length === 'short') return episodes <= 13;
+  if (length === 'medium') return episodes >= 14 && episodes <= 26;
+  if (length === 'long') return episodes >= 27;
+  return true;
+}
+
 export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   const clause = adultClause();
   const allowAdult = clause === '';
   const cleanFormat = vars.format && ALLOWED_ANIME_FORMATS.has(vars.format) ? vars.format : null;
   const cleanSeason = vars.season && ALLOWED_SEASONS.has(vars.season) ? vars.season : null;
+  const cleanStatus = vars.status && ALLOWED_ANIME_STATUSES.has(vars.status) ? vars.status : null;
+  const cleanLength = vars.length && ALLOWED_LENGTHS.has(vars.length) ? vars.length : null;
+  const cleanMinScore =
+    typeof vars.minScore === 'number' && Number.isFinite(vars.minScore) && vars.minScore >= 50 && vars.minScore <= 95
+      ? Math.round(vars.minScore)
+      : null;
   const cleanSort = vars.sort && ALLOWED_SORTS.has(vars.sort) ? vars.sort : 'POPULARITY_DESC';
   const cleanTag = allowAdult && vars.adultOnly ? sanitizeAdultTag(vars.tag) : null;
   const validYear =
@@ -439,6 +459,9 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     page: Math.max(1, vars.page ?? 1),
     format: cleanFormat,
     season: cleanSeason,
+    status: cleanStatus,
+    minScore: cleanMinScore,
+    length: cleanLength,
     sort: cleanSort,
     tag: cleanTag,
     year: validYear
@@ -483,6 +506,9 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         if (seen.has(m.id)) return false;
         seen.add(m.id);
         if (cleanFormat && m.format !== cleanFormat) return false;
+        if (cleanStatus && m.status !== cleanStatus) return false;
+        if (cleanMinScore && (m.averageScore ?? 0) < cleanMinScore) return false;
+        if (cleanLength && !matchesLength(m.episodes, cleanLength)) return false;
         if (validYear && m.seasonYear !== validYear) return false;
         if (cleanSeason && m.season !== cleanSeason) return false;
         if (normalizedVars.genre && !m.genres?.includes(normalizedVars.genre)) return false;
@@ -568,6 +594,8 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
           if (vars.season) extraArgs.push(`season: ${vars.season}`);
           if (vars.year) extraArgs.push(`seasonYear: ${vars.year}`);
           if (vars.format) extraArgs.push(`format: ${vars.format}`);
+          if (cleanStatus) extraArgs.push(`status: ${cleanStatus}`);
+          if (cleanMinScore) extraArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
           if (vars.genre) extraArgs.push(`genre: ${JSON.stringify(vars.genre)}`);
           if (clause) extraArgs.push(clause);
           else if (vars.adultOnly) extraArgs.push('isAdult: true');
@@ -581,7 +609,9 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
             { ids }
           );
           const byId = new Map((alData.Page?.media || []).map((m) => [m.id, m]));
-          let media = ids.map((id) => byId.get(id)).filter((m): m is Media => Boolean(m));
+          let media = ids
+            .map((id) => byId.get(id))
+            .filter((m): m is Media => Boolean(m && matchesLength(m.episodes, cleanLength)));
           if (vars.sort === 'SCORE_DESC') {
             media = [...media].sort((a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0));
           } else if (vars.sort === 'START_DATE_DESC') {
@@ -605,6 +635,15 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   if (cleanSeason) args.push(`season: ${cleanSeason}`);
   if (validYear) args.push(`seasonYear: ${validYear}`);
   if (cleanFormat) args.push(`format: ${cleanFormat}`);
+  if (cleanStatus) args.push(`status: ${cleanStatus}`);
+  if (cleanMinScore) args.push(`averageScore_greater: ${cleanMinScore - 1}`);
+  if (cleanLength === 'short') args.push('episodes_lesser: 14');
+  else if (cleanLength === 'medium') {
+    args.push('episodes_greater: 13');
+    args.push('episodes_lesser: 27');
+  } else if (cleanLength === 'long') {
+    args.push('episodes_greater: 26');
+  }
   if (normalizedVars.genre) args.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
   if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
   if (normalizedVars.search) args.push('search: $search');

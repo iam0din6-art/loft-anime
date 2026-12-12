@@ -81,7 +81,19 @@
     "audioSub": "সাবটাইটেল",
     "audioDub": "ডাবিং",
     "hentaiApiActive": "18+ / Hentai API সক্রিয়",
-    "hentaiApiActiveSub": "H ফিল্টারের সাথে সরাসরি 18+ স্ট্রিম এবং অ্যাডাল্ট ক্যাটালগ চালু আছে।"
+    "hentaiApiActiveSub": "H ফিল্টারের সাথে সরাসরি 18+ স্ট্রিম এবং অ্যাডাল্ট ক্যাটালগ চালু আছে।",
+    "statusLabel": "অবস্থা",
+    "anyStatus": "সব অবস্থা",
+    "statusReleasing": "চলমান",
+    "statusFinished": "সমাপ্ত",
+    "statusUpcoming": "শীঘ্রই আসছে",
+    "minScoreLabel": "সর্বনিম্ন স্কোর",
+    "anyScore": "যেকোনো স্কোর",
+    "lengthLabel": "দৈর্ঘ্য",
+    "anyLength": "যেকোনো দৈর্ঘ্য",
+    "lengthShort": "ছোট (১–১৩ পর্ব)",
+    "lengthMedium": "মাঝারি (১৪–২৬ পর্ব)",
+    "lengthLong": "দীর্ঘ (২৭+ পর্ব)"
   },
   "search": {
     "title": "অনুসন্ধান",
@@ -89,7 +101,9 @@
     "empty": "উপরের সার্চ বারে কিছু লিখুন।",
     "noResults": "কিছু পাওয়া যায়নি। বানান যাচক করুন বা জাপানি শিরোনাম চেষ্টা করুন।",
     "retry": "আবার চেষ্টা করুন",
-    "failed": "AniList-এ পৌঁছানো যায়নি।"
+    "failed": "AniList-এ পৌঁছানো যায়নি।",
+    "recentSearches": "সাম্প্রতিক অনুসন্ধান",
+    "clearRecent": "মুছুন"
   },
   "list": {
     "empty": "এখনো কোনো প্রিয় নেই। যেকোনো অ্যানিমের হার্টে ট্যাপ করুন, এটি এখানে আপনার অপেক্ষা করবে।",
@@ -104,7 +118,9 @@
     "statsAnime": "তালিকায় অ্যানিমে",
     "statsEpisodes": "দেখা পর্ব",
     "statsHours": "দেখার সময়",
-    "statsChapters": "পড়া অধ্যায়"
+    "statsChapters": "পড়া অধ্যায়",
+    "filterPlaceholder": "তালিকা খুঁজুন…",
+    "myRating": "আমার রেটিং"
   },
   "settings": {
     "appearance": "চেহারা",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "প্রয়োগ করুন",
       "presetApplied": "স্টাইল প্রয়োগ হয়েছে!",
       "presetInvalid": "অবৈধ কোড।",
-      "moodPresets": "১-ক্লিক স্টাইল প্রিসেট"
+      "moodPresets": "১-ক্লিক স্টাইল প্রিসেট",
+      "livePreviewTitle": "লাইভ স্টাইল প্রিভিউ"
     },
     "holidayLabel": "উৎসব ও বিশেষ দিন",
     "holidayDesc": "২৪ ডিসেম্বর রাত ১১টা, নববর্ষ ও উৎসবে স্বয়ংক্রিয়ভাবে চালু হয়।",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "ঐচ্ছিক বাহ্যিক 18+ / Hentai API URL",
     "hentaiEndpointSub": "শুধুমাত্র 18+ মোড আনলক থাকলে দেখা যায়। বিল্ট-ইন 18+ API (/api/v1/hentai) এর সাথে কাজ করে।",
     "hentaiApiTitle": "হোস্টেড 18+ / Hentai API (v1)",
-    "hentaiApiSub": "শুধুমাত্র 18+ আনলক থাকলে সক্রিয়: অ্যাডাল্ট ক্যাটালগ ও ডাইরেক্ট স্ট্রিম।"
+    "hentaiApiSub": "শুধুমাত্র 18+ আনলক থাকলে সক্রিয়: অ্যাডাল্ট ক্যাটালগ ও ডাইরেক্ট স্ট্রিম।",
+    "allReleases": "সব রিলিজ"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -506,7 +524,9 @@
     "episodeActions": "পর্বের অপশন",
     "dubLanguages": "উপলব্ধ ডাব ভাষা",
     "nextUpEp": "পরবর্তী EP {ep}",
-    "filterEpisode": "EP # বা শিরোনাম…"
+    "filterEpisode": "EP # বা শিরোনাম…",
+    "canonOnly": "শুধু মূল গল্প ({canon}/{total})",
+    "fillerBadge": "ফিলার"
   },
   "actions": {
     "surprise": "আমাকে অবাক করো"
@@ -550,7 +570,9 @@
     "empty": "এই দিনের জন্য কোনো পর্ব পাওয়া যায়নি।",
     "aired": "প্রচারিত",
     "epLabel": "EP {ep}",
-    "watchEp": "দেখুন"
+    "watchEp": "দেখুন",
+    "myListOnly": "শুধু আমার তালিকা",
+    "myListEmpty": "এই দিনে আপনার তালিকার কোনো অ্যানিমে সম্প্রচার হচ্ছে না।"
   },
   "anilistSync": {
     "connect": "AniList দিয়ে সাইন ইন",
@@ -764,7 +786,10 @@
     "pageLoadError": "পৃষ্ঠা {page} লোড করা যায়নি।",
     "retryPage": "আবার চেষ্টা করুন",
     "chapterCountShort": "{n} অ.",
-    "readerBgLabel": "রিডার ব্যাকড্রপ"
+    "readerBgLabel": "রিডার ব্যাকড্রপ",
+    "modeDouble": "ডাবল পেজ",
+    "dirRtl": "ডান→বাম",
+    "dirLtr": "বাম→ডান"
   },
   "footerLegal": "অলাভজনক ওপেন-সোর্স ইন্টারফেস (MIT)। আমাদের সার্ভারে কোনো ভিডিও বা মাঙ্গা ফাইল হোস্ট করা হয় না — সব ডেটা পাবলিক API থেকে আসে।",
   "guardian": {

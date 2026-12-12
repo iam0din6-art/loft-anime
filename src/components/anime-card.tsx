@@ -22,8 +22,15 @@ export function AnimeCard({
   return (
     <div className="group relative flex min-w-0 flex-col gap-2">
       <div
-        className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-focus-within:-translate-y-1 group-hover:shadow-[0_18px_40px_rgb(var(--c-accent)/0.22)] md:rounded-2xl"
-        style={media.coverImage.color ? { backgroundColor: media.coverImage.color } : undefined}
+        className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-focus-within:-translate-y-1 group-hover:shadow-[0_18px_40px_var(--card-aura,rgb(var(--c-accent)/0.22))] md:rounded-2xl"
+        style={
+          media.coverImage.color
+            ? ({
+                backgroundColor: media.coverImage.color,
+                '--card-aura': `${media.coverImage.color}48`
+              } as React.CSSProperties)
+            : undefined
+        }
       >
         <Link
           href={`/anime/${media.id}`}

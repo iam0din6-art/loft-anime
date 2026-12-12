@@ -81,7 +81,19 @@
     "audioSub": "자막",
     "audioDub": "더빙",
     "hentaiApiActive": "18+ / Hentai API 활성",
-    "hentaiApiActiveSub": "H 필터와 함께 18+ 다이렉트 스트림 및 성인 카탈로그가 활성화됩니다."
+    "hentaiApiActiveSub": "H 필터와 함께 18+ 다이렉트 스트림 및 성인 카탈로그가 활성화됩니다.",
+    "statusLabel": "방영 상태",
+    "anyStatus": "전체",
+    "statusReleasing": "방영 중",
+    "statusFinished": "완결",
+    "statusUpcoming": "방영 예정",
+    "minScoreLabel": "최소 평점",
+    "anyScore": "전체 평점",
+    "lengthLabel": "분량",
+    "anyLength": "전체 분량",
+    "lengthShort": "단편 (1–13화)",
+    "lengthMedium": "중편 (14–26화)",
+    "lengthLong": "장편 (27화 이상)"
   },
   "search": {
     "title": "검색",
@@ -89,7 +101,9 @@
     "empty": "위 검색창에 제목을 입력하세요.",
     "noResults": "검색 결과가 없습니다. 철자나 일본어·영어 제목을 확인하세요.",
     "retry": "다시 시도",
-    "failed": "AniList에 연결할 수 없습니다."
+    "failed": "AniList에 연결할 수 없습니다.",
+    "recentSearches": "최근 검색",
+    "clearRecent": "지우기"
   },
   "list": {
     "empty": "즐겨찾기가 아직 없습니다. 작품의 하트를 누르면 여기에 저장됩니다.",
@@ -104,7 +118,9 @@
     "statsAnime": "등록된 애니",
     "statsEpisodes": "시청 에피소드",
     "statsHours": "시청 시간",
-    "statsChapters": "읽은 챕터"
+    "statsChapters": "읽은 챕터",
+    "filterPlaceholder": "목록 검색…",
+    "myRating": "내 평점"
   },
   "settings": {
     "appearance": "화면 스타일",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "적용",
       "presetApplied": "스타일이 적용되었습니다!",
       "presetInvalid": "올바르지 않은 코드입니다.",
-      "moodPresets": "원클릭 스타일 프리셋"
+      "moodPresets": "원클릭 스타일 프리셋",
+      "livePreviewTitle": "실시간 스타일 미리보기"
     },
     "holidayLabel": "기념일 및 시즌 이벤트",
     "holidayDesc": "12월 24일 23시, 새해 및 주요 기념일에 자동 실행됩니다.",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "선택적 외부 18+ / Hentai API URL",
     "hentaiEndpointSub": "18+ 잠금 해제 시에만 표시됩니다. 내장 18+ API(/api/v1/hentai)를 보완합니다.",
     "hentaiApiTitle": "호스팅 18+ / Hentai API (v1)",
-    "hentaiApiSub": "18+ 모드 해제 시에만 작동: 성인 카탈로그 및 통합 직접 스트림."
+    "hentaiApiSub": "18+ 모드 해제 시에만 작동: 성인 카탈로그 및 통합 직접 스트림.",
+    "allReleases": "모든 릴리스"
   },
   "player": {
     "prev": "이전화",
@@ -506,7 +524,9 @@
     "episodeActions": "에피소드 메뉴",
     "dubLanguages": "지원 더빙 언어",
     "nextUpEp": "다음 EP {ep}",
-    "filterEpisode": "회차 또는 제목…"
+    "filterEpisode": "회차 또는 제목…",
+    "canonOnly": "원작 에피만 ({canon}/{total})",
+    "fillerBadge": "필러"
   },
   "actions": {
     "surprise": "랜덤 추천"
@@ -550,7 +570,9 @@
     "empty": "이 날짜에 예정된 에피소드가 없습니다.",
     "aired": "방영됨",
     "epLabel": "{ep}화",
-    "watchEp": "보기"
+    "watchEp": "보기",
+    "myListOnly": "내 목록만",
+    "myListEmpty": "이 날 방영하는 내 목록의 애니가 없습니다."
   },
   "anilistSync": {
     "connect": "AniList 로그인",
@@ -764,7 +786,10 @@
     "pageLoadError": "{page}페이지를 불러오지 못했습니다.",
     "retryPage": "다시 시도",
     "chapterCountShort": "{n}화",
-    "readerBgLabel": "리더 배경색"
+    "readerBgLabel": "리더 배경색",
+    "modeDouble": "양면 보기",
+    "dirRtl": "오른쪽→왼쪽",
+    "dirLtr": "왼쪽→오른쪽"
   },
   "footerLegal": "비영리 오픈소스 인터페이스(MIT). 서버에 영상이나 만화 파일을 저장하지 않으며 공개 API와 외부 소스를 연결합니다.",
   "guardian": {

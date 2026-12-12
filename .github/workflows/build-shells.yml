@@ -207,13 +207,13 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Generate Windows icon on Linux/Windows when ImageMagick is present
-        if: matrix.os != 'macos-latest'
+      - name: Install Linux packaging dependencies
+        if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
-            sudo apt-get update && sudo apt-get install -y imagemagick
-          fi
+          sudo apt-get update
+          sudo apt-get install -y imagemagick squashfs-tools rpm || true
+          sudo apt-get install -y libfuse2t64 || sudo apt-get install -y libfuse2 || true
 
       - name: Prepare Electron desktop shell
         shell: bash
@@ -229,13 +229,33 @@ jobs:
       - name: Package ${{ matrix.label }}
         working-directory: .desktop-shell
         shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          APPIMAGE_EXTRACT_AND_RUN: '1'
         run: npx electron-builder ${{ matrix.target_flag }} --publish never
 
-      - name: Stage desktop installers
+      - name: Stage desktop installers & latest aliases
         shell: bash
         run: |
           mkdir -p dist-desktop
           find .desktop-shell/dist -maxdepth 1 -type f \( -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' -o -name '*.zip' \) -exec cp {} dist-desktop/ \;
+
+          # Stable unversioned aliases so Settings -> Downloads always point to /releases/latest/download/...
+          WIN_SETUP="$(find dist-desktop -maxdepth 1 -type f -name 'AnimeLoft-Windows-Setup-*.exe' | head -n 1)"
+          [ -n "$WIN_SETUP" ] && cp -f "$WIN_SETUP" dist-desktop/AnimeLoft-Windows-Setup.exe || true
+
+          WIN_PORT="$(find dist-desktop -maxdepth 1 -type f -name 'AnimeLoft-Windows-Portable-*.exe' | head -n 1)"
+          [ -n "$WIN_PORT" ] && cp -f "$WIN_PORT" dist-desktop/AnimeLoft-Windows-Portable.exe || true
+
+          LIN_APPIMAGE="$(find dist-desktop -maxdepth 1 -type f -name 'AnimeLoft-Linux-*.AppImage' | head -n 1)"
+          [ -n "$LIN_APPIMAGE" ] && cp -f "$LIN_APPIMAGE" dist-desktop/AnimeLoft-Linux.AppImage || true
+
+          LIN_DEB="$(find dist-desktop -maxdepth 1 -type f -name 'AnimeLoft-Linux-*.deb' | head -n 1)"
+          [ -n "$LIN_DEB" ] && cp -f "$LIN_DEB" dist-desktop/AnimeLoft-Linux.deb || true
+
+          MAC_DMG="$(find dist-desktop -maxdepth 1 -type f -name 'AnimeLoft-macOS-*.dmg' | head -n 1)"
+          [ -n "$MAC_DMG" ] && cp -f "$MAC_DMG" dist-desktop/AnimeLoft-macOS.dmg || true
+
           ls -lh dist-desktop/
 
       - name: Upload ${{ matrix.label }} artifact
@@ -247,9 +267,10 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release (APK + PC Desktop)
-    needs: [package-android-apk, package-desktop]
+    needs: [verify-web, package-android-apk, package-desktop]
     if: >-
       always() &&
+      needs.verify-web.result == 'success' &&
       (needs.package-android-apk.result == 'success' || needs.package-desktop.result == 'success') &&
       (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
@@ -268,6 +289,11 @@ jobs:
           mkdir -p release-files
           find collected-artifacts -type f \( -name '*.apk' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' -o -name '*.zip' \) -exec cp -f {} release-files/ \;
           ls -lh release-files/
+          if [ -z "$(ls -A release-files)" ]; then
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          fi
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
           else
@@ -277,6 +303,7 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Publish or update GitHub Release
+        if: steps.rel.outputs.has_files == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.rel.outputs.tag }}

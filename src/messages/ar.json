@@ -81,7 +81,19 @@
     "audioSub": "مترجم",
     "audioDub": "مدبلج",
     "hentaiApiActive": "واجهة +18 / Hentai مفعّلة",
-    "hentaiApiActiveSub": "تظهر روابط البث المباشر +18 وكتالوج البالغين مع فلتر H فقط."
+    "hentaiApiActiveSub": "تظهر روابط البث المباشر +18 وكتالوج البالغين مع فلتر H فقط.",
+    "statusLabel": "الحالة",
+    "anyStatus": "جميع الحالات",
+    "statusReleasing": "يُعرض حالياً",
+    "statusFinished": "مكتمل",
+    "statusUpcoming": "قادم",
+    "minScoreLabel": "أدنى تقييم",
+    "anyScore": "أي تقييم",
+    "lengthLabel": "الطول",
+    "anyLength": "أي طول",
+    "lengthShort": "قصير (1–13)",
+    "lengthMedium": "متوسط (14–26)",
+    "lengthLong": "طويل (27+)"
   },
   "search": {
     "title": "بحث",
@@ -89,7 +101,9 @@
     "empty": "اكتب شيئًا في شريط البحث أعلاه.",
     "noResults": "لم يتم العثور على شيء. تحقق من الإملاء أو جرب العنوان الياباني.",
     "retry": "حاول مرة أخرى",
-    "failed": "تعذر الوصول إلى AniList."
+    "failed": "تعذر الوصول إلى AniList.",
+    "recentSearches": "عمليات البحث الأخيرة",
+    "clearRecent": "مسح"
   },
   "list": {
     "empty": "لا توجد مفضلات بعد. اضغط على القلب في أي أنمي وسينتظرك هنا.",
@@ -104,7 +118,9 @@
     "statsAnime": "أنمي في القائمة",
     "statsEpisodes": "حلقات مشاهدة",
     "statsHours": "وقت المشاهدة",
-    "statsChapters": "فصول مقروءة"
+    "statsChapters": "فصول مقروءة",
+    "filterPlaceholder": "تصفية القائمة…",
+    "myRating": "تقييمي"
   },
   "settings": {
     "appearance": "المظهر",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "تطبيق",
       "presetApplied": "تم تطبيق المظهر!",
       "presetInvalid": "رمز غير صالح.",
-      "moodPresets": "قوالب سريعة بنقرة واحدة"
+      "moodPresets": "قوالب سريعة بنقرة واحدة",
+      "livePreviewTitle": "معاينة مباشرة"
     },
     "holidayLabel": "المناسبات والأعياد",
     "holidayDesc": "يعمل تلقائيًا حسب التقويم أو اختر معاينة فورية.",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "رابط واجهة +18 / Hentai خارجي (اختياري)",
     "hentaiEndpointSub": "يظهر فقط عند فتح وضع +18. يُكمّل الواجهة المدمجة (/api/v1/hentai).",
     "hentaiApiTitle": "واجهة +18 / Hentai المستضافة (v1)",
-    "hentaiApiSub": "تعمل فقط عند فتح وضع +18: كتالوج البالغين والبث المباشر المدمج."
+    "hentaiApiSub": "تعمل فقط عند فتح وضع +18: كتالوج البالغين والبث المباشر المدمج.",
+    "allReleases": "كل الإصدارات"
   },
   "player": {
     "prev": "السابق",
@@ -506,7 +524,9 @@
     "episodeActions": "خيارات الحلقة",
     "dubLanguages": "لغات الدبلجة المتاحة",
     "nextUpEp": "التالي EP {ep}",
-    "filterEpisode": "رقم الحلقة أو العنوان…"
+    "filterEpisode": "رقم الحلقة أو العنوان…",
+    "canonOnly": "الحلقات الأصلية فقط ({canon}/{total})",
+    "fillerBadge": "حشو"
   },
   "actions": {
     "surprise": "فاجئني"
@@ -550,7 +570,9 @@
     "empty": "لا توجد حلقات قادمة في هذا اليوم.",
     "aired": "عُرضت",
     "epLabel": "الحلقة {ep}",
-    "watchEp": "مشاهدة"
+    "watchEp": "مشاهدة",
+    "myListOnly": "قائمتي فقط",
+    "myListEmpty": "لا توجد أنميات من قائمتك تُعرض هذا اليوم."
   },
   "anilistSync": {
     "connect": "تسجيل الدخول عبر AniList",
@@ -764,7 +786,10 @@
     "pageLoadError": "تعذر تحميل الصفحة {page}.",
     "retryPage": "إعادة المحاولة",
     "chapterCountShort": "{n} فصل",
-    "readerBgLabel": "خلفية القارئ"
+    "readerBgLabel": "خلفية القارئ",
+    "modeDouble": "صفحتان معاً",
+    "dirRtl": "ي←ش",
+    "dirLtr": "ش←ي"
   },
   "footerLegal": "واجهة مفتوحة المصدر غير ربحية (MIT). لا نستضيف أي ملفات فيديو أو مانجا على خوادمنا — جميع البيانات من واجهات عامة ومصادر خارجية.",
   "guardian": {

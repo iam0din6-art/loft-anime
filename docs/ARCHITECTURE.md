@@ -1,6 +1,6 @@
 # Anime Loft Architecture & Repository Guide
 
-This document describes the layout, API v1 endpoints, player pipelines, 24/7 monitoring (`Loft Guardian`), and packaging workflows for **Anime Loft v2.6.3**.
+This document describes the layout, API v1 endpoints, player pipelines, 24/7 monitoring (`Loft Guardian`), and packaging workflows for **Anime Loft v2.7.0**.
 
 ---
 

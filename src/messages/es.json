@@ -81,7 +81,19 @@
     "audioSub": "Subtitulado",
     "audioDub": "Doblado",
     "hentaiApiActive": "API +18 / Hentai activa",
-    "hentaiApiActiveSub": "Streams directos +18 y catálogo adulto desbloqueados con el filtro H."
+    "hentaiApiActiveSub": "Streams directos +18 y catálogo adulto desbloqueados con el filtro H.",
+    "statusLabel": "Estado",
+    "anyStatus": "Todos los estados",
+    "statusReleasing": "En emisión",
+    "statusFinished": "Finalizado",
+    "statusUpcoming": "Próximamente",
+    "minScoreLabel": "Nota mínima",
+    "anyScore": "Cualquier nota",
+    "lengthLabel": "Duración",
+    "anyLength": "Cualquier duración",
+    "lengthShort": "Corto (1–13 eps)",
+    "lengthMedium": "Medio (14–26 eps)",
+    "lengthLong": "Largo (27+ eps)"
   },
   "search": {
     "title": "Buscar",
@@ -89,7 +101,9 @@
     "empty": "Escribe algo en la barra de búsqueda de arriba.",
     "noResults": "Nada encontrado. Revisa la ortografía o prueba el título en japonés.",
     "retry": "Intentar de nuevo",
-    "failed": "No se pudo conectar con AniList."
+    "failed": "No se pudo conectar con AniList.",
+    "recentSearches": "Búsquedas recientes",
+    "clearRecent": "Limpiar"
   },
   "list": {
     "empty": "Aún no hay favoritos. Toca el corazón de un anime y te esperará aquí.",
@@ -104,7 +118,9 @@
     "statsAnime": "Animes en lista",
     "statsEpisodes": "Episodios vistos",
     "statsHours": "Tiempo visto",
-    "statsChapters": "Capítulos leídos"
+    "statsChapters": "Capítulos leídos",
+    "filterPlaceholder": "Filtrar tu lista…",
+    "myRating": "Mi nota"
   },
   "settings": {
     "appearance": "Apariencia",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "Aplicar",
       "presetApplied": "¡Estilo visual aplicado!",
       "presetInvalid": "Código visual no válido.",
-      "moodPresets": "Estilos rápidos en 1 clic"
+      "moodPresets": "Estilos rápidos en 1 clic",
+      "livePreviewTitle": "Vista previa en vivo"
     },
     "holidayLabel": "Fechas Conmemorativas y Eventos",
     "holidayDesc": "Se activa automáticamente el 24/12 desde las 23h, Año Nuevo y fiestas.",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "URL opcional de API +18 / Hentai externa",
     "hentaiEndpointSub": "Visible solo con el modo +18 desbloqueado. Complementa la API +18 integrada (/api/v1/hentai).",
     "hentaiApiTitle": "API +18 / Hentai Alojada (v1)",
-    "hentaiApiSub": "Activa solo al desbloquear +18: catálogo adulto y streams directos integrados."
+    "hentaiApiSub": "Activa solo al desbloquear +18: catálogo adulto y streams directos integrados.",
+    "allReleases": "Todas las Versiones"
   },
   "player": {
     "prev": "Anterior",
@@ -506,7 +524,9 @@
     "episodeActions": "Acciones del episodio",
     "dubLanguages": "Doblajes disponibles",
     "nextUpEp": "Sig. EP {ep}",
-    "filterEpisode": "EP # o título…"
+    "filterEpisode": "EP # o título…",
+    "canonOnly": "Solo canon ({canon}/{total})",
+    "fillerBadge": "RELLENO"
   },
   "actions": {
     "surprise": "Sorpréndeme"
@@ -550,7 +570,9 @@
     "empty": "No hay estrenos para este día.",
     "aired": "Emitido",
     "epLabel": "EP {ep}",
-    "watchEp": "Ver"
+    "watchEp": "Ver",
+    "myListOnly": "Solo mi lista",
+    "myListEmpty": "Ningún anime de tu lista se emite este día."
   },
   "anilistSync": {
     "connect": "Entrar con AniList",
@@ -764,7 +786,10 @@
     "pageLoadError": "No se pudo cargar la página {page}.",
     "retryPage": "Reintentar página",
     "chapterCountShort": "{n} cap.",
-    "readerBgLabel": "Fondo del lector"
+    "readerBgLabel": "Fondo del lector",
+    "modeDouble": "Página doble",
+    "dirRtl": "D→I",
+    "dirLtr": "I→D"
   },
   "footerLegal": "Interfaz open-source sin fines de lucro (MIT). Cero archivos de video o manga alojados en nuestros servidores — todo proviene de APIs públicas y proveedores externos.",
   "guardian": {

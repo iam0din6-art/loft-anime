@@ -14,6 +14,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { listOfflineEpisodesForAnime } from '@/lib/offline-episodes';
+import { countCanonEpisodes, hasFillerGuide, isFillerEpisode } from '@/lib/fillers';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import type { EpisodeMetaItem } from '@/lib/episodes';
 
@@ -92,9 +93,15 @@ export function AnimeDetailTabs({
   const [epView, setEpView] = useState<'grid' | 'list'>('list');
   const [chunkIdx, setChunkIdx] = useState(0);
   const [epQuery, setEpQuery] = useState('');
+  const [canonOnly, setCanonOnly] = useState(false);
   const [offlineEpSet, setOfflineEpSet] = useState<Set<number>>(new Set());
   const [openMenuEp, setOpenMenuEp] = useState<number | null>(null);
   const menuContainerRef = useRef<HTMLDivElement>(null);
+  const showFillerGuide = useMemo(() => hasFillerGuide(animeId), [animeId]);
+  const canonCount = useMemo(
+    () => (showFillerGuide ? countCanonEpisodes(animeId, maxRenderEps) : maxRenderEps),
+    [showFillerGuide, animeId, maxRenderEps]
+  );
 
   useEffect(() => {
     let active = true;
@@ -144,6 +151,7 @@ export function AnimeDetailTabs({
     if (q) {
       const matched: number[] = [];
       for (let n = 1; n <= maxRenderEps; n++) {
+        if (canonOnly && isFillerEpisode(animeId, n)) continue;
         const metaTitle = episodeMetaMap?.[n]?.title?.toLowerCase() || '';
         if (String(n).includes(q) || (metaTitle && metaTitle.includes(q))) {
           matched.push(n);
@@ -154,10 +162,11 @@ export function AnimeDetailTabs({
     }
     const arr: number[] = [];
     for (let n = activeChunk.start; n <= activeChunk.end; n++) {
+      if (canonOnly && isFillerEpisode(animeId, n)) continue;
       arr.push(n);
     }
     return arr;
-  }, [hasMultipleEps, activeChunk.start, activeChunk.end, epQuery, maxRenderEps, episodeMetaMap]);
+  }, [hasMultipleEps, activeChunk.start, activeChunk.end, epQuery, maxRenderEps, episodeMetaMap, canonOnly, animeId]);
 
   const resumeEp = savedEntry?.ep || anilistProgress;
   const nextToWatchEp =
@@ -223,6 +232,21 @@ export function AnimeDetailTabs({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              {showFillerGuide && (
+                <button
+                  type="button"
+                  onClick={() => setCanonOnly((v) => !v)}
+                  aria-pressed={canonOnly}
+                  className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    canonOnly
+                      ? 'border-accent-hi bg-accent text-white shadow-sm'
+                      : 'border-line/25 bg-surface text-muted hover:border-accent-hi/50 hover:text-text'
+                  }`}
+                >
+                  {td('canonOnly', { canon: canonCount, total: maxRenderEps })}
+                </button>
+              )}
+
               {maxRenderEps >= 10 && (
                 <label className="relative inline-flex min-h-[40px] items-center">
                   <Search className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-muted" aria-hidden="true" />
@@ -289,19 +313,26 @@ export function AnimeDetailTabs({
                 const isCurrent = watchedUpTo === n;
                 const isWatched = watchedUpTo > 0 && n <= watchedUpTo;
                 const isOffline = offlineEpSet.has(n);
+                const isFiller = showFillerGuide && isFillerEpisode(animeId, n);
                 const meta = episodeMetaMap?.[n];
                 return (
                   <Link
                     key={n}
                     href={`/watch/${animeId}?ep=${n}`}
                     data-nav-card="true"
-                    title={meta?.title ? `EP ${n}: ${meta.title}` : `${tp('episode')} ${n}`}
+                    title={
+                      `${meta?.title ? `EP ${n}: ${meta.title}` : `${tp('episode')} ${n}`}${
+                        isFiller ? ` (${td('fillerBadge')})` : ''
+                      }`
+                    }
                     className={`group relative flex min-h-[44px] items-center justify-center gap-1 rounded-xl border font-mono text-xs font-bold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
                       isCurrent
                         ? 'border-accent-hi bg-accent text-white shadow-md'
-                        : isWatched
-                          ? 'border-line/15 bg-card/65 text-muted hover:border-accent-hi hover:bg-raised hover:text-text'
-                          : 'border-line/20 bg-surface/90 text-text hover:border-accent-hi hover:bg-raised'
+                        : isFiller
+                          ? 'border-amber-500/35 bg-amber-500/10 text-amber-300 hover:border-amber-400'
+                          : isWatched
+                            ? 'border-line/15 bg-card/65 text-muted hover:border-accent-hi hover:bg-raised hover:text-text'
+                            : 'border-line/20 bg-surface/90 text-text hover:border-accent-hi hover:bg-raised'
                     }`}
                   >
                     <span>{n}</span>
@@ -321,6 +352,7 @@ export function AnimeDetailTabs({
                 const isCurrent = watchedUpTo === n;
                 const isWatched = watchedUpTo > 0 && n <= watchedUpTo;
                 const isOffline = offlineEpSet.has(n);
+                const isFiller = showFillerGuide && isFillerEpisode(animeId, n);
                 const meta = episodeMetaMap?.[n];
                 const thumbSrc = meta?.thumbnail || fallbackThumb;
                 const menuOpen = openMenuEp === n;
@@ -380,6 +412,11 @@ export function AnimeDetailTabs({
                             {tp('episode')} {n}
                           </span>
                           {meta?.length && <span className="tabular-nums text-muted">· {meta.length}m</span>}
+                          {isFiller && (
+                            <span className="font-mono text-[10px] font-bold text-amber-400">
+                              · {td('fillerBadge')}
+                            </span>
+                          )}
                           {isWatched && (
                             <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-400">
                               <Check className="h-3 w-3" aria-hidden="true" />

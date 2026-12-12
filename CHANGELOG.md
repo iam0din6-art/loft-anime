@@ -2,6 +2,17 @@
 
 All notable releases and upgrades for **Anime Loft** are documented in this file.
 
+## [2.7.0] - 2026-12-12
+
+### Added
+- **Unified Anime + Manga Search, Genre Cards & Browse Refinement**: Search modal now queries both Anime and Manga with local recent-search history; `/browse` adds **Status**, **Minimum Score**, and **Episode Length** filters alongside a visual **Genre Card Grid**.
+- **Airing Countdown, Canon vs. Filler Guide & Personal Ratings**: Anime detail pages display live next-episode countdowns (`AiringCountdown`), inline **Canon-Only** episode filters and filler indicators, plus **1–10 personal star ratings** and instant search inside **My List**.
+- **Manga Double-Page Spread, RTL/LTR Direction & Silent Prefetch**: Reader supports dual-page spread mode (`2 Páginas`), automatic/manual RTL/LTR reading direction, and silent prefetch of the next chapter.
+- **Direct 1-Click Installer Downloads (`Settings → Apps`)**: Added direct `/releases/latest/download/...` buttons for **Android/TV Universal APK**, **Windows Setup & Portable (`.exe`)**, **Linux (`.AppImage` & `.deb`)**, and **macOS (`.dmg`)** synced across all 12 locales.
+
+### Fixed
+- **Windows (`.exe`) & Linux (`.AppImage` / `.deb`) Desktop CI Packaging**: Added pure-Node Vista+ `icon.ico` & multi-size `icons/*.png` generation, disabled `winCodeSign` symlink extraction (`CSC_IDENTITY_AUTO_DISCOVERY=false` + `signAndEditExecutable=false`), split `nsis` and `portable` `artifactName` templates, added required Linux `.deb` maintainer email & `homepage`, enabled `APPIMAGE_EXTRACT_AND_RUN=1` for Ubuntu 24.04 runners, and guarded Electron `did-fail-load` against third-party iframe subframes.
+
 ## [2.6.4] - 2026-12-09
 
 ### Added

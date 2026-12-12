@@ -81,7 +81,19 @@
     "audioSub": "Subbed",
     "audioDub": "Dubbed",
     "hentaiApiActive": "18+ / Hentai API active",
-    "hentaiApiActiveSub": "Direct 18+ streams and adult catalog unlocked alongside the H filter."
+    "hentaiApiActiveSub": "Direct 18+ streams and adult catalog unlocked alongside the H filter.",
+    "statusLabel": "Status",
+    "anyStatus": "All statuses",
+    "statusReleasing": "Airing",
+    "statusFinished": "Finished",
+    "statusUpcoming": "Upcoming",
+    "minScoreLabel": "Min score",
+    "anyScore": "Any score",
+    "lengthLabel": "Length",
+    "anyLength": "Any length",
+    "lengthShort": "Short (1–13 eps)",
+    "lengthMedium": "Medium (14–26 eps)",
+    "lengthLong": "Long (27+ eps)"
   },
   "search": {
     "title": "Search",
@@ -89,7 +101,9 @@
     "empty": "Type something in the search bar above.",
     "noResults": "Nothing found. Check the spelling or try the Japanese title.",
     "retry": "Try again",
-    "failed": "Could not reach AniList."
+    "failed": "Could not reach AniList.",
+    "recentSearches": "Recent searches",
+    "clearRecent": "Clear"
   },
   "list": {
     "empty": "No favorites yet. Tap the heart on any anime and it waits for you here.",
@@ -104,7 +118,9 @@
     "statsAnime": "Anime tracked",
     "statsEpisodes": "Episodes watched",
     "statsHours": "Watch time",
-    "statsChapters": "Chapters read"
+    "statsChapters": "Chapters read",
+    "filterPlaceholder": "Filter your list…",
+    "myRating": "My score"
   },
   "settings": {
     "appearance": "Appearance",
@@ -310,7 +326,8 @@
       "applyPresetBtn": "Apply",
       "presetApplied": "Visual preset applied!",
       "presetInvalid": "Invalid preset code.",
-      "moodPresets": "1-Click Mood Presets"
+      "moodPresets": "1-Click Mood Presets",
+      "livePreviewTitle": "Live style preview"
     },
     "holidayLabel": "Commemorative Dates & Events",
     "holidayDesc": "Auto-triggers Dec 24 (23:00+), New Year fireworks, Brazil & global holidays — or preview anytime.",
@@ -337,7 +354,8 @@
     "hentaiEndpoint": "Optional external 18+ / Hentai API URL",
     "hentaiEndpointSub": "Visible only while 18+ mode is unlocked. Extends the built-in 18+ API (/api/v1/hentai).",
     "hentaiApiTitle": "Hosted 18+ / Hentai API (v1)",
-    "hentaiApiSub": "Active only when 18+ mode is unlocked: adult catalog and integrated direct streams."
+    "hentaiApiSub": "Active only when 18+ mode is unlocked: adult catalog and integrated direct streams.",
+    "allReleases": "All Releases"
   },
   "player": {
     "prev": "Prev",
@@ -506,7 +524,9 @@
     "episodeActions": "Episode actions",
     "dubLanguages": "Available dubs",
     "nextUpEp": "Next EP {ep}",
-    "filterEpisode": "EP # or title…"
+    "filterEpisode": "EP # or title…",
+    "canonOnly": "Canon only ({canon}/{total})",
+    "fillerBadge": "FILLER"
   },
   "actions": {
     "surprise": "Surprise me"
@@ -550,7 +570,9 @@
     "empty": "No upcoming episodes found for this day.",
     "aired": "Aired",
     "epLabel": "EP {ep}",
-    "watchEp": "Watch"
+    "watchEp": "Watch",
+    "myListOnly": "My list only",
+    "myListEmpty": "No anime from your list airs on this day."
   },
   "anilistSync": {
     "connect": "Sign in with AniList",
@@ -764,7 +786,10 @@
     "pageLoadError": "Could not load page {page}.",
     "retryPage": "Retry page",
     "chapterCountShort": "{n} ch.",
-    "readerBgLabel": "Reader backdrop"
+    "readerBgLabel": "Reader backdrop",
+    "modeDouble": "Double Spread",
+    "dirRtl": "R→L",
+    "dirLtr": "L→R"
   },
   "footerLegal": "Non-profit open-source metadata interface (MIT). Zero video or manga files hosted on our servers — all media originates from public third-party APIs and external hosts.",
   "guardian": {

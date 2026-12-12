@@ -109,7 +109,7 @@ async function probeSubtitles(): Promise<ServiceProbe> {
 async function probeManga(): Promise<ServiceProbe> {
   const res = await runTimed(async () => {
     const r = await fetch('https://api.mangadex.org/manga?limit=1', {
-      headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft-Guardian/2.6' },
+      headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft-Guardian/2.7' },
       signal: AbortSignal.timeout(4000),
       cache: 'no-store'
     });

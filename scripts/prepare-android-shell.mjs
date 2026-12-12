@@ -21,7 +21,8 @@ function resolveSiteUrl(rawInput, fallbackUrl) {
 }
 
 function findImageMagick() {
-  for (const bin of ['magick', 'convert']) {
+  const candidates = process.platform === 'win32' ? ['magick'] : ['magick', 'convert'];
+  for (const bin of candidates) {
     try {
       execFileSync(bin, ['-version'], { stdio: 'ignore' });
       return bin;
@@ -121,6 +122,8 @@ function prepareConfig() {
   const allowHosts = new Set([
     u.host,
     `*.${u.hostname}`,
+    'loft-anime.vercel.app',
+    'animeloft.vercel.app',
     '*.vercel.app',
     'graphql.anilist.co',
     'anilist.co',
@@ -325,8 +328,8 @@ function patchAndroid() {
   }
 
   const twaCfg = readJson('twa-manifest.json');
-  const versionCode = Number(twaCfg.appVersionCode) || 20603;
-  const versionName = String(twaCfg.appVersionName || '2.6.3');
+  const versionCode = Number(twaCfg.appVersionCode) || 20700;
+  const versionName = String(twaCfg.appVersionName || '2.7.0');
 
   patchManifest(path.join(androidDir, 'app/src/main/AndroidManifest.xml'));
   patchBuildGradle(path.join(androidDir, 'app/build.gradle'), versionCode, versionName);
