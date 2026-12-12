@@ -44,6 +44,7 @@ export function CoverImage({
   fallbackSrc,
   animeId,
   mediaType = 'anime',
+  isAdult = false,
   preferHighRes = true,
   alt = '',
   className = 'h-full w-full object-cover',
@@ -54,6 +55,7 @@ export function CoverImage({
   fallbackSrc?: string | null;
   animeId?: number;
   mediaType?: 'anime' | 'manga';
+  isAdult?: boolean;
   preferHighRes?: boolean;
   alt?: string;
   className?: string;
@@ -83,7 +85,9 @@ export function CoverImage({
   }, [src, fallbackSrc, animeId, mediaType]);
 
   useEffect(() => {
-    if (!animeId || !preferHighRes || upgradedRef.current) return;
+    // Preserve authentic AniList extraLarge (/cover/large/) posters and all +18 titles without firing extra poster API upgrades
+    const alreadyHighResAniList = Boolean(src && src.includes('/cover/large/'));
+    if (!animeId || !preferHighRes || isAdult || alreadyHighResAniList || upgradedRef.current) return;
     let cancelled = false;
 
     const tryUpgradeHighRes = async () => {
@@ -100,7 +104,6 @@ export function CoverImage({
       const isSmallSource = src.includes('/cover/medium/') || src.includes('/cover/small/');
       const minWidth = isSmallSource ? 420 : 540;
 
-      // Test candidates quietly in order, accepting only true portrait posters up to ~1080p quality
       for (const candidate of pool.slice(0, 3)) {
         if (cancelled) return;
         const ok = await new Promise<boolean>((resolve) => {
@@ -152,7 +155,7 @@ export function CoverImage({
       cancelled = true;
       io.disconnect();
     };
-  }, [animeId, mediaType, preferHighRes, loading, activeSrc, src]);
+  }, [animeId, mediaType, isAdult, preferHighRes, loading, activeSrc, src]);
 
   async function handleImgError() {
     if (activeSrc) triedSetRef.current.add(activeSrc);

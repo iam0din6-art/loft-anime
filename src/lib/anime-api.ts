@@ -34,6 +34,8 @@ export interface HlsSourceItem {
     | 'animeworld'
     | 'hentaimama'
     | 'hentaiplay'
+    | 'watchhentai'
+    | 'hentaigasm'
     | 'custom';
   cleanRaw?: boolean;
   audioLang?: string;
@@ -840,7 +842,7 @@ function decodeBasicHtmlEntities(raw: string): string {
 
 function cleanExternalSearchQueries(primary: string, altTitles?: string[]): string[] {
   const rawList = [primary, ...(altTitles || [])]
-    .map((t) => (t || '').trim())
+    .map((t) => (t || '').replace(/[–—−]/g, '-').trim())
     .filter((t) => t.length >= 2);
   const out: string[] = [];
   const seen = new Set<string>();
@@ -854,7 +856,7 @@ function cleanExternalSearchQueries(primary: string, altTitles?: string[]): stri
       .replace(/\s+/g, ' ')
       .trim();
     const k = normMatchText(clean);
-    if (k && !seen.has(k)) {
+    if (k && k.length >= 2 && !seen.has(k)) {
       seen.add(k);
       out.push(clean.slice(0, 70));
     }
@@ -864,20 +866,47 @@ function cleanExternalSearchQueries(primary: string, altTitles?: string[]): stri
     pushUnique(t);
   }
   for (const t of rawList) {
-    if (t.includes(':')) {
-      pushUnique(t.split(':')[0]);
-    }
+    if (t.includes(':')) pushUnique(t.split(':')[0]);
+    const dashStem = t.split(/\s-\s/)[0];
+    if (dashStem && dashStem.length >= 4 && dashStem !== t) pushUnique(dashStem);
+    const punctStem = t.split(/[!?]/)[0];
+    if (punctStem && punctStem.length >= 5 && punctStem !== t) pushUnique(punctStem);
   }
-  return out.slice(0, 5);
+  return out.slice(0, 6);
+}
+
+function cleanMatchTargets(primary: string, altTitles?: string[]): string[] {
+  const rawList = [primary, ...(altTitles || [])]
+    .map((t) => (t || '').replace(/[–—−]/g, '-').trim())
+    .filter((t) => t.length >= 2);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const push = (v: string) => {
+    const k = normMatchText(v);
+    if (k && !seen.has(k)) {
+      seen.add(k);
+      out.push(v.trim());
+    }
+  };
+  for (const t of rawList) {
+    push(t);
+    if (t.includes(':')) push(t.split(':')[0]);
+    const punct = t.split(/[!?]/)[0];
+    if (punct && punct.length >= 6) push(punct);
+  }
+  return out;
 }
 
 function scoreExternalAnimeTitle(candidateRaw: string, targets: string[], slugUrl = ''): number {
   const cleanedCand = decodeBasicHtmlEntities(candidateRaw)
-    .replace(/\b(assistir|online|em\s*hd|todos\s*os?\s*epis[oó]dios|dublado|legendado|sub\s*ita|ita)\b/gi, ' ')
+    .replace(/\b(assistir|online|em\s*hd|todos\s*os?\s*epis[oó]dios|dublado|legendado|sub\s*ita|ita|uncensored|subbed)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   const candNorm = normMatchText(cleanedCand);
   if (!candNorm) return -1000;
+
+  // Preserve sequel tokens from full original titles so stripped stem queries never falsely penalize matching sequels (e.g. Joshiochi 2-kai)
+  const anyTargetTokenSet = new Set(targets.flatMap((t) => normMatchText(t).split(' ')));
 
   let best = -500;
   for (const tgtRaw of targets) {
@@ -902,14 +931,15 @@ function scoreExternalAnimeTitle(candidateRaw: string, targets: string[], slugUr
       }
     }
 
-    // Penalize mismatched sequel numbers or movies/OVAs unless requested by target
+    // Penalize mismatched sequel numbers or movies/OVAs unless present in target
+    const candTokens = candNorm.split(' ');
     const targetTokens = new Set(tgtNorm.split(' '));
     for (const seg of ['2', '3', '4', '0', 'movie', 'filme', 'ova', 'special', 'recap', 'chibi']) {
-      if (candNorm.split(' ').includes(seg) && !targetTokens.has(seg)) {
+      if (candTokens.includes(seg) && !anyTargetTokenSet.has(seg)) {
         score -= 750;
       }
-      if (targetTokens.has(seg) && !candNorm.split(' ').includes(seg)) {
-        score -= 600;
+      if (targetTokens.has(seg) && !candTokens.includes(seg) && tgtRaw === targets[0]) {
+        score -= 450;
       }
     }
 
@@ -1074,14 +1104,15 @@ export async function resolveHentaiMamaStreams(opts: {
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     Accept: 'text/html,application/xhtml+xml'
   };
-  const targetList = cleanExternalSearchQueries(opts.title, opts.altTitles);
-  if (!targetList.length) return [];
+  const searchQueries = cleanExternalSearchQueries(opts.title, opts.altTitles);
+  const matchTargets = cleanMatchTargets(opts.title, opts.altTitles);
+  if (!searchQueries.length || !matchTargets.length) return [];
 
   try {
     let bestUrl: string | null = null;
     let bestScore = 0;
 
-    for (const q of targetList.slice(0, 3)) {
+    for (const q of searchQueries.slice(0, 4)) {
       const sRes = await fetch(`https://hentaimama.io/?s=${encodeURIComponent(q)}`, {
         headers: ua,
         signal: AbortSignal.timeout(4500)
@@ -1093,11 +1124,14 @@ export async function resolveHentaiMamaStreams(opts: {
       );
       for (const m of cards) {
         const href = m[1];
-        const slugPart = href.replace(/^https:\/\/hentaimama\.io\/(?:tvshows|episodes)\//i, '').replace(/\/+$/, '');
+        const slugPart = href
+          .replace(/^https:\/\/hentaimama\.io\/(?:tvshows|episodes)\//i, '')
+          .replace(/\/+$/, '')
+          .replace(/-episode-\d+$/i, '');
         const label = decodeBasicHtmlEntities(m[2].replace(/<[^>]+>/g, ' ')).trim() || slugPart.replace(/-/g, ' ');
         const sc = Math.max(
-          scoreExternalAnimeTitle(label, targetList, href),
-          scoreExternalAnimeTitle(slugPart.replace(/-/g, ' '), targetList, href)
+          scoreExternalAnimeTitle(label, matchTargets, href),
+          scoreExternalAnimeTitle(slugPart.replace(/-/g, ' '), matchTargets, href)
         );
         const typeBonus = href.includes('/tvshows/') ? 60 : 0;
         if (sc >= 340 && sc + typeBonus > bestScore) {
@@ -1124,7 +1158,7 @@ export async function resolveHentaiMamaStreams(opts: {
         )
       );
       if (!epLinks.length) return [];
-      const exactRe = new RegExp(`(?:-episode-|[-/]ep(?:isode)?-?)${opts.ep}(?:[^0-9]|$)`, 'i');
+      const exactRe = new RegExp(`(?:-episode-|[-/]ep(?:isode)?-?)0*${opts.ep}(?:[^0-9]|$)`, 'i');
       const matched = epLinks.find((u) => exactRe.test(u));
       if (matched) {
         epPageUrl = matched;
@@ -1132,6 +1166,15 @@ export async function resolveHentaiMamaStreams(opts: {
         epPageUrl = epLinks[opts.ep - 1];
       } else {
         return [];
+      }
+    } else if (bestUrl.includes('/episodes/')) {
+      const epSlugMatch = bestUrl.match(/(?:-episode-|[-/]ep(?:isode)?-?)0*(\d+)(?:[^0-9]|$)/i);
+      if (epSlugMatch && Number(epSlugMatch[1]) !== opts.ep) {
+        const candidateUrl = bestUrl.replace(
+          /((?:-episode-|[-/]ep(?:isode)?-?))0*\d+/i,
+          `$1${opts.ep}`
+        );
+        if (candidateUrl !== bestUrl) epPageUrl = candidateUrl;
       }
     }
 
@@ -1223,6 +1266,404 @@ export async function resolveHentaiMamaStreams(opts: {
   }
 }
 
+async function resolveWatchHentaiStreams(opts: {
+  title: string;
+  altTitles?: string[];
+  ep: number;
+}): Promise<HlsSourceItem[]> {
+  const ua = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    Accept: 'text/html,application/xhtml+xml'
+  };
+  const searchQueries = cleanExternalSearchQueries(opts.title, opts.altTitles);
+  const matchTargets = cleanMatchTargets(opts.title, opts.altTitles);
+  if (!searchQueries.length || !matchTargets.length) return [];
+
+  try {
+    let bestUrl: string | null = null;
+    let bestScore = 0;
+
+    for (const q of searchQueries.slice(0, 4)) {
+      const sRes = await fetch(`https://watchhentai.net/?s=${encodeURIComponent(q)}`, {
+        headers: ua,
+        signal: AbortSignal.timeout(4500)
+      });
+      if (!sRes.ok) continue;
+      const html = await sRes.text();
+      const articles = Array.from(html.matchAll(/<article\b[\s\S]{0,1800}?<\/article>/gi), (m) => m[0]);
+      for (const art of articles) {
+        const hrefMatch = art.match(/href=["'](https:\/\/watchhentai\.net\/(?:series|videos)\/[^"']+)["']/i);
+        if (!hrefMatch?.[1]) continue;
+        const href = hrefMatch[1];
+        const altMatch = art.match(/alt=["']([^"']+)["']/i) || art.match(/<div class=["']title["'][^>]*>\s*<a[^>]*>([^<]+)</i);
+        const slugClean = href
+          .replace(/^https:\/\/watchhentai\.net\/(?:series|videos)\//i, '')
+          .replace(/\/+$/, '')
+          .replace(/-id-\d+$/i, '')
+          .replace(/-episode-\d+.*$/i, '')
+          .replace(/-/g, ' ');
+        const label = decodeBasicHtmlEntities(altMatch?.[1] || slugClean)
+          .replace(/\s*-\s*episode\s*\d+.*$/i, '')
+          .trim();
+        const sc = Math.max(
+          scoreExternalAnimeTitle(label, matchTargets, href),
+          scoreExternalAnimeTitle(slugClean, matchTargets, href)
+        );
+        const typeBonus = href.includes('/series/') ? 50 : 0;
+        if (sc >= 360 && sc + typeBonus > bestScore) {
+          bestScore = sc + typeBonus;
+          bestUrl = href;
+        }
+      }
+      if (bestScore >= 900) break;
+    }
+
+    if (!bestUrl || !isSafeExternalHttpsUrl(bestUrl)) return [];
+
+    let videoPageUrl = bestUrl;
+    if (bestUrl.includes('/series/')) {
+      const showRes = await fetch(bestUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+      if (!showRes.ok) return [];
+      const showHtml = await showRes.text();
+      const epLinks = Array.from(
+        new Set(
+          Array.from(
+            showHtml.matchAll(/href=["'](https:\/\/watchhentai\.net\/videos\/[^"']+)["']/gi),
+            (m) => m[1]
+          )
+        )
+      );
+      if (!epLinks.length) return [];
+      const exactRe = new RegExp(`(?:-episode-|[-/]ep(?:isode)?-?)0*${opts.ep}(?:[^0-9]|$)`, 'i');
+      const matched = epLinks.find((u) => exactRe.test(u));
+      if (matched) {
+        videoPageUrl = matched;
+      } else if (opts.ep === 1 && epLinks.length === 1) {
+        videoPageUrl = epLinks[0];
+      } else {
+        return [];
+      }
+    }
+
+    const vRes = await fetch(videoPageUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+    if (!vRes.ok) return [];
+    const vHtml = await vRes.text();
+
+    const optMatches = Array.from(
+      vHtml.matchAll(/data-type=["']([^"']+)["'][^>]*data-post=["'](\d+)["'][^>]*data-nume=["']([^"']+)["']/gi)
+    );
+    const fallbackPost = vHtml.match(/data-post=["'](\d+)["']/i)?.[1];
+    const players =
+      optMatches.length > 0
+        ? optMatches.slice(0, 3).map((m) => ({ type: m[1], post: m[2], nume: m[3] }))
+        : fallbackPost
+          ? [{ type: 'tv', post: fallbackPost, nume: '1' }]
+          : [];
+
+    if (!players.length) return [];
+
+    const out: HlsSourceItem[] = [];
+    const seen = new Set<string>();
+
+    for (const p of players) {
+      try {
+        const dpRes = await fetch('https://watchhentai.net/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          headers: {
+            ...ua,
+            'Content-Type': 'application/x-www-form-urlencoded',
+            Referer: videoPageUrl
+          },
+          body: `action=doo_player_ajax&post=${encodeURIComponent(p.post)}&nume=${encodeURIComponent(p.nume)}&type=${encodeURIComponent(p.type)}`,
+          signal: AbortSignal.timeout(4500)
+        });
+        if (!dpRes.ok) continue;
+        const dpJson = (await dpRes.json().catch(() => null)) as { embed_url?: string } | null;
+        let embedUrl = (dpJson?.embed_url || '').replace(/\\\//g, '/').trim();
+        if (!embedUrl) continue;
+        if (embedUrl.startsWith('//')) embedUrl = `https:${embedUrl}`;
+        const safeEmbed = isSafeExternalHttpsUrl(embedUrl);
+        if (!safeEmbed) continue;
+
+        if (/\.(?:mp4|m3u8)(\?|$)/i.test(embedUrl)) {
+          const isM3U8 = /\.m3u8(\?|$)/i.test(embedUrl);
+          if (!seen.has(embedUrl)) {
+            seen.add(embedUrl);
+            out.push({
+              url: buildStreamProxyUrl(embedUrl, 'https://watchhentai.net/', isM3U8 ? undefined : 'mp4'),
+              isM3U8,
+              provider: 'watchhentai',
+              cleanRaw: true,
+              audioLang: 'ja',
+              audioLangs: ['ja'],
+              hasMultiAudio: false
+            });
+          }
+        } else {
+          const embRes = await fetch(embedUrl, {
+            headers: { ...ua, Referer: 'https://watchhentai.net/' },
+            signal: AbortSignal.timeout(4500)
+          });
+          if (!embRes.ok) continue;
+          const embHtml = decodeBasicHtmlEntities(await embRes.text()).replace(/\\\//g, '/');
+          const rawVids = Array.from(
+            new Set(
+              Array.from(
+                embHtml.matchAll(/https?:\/\/[^"'\s<>\\]+?\.(?:m3u8|mp4)(?:\?[^"'\s<>\\]*)?/gi),
+                (m) => m[0]
+              )
+            )
+          ).filter((u) => isSafeExternalHttpsUrl(u) !== null);
+          for (const v of rawVids.slice(0, 2)) {
+            if (seen.has(v)) continue;
+            seen.add(v);
+            const isM3U8 = /\.m3u8(\?|$)/i.test(v);
+            out.push({
+              url: buildStreamProxyUrl(v, embedUrl, isM3U8 ? undefined : 'mp4'),
+              isM3U8,
+              provider: 'watchhentai',
+              cleanRaw: true,
+              audioLang: 'ja',
+              audioLangs: ['ja'],
+              hasMultiAudio: false
+            });
+          }
+        }
+      } catch {
+        continue;
+      }
+      if (out.length >= 2) break;
+    }
+
+    out.sort((a, b) => Number(b.isM3U8) - Number(a.isM3U8));
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+async function resolveHentaiGasmStreams(opts: {
+  title: string;
+  altTitles?: string[];
+  ep: number;
+}): Promise<HlsSourceItem[]> {
+  const ua = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    Accept: 'text/html,application/xhtml+xml'
+  };
+  const searchQueries = cleanExternalSearchQueries(opts.title, opts.altTitles);
+  const matchTargets = cleanMatchTargets(opts.title, opts.altTitles);
+  if (!searchQueries.length || !matchTargets.length) return [];
+
+  try {
+    let bestEpUrl: string | null = null;
+    let bestScore = 0;
+
+    for (const q of searchQueries.slice(0, 3)) {
+      const sRes = await fetch(`https://hentaigasm.com/?s=${encodeURIComponent(q)}`, {
+        headers: ua,
+        signal: AbortSignal.timeout(4500)
+      });
+      if (!sRes.ok) continue;
+      const html = await sRes.text();
+      const cards = Array.from(
+        html.matchAll(/<h2[^>]*class=["'][^"']*title[^"']*["'][^>]*>[\s\S]{0,250}?href=["'](https:\/\/hentaigasm\.com\/[^"']+)["'][^>]*>([^<]+)<\/a>/gi)
+      );
+      for (const m of cards) {
+        const href = m[1];
+        const rawLabel = decodeBasicHtmlEntities(m[2]).trim();
+        const epNumMatch =
+          rawLabel.match(/(?:\s|-)0*(\d{1,3})\s*(?:subbed|raw|dubbed|$)/i) ||
+          href.match(/-0*(\d{1,3})-(?:subbed|raw|dubbed)/i);
+        const epNum = epNumMatch ? Number(epNumMatch[1]) : 1;
+        if (epNum !== opts.ep) continue;
+
+        const cleanedSeries = rawLabel
+          .replace(/\b(?:uncensored|subbed|dubbed|raw)\b/gi, ' ')
+          .replace(/\s+\d{1,3}\s*$/i, '')
+          .trim();
+        const sc = scoreExternalAnimeTitle(cleanedSeries, matchTargets, href);
+        if (sc >= 360 && sc > bestScore) {
+          bestScore = sc;
+          bestEpUrl = href;
+        }
+      }
+      if (bestScore >= 900) break;
+    }
+
+    if (!bestEpUrl || !isSafeExternalHttpsUrl(bestEpUrl)) return [];
+
+    const epRes = await fetch(bestEpUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+    if (!epRes.ok) return [];
+    const epHtml = decodeBasicHtmlEntities(await epRes.text()).replace(/\\\//g, '/');
+
+    const rawMatches = Array.from(
+      epHtml.matchAll(/file\s*:\s*["'](https?:\/\/[^"']+\.(?:mp4|m3u8)[^"']*)["']/gi),
+      (m) => m[1].trim()
+    );
+    const out: HlsSourceItem[] = [];
+    const seen = new Set<string>();
+    for (const rawUrl of rawMatches) {
+      const encoded = rawUrl.includes(' ') ? encodeURI(rawUrl) : rawUrl;
+      if (!isSafeExternalHttpsUrl(encoded) || seen.has(encoded)) continue;
+      seen.add(encoded);
+      const isM3U8 = /\.m3u8(\?|$)/i.test(encoded);
+      out.push({
+        url: buildStreamProxyUrl(encoded, 'https://hentaigasm.com/', isM3U8 ? undefined : 'mp4'),
+        isM3U8,
+        provider: 'hentaigasm',
+        cleanRaw: true,
+        audioLang: 'ja',
+        audioLangs: ['ja'],
+        hasMultiAudio: false
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+const gAdultEpCache = globalThis as typeof globalThis & {
+  __loftAdultEpCountCache?: Map<string, { count: number; expiresAt: number }>;
+};
+const adultEpCountCache =
+  gAdultEpCache.__loftAdultEpCountCache ?? (gAdultEpCache.__loftAdultEpCountCache = new Map());
+
+export async function discoverAdultEpisodeCount(
+  title: string,
+  altTitles?: string[]
+): Promise<number> {
+  const cacheKey = normMatchText(title);
+  if (!cacheKey) return 0;
+  const hit = adultEpCountCache.get(cacheKey);
+  if (hit && Date.now() < hit.expiresAt) return hit.count;
+
+  const ua = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    Accept: 'text/html,application/xhtml+xml'
+  };
+  const searchQueries = cleanExternalSearchQueries(title, altTitles);
+  const matchTargets = cleanMatchTargets(title, altTitles);
+  let foundCount = 0;
+
+  try {
+    // 1. Check HentaiMama TV show episodes
+    for (const q of searchQueries.slice(0, 2)) {
+      const sRes = await fetch(`https://hentaimama.io/?s=${encodeURIComponent(q)}`, {
+        headers: ua,
+        signal: AbortSignal.timeout(3500)
+      });
+      if (!sRes.ok) continue;
+      const html = await sRes.text();
+      const cards = Array.from(
+        html.matchAll(/href=["'](https:\/\/hentaimama\.io\/tvshows\/[^"']+)["'][^>]*>([\s\S]{0,220}?)<\/a>/gi)
+      );
+      let bestShow: string | null = null;
+      let bestScore = 0;
+      for (const m of cards) {
+        const href = m[1];
+        const slugPart = href.replace(/^https:\/\/hentaimama\.io\/tvshows\//i, '').replace(/\/+$/, '');
+        const label = decodeBasicHtmlEntities(m[2].replace(/<[^>]+>/g, ' ')).trim() || slugPart.replace(/-/g, ' ');
+        const sc = Math.max(
+          scoreExternalAnimeTitle(label, matchTargets, href),
+          scoreExternalAnimeTitle(slugPart.replace(/-/g, ' '), matchTargets, href)
+        );
+        if (sc >= 360 && sc > bestScore) {
+          bestScore = sc;
+          bestShow = href;
+        }
+      }
+      if (bestShow && isSafeExternalHttpsUrl(bestShow)) {
+        const showRes = await fetch(bestShow, { headers: ua, signal: AbortSignal.timeout(3500) });
+        if (showRes.ok) {
+          const showHtml = await showRes.text();
+          const epLinks = new Set(
+            Array.from(
+              showHtml.matchAll(/href=["'](https:\/\/hentaimama\.io\/episodes\/[^"']+)["']/gi),
+              (m) => m[1]
+            )
+          );
+          let maxNum = epLinks.size;
+          for (const u of epLinks) {
+            const em = u.match(/(?:-episode-|[-/]ep(?:isode)?-?)0*(\d+)/i);
+            if (em) maxNum = Math.max(maxNum, Number(em[1]));
+          }
+          if (maxNum > 0) {
+            foundCount = maxNum;
+            break;
+          }
+        }
+      }
+    }
+
+    // 2. Fallback to WatchHentai series page
+    if (foundCount === 0) {
+      for (const q of searchQueries.slice(0, 2)) {
+        const sRes = await fetch(`https://watchhentai.net/?s=${encodeURIComponent(q)}`, {
+          headers: ua,
+          signal: AbortSignal.timeout(3500)
+        });
+        if (!sRes.ok) continue;
+        const html = await sRes.text();
+        const articles = Array.from(html.matchAll(/<article\b[\s\S]{0,1800}?<\/article>/gi), (m) => m[0]);
+        let bestShow: string | null = null;
+        let bestScore = 0;
+        for (const art of articles) {
+          const hrefMatch = art.match(/href=["'](https:\/\/watchhentai\.net\/series\/[^"']+)["']/i);
+          if (!hrefMatch?.[1]) continue;
+          const href = hrefMatch[1];
+          const altMatch = art.match(/alt=["']([^"']+)["']/i);
+          const slugClean = href
+            .replace(/^https:\/\/watchhentai\.net\/series\//i, '')
+            .replace(/\/+$/, '')
+            .replace(/-id-\d+$/i, '')
+            .replace(/-/g, ' ');
+          const label = decodeBasicHtmlEntities(altMatch?.[1] || slugClean).trim();
+          const sc = Math.max(
+            scoreExternalAnimeTitle(label, matchTargets, href),
+            scoreExternalAnimeTitle(slugClean, matchTargets, href)
+          );
+          if (sc >= 360 && sc > bestScore) {
+            bestScore = sc;
+            bestShow = href;
+          }
+        }
+        if (bestShow && isSafeExternalHttpsUrl(bestShow)) {
+          const showRes = await fetch(bestShow, { headers: ua, signal: AbortSignal.timeout(3500) });
+          if (showRes.ok) {
+            const showHtml = await showRes.text();
+            const epLinks = new Set(
+              Array.from(
+                showHtml.matchAll(/href=["'](https:\/\/watchhentai\.net\/videos\/[^"']+)["']/gi),
+                (m) => m[1]
+              )
+            );
+            let maxNum = epLinks.size;
+            for (const u of epLinks) {
+              const em = u.match(/(?:-episode-|[-/]ep(?:isode)?-?)0*(\d+)/i);
+              if (em) maxNum = Math.max(maxNum, Number(em[1]));
+            }
+            if (maxNum > 0) {
+              foundCount = maxNum;
+              break;
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore discovery error
+  }
+
+  capMap(adultEpCountCache, 200);
+  adultEpCountCache.set(cacheKey, { count: foundCount, expiresAt: Date.now() + 30 * 60 * 1000 });
+  return foundCount;
+}
+
 async function resolveHentaiPlayStreams(opts: {
   title: string;
   altTitles?: string[];
@@ -1233,14 +1674,15 @@ async function resolveHentaiPlayStreams(opts: {
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     Accept: 'text/html,application/xhtml+xml'
   };
-  const targetList = cleanExternalSearchQueries(opts.title, opts.altTitles);
-  if (!targetList.length) return [];
+  const searchQueries = cleanExternalSearchQueries(opts.title, opts.altTitles);
+  const matchTargets = cleanMatchTargets(opts.title, opts.altTitles);
+  if (!searchQueries.length || !matchTargets.length) return [];
 
   try {
     let bestEpUrl: string | null = null;
     let bestScore = 0;
 
-    for (const q of targetList.slice(0, 2)) {
+    for (const q of searchQueries.slice(0, 2)) {
       const res = await fetch(`https://hentaiplay.net/?s=${encodeURIComponent(q)}`, {
         headers: ua,
         signal: AbortSignal.timeout(4500)
@@ -1255,13 +1697,13 @@ async function resolveHentaiPlayStreams(opts: {
         const slug = href.replace(/^https:\/\/hentaiplay\.net\//i, '').replace(/\/+$/, '');
         if (!slug || slug.includes('/')) continue;
         const label = decodeBasicHtmlEntities(m[2].replace(/<[^>]+>/g, ' ')).trim() || slug.replace(/-/g, ' ');
-        const epMatch = slug.match(/episode-(\d+)/i) || label.match(/episode\s*(\d+)/i);
+        const epMatch = slug.match(/episode-0*(\d+)/i) || label.match(/episode\s*0*(\d+)/i);
         const epNum = epMatch ? Number(epMatch[1]) : 1;
         if (epNum !== opts.ep) continue;
         const cleanCand = slug.replace(/-?episode-\d+.*$/i, '').replace(/-/g, ' ');
         const sc = Math.max(
-          scoreExternalAnimeTitle(cleanCand, targetList, href),
-          scoreExternalAnimeTitle(label, targetList, href)
+          scoreExternalAnimeTitle(cleanCand, matchTargets, href),
+          scoreExternalAnimeTitle(label, matchTargets, href)
         );
         if (sc >= 340 && sc > bestScore) {
           bestScore = sc;
@@ -1277,7 +1719,6 @@ async function resolveHentaiPlayStreams(opts: {
     if (!epRes.ok) return [];
     const epHtml = decodeBasicHtmlEntities(await epRes.text()).replace(/\\\//g, '/');
 
-    // Focus specifically on the primary <video> / <source> block on the episode page
     const videoBlock = epHtml.match(/<video[\s\S]{0,1200}?<\/video>/i)?.[0] || '';
     const candidates = Array.from(
       new Set(
@@ -1980,7 +2421,16 @@ async function resolveHlsFromEndpointsUncached(opts: {
   }
 
   // Primary built-in zero-config direct HLS & Multi-Language Dub + +18 Hentai extractors
-  const [direct, allAnime, extraDubs, adultHentaiSources, adultHentaiPlaySources, adultSubFallback] = await Promise.all([
+  const [
+    direct,
+    allAnime,
+    extraDubs,
+    adultHentaiSources,
+    adultWatchHentaiSources,
+    adultHentaiGasmSources,
+    adultHentaiPlaySources,
+    adultSubFallback
+  ] = await Promise.all([
     resolveVidnestHls({ anilistId: opts.anilistId, ep: opts.ep, audio: opts.audio }),
     opts.title.trim()
       ? resolveFromAllAnime({
@@ -2001,6 +2451,20 @@ async function resolveHlsFromEndpointsUncached(opts: {
       : Promise.resolve([] as HlsSourceItem[]),
     adultActive && opts.audio === 'sub' && opts.title.trim()
       ? resolveHentaiMamaStreams({
+          title: opts.title,
+          altTitles: opts.altTitles,
+          ep: opts.ep
+        })
+      : Promise.resolve([] as HlsSourceItem[]),
+    adultActive && opts.audio === 'sub' && opts.title.trim()
+      ? resolveWatchHentaiStreams({
+          title: opts.title,
+          altTitles: opts.altTitles,
+          ep: opts.ep
+        })
+      : Promise.resolve([] as HlsSourceItem[]),
+    adultActive && opts.audio === 'sub' && opts.title.trim()
+      ? resolveHentaiGasmStreams({
           title: opts.title,
           altTitles: opts.altTitles,
           ep: opts.ep
@@ -2028,6 +2492,8 @@ async function resolveHlsFromEndpointsUncached(opts: {
   const otherExtraDubs = extraDubs.filter((s) => s.audioLang !== 'pt');
   const enDubs = [
     ...adultHentaiSources,
+    ...adultWatchHentaiSources,
+    ...adultHentaiGasmSources,
     ...adultHentaiPlaySources,
     ...direct.sources.filter((s) => s.cleanRaw),
     ...allAnime.sources,

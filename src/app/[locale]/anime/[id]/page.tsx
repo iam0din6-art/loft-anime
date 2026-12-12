@@ -6,6 +6,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
 import { getMedia, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
+import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { FavoriteButton } from '@/components/favorite-button';
@@ -69,13 +70,17 @@ export default async function AnimePage({
   const studio = studioNode?.name;
   const studioId = studioNode?.id;
   const score = m.averageScore ? (m.averageScore / 10).toFixed(1) : null;
+  const allowAdult = serverAdultEnabled();
   const baseCover = coverOf(m);
-  const { poster: hiCover, fanart: hiBanner } = await resolveHighResArtwork(
-    m.id,
-    baseCover,
-    m.bannerImage,
-    m.title.romaji || m.title.english
+  const altTitles = Array.from(
+    new Set([m.title.romaji, m.title.english].filter((x): x is string => Boolean(x?.trim())))
   );
+  const [{ poster: hiCover, fanart: hiBanner }, episodeMetaMap, discoveredAdultCount] = await Promise.all([
+    resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult),
+    getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title),
+    m.isAdult && !m.episodes ? discoverAdultEpisodeCount(title, altTitles) : Promise.resolve(0)
+  ]);
+  const resolvedTotalEpisodes = m.episodes || discoveredAdultCount || (m.isAdult && m.format !== 'MOVIE' ? 1 : null);
   const banner = hiBanner || m.bannerImage || baseCover;
   const cover = hiCover || baseCover;
   const titleClass =
@@ -85,9 +90,10 @@ export default async function AnimePage({
         ? 'text-xl leading-snug sm:text-2xl md:text-3xl md:leading-tight line-clamp-3'
         : 'text-2xl leading-tight md:text-4xl';
 
+  const canShowAdultRelated = allowAdult && m.isAdult;
   const recommendations = (m.recommendations?.nodes ?? [])
     .map((n) => n.mediaRecommendation)
-    .filter((item): item is Media => Boolean(item && !item.isAdult));
+    .filter((item): item is Media => Boolean(item && (canShowAdultRelated || !item.isAdult)));
 
   const RELATION_ORDER: Record<string, number> = {
     PREQUEL: 1,
@@ -106,7 +112,7 @@ export default async function AnimePage({
           edge.relationType &&
             edge.node &&
             edge.node.type === 'ANIME' &&
-            !edge.node.isAdult &&
+            (canShowAdultRelated || !edge.node.isAdult) &&
             RELATION_ORDER[edge.relationType] !== undefined
         )
     )
@@ -115,8 +121,6 @@ export default async function AnimePage({
       if (rankDiff !== 0) return rankDiff;
       return (a.node.seasonYear || 9999) - (b.node.seasonYear || 9999);
     });
-
-  const episodeMetaMap = await getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title);
 
   const nextEpLabel = m.nextAiringEpisode
     ? tt('detail.nextEpisode', {
@@ -144,7 +148,7 @@ export default async function AnimePage({
           {m.genres.map((g) => (
             <Link
               key={g}
-              href={`/browse?genre=${encodeURIComponent(g)}`}
+              href={`/browse?genre=${encodeURIComponent(g)}${m.isAdult ? '&adult=1' : ''}`}
               className="rounded-xl border border-line/20 bg-raised/70 px-3.5 py-1.5 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi hover:bg-raised hover:text-accent-hi"
             >
               {g}
@@ -170,6 +174,7 @@ export default async function AnimePage({
               <CoverImage
                 src={coverOf(rel)}
                 animeId={rel.id}
+                isAdult={rel.isAdult}
                 alt={relTitle}
                 fallbackTitle={relTitle}
                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -215,7 +220,7 @@ export default async function AnimePage({
       <main id="main" className="min-h-screen">
         {/* Full-bleed Crunchyroll-style hero banner melting into page background */}
         <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[380px]">
-          <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} fallbackTitle={title} loading="eager" preferHighRes={false} className="h-full w-full object-cover" />
+          <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} isAdult={m.isAdult} fallbackTitle={title} loading="eager" preferHighRes={false} className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/85 to-black/35" />
           <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent" />
         </div>
@@ -223,7 +228,7 @@ export default async function AnimePage({
         <div className="wrap relative z-10 -mt-20 md:-mt-28">
           <div className="flex flex-col gap-6 md:flex-row md:items-end">
             <div className="aspect-[2/3] w-32 shrink-0 overflow-hidden rounded-2xl border border-line/30 bg-card shadow-2xl md:w-48">
-              <CoverImage src={cover} fallbackSrc={baseCover} animeId={m.id} alt={title} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
+              <CoverImage src={cover} fallbackSrc={baseCover} animeId={m.id} isAdult={m.isAdult} alt={title} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-2.5 pb-2">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
@@ -245,11 +250,11 @@ export default async function AnimePage({
               {altTitle && <p title={altTitle} className="line-clamp-1 text-sm text-muted">{altTitle}</p>}
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-muted">
                 {m.seasonYear && <span>{m.seasonYear}</span>}
-                {m.episodes && <span>{tt('common.episodes', { n: m.episodes })}</span>}
+                {resolvedTotalEpisodes && <span>{tt('common.episodes', { n: resolvedTotalEpisodes })}</span>}
                 {m.duration && <span>{m.duration} min</span>}
                 {studio &&
                   (studioId ? (
-                    <Link href={`/browse?studio=${studioId}`} className="font-medium text-accent-hi hover:underline">
+                    <Link href={`/browse?studio=${studioId}${m.isAdult ? '&adult=1' : ''}`} className="font-medium text-accent-hi hover:underline">
                       {studio}
                     </Link>
                   ) : (
@@ -324,7 +329,7 @@ export default async function AnimePage({
           <AnimeDetailTabs
             animeId={m.id}
             animeTitle={title}
-            totalEpisodes={m.episodes}
+            totalEpisodes={resolvedTotalEpisodes}
             animeCover={cover}
             animeBanner={banner}
             nextEpLabel={nextEpLabel}
@@ -340,6 +345,7 @@ export default async function AnimePage({
           <AnimePeople
             studio={studio}
             studioId={studioId}
+            isAdult={m.isAdult}
             staff={m.staff?.edges || []}
             characters={m.characters?.edges || []}
           />

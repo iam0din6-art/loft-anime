@@ -1244,6 +1244,7 @@ export function MyList() {
                         src={entry.cover}
                         animeId={entry.mediaId}
                         mediaType={isManga ? 'manga' : 'anime'}
+                        isAdult={Boolean(entry.isAdult)}
                         alt={entry.title}
                         fallbackTitle={entry.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"

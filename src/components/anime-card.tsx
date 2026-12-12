@@ -35,21 +35,15 @@ export function AnimeCard({
             src={cover}
             fallbackSrc={media.bannerImage}
             animeId={media.id}
+            isAdult={media.isAdult}
             fallbackTitle={title}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
-          <div className="pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1">
-            {score && (
-              <span className="inline-flex items-center gap-0.5 rounded-md border border-white/15 bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-amber-400 shadow backdrop-blur-sm">
-                ★ {score}
-              </span>
-            )}
-            {media.isAdult && (
-              <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
-                18+
-              </span>
-            )}
-          </div>
+          {media.isAdult && (
+            <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600/95 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow">
+              18+
+            </span>
+          )}
           {airingLabel && media.status === 'RELEASING' && !media.isAdult && (
             <span className="pointer-events-none absolute bottom-2 start-2 z-10 max-w-[6rem] truncate rounded-md border border-emerald-300/25 bg-emerald-700/90 px-1.5 py-0.5 text-center text-[10px] font-bold leading-tight text-white shadow backdrop-blur-sm">
               {airingLabel}
@@ -79,8 +73,14 @@ export function AnimeCard({
         <span className="clamp-2 text-[13px] font-semibold leading-snug text-text transition-colors group-hover:text-accent-hi md:text-sm">
           {title}
         </span>
-        <span className="truncate font-mono text-[11px] font-medium text-muted tabular-nums md:text-xs">
-          {[media.format, year, score ? `★ ${score}` : null].filter(Boolean).join(' · ')}
+        <span className="flex items-center gap-1 truncate font-mono text-[11px] font-medium text-muted tabular-nums md:text-xs">
+          <span className="truncate">{[media.format, year].filter(Boolean).join(' · ')}</span>
+          {score && (
+            <>
+              {(media.format || year) && <span aria-hidden="true">·</span>}
+              <span className="shrink-0 font-semibold text-amber-400">★ {score}</span>
+            </>
+          )}
         </span>
       </Link>
     </div>

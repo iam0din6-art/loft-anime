@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "Design-Code einfügen...",
       "applyPresetBtn": "Anwenden",
       "presetApplied": "Design angewendet!",
-      "presetInvalid": "Ungültiger Design-Code."
+      "presetInvalid": "Ungültiger Design-Code.",
+      "moodPresets": "1-Klick-Stilvorlagen"
     },
     "holidayLabel": "Feiertage & Events",
     "holidayDesc": "Startet automatisch am 24.12. ab 23 Uhr, an Silvester und weiteren Festen.",
@@ -503,7 +504,9 @@
     "statusUnset": "Status entfernen",
     "markWatchedUpTo": "Bis EP {ep} gesehen",
     "episodeActions": "Episodenaktionen",
-    "dubLanguages": "Verfügbare Synchros"
+    "dubLanguages": "Verfügbare Synchros",
+    "nextUpEp": "Nächste EP {ep}",
+    "filterEpisode": "EP # oder Titel…"
   },
   "actions": {
     "surprise": "Überrasch mich"
@@ -760,7 +763,8 @@
     "batchStartRange": "Bereich laden",
     "pageLoadError": "Seite {page} konnte nicht geladen werden.",
     "retryPage": "Erneut laden",
-    "chapterCountShort": "{n} Kap."
+    "chapterCountShort": "{n} Kap.",
+    "readerBgLabel": "Leser-Hintergrund"
   },
   "footerLegal": "Gemeinnützige Open-Source-Oberfläche (MIT). Keine Video- oder Manga-Dateien auf unseren Servern — alle Inhalte stammen aus öffentlichen APIs.",
   "guardian": {

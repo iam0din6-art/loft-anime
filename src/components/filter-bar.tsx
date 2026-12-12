@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Calendar, ExternalLink, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
+import { ADULT_STUDIOS, ADULT_TAGS } from '@/lib/studios';
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
 const FORMAT_OPTIONS = ['', 'TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'];
@@ -15,22 +16,13 @@ const SORT_KEYS: Record<string, string> = {
   FAVOURITES_DESC: 'mostFavorited'
 };
 const QUICK_GENRES = ['Action', 'Romance', 'Fantasy', 'Comedy', 'Drama', 'Sci-Fi', 'Slice of Life', 'Mystery'];
-const ADULT_STUDIOS: { id: number; name: string }[] = [
-  { id: 365, name: 'PoRO' },
-  { id: 45, name: 'Pink Pineapple' },
-  { id: 405, name: 'T-REX' },
-  { id: 6128, name: 'Bunny Walker' },
-  { id: 274, name: 'Suzuki Mirano' },
-  { id: 6093, name: 'Queen Bee' },
-  { id: 424, name: 'Mary Jane' },
-  { id: 6099, name: 'CHIPPAI' }
-];
 
 export interface FilterState {
   year: string;
   season: string;
   format: string;
   genre: string;
+  tag?: string;
   studio: string;
   audio?: string;
   sort: string;
@@ -74,6 +66,7 @@ export function FilterBar({
       value.season ||
       value.format ||
       value.genre ||
+      value.tag ||
       value.studio ||
       value.audio ||
       value.adult === '1' ||
@@ -151,7 +144,22 @@ export function FilterBar({
           {adultEnabled && (
             <button
               type="button"
-              onClick={() => update({ adult: isAdultFilter ? '' : '1', genre: isAdultFilter ? '' : value.genre })}
+              onClick={() => {
+                const isAdultStudio = ADULT_STUDIOS.some((s) => String(s.id) === value.studio);
+                const isSfwStudio = studios.some((s) => String(s.id) === value.studio);
+                update({
+                  adult: isAdultFilter ? '' : '1',
+                  genre: isAdultFilter ? '' : value.genre,
+                  tag: isAdultFilter ? '' : value.tag || '',
+                  studio: isAdultFilter
+                    ? isAdultStudio
+                      ? ''
+                      : value.studio
+                    : isSfwStudio
+                      ? ''
+                      : value.studio
+                });
+              }}
               className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1 text-xs font-bold transition-colors ${
                 isAdultFilter
                   ? 'border-red-400 bg-red-600 text-white shadow-sm'
@@ -166,7 +174,7 @@ export function FilterBar({
       </div>
 
       {isAdultFilter && (
-        <div className="space-y-2 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-2.5 text-xs">
+        <div className="space-y-2.5 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 font-bold text-red-300">
@@ -185,11 +193,13 @@ export function FilterBar({
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           </div>
+
+          {/* +18 Format, Sort & Studios */}
           <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5">
             <button
               type="button"
               onClick={() => update({ format: value.format === 'OVA' ? '' : 'OVA' })}
-              className={`min-h-[28px] shrink-0 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
                 value.format === 'OVA'
                   ? 'border-red-400 bg-red-600 text-white'
                   : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
@@ -197,7 +207,18 @@ export function FilterBar({
             >
               OVA
             </button>
-            {ADULT_STUDIOS.slice(0, 6).map((st) => {
+            <button
+              type="button"
+              onClick={() => update({ sort: value.sort === 'SCORE_DESC' ? 'POPULARITY_DESC' : 'SCORE_DESC' })}
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.sort === 'SCORE_DESC'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              ★ {ts('topRated')}
+            </button>
+            {ADULT_STUDIOS.map((st) => {
               const active = value.studio === String(st.id);
               return (
                 <button
@@ -214,6 +235,42 @@ export function FilterBar({
                 </button>
               );
             })}
+          </div>
+
+          {/* +18 Only Hentai Subgenre / Tag Filter */}
+          <div className="flex flex-wrap items-center gap-2 border-t border-red-500/20 pt-2">
+            <select
+              value={value.tag || ''}
+              aria-label="+18 Subgenre"
+              onChange={(e) => update({ tag: e.target.value })}
+              className="loft-select min-h-[30px] shrink-0 rounded-lg border border-red-500/40 bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-red-100 outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+            >
+              <option value="">+18 · {t('allGenres')}</option>
+              {ADULT_TAGS.map((tagItem) => (
+                <option key={tagItem.value} value={tagItem.value}>
+                  {tagItem.label}
+                </option>
+              ))}
+            </select>
+            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+              {ADULT_TAGS.filter((item) => item.featured).map((tagItem) => {
+                const active = (value.tag || '').toLowerCase() === tagItem.value.toLowerCase();
+                return (
+                  <button
+                    key={tagItem.value}
+                    type="button"
+                    onClick={() => update({ tag: active ? '' : tagItem.value })}
+                    className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                      active
+                        ? 'border-red-300 bg-red-600 text-white shadow-sm'
+                        : 'border-red-500/25 bg-surface/55 text-red-200/90 hover:bg-red-500/20'
+                    }`}
+                  >
+                    {tagItem.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -299,7 +356,7 @@ export function FilterBar({
           <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
             <button
               type="button"
-              onClick={() => update({ genre: '', adult: '' })}
+              onClick={() => update({ genre: '', tag: '', adult: '' })}
               className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
                 !value.genre && !isAdultFilter
                   ? 'border-accent-hi bg-accent text-white shadow-sm'

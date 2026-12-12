@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "프리셋 코드 붙여넣기...",
       "applyPresetBtn": "적용",
       "presetApplied": "스타일이 적용되었습니다!",
-      "presetInvalid": "올바르지 않은 코드입니다."
+      "presetInvalid": "올바르지 않은 코드입니다.",
+      "moodPresets": "원클릭 스타일 프리셋"
     },
     "holidayLabel": "기념일 및 시즌 이벤트",
     "holidayDesc": "12월 24일 23시, 새해 및 주요 기념일에 자동 실행됩니다.",
@@ -503,7 +504,9 @@
     "statusUnset": "목록에서 제거",
     "markWatchedUpTo": "{ep}화까지 시청 완료",
     "episodeActions": "에피소드 메뉴",
-    "dubLanguages": "지원 더빙 언어"
+    "dubLanguages": "지원 더빙 언어",
+    "nextUpEp": "다음 EP {ep}",
+    "filterEpisode": "회차 또는 제목…"
   },
   "actions": {
     "surprise": "랜덤 추천"
@@ -760,7 +763,8 @@
     "batchStartRange": "범위 저장",
     "pageLoadError": "{page}페이지를 불러오지 못했습니다.",
     "retryPage": "다시 시도",
-    "chapterCountShort": "{n}화"
+    "chapterCountShort": "{n}화",
+    "readerBgLabel": "리더 배경색"
   },
   "footerLegal": "비영리 오픈소스 인터페이스(MIT). 서버에 영상이나 만화 파일을 저장하지 않으며 공개 API와 외부 소스를 연결합니다.",
   "guardian": {

@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "Paste visual preset code...",
       "applyPresetBtn": "Apply",
       "presetApplied": "Visual preset applied!",
-      "presetInvalid": "Invalid preset code."
+      "presetInvalid": "Invalid preset code.",
+      "moodPresets": "1-Click Mood Presets"
     },
     "holidayLabel": "Commemorative Dates & Events",
     "holidayDesc": "Auto-triggers Dec 24 (23:00+), New Year fireworks, Brazil & global holidays — or preview anytime.",
@@ -503,7 +504,9 @@
     "statusUnset": "Remove status",
     "markWatchedUpTo": "Mark watched up to EP {ep}",
     "episodeActions": "Episode actions",
-    "dubLanguages": "Available dubs"
+    "dubLanguages": "Available dubs",
+    "nextUpEp": "Next EP {ep}",
+    "filterEpisode": "EP # or title…"
   },
   "actions": {
     "surprise": "Surprise me"
@@ -760,7 +763,8 @@
     "batchStartRange": "Download range",
     "pageLoadError": "Could not load page {page}.",
     "retryPage": "Retry page",
-    "chapterCountShort": "{n} ch."
+    "chapterCountShort": "{n} ch.",
+    "readerBgLabel": "Reader backdrop"
   },
   "footerLegal": "Non-profit open-source metadata interface (MIT). Zero video or manga files hosted on our servers — all media originates from public third-party APIs and external hosts.",
   "guardian": {

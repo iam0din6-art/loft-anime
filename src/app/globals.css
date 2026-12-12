@@ -491,12 +491,12 @@
 }
 
 /* ---------- User Personalization Studio Hooks ---------- */
-[data-radius='sharp'] .card-grid > a,
+[data-radius='sharp'] .card-grid .loft-card-cap,
 [data-radius='sharp'] .loft-card-cap,
 [data-radius='sharp'] section.rounded-2xl {
   border-radius: 6px !important;
 }
-[data-radius='soft'] .card-grid > a,
+[data-radius='soft'] .card-grid .loft-card-cap,
 [data-radius='soft'] .loft-card-cap,
 [data-radius='soft'] section.rounded-2xl {
   border-radius: 22px !important;
@@ -531,18 +531,18 @@
   }
 }
 
-[data-card-style='minimal'] .card-grid > a {
+[data-card-style='minimal'] .card-grid .loft-card-cap {
   border-color: transparent !important;
-  background-color: transparent !important;
+  box-shadow: none !important;
 }
-[data-card-style='framed'] .card-grid > a {
+[data-card-style='framed'] .card-grid .loft-card-cap {
   border-width: 1.5px !important;
-  border-color: rgb(var(--c-accent-hi) / 0.36) !important;
+  border-color: rgb(var(--c-accent-hi) / 0.42) !important;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
-[data-card-style='framed'] .card-grid > a:hover {
-  border-color: rgb(var(--c-accent-hi) / 0.85) !important;
-  box-shadow: 0 14px 36px rgb(var(--c-accent) / 0.25);
+[data-card-style='framed'] .card-grid .group:hover .loft-card-cap {
+  border-color: rgb(var(--c-accent-hi) / 0.9) !important;
+  box-shadow: 0 14px 36px rgb(var(--c-accent) / 0.28) !important;
 }
 
 [data-font-style='editorial'] body {

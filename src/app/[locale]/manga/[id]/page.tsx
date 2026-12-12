@@ -194,6 +194,7 @@ export default async function MangaDetailPage({
                     fallbackSrc={manga.coverImage?.large}
                     animeId={manga.id}
                     mediaType="manga"
+                    isAdult={manga.isAdult}
                     alt={title}
                     fallbackTitle={title}
                     loading="eager"
@@ -259,7 +260,7 @@ export default async function MangaDetailPage({
                       <span key={g} className="inline-flex items-center gap-3">
                         {idx > 0 && <span aria-hidden="true">·</span>}
                         <Link
-                          href={`/manga?genre=${encodeURIComponent(g)}`}
+                          href={`/manga?genre=${encodeURIComponent(g)}${manga.isAdult ? '&adult=1' : ''}`}
                           className="font-medium transition-colors hover:text-accent-hi"
                         >
                           {g}
@@ -341,23 +342,15 @@ export default async function MangaDetailPage({
                           fallbackSrc={w.coverImage?.large}
                           animeId={w.id}
                           mediaType="manga"
+                          isAdult={w.isAdult}
                           alt={wTitle}
                           fallbackTitle={wTitle}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
-                        {(wScore || (adultEnabled && w.isAdult)) && (
-                          <div className="pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1">
-                            {wScore && (
-                              <span className="inline-flex items-center gap-0.5 rounded-md border border-white/15 bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-amber-400 shadow backdrop-blur-sm">
-                                ★ {wScore}
-                              </span>
-                            )}
-                            {adultEnabled && w.isAdult && (
-                              <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
-                                18+
-                              </span>
-                            )}
-                          </div>
+                        {adultEnabled && w.isAdult && (
+                          <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                            18+
+                          </span>
                         )}
                       </div>
                       <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
@@ -402,31 +395,24 @@ export default async function MangaDetailPage({
                           fallbackSrc={rel.media.coverImage?.large}
                           animeId={rel.id}
                           mediaType={rel.type === 'ANIME' ? 'anime' : 'manga'}
+                          isAdult={rel.media.isAdult}
                           alt={rTitle}
                           fallbackTitle={rTitle}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
-                        {(rScore || (adultEnabled && rel.media.isAdult)) && (
-                          <div className="pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1">
-                            {rScore && (
-                              <span className="inline-flex items-center gap-0.5 rounded-md border border-white/15 bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-amber-400 shadow backdrop-blur-sm">
-                                ★ {rScore}
-                              </span>
-                            )}
-                            {adultEnabled && rel.media.isAdult && (
-                              <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
-                                18+
-                              </span>
-                            )}
-                          </div>
+                        {adultEnabled && rel.media.isAdult && (
+                          <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                            18+
+                          </span>
                         )}
                       </div>
                       <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
                         {rTitle}
                       </p>
-                      <p className="text-[11px] text-muted">
+                      <p className="text-[11px] tabular-nums text-muted">
                         {rel.type === 'ANIME' ? 'Anime' : originKind(rel.media.countryOfOrigin)}
                         {rel.relationType ? ` · ${rel.relationType.replace(/_/g, ' ')}` : ''}
+                        {rScore ? ` · ★ ${rScore}` : ''}
                       </p>
                     </Link>
                   );
@@ -458,28 +444,27 @@ export default async function MangaDetailPage({
                           fallbackSrc={r.coverImage?.large}
                           animeId={r.id}
                           mediaType="manga"
+                          isAdult={r.isAdult}
                           alt={rTitle}
                           fallbackTitle={rTitle}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
-                        {(rScore || (adultEnabled && r.isAdult)) && (
-                          <div className="pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1">
-                            {rScore && (
-                              <span className="inline-flex items-center gap-0.5 rounded-md border border-white/15 bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-amber-400 shadow backdrop-blur-sm">
-                                ★ {rScore}
-                              </span>
-                            )}
-                            {adultEnabled && r.isAdult && (
-                              <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
-                                18+
-                              </span>
-                            )}
-                          </div>
+                        {adultEnabled && r.isAdult && (
+                          <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                            18+
+                          </span>
                         )}
                       </div>
                       <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
                         {rTitle}
                       </p>
+                      {(rScore || r.startDate?.year) && (
+                        <p className="text-[11px] tabular-nums text-muted">
+                          {originKind(r.countryOfOrigin)}
+                          {r.startDate?.year ? ` · ${r.startDate.year}` : ''}
+                          {rScore ? ` · ★ ${rScore}` : ''}
+                        </p>
+                      )}
                     </Link>
                   );
                 })}

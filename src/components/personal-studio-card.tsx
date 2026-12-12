@@ -19,6 +19,38 @@ import {
   sanitizeWallpaperUrl
 } from '@/lib/personalization';
 
+const MOOD_PRESETS: {
+  id: string;
+  label: string;
+  swatch: string;
+  patch: Partial<UserPersonalization>;
+}[] = [
+  {
+    id: 'cyber',
+    label: 'Cyber Loft',
+    swatch: '#06b6d4',
+    patch: { accentHex: '#06b6d4', radius: 'sharp', density: 'compact', cardStyle: 'framed', fontStyle: 'tech', particles: 'subtle' }
+  },
+  {
+    id: 'editorial',
+    label: 'Editorial',
+    swatch: '#0193e9',
+    patch: { accentHex: '', radius: 'rounded', density: 'balanced', cardStyle: 'minimal', fontStyle: 'editorial', particles: 'normal' }
+  },
+  {
+    id: 'velvet',
+    label: 'Midnight Velvet',
+    swatch: '#8b5cf6',
+    patch: { accentHex: '#8b5cf6', radius: 'soft', density: 'cozy', cardStyle: 'framed', fontStyle: 'modern', particles: 'normal' }
+  },
+  {
+    id: 'sakura',
+    label: 'Sakura Cozy',
+    swatch: '#ec4899',
+    patch: { accentHex: '#ec4899', radius: 'soft', density: 'cozy', cardStyle: 'glass', fontStyle: 'editorial', particles: 'rich' }
+  }
+];
+
 export function PersonalStudioCard() {
   const t = useTranslations('settings.studio');
   const [pref, setPref] = useState<UserPersonalization>(DEFAULT_PERSONALIZATION);
@@ -98,6 +130,39 @@ export function PersonalStudioCard() {
       </div>
 
       <div className="flex flex-col gap-4">
+        {/* 1-Click Mood Presets */}
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('moodPresets')}</span>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {MOOD_PRESETS.map((preset) => {
+              const isMatch =
+                pref.accentHex === (preset.patch.accentHex ?? '') &&
+                pref.radius === preset.patch.radius &&
+                pref.density === preset.patch.density &&
+                pref.cardStyle === preset.patch.cardStyle &&
+                pref.fontStyle === preset.patch.fontStyle;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => update(preset.patch)}
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                    isMatch
+                      ? 'border-accent-hi bg-raised text-text ring-1 ring-accent-hi'
+                      : 'border-line/20 bg-card/70 text-muted hover:border-line/40 hover:text-text'
+                  }`}
+                >
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-full border border-white/30"
+                    style={{ backgroundColor: preset.swatch }}
+                  />
+                  <span className="truncate">{preset.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Nickname */}
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium text-text">{t('nicknameLabel')}</span>

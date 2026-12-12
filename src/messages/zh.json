@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "粘贴预设代码...",
       "applyPresetBtn": "应用",
       "presetApplied": "视觉预设已应用！",
-      "presetInvalid": "无效的预设代码。"
+      "presetInvalid": "无效的预设代码。",
+      "moodPresets": "一键风格预设"
     },
     "holidayLabel": "节日与纪念日特效",
     "holidayDesc": "平安夜23点、跨年烟花与全球节日自动触发，也可随时预览。",
@@ -503,7 +504,9 @@
     "statusUnset": "从列表移除",
     "markWatchedUpTo": "标记已看至第 {ep} 集",
     "episodeActions": "剧集操作",
-    "dubLanguages": "可用配音语言"
+    "dubLanguages": "可用配音语言",
+    "nextUpEp": "下一集 EP {ep}",
+    "filterEpisode": "集数或标题…"
   },
   "actions": {
     "surprise": "随机推荐"
@@ -760,7 +763,8 @@
     "batchStartRange": "下载区间",
     "pageLoadError": "无法加载第 {page} 页。",
     "retryPage": "重新加载",
-    "chapterCountShort": "{n}话"
+    "chapterCountShort": "{n}话",
+    "readerBgLabel": "阅读器背景"
   },
   "footerLegal": "非营利开源前端项目（MIT）。服务器不托管任何视频或漫画文件，所有数据均来自公共 API 与第三方源。",
   "guardian": {

@@ -8,11 +8,13 @@ import type { CharacterEdge, StaffEdge } from '@/lib/anilist';
 export function AnimePeople({
   studio,
   studioId,
+  isAdult = false,
   staff,
   characters
 }: {
   studio?: string | null;
   studioId?: number | null;
+  isAdult?: boolean;
   staff: StaffEdge[];
   characters: CharacterEdge[];
 }) {
@@ -34,7 +36,7 @@ export function AnimePeople({
           </p>
           {studioId ? (
             <Link
-              href={`/browse?studio=${studioId}`}
+              href={`/browse?studio=${studioId}${isAdult ? '&adult=1' : ''}`}
               className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-accent-hi/35 bg-accent/10 px-4 py-2 text-sm font-bold text-accent-hi transition-colors hover:border-accent-hi hover:bg-accent/20"
             >
               <span>{studio}</span>

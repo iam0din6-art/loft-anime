@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { ExternalLink, Flame, RotateCcw, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
+import { ADULT_TAGS } from '@/lib/studios';
 
 export interface MangaFilterState {
   country: string;
   format: string;
   genre: string;
+  tag?: string;
   lang: string;
   year: string;
   status: string;
@@ -81,6 +83,7 @@ export function MangaFilters({
     value.country ||
       value.format ||
       value.genre ||
+      value.tag ||
       value.lang ||
       value.year ||
       value.status ||
@@ -105,7 +108,7 @@ export function MangaFilters({
                 <button
                   key={tab.id || 'all'}
                   type="button"
-                  onClick={() => go({ country: tab.id, adult: '' })}
+                  onClick={() => go({ country: tab.id, adult: '', tag: '' })}
                   className={`min-h-[38px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
                     active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
                   }`}
@@ -119,7 +122,13 @@ export function MangaFilters({
           {adultEnabled && (
             <button
               type="button"
-              onClick={() => go({ adult: value.adult === '1' ? '' : '1', genre: value.adult === '1' ? '' : value.genre })}
+              onClick={() =>
+                go({
+                  adult: value.adult === '1' ? '' : '1',
+                  genre: value.adult === '1' ? '' : value.genre,
+                  tag: value.adult === '1' ? '' : value.tag || ''
+                })
+              }
               className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors ${
                 value.adult === '1'
                   ? 'border-red-400 bg-red-600 text-white shadow-md'
@@ -152,23 +161,106 @@ export function MangaFilters({
       </div>
 
       {adultEnabled && value.adult === '1' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 font-bold text-red-300">
-              <Flame className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
-              {t('hentaiApiActive')}
-            </span>
-            <span className="text-muted">{t('hentaiApiActiveSub')}</span>
+        <div className="space-y-2 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold text-red-300">
+                <Flame className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
+                {t('hentaiApiActive')}
+              </span>
+              <span className="text-muted">{t('hentaiApiActiveSub')}</span>
+            </div>
+            <a
+              href="/api/v1/hentai?genre=Hentai"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-2.5 py-1 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+            >
+              <span>/api/v1/hentai</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
           </div>
-          <a
-            href="/api/v1/hentai?genre=Hentai"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-2.5 py-1 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
-          >
-            <span>/api/v1/hentai</span>
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-          </a>
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5">
+            <button
+              type="button"
+              onClick={() => go({ format: value.format === 'ONE_SHOT' ? '' : 'ONE_SHOT' })}
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.format === 'ONE_SHOT'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              {t('formatOneShot')}
+            </button>
+            <button
+              type="button"
+              onClick={() => go({ format: value.format === 'MANGA' ? '' : 'MANGA' })}
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.format === 'MANGA'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              {t('formatManga')}
+            </button>
+            <button
+              type="button"
+              onClick={() => go({ country: value.country === 'KR' ? '' : 'KR' })}
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.country === 'KR'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              {t('originKR')}
+            </button>
+            <button
+              type="button"
+              onClick={() => go({ sort: value.sort === 'SCORE_DESC' ? 'POPULARITY_DESC' : 'SCORE_DESC' })}
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.sort === 'SCORE_DESC'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              ★ {tb('topRated')}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-red-500/20 pt-2">
+            <select
+              value={value.tag || ''}
+              aria-label="+18 Subgenre"
+              onChange={(e) => go({ tag: e.target.value })}
+              className="loft-select min-h-[30px] shrink-0 rounded-lg border border-red-500/40 bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-red-100 outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+            >
+              <option value="">+18 · {tb('allGenres')}</option>
+              {ADULT_TAGS.map((tagItem) => (
+                <option key={tagItem.value} value={tagItem.value}>
+                  {tagItem.label}
+                </option>
+              ))}
+            </select>
+            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+              {ADULT_TAGS.filter((item) => item.featured).map((tagItem) => {
+                const active = (value.tag || '').toLowerCase() === tagItem.value.toLowerCase();
+                return (
+                  <button
+                    key={tagItem.value}
+                    type="button"
+                    onClick={() => go({ tag: active ? '' : tagItem.value })}
+                    className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                      active
+                        ? 'border-red-300 bg-red-600 text-white shadow-sm'
+                        : 'border-red-500/25 bg-surface/55 text-red-200/90 hover:bg-red-500/20'
+                    }`}
+                  >
+                    {tagItem.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
@@ -299,7 +391,13 @@ export function MangaFilters({
                   <button
                     key={g}
                     type="button"
-                    onClick={() => go({ genre: active ? '' : g, adult: g === 'Hentai' && !active ? '1' : g === 'Hentai' && active ? '' : value.adult })}
+                    onClick={() =>
+                      go({
+                        genre: active ? '' : g,
+                        adult: g === 'Hentai' && !active ? '1' : g === 'Hentai' && active ? '' : value.adult,
+                        ...(g === 'Hentai' && active ? { tag: '' } : {})
+                      })
+                    }
                     className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
                       active
                         ? 'border-red-400 bg-red-600 text-white'

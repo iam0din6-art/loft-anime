@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "प्रीसेट कोड पेस्ट करें...",
       "applyPresetBtn": "लागू करें",
       "presetApplied": "स्टाइल लागू हो गया!",
-      "presetInvalid": "अमान्य प्रीसेट कोड।"
+      "presetInvalid": "अमान्य प्रीसेट कोड।",
+      "moodPresets": "1-क्लिक स्टाइल प्रीसेट"
     },
     "holidayLabel": "उत्सव और विशेष तिथियाँ",
     "holidayDesc": "24 दिसंबर रात 11 बजे, नए साल और त्योहारों पर स्वतः चालू होता है।",
@@ -503,7 +504,9 @@
     "statusUnset": "सूची से हटाएं",
     "markWatchedUpTo": "EP {ep} तक देखा हुआ चिह्नित करें",
     "episodeActions": "एपिसोड विकल्प",
-    "dubLanguages": "उपलब्ध डब भाषाएँ"
+    "dubLanguages": "उपलब्ध डब भाषाएँ",
+    "nextUpEp": "अगला EP {ep}",
+    "filterEpisode": "EP # या शीर्षक…"
   },
   "actions": {
     "surprise": "मुझे चौंकाओ"
@@ -760,7 +763,8 @@
     "batchStartRange": "रेंज डाउनलोड",
     "pageLoadError": "पृष्ठ {page} लोड नहीं हो सका।",
     "retryPage": "पुनः प्रयास करें",
-    "chapterCountShort": "{n} अ."
+    "chapterCountShort": "{n} अ.",
+    "readerBgLabel": "रीडर बैकड्रॉप"
   },
   "footerLegal": "गैर-लाभकारी ओपन-सोर्स इंटरफ़ेस (MIT)। हमारे सर्वर पर कोई वीडियो या मंगा फ़ाइल होस्ट नहीं की जाती — सभी डेटा पब्लिक API से आता है।",
   "guardian": {

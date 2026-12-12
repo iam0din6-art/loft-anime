@@ -8,7 +8,8 @@ import {
   LayoutGrid,
   LayoutList,
   MoreVertical,
-  Play
+  Play,
+  Search
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -75,12 +76,22 @@ export function AnimeDetailTabs({
 
   const watchedUpTo = Math.max(savedEntry?.ep ?? 0, anilistProgress);
   const activeStatus = getAnimeStatus(animeId);
-  const effectiveTotal = Math.max(totalEpisodes ?? 0, 0);
+  const maxMetaEp = useMemo(() => {
+    if (!episodeMetaMap) return 0;
+    let m = 0;
+    for (const k of Object.keys(episodeMetaMap)) {
+      const n = Number(k);
+      if (Number.isFinite(n) && n > m) m = n;
+    }
+    return m;
+  }, [episodeMetaMap]);
+  const effectiveTotal = Math.max(totalEpisodes ?? 0, maxMetaEp, 0);
   const hasMultipleEps = effectiveTotal >= 1;
   const maxRenderEps = Math.min(effectiveTotal, 1500);
 
   const [epView, setEpView] = useState<'grid' | 'list'>('list');
   const [chunkIdx, setChunkIdx] = useState(0);
+  const [epQuery, setEpQuery] = useState('');
   const [offlineEpSet, setOfflineEpSet] = useState<Set<number>>(new Set());
   const [openMenuEp, setOpenMenuEp] = useState<number | null>(null);
   const menuContainerRef = useRef<HTMLDivElement>(null);
@@ -129,12 +140,30 @@ export function AnimeDetailTabs({
   const activeChunk = chunks[chunkIdx] ?? { start: 1, end: maxRenderEps };
   const visibleEpisodes = useMemo(() => {
     if (!hasMultipleEps) return [];
+    const q = epQuery.trim().toLowerCase();
+    if (q) {
+      const matched: number[] = [];
+      for (let n = 1; n <= maxRenderEps; n++) {
+        const metaTitle = episodeMetaMap?.[n]?.title?.toLowerCase() || '';
+        if (String(n).includes(q) || (metaTitle && metaTitle.includes(q))) {
+          matched.push(n);
+          if (matched.length >= 120) break;
+        }
+      }
+      return matched;
+    }
     const arr: number[] = [];
     for (let n = activeChunk.start; n <= activeChunk.end; n++) {
       arr.push(n);
     }
     return arr;
-  }, [hasMultipleEps, activeChunk.start, activeChunk.end]);
+  }, [hasMultipleEps, activeChunk.start, activeChunk.end, epQuery, maxRenderEps, episodeMetaMap]);
+
+  const resumeEp = savedEntry?.ep || anilistProgress;
+  const nextToWatchEp =
+    watchedUpTo > 0 && watchedUpTo < effectiveTotal && watchedUpTo + 1 !== resumeEp
+      ? watchedUpTo + 1
+      : 0;
 
   const fallbackThumb = animeBanner || animeCover || '';
 
@@ -175,17 +204,40 @@ export function AnimeDetailTabs({
               <h2 className="text-lg font-bold text-text md:text-xl">{tt('episodes')}</h2>
               {(savedEntry || anilistProgress > 0) && (
                 <Link
-                  href={`/watch/${animeId}?ep=${savedEntry?.ep || anilistProgress}`}
+                  href={`/watch/${animeId}?ep=${resumeEp}`}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                  <span>{tt('resumeEp', { ep: savedEntry?.ep || anilistProgress })}</span>
+                  <span>{tt('resumeEp', { ep: resumeEp })}</span>
+                </Link>
+              )}
+              {nextToWatchEp > 0 && (
+                <Link
+                  href={`/watch/${animeId}?ep=${nextToWatchEp}`}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-accent-hi/40 bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent-hi transition-colors hover:bg-accent hover:text-white"
+                >
+                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                  <span>{td('nextUpEp', { ep: nextToWatchEp })}</span>
                 </Link>
               )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {chunks.length > 0 && (
+              {maxRenderEps >= 10 && (
+                <label className="relative inline-flex min-h-[40px] items-center">
+                  <Search className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={epQuery}
+                    onChange={(e) => setEpQuery(e.target.value)}
+                    placeholder={td('filterEpisode')}
+                    aria-label={td('filterEpisode')}
+                    className="min-h-[40px] w-36 rounded-xl border border-line/25 bg-surface pe-2.5 ps-8 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi focus-visible:ring-2 focus-visible:ring-accent-hi sm:w-44"
+                  />
+                </label>
+              )}
+
+              {chunks.length > 0 && !epQuery.trim() && (
                 <select
                   value={chunkIdx}
                   onChange={(e) => setChunkIdx(Number(e.target.value))}

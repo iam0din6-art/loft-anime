@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "الصق رمز المظهر...",
       "applyPresetBtn": "تطبيق",
       "presetApplied": "تم تطبيق المظهر!",
-      "presetInvalid": "رمز غير صالح."
+      "presetInvalid": "رمز غير صالح.",
+      "moodPresets": "قوالب سريعة بنقرة واحدة"
     },
     "holidayLabel": "المناسبات والأعياد",
     "holidayDesc": "يعمل تلقائيًا حسب التقويم أو اختر معاينة فورية.",
@@ -503,7 +504,9 @@
     "statusUnset": "إزالة من القائمة",
     "markWatchedUpTo": "تحديد حتى الحلقة {ep}",
     "episodeActions": "خيارات الحلقة",
-    "dubLanguages": "لغات الدبلجة المتاحة"
+    "dubLanguages": "لغات الدبلجة المتاحة",
+    "nextUpEp": "التالي EP {ep}",
+    "filterEpisode": "رقم الحلقة أو العنوان…"
   },
   "actions": {
     "surprise": "فاجئني"
@@ -760,7 +763,8 @@
     "batchStartRange": "تنزيل النطاق",
     "pageLoadError": "تعذر تحميل الصفحة {page}.",
     "retryPage": "إعادة المحاولة",
-    "chapterCountShort": "{n} فصل"
+    "chapterCountShort": "{n} فصل",
+    "readerBgLabel": "خلفية القارئ"
   },
   "footerLegal": "واجهة مفتوحة المصدر غير ربحية (MIT). لا نستضيف أي ملفات فيديو أو مانجا على خوادمنا — جميع البيانات من واجهات عامة ومصادر خارجية.",
   "guardian": {

@@ -41,9 +41,9 @@ export const DEFAULT_SERVERS: StreamServer[] = [
 
 export const ADULT_EXTERNAL_SOURCES: AdultExternalSource[] = [
   {
-    id: 'hanime',
-    label: 'Hanime.tv',
-    buildUrl: (title) => `https://hanime.tv/search?q=${encodeURIComponent(title)}`
+    id: 'watchhentai',
+    label: 'WatchHentai',
+    buildUrl: (title) => `https://watchhentai.net/?s=${encodeURIComponent(title)}`
   },
   {
     id: 'hentaimama',
@@ -51,9 +51,14 @@ export const ADULT_EXTERNAL_SOURCES: AdultExternalSource[] = [
     buildUrl: (title) => `https://hentaimama.io/?s=${encodeURIComponent(title)}`
   },
   {
-    id: 'hentaihaven',
-    label: 'HentaiHaven',
-    buildUrl: (title) => `https://hentaihaven.xxx/?s=${encodeURIComponent(title)}`
+    id: 'hentaigasm',
+    label: 'HentaiGasm',
+    buildUrl: (title) => `https://hentaigasm.com/?s=${encodeURIComponent(title)}`
+  },
+  {
+    id: 'hanime',
+    label: 'Hanime.tv',
+    buildUrl: (title) => `https://hanime.tv/search?q=${encodeURIComponent(title)}`
   },
   {
     id: 'animeidhentai',

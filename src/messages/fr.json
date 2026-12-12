@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "Coller un code de style...",
       "applyPresetBtn": "Appliquer",
       "presetApplied": "Style appliqué !",
-      "presetInvalid": "Code de style invalide."
+      "presetInvalid": "Code de style invalide.",
+      "moodPresets": "Styles rapides en 1 clic"
     },
     "holidayLabel": "Fêtes et Événements",
     "holidayDesc": "S’active automatiquement le 24/12 dès 23h, au Nouvel An et lors des fêtes.",
@@ -503,7 +504,9 @@
     "statusUnset": "Retirer de la liste",
     "markWatchedUpTo": "Marquer vu jusqu’à EP {ep}",
     "episodeActions": "Actions de l’épisode",
-    "dubLanguages": "Doublages disponibles"
+    "dubLanguages": "Doublages disponibles",
+    "nextUpEp": "Suiv. ÉP {ep}",
+    "filterEpisode": "ÉP # ou titre…"
   },
   "actions": {
     "surprise": "Surprenez-moi"
@@ -760,7 +763,8 @@
     "batchStartRange": "Télécharger plage",
     "pageLoadError": "Impossible de charger la page {page}.",
     "retryPage": "Réessayer",
-    "chapterCountShort": "{n} ch."
+    "chapterCountShort": "{n} ch.",
+    "readerBgLabel": "Fond du lecteur"
   },
   "footerLegal": "Interface open-source à but non lucratif (MIT). Aucun fichier vidéo ou manga hébergé sur nos serveurs — toutes les données proviennent d’APIs publiques.",
   "guardian": {

@@ -4,6 +4,7 @@ import { unstable_setRequestLocale } from 'next-intl/server';
 import { Player, type PlayerEpisodeMeta } from '@/components/player';
 import { getMedia, titleOf, coverOf, resolveHighResArtwork, serverAdultEnabled } from '@/lib/anilist';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
+import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,14 +36,20 @@ export default async function WatchPage({
   if (!m || (m.isAdult && !serverAdultEnabled())) notFound();
 
   const initialEp = Number(searchParams.ep) || 1;
-  const [episodeMetaMap, artwork] = await Promise.all([
+  const altTitles = Array.from(
+    new Set([m.title.romaji, m.title.english].filter((x): x is string => Boolean(x?.trim())))
+  );
+  const [episodeMetaMap, artwork, discoveredAdultCount] = await Promise.all([
     getEpisodeMetadataMap(
       m.id,
       locale,
       m.streamingEpisodes,
       m.title.romaji || m.title.english || undefined
     ),
-    resolveHighResArtwork(m.id, coverOf(m), m.bannerImage, m.title.romaji || m.title.english)
+    resolveHighResArtwork(m.id, coverOf(m), m.bannerImage, m.title.romaji || m.title.english, m.isAdult),
+    m.isAdult && !m.episodes
+      ? discoverAdultEpisodeCount(titleOf(m, locale), altTitles)
+      : Promise.resolve(0)
   ]);
   const episodeMeta: Record<number, PlayerEpisodeMeta> = {};
   for (const [num, info] of Object.entries(episodeMetaMap)) {
@@ -52,6 +59,7 @@ export default async function WatchPage({
       length: info.length
     };
   }
+  const resolvedEpisodes = m.episodes || discoveredAdultCount || 1;
 
   return (
     <Player
@@ -63,9 +71,9 @@ export default async function WatchPage({
         format: m.format,
         isAdult: m.isAdult
       }}
-      episodes={m.episodes || 1}
+      episodes={resolvedEpisodes}
       initialEp={initialEp}
-      unknownEpisodes={!m.episodes}
+      unknownEpisodes={!m.episodes && !discoveredAdultCount}
       episodeMeta={episodeMeta}
     />
   );

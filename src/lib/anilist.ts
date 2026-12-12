@@ -48,24 +48,26 @@ export interface HomeData {
   classics: Media[];
 }
 
-export const POPULAR_STUDIOS: { id: number; name: string }[] = [
-  { id: 569, name: 'MAPPA' },
-  { id: 43, name: 'ufotable' },
-  { id: 2, name: 'Kyoto Animation' },
-  { id: 11, name: 'MADHOUSE' },
-  { id: 4, name: 'Bones' },
-  { id: 858, name: 'Wit Studio' },
-  { id: 561, name: 'A-1 Pictures' },
-  { id: 21, name: 'Studio Ghibli' },
-  { id: 6222, name: 'CloverWorks' },
-  { id: 803, name: 'TRIGGER' },
-  { id: 10, name: 'Production I.G' },
-  { id: 44, name: 'Shaft' },
-  { id: 287, name: 'david production' },
-  { id: 14, name: 'Sunrise' },
-  { id: 6145, name: 'Science SARU' },
-  { id: 18, name: 'Toei Animation' }
-];
+export {
+  POPULAR_STUDIOS,
+  ADULT_STUDIOS,
+  ADULT_TAGS,
+  sanitizeAdultTag,
+  type StudioItem,
+  type AdultTagItem
+} from './studios';
+import { sanitizeAdultTag } from './studios';
+
+const ALLOWED_ANIME_FORMATS = new Set(['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT', 'MUSIC']);
+const ALLOWED_MANGA_FORMATS = new Set(['MANGA', 'ONE_SHOT', 'NOVEL']);
+const ALLOWED_SEASONS = new Set(['WINTER', 'SPRING', 'SUMMER', 'FALL']);
+const ALLOWED_SORTS = new Set([
+  'POPULARITY_DESC',
+  'TRENDING_DESC',
+  'SCORE_DESC',
+  'START_DATE_DESC',
+  'FAVOURITES_DESC'
+]);
 
 const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
   trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) trailer { id site } } }
@@ -85,8 +87,11 @@ interface CacheBox<T> {
 
 const g = globalThis as typeof globalThis & {
   __loftAniCache?: Map<string, CacheBox<unknown>>;
+  __loftAniInflight?: Map<string, Promise<unknown>>;
+  __loftAniCooldownUntil?: number;
 };
 const memCache = g.__loftAniCache ?? (g.__loftAniCache = new Map<string, CacheBox<unknown>>());
+const inflightQueries = g.__loftAniInflight ?? (g.__loftAniInflight = new Map<string, Promise<unknown>>());
 
 function getCached<T>(key: string): { hit: T | null; fresh: boolean } {
   const box = memCache.get(key) as CacheBox<T> | undefined;
@@ -95,45 +100,69 @@ function getCached<T>(key: string): { hit: T | null; fresh: boolean } {
 }
 
 function setCached<T>(key: string, data: T, ttlMs: number) {
-  if (memCache.size > 200) {
+  if (memCache.size > 600) {
     const firstKey = memCache.keys().next().value;
     if (firstKey) memCache.delete(firstKey);
   }
   memCache.set(key, { data, expiresAt: Date.now() + ttlMs });
 }
 
-async function queryAniList<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
-  let lastError = 'AniList unavailable';
+export async function queryAniList<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
+  const reqKey = JSON.stringify({ query, variables: variables ?? null });
+  const pending = inflightQueries.get(reqKey) as Promise<T> | undefined;
+  if (pending) return pending;
 
-  for (let attempt = 0; attempt < 2; attempt++) {
-    let res: Response;
-    try {
-      res = await fetch(ANILIST_API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query, variables }),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(7000)
-      });
-    } catch {
-      lastError = 'network';
-      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
-      continue;
+  const task = (async (): Promise<T> => {
+    let lastError = 'AniList unavailable';
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const waitWindow = (g.__loftAniCooldownUntil ?? 0) - Date.now();
+      if (waitWindow > 50) {
+        await new Promise((r) => setTimeout(r, Math.min(2500, waitWindow)));
+      }
+
+      let res: Response;
+      try {
+        res = await fetch(ANILIST_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ query, variables }),
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000)
+        });
+      } catch {
+        lastError = 'network';
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        continue;
+      }
+
+      if (res.status === 429 || res.status >= 500) {
+        lastError = `AniList rate limit (${res.status})`;
+        const retryHdr = Number(res.headers.get('retry-after') || '0');
+        const waitMs =
+          Number.isFinite(retryHdr) && retryHdr > 0
+            ? Math.min(4500, Math.max(1000, retryHdr * 1000))
+            : Math.min(4000, 1000 * (attempt + 1) + Math.floor(Math.random() * 300));
+        g.__loftAniCooldownUntil = Date.now() + waitMs;
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+      if (!res.ok) throw new Error(`AniList ${res.status}`);
+
+      const json = await res.json();
+      if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
+      return json.data as T;
     }
 
-    if (res.status === 429) {
-      lastError = 'AniList rate limit (429)';
-      await new Promise((r) => setTimeout(r, 900));
-      continue;
-    }
-    if (!res.ok) throw new Error(`AniList ${res.status}`);
+    throw new Error(lastError);
+  })();
 
-    const json = await res.json();
-    if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
-    return json.data as T;
+  inflightQueries.set(reqKey, task);
+  try {
+    return await task;
+  } finally {
+    inflightQueries.delete(reqKey);
   }
-
-  throw new Error(lastError);
 }
 
 // When +18 is on we must OMIT the isAdult argument entirely — passing null
@@ -238,11 +267,42 @@ export function coverOf(m: Pick<Media, 'coverImage' | 'bannerImage'>): string {
   return '';
 }
 
+function normArtTitle(t?: string | null): string {
+  return (t || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function kitsuMatchesTitle(
+  attr: { canonicalTitle?: string; titles?: Record<string, string | undefined>; nsfw?: boolean } | undefined,
+  searchTitle: string
+): boolean {
+  if (!attr || attr.nsfw) return false;
+  const target = normArtTitle(searchTitle);
+  if (!target) return false;
+  const candidates = [attr.canonicalTitle, ...(Object.values(attr.titles || {}))]
+    .map((v) => normArtTitle(v))
+    .filter(Boolean);
+  for (const cand of candidates) {
+    if (cand === target || cand.startsWith(`${target} `) || target.startsWith(`${cand} `)) {
+      return true;
+    }
+    const tWords = target.split(' ').filter((w) => w.length > 2);
+    const cSet = new Set(cand.split(' '));
+    if (tWords.length > 0 && tWords.filter((w) => cSet.has(w)).length / tWords.length >= 0.75) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function resolveHighResArtwork(
   anilistId: number,
   fallbackCover?: string | null,
   fallbackBanner?: string | null,
-  searchTitle?: string | null
+  searchTitle?: string | null,
+  isAdult = false
 ): Promise<{ poster: string; fanart: string }> {
   const baseCover = fallbackCover || '';
   const baseBanner = fallbackBanner || baseCover;
@@ -250,7 +310,12 @@ export async function resolveHighResArtwork(
     return { poster: baseCover, fanart: baseBanner };
   }
 
-  const cacheKey = `art:${anilistId}`;
+  // Never swap authentic AniList artwork on +18/adult titles (Kitsu/AniZip often omit or mis-map R18 entries)
+  if (isAdult) {
+    return { poster: baseCover, fanart: baseBanner };
+  }
+
+  const cacheKey = `art-v2:${anilistId}`;
   const { hit, fresh } = getCached<{ poster: string | null; fanart: string | null }>(cacheKey);
   if (hit && fresh) {
     return {
@@ -295,24 +360,33 @@ export async function resolveHighResArtwork(
         ? `https://kitsu.io/api/edge/anime/${kitsuId}`
         : `https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(
             (searchTitle || '').slice(0, 72)
-          )}&page[limit]=1`;
+          )}&page[limit]=3`;
       const kr = await fetch(kitsuUrl, {
         headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/1.0' },
         cache: 'no-store',
         signal: AbortSignal.timeout(2500)
       });
       if (kr.ok) {
-        const kj = (await kr.json()) as {
-          data?:
-            | { attributes?: { posterImage?: { original?: string; large?: string }; coverImage?: { original?: string; large?: string } } }
-            | Array<{ attributes?: { posterImage?: { original?: string; large?: string }; coverImage?: { original?: string; large?: string } } }>;
+        type KitsuAttr = {
+          canonicalTitle?: string;
+          titles?: Record<string, string | undefined>;
+          nsfw?: boolean;
+          posterImage?: { original?: string; large?: string };
+          coverImage?: { original?: string; large?: string };
         };
-        const item = Array.isArray(kj.data) ? kj.data[0] : kj.data;
+        const kj = (await kr.json()) as {
+          data?: { attributes?: KitsuAttr } | Array<{ attributes?: KitsuAttr }>;
+        };
+        const item = Array.isArray(kj.data)
+          ? kj.data.find((x) => kitsuMatchesTitle(x.attributes, searchTitle || ''))
+          : kj.data;
         const attr = item?.attributes;
-        const kPoster = attr?.posterImage?.original || attr?.posterImage?.large;
-        const kBanner = attr?.coverImage?.original || attr?.coverImage?.large;
-        if (!poster && good(kPoster)) poster = kPoster!;
-        if (!fanart && good(kBanner)) fanart = kBanner!;
+        if (attr && (kitsuId || kitsuMatchesTitle(attr, searchTitle || ''))) {
+          const kPoster = attr?.posterImage?.original || attr?.posterImage?.large;
+          const kBanner = attr?.coverImage?.original || attr?.coverImage?.large;
+          if (!poster && good(kPoster)) poster = kPoster!;
+          if (!fanart && good(kBanner)) fanart = kBanner!;
+        }
       }
     } catch {
       // ignore Kitsu fallback failure
@@ -334,6 +408,7 @@ export interface BrowseVars {
   year?: number | null;
   format?: string | null;
   genre?: string | null;
+  tag?: string | null;
   search?: string | null;
   studio?: number | null;
   audio?: 'sub' | 'dub' | null;
@@ -350,24 +425,43 @@ export interface BrowseResult {
 export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   const clause = adultClause();
   const allowAdult = clause === '';
+  const cleanFormat = vars.format && ALLOWED_ANIME_FORMATS.has(vars.format) ? vars.format : null;
+  const cleanSeason = vars.season && ALLOWED_SEASONS.has(vars.season) ? vars.season : null;
+  const cleanSort = vars.sort && ALLOWED_SORTS.has(vars.sort) ? vars.sort : 'POPULARITY_DESC';
+  const cleanTag = allowAdult && vars.adultOnly ? sanitizeAdultTag(vars.tag) : null;
+  const validYear =
+    typeof vars.year === 'number' && Number.isInteger(vars.year) && vars.year >= 1950 && vars.year <= 2100
+      ? vars.year
+      : null;
+
+  const normalizedVars: BrowseVars = {
+    ...vars,
+    page: Math.max(1, vars.page ?? 1),
+    format: cleanFormat,
+    season: cleanSeason,
+    sort: cleanSort,
+    tag: cleanTag,
+    year: validYear
+  };
+
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `browse:${nsfw}:${JSON.stringify(vars)}`;
+  const cacheKey = `browse:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<BrowseResult>(cacheKey);
   if (hit && fresh) return hit;
 
-  // Enforce strict +18 safety: never expose adultOnly or Hentai unless +18 is active
-  if (!allowAdult && (vars.adultOnly || vars.genre === 'Hentai')) {
+  // Enforce strict +18 safety: never expose adultOnly, Hentai, or adult tags unless +18 is active
+  if (!allowAdult && (normalizedVars.adultOnly || normalizedVars.genre === 'Hentai' || vars.tag)) {
     return { media: [], hasNext: false, total: 0 };
   }
 
-  if (vars.studio && Number.isInteger(vars.studio) && vars.studio > 0) {
-    const sortArg = vars.sort || 'POPULARITY_DESC';
+  if (normalizedVars.studio && Number.isInteger(normalizedVars.studio) && normalizedVars.studio > 0) {
+    const tagField = cleanTag ? 'tags { name }' : '';
     const studioQuery = `query($studioId: Int, $page: Int) {
       Studio(id: $studioId) {
         id name
-        media(page: $page, perPage: 40, sort: [${sortArg}]) {
+        media(page: $page, perPage: 50, sort: [${cleanSort}]) {
           pageInfo { hasNextPage total }
-          nodes { ${MEDIA_FIELDS} type season }
+          nodes { ${MEDIA_FIELDS} type season ${tagField} }
         }
       }
     }`;
@@ -376,22 +470,23 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         Studio: {
           media: {
             pageInfo: { hasNextPage: boolean; total: number };
-            nodes: (Media & { type?: string; season?: string | null })[];
+            nodes: (Media & { type?: string; season?: string | null; tags?: { name: string }[] })[];
           };
         } | null;
-      }>(studioQuery, { studioId: vars.studio, page: vars.page ?? 1 });
+      }>(studioQuery, { studioId: normalizedVars.studio, page: normalizedVars.page });
 
       const seen = new Set<number>();
       const filtered = (d.Studio?.media?.nodes ?? []).filter((m) => {
         if (!m || m.type !== 'ANIME') return false;
         if (!allowAdult && m.isAdult) return false;
-        if (vars.adultOnly && !m.isAdult) return false;
+        if (normalizedVars.adultOnly && !m.isAdult) return false;
         if (seen.has(m.id)) return false;
         seen.add(m.id);
-        if (vars.format && m.format !== vars.format) return false;
-        if (vars.year && m.seasonYear !== vars.year) return false;
-        if (vars.season && m.season !== vars.season) return false;
-        if (vars.genre && !m.genres?.includes(vars.genre)) return false;
+        if (cleanFormat && m.format !== cleanFormat) return false;
+        if (validYear && m.seasonYear !== validYear) return false;
+        if (cleanSeason && m.season !== cleanSeason) return false;
+        if (normalizedVars.genre && !m.genres?.includes(normalizedVars.genre)) return false;
+        if (cleanTag && !(m.tags ?? []).some((t) => t.name === cleanTag)) return false;
         return true;
       });
       const result: BrowseResult = {
@@ -399,7 +494,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         hasNext: Boolean(d.Studio?.media?.pageInfo?.hasNextPage),
         total: d.Studio?.media?.pageInfo?.total ?? filtered.length
       };
-      setCached(cacheKey, result, 2 * 60 * 1000);
+      setCached(cacheKey, result, 10 * 60 * 1000);
       return result;
     } catch (err) {
       if (hit) return hit;
@@ -507,19 +602,20 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   }
 
   const args: string[] = ['type: ANIME'];
-  if (vars.season) args.push(`season: ${vars.season}`);
-  if (vars.year) args.push(`seasonYear: ${vars.year}`);
-  if (vars.format) args.push(`format: ${vars.format}`);
-  if (vars.genre) args.push(`genre: ${JSON.stringify(vars.genre)}`);
-  if (vars.search) args.push('search: $search');
-  args.push(`sort: [${vars.sort || 'POPULARITY_DESC'}]`);
+  if (cleanSeason) args.push(`season: ${cleanSeason}`);
+  if (validYear) args.push(`seasonYear: ${validYear}`);
+  if (cleanFormat) args.push(`format: ${cleanFormat}`);
+  if (normalizedVars.genre) args.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+  if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
+  if (normalizedVars.search) args.push('search: $search');
+  args.push(`sort: [${cleanSort}]`);
   if (clause) {
     args.push(clause);
-  } else if (vars.adultOnly) {
+  } else if (normalizedVars.adultOnly) {
     args.push('isAdult: true');
   }
 
-  const query = `query($page: Int${vars.search ? ', $search: String' : ''}) {
+  const query = `query($page: Int${normalizedVars.search ? ', $search: String' : ''}) {
     Page(page: $page, perPage: 30) {
       pageInfo { hasNextPage total }
       media(${args.join(', ')}) { ${MEDIA_FIELDS} }
@@ -529,13 +625,16 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   try {
     const d = await queryAniList<{
       Page: { pageInfo: { hasNextPage: boolean; total: number }; media: Media[] };
-    }>(query, { page: vars.page ?? 1, ...(vars.search ? { search: vars.search } : {}) });
+    }>(query, {
+      page: normalizedVars.page,
+      ...(normalizedVars.search ? { search: normalizedVars.search } : {})
+    });
     const result: BrowseResult = {
       media: d.Page.media ?? [],
       hasNext: d.Page.pageInfo.hasNextPage,
       total: d.Page.pageInfo.total
     };
-    setCached(cacheKey, result, 2 * 60 * 1000);
+    setCached(cacheKey, result, 10 * 60 * 1000);
     return result;
   } catch (err) {
     if (hit) return hit;
@@ -543,13 +642,14 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   }
 }
 
-const FALLBACK_GENRES = [
+const ALL_ANILIST_GENRES = [
   'Action',
   'Adventure',
   'Comedy',
   'Drama',
   'Ecchi',
   'Fantasy',
+  'Hentai',
   'Horror',
   'Mahou Shoujo',
   'Mecha',
@@ -566,19 +666,7 @@ const FALLBACK_GENRES = [
 
 export async function getGenres(): Promise<string[]> {
   const allowAdult = adultVar() !== false;
-  const cacheKey = `genres:${allowAdult ? 'nsfw' : 'sfw'}`;
-  const { hit, fresh } = getCached<string[]>(cacheKey);
-  if (hit && fresh) return hit;
-
-  try {
-    const d = await queryAniList<{ GenreCollection?: string[] }>('{ GenreCollection }');
-    const list: string[] = d?.GenreCollection ?? FALLBACK_GENRES;
-    const filtered = allowAdult ? list : list.filter((g) => g !== 'Hentai');
-    setCached(cacheKey, filtered, 30 * 60 * 1000);
-    return filtered;
-  } catch {
-    return hit || FALLBACK_GENRES;
-  }
+  return allowAdult ? ALL_ANILIST_GENRES : ALL_ANILIST_GENRES.filter((g) => g !== 'Hentai');
 }
 
 /* --------------------------------- Search --------------------------------- */
@@ -857,6 +945,7 @@ export interface MangaBrowseVars {
   country?: string | null;
   format?: string | null;
   genre?: string | null;
+  tag?: string | null;
   lang?: string | null;
   year?: string | null;
   status?: string | null;
@@ -872,11 +961,14 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
 }> {
   const clause = adultClause();
   const allowAdult = clause === '';
-  if (!allowAdult && (vars.adultOnly || vars.genre === 'Hentai')) {
+  if (!allowAdult && (vars.adultOnly || vars.genre === 'Hentai' || vars.tag)) {
     return { media: [], hasNext: false, total: 0 };
   }
 
   const cleanLang = vars.lang?.trim().toLowerCase() || '';
+  const cleanFormat = vars.format && ALLOWED_MANGA_FORMATS.has(vars.format) ? vars.format : null;
+  const cleanSort = vars.sort && ALLOWED_SORTS.has(vars.sort) ? vars.sort : 'POPULARITY_DESC';
+  const cleanTag = allowAdult && vars.adultOnly ? sanitizeAdultTag(vars.tag) : null;
   const yearNum = vars.year ? Number(vars.year) : 0;
   const validYear = Number.isInteger(yearNum) && yearNum >= 1950 && yearNum <= 2100 ? yearNum : 0;
   const cleanStatus =
@@ -884,15 +976,24 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
       ? vars.status
       : null;
 
+  const normalizedVars: MangaBrowseVars = {
+    ...vars,
+    page: Math.max(1, vars.page ?? 1),
+    format: cleanFormat,
+    tag: cleanTag,
+    sort: cleanSort,
+    status: cleanStatus
+  };
+
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `manga:${nsfw}:${JSON.stringify(vars)}`;
+  const cacheKey = `manga:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
   if (hit && fresh) return hit;
 
   // When a specific translated reading language is chosen, query MangaDex for titles with real translated chapters in that language
   if (cleanLang && /^[a-z]{2}(-[a-z]{2,4})?$/.test(cleanLang)) {
     try {
-      const page = Math.max(1, vars.page ?? 1);
+      const page = normalizedVars.page ?? 1;
       const mdParams = new URLSearchParams({
         limit: '50',
         offset: String((page - 1) * 35),
@@ -903,11 +1004,11 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
       mdParams.append('contentRating[]', 'suggestive');
       if (allowAdult) {
         mdParams.append('contentRating[]', 'erotica');
-        if (vars.adultOnly) mdParams.append('contentRating[]', 'pornographic');
+        if (normalizedVars.adultOnly) mdParams.append('contentRating[]', 'pornographic');
       }
-      if (vars.country === 'JP') mdParams.append('originalLanguage[]', 'ja');
-      else if (vars.country === 'KR') mdParams.append('originalLanguage[]', 'ko');
-      else if (vars.country === 'CN') {
+      if (normalizedVars.country === 'JP') mdParams.append('originalLanguage[]', 'ja');
+      else if (normalizedVars.country === 'KR') mdParams.append('originalLanguage[]', 'ko');
+      else if (normalizedVars.country === 'CN') {
         mdParams.append('originalLanguage[]', 'zh');
         mdParams.append('originalLanguage[]', 'zh-hk');
       }
@@ -916,10 +1017,10 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
       else if (cleanStatus === 'FINISHED') mdParams.append('status[]', 'completed');
       else if (cleanStatus === 'HIATUS') mdParams.append('status[]', 'hiatus');
 
-      if (vars.search?.trim()) mdParams.set('title', vars.search.trim());
-      if (vars.sort === 'SCORE_DESC') mdParams.set('order[rating]', 'desc');
-      else if (vars.sort === 'TRENDING_DESC') mdParams.set('order[latestUploadedChapter]', 'desc');
-      else if (vars.sort === 'START_DATE_DESC') mdParams.set('order[year]', 'desc');
+      if (normalizedVars.search?.trim()) mdParams.set('title', normalizedVars.search.trim());
+      if (cleanSort === 'SCORE_DESC') mdParams.set('order[rating]', 'desc');
+      else if (cleanSort === 'TRENDING_DESC') mdParams.set('order[latestUploadedChapter]', 'desc');
+      else if (cleanSort === 'START_DATE_DESC') mdParams.set('order[year]', 'desc');
       else mdParams.set('order[followedCount]', 'desc');
 
       const mdRes = await fetch(`https://api.mangadex.org/manga?${mdParams.toString()}`, {
@@ -943,20 +1044,21 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
 
         if (!orderedIds.length) {
           const empty = { media: [], hasNext: false, total: 0 };
-          setCached(cacheKey, empty, 2 * 60 * 1000);
+          setCached(cacheKey, empty, 5 * 60 * 1000);
           return empty;
         }
 
         const extraArgs: string[] = ['type: MANGA', 'id_in: $ids'];
-        if (vars.format) extraArgs.push(`format: ${vars.format}`);
-        if (vars.genre) extraArgs.push(`genre: ${JSON.stringify(vars.genre)}`);
+        if (cleanFormat) extraArgs.push(`format: ${cleanFormat}`);
+        if (normalizedVars.genre) extraArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+        if (cleanTag) extraArgs.push(`tag: ${JSON.stringify(cleanTag)}`);
         if (validYear) {
           extraArgs.push(`startDate_greater: ${validYear}0000`);
           extraArgs.push(`startDate_lesser: ${validYear}9999`);
         }
         if (cleanStatus) extraArgs.push(`status: ${cleanStatus}`);
         if (clause) extraArgs.push(clause);
-        else if (vars.adultOnly) extraArgs.push('isAdult: true');
+        else if (normalizedVars.adultOnly) extraArgs.push('isAdult: true');
 
         const alQuery = `query($ids: [Int]) {
           Page(page: 1, perPage: 40) {
@@ -972,7 +1074,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
           hasNext: page * 35 < mdTotal && (mdJson.data?.length ?? 0) >= 30,
           total: mdTotal
         };
-        setCached(cacheKey, res, 3 * 60 * 1000);
+        setCached(cacheKey, res, 10 * 60 * 1000);
         return res;
       }
     } catch {
@@ -981,24 +1083,25 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   }
 
   const args: string[] = ['type: MANGA'];
-  if (vars.country) args.push(`countryOfOrigin: ${JSON.stringify(vars.country)}`);
-  if (vars.format) args.push(`format: ${vars.format}`);
-  if (vars.genre) args.push(`genre: ${JSON.stringify(vars.genre)}`);
+  if (normalizedVars.country) args.push(`countryOfOrigin: ${JSON.stringify(normalizedVars.country)}`);
+  if (cleanFormat) args.push(`format: ${cleanFormat}`);
+  if (normalizedVars.genre) args.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+  if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
   if (validYear) {
     args.push(`startDate_greater: ${validYear}0000`);
     args.push(`startDate_lesser: ${validYear}9999`);
   }
   if (cleanStatus) args.push(`status: ${cleanStatus}`);
-  if (vars.search?.trim()) {
+  if (normalizedVars.search?.trim()) {
     args.push('search: $q');
     args.push('sort: [SEARCH_MATCH]');
   } else {
-    args.push(`sort: [${vars.sort || 'POPULARITY_DESC'}]`);
+    args.push(`sort: [${cleanSort}]`);
   }
   if (clause) args.push(clause);
-  else if (vars.adultOnly) args.push('isAdult: true');
+  else if (normalizedVars.adultOnly) args.push('isAdult: true');
 
-  const query = `query($page: Int${vars.search?.trim() ? ', $q: String' : ''}) {
+  const query = `query($page: Int${normalizedVars.search?.trim() ? ', $q: String' : ''}) {
     Page(page: $page, perPage: 30) {
       pageInfo { hasNextPage total }
       media(${args.join(', ')}) { ${MANGA_FIELDS} }
@@ -1008,13 +1111,16 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   try {
     const d = await queryAniList<{
       Page: { pageInfo: { hasNextPage: boolean; total: number }; media: MangaMedia[] };
-    }>(query, { page: vars.page ?? 1, ...(vars.search?.trim() ? { q: vars.search.trim() } : {}) });
+    }>(query, {
+      page: normalizedVars.page,
+      ...(normalizedVars.search?.trim() ? { q: normalizedVars.search.trim() } : {})
+    });
     const res = {
       media: d.Page.media ?? [],
       hasNext: d.Page.pageInfo.hasNextPage,
       total: d.Page.pageInfo.total
     };
-    setCached(cacheKey, res, 3 * 60 * 1000);
+    setCached(cacheKey, res, 10 * 60 * 1000);
     return res;
   } catch (err) {
     if (hit) return hit;

@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "Вставьте код стиля...",
       "applyPresetBtn": "Применить",
       "presetApplied": "Стиль применён!",
-      "presetInvalid": "Некорректный код."
+      "presetInvalid": "Некорректный код.",
+      "moodPresets": "Быстрые пресеты стиля"
     },
     "holidayLabel": "Праздники и события",
     "holidayDesc": "Включается автоматически в сочельник с 23:00, на Новый год и праздники.",
@@ -503,7 +504,9 @@
     "statusUnset": "Убрать из списка",
     "markWatchedUpTo": "Отметить до {ep} серии",
     "episodeActions": "Действия с серией",
-    "dubLanguages": "Доступный дубляж"
+    "dubLanguages": "Доступный дубляж",
+    "nextUpEp": "След. EP {ep}",
+    "filterEpisode": "Серия или название…"
   },
   "actions": {
     "surprise": "Удиви меня"
@@ -760,7 +763,8 @@
     "batchStartRange": "Скачать диапазон",
     "pageLoadError": "Не удалось загрузить страницу {page}.",
     "retryPage": "Повторить",
-    "chapterCountShort": "{n} гл."
+    "chapterCountShort": "{n} гл.",
+    "readerBgLabel": "Фон читалки"
   },
   "footerLegal": "Некоммерческий open-source интерфейс (MIT). Видео и манга не хранятся на сервере — все данные поступают из публичных API и внешних источников.",
   "guardian": {

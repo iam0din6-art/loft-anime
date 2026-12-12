@@ -158,6 +158,7 @@ export function MangaReader({
   const [pageIdx, setPageIdx] = useState(0);
   const [zoomPct, setZoomPct] = useState<number>(100);
   const [brightnessPct, setBrightnessPct] = useState<number>(100);
+  const [readerBg, setReaderBg] = useState<'obsidian' | 'oled' | 'warm'>('obsidian');
   const [scrollReadPct, setScrollReadPct] = useState<number>(0);
   const [failedPageIndexes, setFailedPageIndexes] = useState<Record<number, boolean>>({});
   const [retryPageTokens, setRetryPageTokens] = useState<Record<number, number>>({});
@@ -209,14 +210,53 @@ export function MangaReader({
           setReadChapterIds(new Set(parsedRead[String(mangaId)]));
         }
       }
-      const savedBrightness = Number(localStorage.getItem('loft_manga_brightness'));
-      if (Number.isFinite(savedBrightness) && savedBrightness >= 60 && savedBrightness <= 110) {
-        setBrightnessPct(savedBrightness);
+      const prefsRaw = localStorage.getItem('loft_manga_reader_prefs_v1');
+      if (prefsRaw) {
+        const p = JSON.parse(prefsRaw) as {
+          zoomPct?: number;
+          highQuality?: boolean;
+          brightnessPct?: number;
+          readerMode?: 'webtoon' | 'single';
+          readerBg?: 'obsidian' | 'oled' | 'warm';
+        };
+        if (typeof p.zoomPct === 'number' && p.zoomPct >= 70 && p.zoomPct <= 145) setZoomPct(p.zoomPct);
+        if (typeof p.highQuality === 'boolean') setHighQuality(p.highQuality);
+        if (p.readerMode === 'webtoon' || p.readerMode === 'single') setReaderMode(p.readerMode);
+        if (p.readerBg === 'obsidian' || p.readerBg === 'oled' || p.readerBg === 'warm') setReaderBg(p.readerBg);
+        if (typeof p.brightnessPct === 'number' && p.brightnessPct >= 60 && p.brightnessPct <= 110) {
+          setBrightnessPct(p.brightnessPct);
+        }
+      } else {
+        const savedBrightness = Number(localStorage.getItem('loft_manga_brightness'));
+        if (Number.isFinite(savedBrightness) && savedBrightness >= 60 && savedBrightness <= 110) {
+          setBrightnessPct(savedBrightness);
+        }
       }
     } catch {
       /* ignore storage errors */
     }
   }, [mangaId]);
+
+  const saveReaderPref = useCallback(
+    (
+      patch: Partial<{
+        zoomPct: number;
+        highQuality: boolean;
+        brightnessPct: number;
+        readerMode: 'webtoon' | 'single';
+        readerBg: 'obsidian' | 'oled' | 'warm';
+      }>
+    ) => {
+      try {
+        const raw = localStorage.getItem('loft_manga_reader_prefs_v1');
+        const current = raw ? JSON.parse(raw) : {};
+        localStorage.setItem('loft_manga_reader_prefs_v1', JSON.stringify({ ...current, ...patch }));
+      } catch {
+        /* ignore storage errors */
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     let alive = true;
@@ -676,16 +716,22 @@ export function MangaReader({
   );
 
   useEffect(() => {
-    if (viewMode !== 'reader' || readerMode !== 'single') return;
+    if (viewMode !== 'reader') return;
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      if (e.key === 'ArrowRight') stepPage(1);
-      else if (e.key === 'ArrowLeft') stepPage(-1);
+      if (e.key === 'Escape') {
+        closeReaderToChapters();
+        return;
+      }
+      if (readerMode === 'single') {
+        if (e.key === 'ArrowRight') stepPage(1);
+        else if (e.key === 'ArrowLeft') stepPage(-1);
+      }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [viewMode, readerMode, stepPage]);
+  }, [viewMode, readerMode, stepPage, closeReaderToChapters]);
 
   useEffect(() => {
     if (viewMode !== 'reader') return;
@@ -719,15 +765,19 @@ export function MangaReader({
     };
   }, [viewMode, readerMode, pageIdx, pages.length, activeChapter?.id]);
 
-  const updateBrightness = useCallback((nextVal: number) => {
-    const clamped = Math.max(60, Math.min(110, nextVal));
-    setBrightnessPct(clamped);
-    try {
-      localStorage.setItem('loft_manga_brightness', String(clamped));
-    } catch {
-      /* ignore storage errors */
-    }
-  }, []);
+  const updateBrightness = useCallback(
+    (nextVal: number) => {
+      const clamped = Math.max(60, Math.min(110, nextVal));
+      setBrightnessPct(clamped);
+      saveReaderPref({ brightnessPct: clamped });
+      try {
+        localStorage.setItem('loft_manga_brightness', String(clamped));
+      } catch {
+        /* ignore storage errors */
+      }
+    },
+    [saveReaderPref]
+  );
 
   const handleStatusChange = async (nextStatus: AniListStatus) => {
     if (!isAniListConnected) return;
@@ -1299,7 +1349,10 @@ export function MangaReader({
               <div className="inline-flex overflow-hidden rounded-xl border border-line/20 bg-raised p-0.5">
                 <button
                   type="button"
-                  onClick={() => setReaderMode('webtoon')}
+                  onClick={() => {
+                    setReaderMode('webtoon');
+                    saveReaderPref({ readerMode: 'webtoon' });
+                  }}
                   className={`inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                     readerMode === 'webtoon' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
@@ -1309,7 +1362,10 @@ export function MangaReader({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setReaderMode('single')}
+                  onClick={() => {
+                    setReaderMode('single');
+                    saveReaderPref({ readerMode: 'single' });
+                  }}
                   className={`inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                     readerMode === 'single' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
@@ -1321,7 +1377,11 @@ export function MangaReader({
 
               <button
                 type="button"
-                onClick={() => setHighQuality((v) => !v)}
+                onClick={() => {
+                  const next = !highQuality;
+                  setHighQuality(next);
+                  saveReaderPref({ highQuality: next });
+                }}
                 className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition-colors ${
                   highQuality
                     ? 'border-accent-hi/50 bg-accent/15 text-accent-hi'
@@ -1335,7 +1395,11 @@ export function MangaReader({
               <div className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line/20 bg-raised px-1.5 py-1">
                 <button
                   type="button"
-                  onClick={() => setZoomPct((z) => Math.max(70, z - 15))}
+                  onClick={() => {
+                    const next = Math.max(70, zoomPct - 15);
+                    setZoomPct(next);
+                    saveReaderPref({ zoomPct: next });
+                  }}
                   aria-label="Zoom out"
                   className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-card hover:text-text"
                 >
@@ -1346,7 +1410,11 @@ export function MangaReader({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setZoomPct((z) => Math.min(140, z + 15))}
+                  onClick={() => {
+                    const next = Math.min(145, zoomPct + 15);
+                    setZoomPct(next);
+                    saveReaderPref({ zoomPct: next });
+                  }}
                   aria-label="Zoom in"
                   className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-card hover:text-text"
                 >
@@ -1373,6 +1441,39 @@ export function MangaReader({
                   {brightnessPct}%
                 </span>
               </label>
+
+              {/* Reader Viewport Backdrop Swatches */}
+              <div
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-2"
+                role="group"
+                aria-label={t('readerBgLabel')}
+                title={t('readerBgLabel')}
+              >
+                {(
+                  [
+                    { id: 'obsidian', hex: '#06070d', label: 'Obsidian' },
+                    { id: 'oled', hex: '#000000', label: 'OLED' },
+                    { id: 'warm', hex: '#16120e', label: 'Sepia' }
+                  ] as const
+                ).map((bg) => (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => {
+                      setReaderBg(bg.id);
+                      saveReaderPref({ readerBg: bg.id });
+                    }}
+                    aria-label={bg.label}
+                    aria-pressed={readerBg === bg.id}
+                    style={{ backgroundColor: bg.hex }}
+                    className={`h-5 w-5 rounded-full border transition-transform ${
+                      readerBg === bg.id
+                        ? 'scale-110 border-accent-hi ring-2 ring-accent-hi/50'
+                        : 'border-white/30 hover:scale-105'
+                    }`}
+                  />
+                ))}
+              </div>
 
               {activeChapter && (
                 <button
@@ -1435,7 +1536,9 @@ export function MangaReader({
           <div
             ref={readerViewportRef}
             style={{ filter: `brightness(${brightnessPct}%)` }}
-            className="overflow-hidden rounded-2xl border border-line/20 bg-[#06070d] p-2 transition-[filter] duration-150 sm:p-4"
+            className={`overflow-hidden rounded-2xl border border-line/20 p-2 transition-[filter,background-color] duration-150 sm:p-4 ${
+              readerBg === 'oled' ? 'bg-black' : readerBg === 'warm' ? 'bg-[#16120e]' : 'bg-[#06070d]'
+            }`}
           >
             {loadingPages ? (
               <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 text-white/70">

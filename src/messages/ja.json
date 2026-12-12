@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "プリセットコードを貼り付け...",
       "applyPresetBtn": "適用",
       "presetApplied": "スタイルを適用しました！",
-      "presetInvalid": "無効なコードです。"
+      "presetInvalid": "無効なコードです。",
+      "moodPresets": "ワンクリック・プリセット"
     },
     "holidayLabel": "季節のイベント・祝日",
     "holidayDesc": "12月24日23時・年末年始・各地のお祭りで自動点灯（プレビュー可）。",
@@ -503,7 +504,9 @@
     "statusUnset": "リストから削除",
     "markWatchedUpTo": "第{ep}話まで視聴済みにする",
     "episodeActions": "エピソード操作",
-    "dubLanguages": "対応吹替言語"
+    "dubLanguages": "対応吹替言語",
+    "nextUpEp": "次の話 EP {ep}",
+    "filterEpisode": "話数・タイトル検索…"
   },
   "actions": {
     "surprise": "おまかせ再生"
@@ -760,7 +763,8 @@
     "batchStartRange": "範囲を保存",
     "pageLoadError": "{page}ページを読み込めませんでした。",
     "retryPage": "再読み込み",
-    "chapterCountShort": "{n}話"
+    "chapterCountShort": "{n}話",
+    "readerBgLabel": "リーダー背景"
   },
   "footerLegal": "非営利オープンソースUI（MITライセンス）。動画や漫画ファイルは一切サーバーに保存せず、公開APIと外部プロバイダーを参照しています。",
   "guardian": {

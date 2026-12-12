@@ -66,6 +66,7 @@ export async function GET(req: NextRequest) {
 
   const page = Math.max(1, Number(sp.get('page') || 1));
   const genre = (sp.get('genre') || 'Hentai').trim() || null;
+  const tag = (sp.get('tag') || '').trim() || null;
   const search = (sp.get('q') || '').trim() || null;
   const sort = (sp.get('sort') || 'POPULARITY_DESC').trim();
   const yearNum = Number(sp.get('year') || 0);
@@ -78,6 +79,7 @@ export async function GET(req: NextRequest) {
     page,
     adultOnly: true,
     genre,
+    tag,
     search,
     year,
     format,

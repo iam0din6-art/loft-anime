@@ -25,7 +25,8 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
         m.id,
         baseCover,
         m.bannerImage || null,
-        m.title.romaji || m.title.english
+        m.title.romaji || m.title.english,
+        m.isAdult
       );
       const wideArt = art.fanart && art.fanart !== baseCover ? art.fanart : m.bannerImage || null;
       return {

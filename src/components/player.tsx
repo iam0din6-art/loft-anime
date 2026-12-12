@@ -996,7 +996,9 @@ export function Player({
 
           const anyHlsAvailable = resolvedRaw.length > 0 || resolvedDub.length > 0 || resolvedList.length > 0;
           if (!manualOverrideRef.current && !anyHlsAvailable) {
-            setEngine('embed');
+            if (!anime.isAdult) {
+              setEngine('embed');
+            }
           } else if (!manualOverrideRef.current && anyHlsAvailable) {
             const savedEng = localStorage.getItem('loft_player_engine');
             if (savedEng !== 'embed') setEngine('hls');
@@ -1007,7 +1009,7 @@ export function Player({
         if (!alive) return;
         setCommunityTracks([]);
         setSkipIntervals([]);
-        if (!manualOverrideRef.current) setEngine('embed');
+        if (!manualOverrideRef.current && !anime.isAdult) setEngine('embed');
       })
       .finally(() => {
         if (!alive) return;
@@ -1263,6 +1265,7 @@ export function Player({
             <CoverImage
               src={anime.cover}
               animeId={anime.id}
+              isAdult={Boolean(anime.isAdult)}
               alt=""
               fallbackTitle={anime.title}
               className="h-full w-full object-cover"
@@ -1701,6 +1704,22 @@ export function Player({
                           {t('hlsLoad')}
                         </button>
                       </form>
+                      {anime.isAdult && (
+                        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                          {ADULT_EXTERNAL_SOURCES.map((src) => (
+                            <a
+                              key={src.id}
+                              href={src.buildUrl(anime.title)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+                            >
+                              <span>{src.label}</span>
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -2449,6 +2468,7 @@ export function Player({
               <CoverImage
                 src={anime.cover}
                 animeId={anime.id}
+                isAdult={Boolean(anime.isAdult)}
                 alt={anime.title}
                 fallbackTitle={anime.title}
                 className="h-full w-full object-cover"

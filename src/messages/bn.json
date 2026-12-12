@@ -309,7 +309,8 @@
       "pastePresetPlaceholder": "প্রিসেট কোড পেস্ট করুন...",
       "applyPresetBtn": "প্রয়োগ করুন",
       "presetApplied": "স্টাইল প্রয়োগ হয়েছে!",
-      "presetInvalid": "অবৈধ কোড।"
+      "presetInvalid": "অবৈধ কোড।",
+      "moodPresets": "১-ক্লিক স্টাইল প্রিসেট"
     },
     "holidayLabel": "উৎসব ও বিশেষ দিন",
     "holidayDesc": "২৪ ডিসেম্বর রাত ১১টা, নববর্ষ ও উৎসবে স্বয়ংক্রিয়ভাবে চালু হয়।",
@@ -503,7 +504,9 @@
     "statusUnset": "তালিকা থেকে সরান",
     "markWatchedUpTo": "পর্ব {ep} পর্যন্ত দেখা হয়েছে",
     "episodeActions": "পর্বের অপশন",
-    "dubLanguages": "উপলব্ধ ডাব ভাষা"
+    "dubLanguages": "উপলব্ধ ডাব ভাষা",
+    "nextUpEp": "পরবর্তী EP {ep}",
+    "filterEpisode": "EP # বা শিরোনাম…"
   },
   "actions": {
     "surprise": "আমাকে অবাক করো"
@@ -760,7 +763,8 @@
     "batchStartRange": "রেঞ্জ ডাউনলোড",
     "pageLoadError": "পৃষ্ঠা {page} লোড করা যায়নি।",
     "retryPage": "আবার চেষ্টা করুন",
-    "chapterCountShort": "{n} অ."
+    "chapterCountShort": "{n} অ.",
+    "readerBgLabel": "রিডার ব্যাকড্রপ"
   },
   "footerLegal": "অলাভজনক ওপেন-সোর্স ইন্টারফেস (MIT)। আমাদের সার্ভারে কোনো ভিডিও বা মাঙ্গা ফাইল হোস্ট করা হয় না — সব ডেটা পাবলিক API থেকে আসে।",
   "guardian": {
