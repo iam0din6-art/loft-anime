@@ -187,8 +187,16 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
         }
       }
 
+      const adjustedServers = embedServers.map((s) => {
+        if (!s.id.startsWith('vidnest')) return s;
+        const vidnestDead =
+          (audio === 'dub' ? dubHlsData.vidnestEmpty : subHlsData.vidnestEmpty) ||
+          (isAdult && subHlsData.sources.length === 0 && dubHlsData.sources.length === 0);
+        return vidnestDead ? { ...s, healthy: false } : s;
+      });
+
       const playableDubLangs = dubSources.length > 0 ? sortLangCodes(dubLangSet.size > 0 ? dubLangSet : ['en']) : [];
-      const hasAnyDub = dubSources.length > 0 || officialDubLangs.length > 0;
+      const hasAnyDub = dubSources.length > 0 || (!isAdult && officialDubLangs.length > 0);
       const allDubInitials = sortLangCodes([...playableDubLangs, ...officialDubLangs]);
 
       const activeSources = audio === 'dub' ? dubSources : rawSources;
@@ -197,7 +205,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
 
       const audioAvailability = {
         sub: true,
-        dub: dubSources.length > 0 || (embedServers.some((s) => s.healthy) && officialDubLangs.length > 0),
+        dub:
+          dubSources.length > 0 ||
+          (!isAdult && adjustedServers.some((s) => s.healthy) && officialDubLangs.length > 0),
         dubLangs: playableDubLangs,
         officialDubLangs: sortLangCodes(officialDubLangs),
         allDubInitials: hasAnyDub ? allDubInitials : []
@@ -219,7 +229,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
         episode: ep,
         audio,
         audioAvailability,
-        servers: embedServers,
+        servers: adjustedServers,
         hls: {
           configured: subHlsData.configured || dubHlsData.configured,
           sources: activeSources,

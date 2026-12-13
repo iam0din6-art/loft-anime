@@ -35,7 +35,16 @@
     "upcoming": "来期放送予定",
     "classics": "不朽の名作",
     "trendingManga": "人気のマンガ・ウェブトゥーン",
-    "featuredStudios": "注目スタジオ"
+    "featuredStudios": "注目スタジオ",
+    "midSpotlightEyebrow": "ピックアップ特集",
+    "quickDubTitle": "吹替アニメ",
+    "quickDubSub": "多言語オーディオ対応タイトル",
+    "quickShortTitle": "ショートシリーズ",
+    "quickShortSub": "1〜13話で一気に観られる作品",
+    "quickScheduleTitle": "週間放送予定",
+    "quickScheduleSub": "曜日ごとの最新エピソード配信",
+    "quickMangaTitle": "漫画・マンファ",
+    "quickMangaSub": "高画質リーダー＆オフライン保存"
   },
   "tagline": "すべての季節、すべての物語。静かに楽しむあなただけの Loft。",
   "footer": "Anime Loft は非営利のプライベートプロジェクトです。動画ファイルはホストせず、配信は外部プロバイダー、作品データは AniList を利用しています。",
@@ -837,6 +846,8 @@
       "party": "Watch Party同期 (ルーム)"
     },
     "changelog": {
+      "playbackPolishTitle": "再生・+18対応＆ビルド v2.8.0",
+      "playbackPolishDesc": "VidNest +18の誤404回避、途切れない安定再生、コンパニオン表示同期、Windows/Linuxパッケージ生成を改善。",
       "fullscreenTitle": "全画面自動非表示＆タッチ改善",
       "fullscreenDesc": "全画面時にバーが自動で隠れ、1タップで表示切替、2タップで±15秒移動。",
       "tracksTitle": "VidNest式 音声＆12言語字幕",

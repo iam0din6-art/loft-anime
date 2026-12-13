@@ -212,7 +212,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick squashfs-tools rpm || true
+          sudo apt-get install -y squashfs-tools desktop-file-utils zsync patchelf libarchive-tools rpm fakeroot dpkg || true
           sudo apt-get install -y libfuse2t64 || sudo apt-get install -y libfuse2 || true
 
       - name: Prepare Electron desktop shell
@@ -224,7 +224,7 @@ jobs:
       - name: Install Electron & electron-builder inside .desktop-shell
         working-directory: .desktop-shell
         shell: bash
-        run: npm install --no-audit --no-fund --save-dev electron@^33 electron-builder@^25
+        run: npm install --no-audit --no-fund --no-package-lock --save-dev electron@33.4.11 electron-builder@25.1.8
 
       - name: Package ${{ matrix.label }}
         working-directory: .desktop-shell
@@ -232,7 +232,8 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
           APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: npx electron-builder ${{ matrix.target_flag }} --publish never
+          NO_AT_BRIDGE: '1'
+        run: npm exec -- electron-builder ${{ matrix.target_flag }} --publish never
 
       - name: Stage desktop installers & latest aliases
         shell: bash
@@ -257,6 +258,10 @@ jobs:
           [ -n "$MAC_DMG" ] && cp -f "$MAC_DMG" dist-desktop/AnimeLoft-macOS.dmg || true
 
           ls -lh dist-desktop/
+          if [ -z "$(ls -A dist-desktop)" ]; then
+            echo "No desktop artifacts were generated in dist-desktop/" >&2
+            exit 1
+          fi
 
       - name: Upload ${{ matrix.label }} artifact
         uses: actions/upload-artifact@v4

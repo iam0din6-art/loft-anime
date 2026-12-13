@@ -35,7 +35,16 @@
     "upcoming": "आने वाला सीज़न",
     "classics": "प्रसिद्ध क्लासिक्स",
     "trendingManga": "ट्रेंडिंग मंगा और मनह्वा",
-    "featuredStudios": "प्रमुख स्टूडियो"
+    "featuredStudios": "प्रमुख स्टूडियो",
+    "midSpotlightEyebrow": "विशेष आकर्षण",
+    "quickDubTitle": "डब किए गए एनीमे",
+    "quickDubSub": "बहु-भाषा ऑडियो विकल्प उपलब्ध",
+    "quickShortTitle": "छोटी सीरीज़",
+    "quickShortSub": "1–13 एपिसोड में पूरा देखने के लिए",
+    "quickScheduleTitle": "साप्ताहिक शेड्यूल",
+    "quickScheduleSub": "हर दिन आने वाले नए एपिसोड",
+    "quickMangaTitle": "मांगा और मनह्वा",
+    "quickMangaSub": "HD रीडर और ऑफ़लाइन अध्याय सेव"
   },
   "tagline": "हर सीज़न, हर कहानी। सब देखने के लिए एक शांत Loft।",
   "footer": "Anime Loft निजी और गैर-लाभकारी है। यह कोई वीडियो फ़ाइल होस्ट नहीं करता; स्ट्रीम तृतीय पक्ष प्रदाताओं से और कैटलॉग डेटा AniList से आता है।",
@@ -837,6 +846,8 @@
       "party": "वॉच पार्टी सिंक (रूम्स)"
     },
     "changelog": {
+      "playbackPolishTitle": "प्लेबैक, +18 और पैकेज v2.8.0",
+      "playbackPolishDesc": "VidNest +18 नकली 404 त्रुटियों से बचाव, बिना रुके स्थिर स्ट्रीम, सही कंपैनियन नाम और डेस्कटॉप इंस्टॉलर सुधार।",
       "fullscreenTitle": "फ़ुलस्क्रीन ऑटो-हाइड और टच जेस्चर",
       "fullscreenDesc": "फ़ुलस्क्रीन में बार अपने आप छिपते हैं; सिंगल टैप HUD और डबल टैप ±15s।",
       "tracksTitle": "VidNest स्टाइल ऑडियो और 12 भाषाएँ",

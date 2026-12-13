@@ -35,7 +35,16 @@
     "upcoming": "Próxima temporada",
     "classics": "Clásicos Aclamados",
     "trendingManga": "Manga y Manhwa en Tendencia",
-    "featuredStudios": "Estudios Destacados"
+    "featuredStudios": "Estudios Destacados",
+    "midSpotlightEyebrow": "Selección Destacada",
+    "quickDubTitle": "Anime Doblado",
+    "quickDubSub": "Audio español, portugués y multiidioma",
+    "quickShortTitle": "Series Cortas",
+    "quickShortSub": "Maratón rápido de 1 a 13 episodios",
+    "quickScheduleTitle": "Calendario Semanal",
+    "quickScheduleSub": "Nuevos estrenos por día de la semana",
+    "quickMangaTitle": "Manga y Manhwa",
+    "quickMangaSub": "Lector HD con capítulos offline"
   },
   "tagline": "Cada temporada, cada historia. Un Loft tranquilo para verlo todo.",
   "footer": "Anime Loft es privado y sin ánimo de lucro. No aloja vídeos; los streams vienen de proveedores externos y los datos del catálogo de AniList.",
@@ -837,6 +846,8 @@
       "party": "Watch Party Sync (Salas)"
     },
     "changelog": {
+      "playbackPolishTitle": "Reproducción, +18 y Compilación v2.8.0",
+      "playbackPolishDesc": "Respaldo limpio en VidNest +18 sin falsos 404, video continuo sin cortes, mascotas sincronizadas e instaladores de escritorio.",
       "fullscreenTitle": "Pantalla Completa y Gestos Táctiles",
       "fullscreenDesc": "Las barras se ocultan automáticamente; 1 toque alterna controles y 2 toques avanzan ±15s.",
       "tracksTitle": "Audio y 12 Idiomas estilo VidNest",

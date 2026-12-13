@@ -35,7 +35,16 @@
     "upcoming": "الموسم القادم",
     "classics": "كلاسيكيات خالدة",
     "trendingManga": "مانجا ومانهوا رائجة",
-    "featuredStudios": "استوديوهات مميزة"
+    "featuredStudios": "استوديوهات مميزة",
+    "midSpotlightEyebrow": "اختيار مميز",
+    "quickDubTitle": "أنمي مدبلج",
+    "quickDubSub": "دعم الصوت متعدد اللغات",
+    "quickShortTitle": "سلاسل قصيرة",
+    "quickShortSub": "مشاهدة سريعة من 1 إلى 13 حلقة",
+    "quickScheduleTitle": "الجدول الأسبوعي",
+    "quickScheduleSub": "مواعيد الحلقات الجديدة يومياً",
+    "quickMangaTitle": "مانغا ومانهوا",
+    "quickMangaSub": "قارئ عالي الدقة مع حفظ دون اتصال"
   },
   "tagline": "كل موسم، كل حكاية. Loft هادئ لتشاهد كل شيء.",
   "footer": "Anime Loft مشروع خاص وغير ربحي. لا يستضيف أي ملفات فيديو؛ البث من مزودين خارجيين وبيانات الكتالوج من AniList.",
@@ -837,6 +846,8 @@
       "party": "مزامنة غرف Watch Party"
     },
     "changelog": {
+      "playbackPolishTitle": "التشغيل و+18 والحزم v2.8.0",
+      "playbackPolishDesc": "معالجة نظيفة لأخطاء 404 في VidNest +18، تشغيل مستقر دون تقطيع، مزامنة المرافق، وإصلاح حزم سطح المكتب.",
       "fullscreenTitle": "إخفاء تلقائي بملء الشاشة ولمس محسّن",
       "fullscreenDesc": "تختفي الأشرطة تلقائيًا؛ لمسة واحدة لإظهار/إخفاء التحكم ولمستان ±15 ثانية.",
       "tracksTitle": "صوت و 12 لغة بأسلوب VidNest",

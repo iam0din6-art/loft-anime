@@ -214,7 +214,7 @@ export function AnimeDetailTabs({
               {(savedEntry || anilistProgress > 0) && (
                 <Link
                   href={`/watch/${animeId}?ep=${resumeEp}`}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   <span>{tt('resumeEp', { ep: resumeEp })}</span>
@@ -223,7 +223,7 @@ export function AnimeDetailTabs({
               {nextToWatchEp > 0 && (
                 <Link
                   href={`/watch/${animeId}?ep=${nextToWatchEp}`}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-accent-hi/40 bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent-hi transition-colors hover:bg-accent hover:text-white"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-accent-hi/40 bg-accent/15 px-3.5 py-1.5 text-xs font-semibold text-accent-hi transition-colors hover:bg-accent hover:text-white"
                 >
                   <Play className="h-3 w-3 fill-current" aria-hidden="true" />
                   <span>{td('nextUpEp', { ep: nextToWatchEp })}</span>
@@ -286,7 +286,7 @@ export function AnimeDetailTabs({
                   onClick={() => setEpView('list')}
                   aria-label="List"
                   aria-pressed={epView === 'list'}
-                  className={`grid h-9 w-9 place-items-center rounded-lg transition-colors ${
+                  className={`grid h-10 w-10 place-items-center rounded-lg transition-colors ${
                     epView === 'list' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -297,7 +297,7 @@ export function AnimeDetailTabs({
                   onClick={() => setEpView('grid')}
                   aria-label="Grid"
                   aria-pressed={epView === 'grid'}
-                  className={`grid h-9 w-9 place-items-center rounded-lg transition-colors ${
+                  className={`grid h-10 w-10 place-items-center rounded-lg transition-colors ${
                     epView === 'grid' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -456,7 +456,7 @@ export function AnimeDetailTabs({
                             href={`/watch/${animeId}?ep=${n}`}
                             role="menuitem"
                             onClick={() => setOpenMenuEp(null)}
-                            className="flex min-h-[38px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
+                            className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
                           >
                             <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                             <span>
@@ -468,7 +468,7 @@ export function AnimeDetailTabs({
                             type="button"
                             role="menuitem"
                             onClick={() => markWatchedUpTo(n)}
-                            className="flex min-h-[38px] w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/15"
+                            className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/15"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span className="truncate">{td('markWatchedUpTo', { ep: n })}</span>
@@ -484,7 +484,7 @@ export function AnimeDetailTabs({
                                 type="button"
                                 role="menuitem"
                                 onClick={() => changeAnimeStatus(st, n)}
-                                className={`flex min-h-[34px] w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                                className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                                   activeStatus === st
                                     ? 'bg-accent/20 font-semibold text-accent-hi'
                                     : 'text-text/90 hover:bg-raised'

@@ -205,8 +205,57 @@ function resizeRgbaNearestBilinear(src, targetSize) {
   return out;
 }
 
-function buildIcoFromPngBuffers(entries) {
-  // entries: Array<{ size: number, png: Buffer }>
+function buildDibBmpEntry(width, height, rgbaPixels) {
+  // Windows ICO BMP resource: BITMAPINFOHEADER (40 bytes) + bottom-up BGRA pixels + 1-bpp AND mask
+  const header = Buffer.alloc(40);
+  const xorSize = width * height * 4;
+  const andRowBytes = Math.ceil(width / 32) * 4;
+  const andSize = andRowBytes * height;
+
+  header.writeUInt32LE(40, 0); // biSize
+  header.writeInt32LE(width, 4); // biWidth
+  header.writeInt32LE(height * 2, 8); // biHeight (XOR + AND)
+  header.writeUInt16LE(1, 12); // biPlanes
+  header.writeUInt16LE(32, 14); // biBitCount
+  header.writeUInt32LE(0, 16); // biCompression = BI_RGB
+  header.writeUInt32LE(xorSize + andSize, 20); // biSizeImage
+  header.writeInt32LE(0, 24);
+  header.writeInt32LE(0, 28);
+  header.writeUInt32LE(0, 32);
+  header.writeUInt32LE(0, 36);
+
+  const xorBuf = Buffer.alloc(xorSize);
+  const andBuf = Buffer.alloc(andSize, 0);
+
+  for (let y = 0; y < height; y += 1) {
+    const srcY = height - 1 - y; // ICO DIB rows are bottom-up
+    const srcRow = srcY * width * 4;
+    const dstRow = y * width * 4;
+    const andRow = y * andRowBytes;
+
+    for (let x = 0; x < width; x += 1) {
+      const si = srcRow + x * 4;
+      const di = dstRow + x * 4;
+      const r = rgbaPixels[si];
+      const g = rgbaPixels[si + 1];
+      const b = rgbaPixels[si + 2];
+      const a = rgbaPixels[si + 3];
+      xorBuf[di] = b;
+      xorBuf[di + 1] = g;
+      xorBuf[di + 2] = r;
+      xorBuf[di + 3] = a;
+
+      if (a === 0) {
+        andBuf[andRow + (x >> 3)] |= 0x80 >> (x & 7);
+      }
+    }
+  }
+
+  return Buffer.concat([header, xorBuf, andBuf]);
+}
+
+function buildWindowsIco(entries) {
+  // entries: Array<{ size: number, data: Buffer }>
   const count = entries.length;
   const header = Buffer.alloc(6);
   header.writeUInt16LE(0, 0); // reserved
@@ -216,7 +265,7 @@ function buildIcoFromPngBuffers(entries) {
   const dirEntries = [];
   let offset = 6 + count * 16;
 
-  for (const { size, png } of entries) {
+  for (const { size, data } of entries) {
     const dir = Buffer.alloc(16);
     dir[0] = size >= 256 ? 0 : size;
     dir[1] = size >= 256 ? 0 : size;
@@ -224,13 +273,13 @@ function buildIcoFromPngBuffers(entries) {
     dir[3] = 0; // reserved
     dir.writeUInt16LE(1, 4); // planes
     dir.writeUInt16LE(32, 6); // bit count
-    dir.writeUInt32LE(png.length, 8);
+    dir.writeUInt32LE(data.length, 8);
     dir.writeUInt32LE(offset, 12);
     dirEntries.push(dir);
-    offset += png.length;
+    offset += data.length;
   }
 
-  return Buffer.concat([header, ...dirEntries, ...entries.map((e) => e.png)]);
+  return Buffer.concat([header, ...dirEntries, ...entries.map((e) => e.data)]);
 }
 
 function prepareDesktopIcons(icon512Src, icon192Src) {
@@ -247,43 +296,43 @@ function prepareDesktopIcons(icon512Src, icon192Src) {
     fs.copyFileSync(icon192Src, path.join(ICONS_DIR, '192x192.png'));
   }
 
+  // Always generate deterministic multi-size Linux PNGs (16..256) and standard Windows ICO
+  // (32-bit BI_RGB DIB for 16..128 + PNG for 256 so NSIS makensis & Linux AppImage/deb never choke).
+  try {
+    const decoded = decodeRgbaPng(icon512Src);
+    const pngSizes = [16, 32, 48, 64, 128, 256];
+    const resizedMap = new Map();
+
+    for (const size of pngSizes) {
+      const rgba = resizeRgbaNearestBilinear(decoded, size);
+      resizedMap.set(size, rgba);
+      fs.writeFileSync(path.join(ICONS_DIR, `${size}x${size}.png`), encodeRgbaPng(size, size, rgba));
+    }
+
+    const icoEntries = [
+      { size: 16, data: buildDibBmpEntry(16, 16, resizedMap.get(16)) },
+      { size: 32, data: buildDibBmpEntry(32, 32, resizedMap.get(32)) },
+      { size: 48, data: buildDibBmpEntry(48, 48, resizedMap.get(48)) },
+      { size: 64, data: buildDibBmpEntry(64, 64, resizedMap.get(64)) },
+      { size: 128, data: buildDibBmpEntry(128, 128, resizedMap.get(128)) },
+      { size: 256, data: encodeRgbaPng(256, 256, resizedMap.get(256)) }
+    ];
+    fs.writeFileSync(icoOut, buildWindowsIco(icoEntries));
+    return;
+  } catch (err) {
+    console.warn('[prepare-desktop-shell] Pure-Node icon generation failed, trying ImageMagick:', err?.message || err);
+  }
+
   const im = findImageMagick();
   if (im) {
     try {
-      execFileSync(im, [icon512Src, '-resize', '256x256!', path.join(ICONS_DIR, '256x256.png')]);
-      execFileSync(im, [icon512Src, '-define', 'icon:auto-resize=256,128,64,48,32,16', icoOut]);
-      if (fs.existsSync(icoOut) && fs.existsSync(path.join(ICONS_DIR, '256x256.png'))) {
-        return;
+      for (const size of [16, 32, 48, 64, 128, 256]) {
+        execFileSync(im, [icon512Src, '-resize', `${size}x${size}!`, path.join(ICONS_DIR, `${size}x${size}.png`)]);
       }
+      execFileSync(im, [icon512Src, '-define', 'icon:auto-resize=256,128,64,48,32,16', icoOut]);
     } catch {
-      // fall through to pure-Node generator
+      // ignore fallback error
     }
-  }
-
-  // Pure-Node PNG resizing + Vista+ PNG-wrapped ICO (works cleanly on Windows & Linux)
-  try {
-    const decoded = decodeRgbaPng(icon512Src);
-    const png256 = encodeRgbaPng(256, 256, resizeRgbaNearestBilinear(decoded, 256));
-    const png128 = encodeRgbaPng(128, 128, resizeRgbaNearestBilinear(decoded, 128));
-    const png64 = encodeRgbaPng(64, 64, resizeRgbaNearestBilinear(decoded, 64));
-    const png48 = encodeRgbaPng(48, 48, resizeRgbaNearestBilinear(decoded, 48));
-    const png32 = encodeRgbaPng(32, 32, resizeRgbaNearestBilinear(decoded, 32));
-    const png16 = encodeRgbaPng(16, 16, resizeRgbaNearestBilinear(decoded, 16));
-
-    fs.writeFileSync(path.join(ICONS_DIR, '256x256.png'), png256);
-    fs.writeFileSync(path.join(ICONS_DIR, '128x128.png'), png128);
-
-    const icoBuf = buildIcoFromPngBuffers([
-      { size: 256, png: png256 },
-      { size: 128, png: png128 },
-      { size: 64, png: png64 },
-      { size: 48, png: png48 },
-      { size: 32, png: png32 },
-      { size: 16, png: png16 }
-    ]);
-    fs.writeFileSync(icoOut, icoBuf);
-  } catch (err) {
-    console.warn('[prepare-desktop-shell] Pure-Node icon generation fallback:', err?.message || err);
   }
 }
 
@@ -461,6 +510,7 @@ app.on('window-all-closed', () => {
       files: ['main.js', 'preload.js', 'offline.html', 'build/**/*'],
       win: {
         icon: hasIco ? 'build/icon.ico' : 'build/icon.png',
+        requestedExecutionLevel: 'asInvoker',
         signAndEditExecutable: false,
         verifyUpdateCodeSignature: false,
         target: [
@@ -473,6 +523,8 @@ app.on('window-all-closed', () => {
         allowToChangeInstallationDirectory: true,
         createDesktopShortcut: true,
         createStartMenuShortcut: true,
+        shortcutName: 'Anime Loft',
+        unicode: true,
         ...(hasIco ? { installerIcon: 'build/icon.ico', uninstallerIcon: 'build/icon.ico' } : {}),
         artifactName: 'AnimeLoft-Windows-Setup-${version}.${ext}'
       },
@@ -481,15 +533,29 @@ app.on('window-all-closed', () => {
       },
       linux: {
         icon: 'build/icons',
+        executableName: 'animeloft',
         category: 'AudioVideo',
         maintainer: 'Anime Loft Community <community@animeloft.app>',
         vendor: 'Anime Loft',
         synopsis: 'Anime Loft Desktop App',
+        desktop: {
+          entry: {
+            Name: 'Anime Loft',
+            Comment: 'Every season, every story. A quiet loft for anime, manga, and manhwa.',
+            StartupWMClass: 'Anime Loft',
+            Terminal: 'false',
+            Type: 'Application',
+            Categories: 'AudioVideo;Video;'
+          }
+        },
         target: [
           { target: 'AppImage', arch: ['x64'] },
           { target: 'deb', arch: ['x64'] }
         ],
         artifactName: 'AnimeLoft-Linux-${version}-${arch}.${ext}'
+      },
+      deb: {
+        packageName: 'animeloft'
       },
       mac: {
         icon: 'build/icon.png',

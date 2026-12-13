@@ -82,6 +82,8 @@ function findMpegTsSyncOffset(buf: Uint8Array): number {
   return -1;
 }
 
+const DIRECT_VIDEO_CHUNK_BYTES = 6 * 1024 * 1024; // 6 MB bounded range window bypasses Googlevideo open-range throttling (~340 KB/s -> ~20+ MB/s)
+
 function streamWithPrependedChunk(
   firstChunk: Uint8Array,
   reader: ReadableStreamDefaultReader<Uint8Array> | null
@@ -89,23 +91,31 @@ function streamWithPrependedChunk(
   let sentFirst = false;
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
-      if (!sentFirst) {
-        sentFirst = true;
-        if (firstChunk.byteLength > 0) {
-          controller.enqueue(firstChunk);
+      try {
+        if (!sentFirst) {
+          sentFirst = true;
+          if (firstChunk.byteLength > 0) {
+            controller.enqueue(firstChunk);
+            return;
+          }
+        }
+        if (!reader) {
+          controller.close();
           return;
         }
+        const { value, done } = await reader.read();
+        if (done) {
+          controller.close();
+          return;
+        }
+        if (value) controller.enqueue(value);
+      } catch {
+        try {
+          controller.close();
+        } catch {
+          // ignore already-closed controller
+        }
       }
-      if (!reader) {
-        controller.close();
-        return;
-      }
-      const { value, done } = await reader.read();
-      if (done) {
-        controller.close();
-        return;
-      }
-      if (value) controller.enqueue(value);
     },
     cancel() {
       reader?.cancel().catch(() => {});
@@ -138,6 +148,33 @@ async function readRemaining(
   return concatUint8(chunks, total);
 }
 
+async function fetchUpstreamWithRetry(targetUrl: string, headers: Record<string, string>): Promise<Response> {
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const connectCtrl = new AbortController();
+    const connectTimer = setTimeout(() => connectCtrl.abort(), 14000);
+    try {
+      const res = await fetch(targetUrl, {
+        headers,
+        redirect: 'follow',
+        cache: 'no-store',
+        signal: connectCtrl.signal
+      });
+      if (res.status >= 500 && attempt === 0) {
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 1) throw err;
+    } finally {
+      clearTimeout(connectTimer);
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Upstream fetch failed');
+}
+
 export async function GET(req: NextRequest) {
   const rawUrl = (req.nextUrl.searchParams.get('url') || '').trim();
   const safeTarget = isSafeExternalHttpsUrl(rawUrl);
@@ -147,6 +184,7 @@ export async function GET(req: NextRequest) {
 
   const rawRef = (req.nextUrl.searchParams.get('referer') || '').trim();
   const safeRef = rawRef ? isSafeExternalHttpsUrl(rawRef) : null;
+  const extHint = (req.nextUrl.searchParams.get('ext') || '').trim().toLowerCase();
 
   try {
     const reqHeaders: Record<string, string> = {
@@ -158,23 +196,42 @@ export async function GET(req: NextRequest) {
       reqHeaders.Origin = safeRef.origin;
     }
 
+    const isDirectVideoHint =
+      safeTarget.hostname.endsWith('.googlevideo.com') ||
+      extHint === 'mp4' ||
+      extHint === 'webm' ||
+      /\.(mp4|webm)(\?|$)/i.test(safeTarget.pathname);
+
     const range = req.headers.get('range');
-    if (range && /^bytes=\d*-\d*$/i.test(range)) {
-      reqHeaders.Range = range;
+    if (range) {
+      const rangeMatch = range.trim().match(/^bytes=(\d+)-(\d*)$/i);
+      if (rangeMatch && isDirectVideoHint) {
+        const start = Number(rangeMatch[1]);
+        const rawEnd = rangeMatch[2] ? Number(rangeMatch[2]) : null;
+        if (Number.isFinite(start) && start >= 0) {
+          const boundedEnd =
+            rawEnd !== null && Number.isFinite(rawEnd) && rawEnd >= start
+              ? Math.min(rawEnd, start + DIRECT_VIDEO_CHUNK_BYTES - 1)
+              : start + DIRECT_VIDEO_CHUNK_BYTES - 1;
+          reqHeaders.Range = `bytes=${start}-${boundedEnd}`;
+        }
+      } else if (/^bytes=\d*-\d*$/i.test(range.trim())) {
+        reqHeaders.Range = range.trim();
+      }
     }
 
-    const connectCtrl = new AbortController();
-    const connectTimer = setTimeout(() => connectCtrl.abort(), 15000);
-    let upstream: Response;
-    try {
-      upstream = await fetch(safeTarget.toString(), {
-        headers: reqHeaders,
-        redirect: 'follow',
-        cache: 'no-store',
-        signal: connectCtrl.signal
+    const upstream = await fetchUpstreamWithRetry(safeTarget.toString(), reqHeaders);
+
+    if (upstream.status === 416) {
+      const cr416 = upstream.headers.get('content-range');
+      return new Response(null, {
+        status: 416,
+        headers: {
+          ...(cr416 ? { 'Content-Range': cr416 } : {}),
+          'Accept-Ranges': 'bytes',
+          'Access-Control-Allow-Origin': '*'
+        }
       });
-    } finally {
-      clearTimeout(connectTimer);
     }
 
     if (!upstream.ok && upstream.status !== 206) {
@@ -213,7 +270,8 @@ export async function GET(req: NextRequest) {
     const isDirectMediaStream =
       !isLikelyPlaylist &&
       !isLikelySubtitle &&
-      (contentType.startsWith('video/') ||
+      (isDirectVideoHint ||
+        contentType.startsWith('video/') ||
         contentType.startsWith('audio/') ||
         contentType.includes('mp4') ||
         /\.(mp4|webm)(\?|$)/i.test(safeTarget.pathname));
@@ -344,12 +402,15 @@ export async function GET(req: NextRequest) {
       'Content-Type': outMime,
       'Cache-Control': 'no-store',
       'Access-Control-Allow-Origin': '*',
+      'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges',
       'Cross-Origin-Resource-Policy': 'cross-origin',
       'X-Content-Type-Options': 'nosniff'
     });
     const acceptRanges = upstream.headers.get('accept-ranges');
     const contentRange = upstream.headers.get('content-range');
-    if (acceptRanges && unwrappedDelta === 0) outHeaders.set('Accept-Ranges', acceptRanges);
+    if (unwrappedDelta === 0 && (acceptRanges || upstream.status === 206 || isDirectMediaStream)) {
+      outHeaders.set('Accept-Ranges', acceptRanges || 'bytes');
+    }
     if (contentRange && unwrappedDelta === 0) outHeaders.set('Content-Range', contentRange);
     if (cl > unwrappedDelta && unwrappedDelta === 0) {
       outHeaders.set('Content-Length', String(cl));

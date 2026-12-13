@@ -131,6 +131,7 @@ export interface ResolvedHlsPayload {
   tracks: Array<{ url: string; label: string; lang: string; kind: string }>;
   intro: { start: number; end: number } | null;
   outro: { start: number; end: number } | null;
+  vidnestEmpty?: boolean;
 }
 
 const zipCache = g.__loftV1ZipCache ?? (g.__loftV1ZipCache = new Map());
@@ -538,8 +539,8 @@ export async function resolveSkipIntervals(malId: number | null, ep: number): Pr
             const endTime = r.interval.endTime;
             const span = endTime - startTime;
             if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || span < 15) continue;
-            if (r.skipType === 'op' && (startTime > 420 || span > 135)) continue;
-            if (r.skipType === 'ed' && (startTime < 300 || span > 150)) continue;
+            if (r.skipType === 'op' && (startTime > 260 || span > 125)) continue;
+            if (r.skipType === 'ed' && (startTime < 540 || span > 150)) continue;
             intervals.push({
               type: r.skipType,
               startTime,
@@ -878,7 +879,7 @@ function cleanExternalSearchQueries(primary: string, altTitles?: string[]): stri
       .replace(/\s*\(\d{4}\)\s*$/g, '')
       .replace(/[:\-–—]\s*season\s*\d+.*$/i, '')
       .replace(/\s+part\s*\d+.*$/i, '')
-      .replace(/[^\p{L}\p{N}\s:!-]+/gu, ' ')
+      .replace(/[^\p{L}\p{N}\s'-]+/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
     const k = normMatchText(clean);
@@ -888,15 +889,15 @@ function cleanExternalSearchQueries(primary: string, altTitles?: string[]): stri
     }
   };
 
+  // Interleave concise stem queries right after each primary title so WordPress ?s= searches
+  // still find punctuated or hyphenated subtitles like "Backwasher! -Her and I...-" cleanly.
   for (const t of rawList) {
     pushUnique(t);
-  }
-  for (const t of rawList) {
     if (t.includes(':')) pushUnique(t.split(':')[0]);
-    const dashStem = t.split(/\s-\s/)[0];
+    const dashStem = t.split(/\s-\s|\s-|-\s/)[0];
     if (dashStem && dashStem.length >= 4 && dashStem !== t) pushUnique(dashStem);
     const punctStem = t.split(/[!?]/)[0];
-    if (punctStem && punctStem.length >= 5 && punctStem !== t) pushUnique(punctStem);
+    if (punctStem && punctStem.length >= 4 && punctStem !== t) pushUnique(punctStem);
   }
   return out.slice(0, 6);
 }
@@ -917,8 +918,10 @@ function cleanMatchTargets(primary: string, altTitles?: string[]): string[] {
   for (const t of rawList) {
     push(t);
     if (t.includes(':')) push(t.split(':')[0]);
+    const dashStem = t.split(/\s-\s|\s-|-\s/)[0];
+    if (dashStem && dashStem.length >= 4) push(dashStem);
     const punct = t.split(/[!?]/)[0];
-    if (punct && punct.length >= 6) push(punct);
+    if (punct && punct.length >= 5) push(punct);
   }
   return out;
 }
@@ -1032,7 +1035,8 @@ async function resolveAnimesDigitalStreams(opts: {
       const inner = b[2];
       const epNumMatch =
         inner.match(/epis[oó]dio\s*(\d{1,4})/i) ||
-        inner.match(/\bep\.?\s*(\d{1,4})\b/i);
+        inner.match(/\bep\.?\s*(\d{1,4})\b/i) ||
+        epUrl.match(/episodio-(\d{1,4})\b/i);
       const num = epNumMatch ? Number(epNumMatch[1]) : null;
       parsedEps.push({ epNum: Number.isFinite(num) ? num : null, url: epUrl });
     }
@@ -1121,14 +1125,14 @@ async function resolveAnimesDigitalStreams(opts: {
               )
             )
           );
-          const orderedLinks: string[] = [];
-          if (bloggerLinks[tokenIdx]) orderedLinks.push(bloggerLinks[tokenIdx]);
-          for (const lk of bloggerLinks) {
-            if (!orderedLinks.includes(lk)) orderedLinks.push(lk);
-          }
-          for (const lk of orderedLinks.slice(0, 3)) {
+          // Inspect strictly the matching tokenIdx for this episode so we never cross-load a sibling episode from the same Blogger post
+          const candidateLinks: string[] = bloggerLinks[tokenIdx]
+            ? [bloggerLinks[tokenIdx]]
+            : bloggerLinks.length === 1
+              ? [bloggerLinks[0]]
+              : [];
+          for (const lk of candidateLinks) {
             await extractFromBloggerPlayer(lk, blogUrl);
-            if (byItag.has('37') || byItag.has('22')) break;
           }
         }
       }
@@ -2071,7 +2075,7 @@ async function inspectM3u8MultiAudio(
 async function fetchVidnestEndpoint(
   url: string,
   transportKey: string
-): Promise<Record<string, unknown> | null> {
+): Promise<{ data: Record<string, unknown> | null; explicitEmpty: boolean }> {
   try {
     const crypto = await import('crypto');
     const nonce = crypto.randomBytes(16).toString('base64url');
@@ -2083,11 +2087,13 @@ async function fetchVidnestEndpoint(
       },
       signal: AbortSignal.timeout(4500)
     });
-    if (!res.ok) return null;
+    if (res.status === 404) return { data: null, explicitEmpty: true };
+    if (!res.ok) return { data: null, explicitEmpty: false };
     const json = (await res.json()) as { v?: number; d?: string; n?: string };
-    return await decryptVidnestPayload(json, transportKey);
+    const dec = await decryptVidnestPayload(json, transportKey);
+    return { data: dec, explicitEmpty: dec !== null };
   } catch {
-    return null;
+    return { data: null, explicitEmpty: false };
   }
 }
 
@@ -2100,13 +2106,14 @@ async function resolveVidnestHls(opts: {
   tracks: Array<{ url: string; label: string; lang: string; kind: string }>;
   intro: { start: number; end: number } | null;
   outro: { start: number; end: number } | null;
+  confirmedEmpty: boolean;
 }> {
   if (!opts.anilistId || !Number.isInteger(opts.anilistId)) {
-    return { sources: [], tracks: [], intro: null, outro: null };
+    return { sources: [], tracks: [], intro: null, outro: null, confirmedEmpty: false };
   }
 
   const transportKey = await getVidnestTransportKey();
-  if (!transportKey) return { sources: [], tracks: [], intro: null, outro: null };
+  if (!transportKey) return { sources: [], tracks: [], intro: null, outro: null, confirmedEmpty: false };
 
   const endpoints: Array<{
     provider: 'hianime' | 'animehub' | 'aniwave';
@@ -2147,11 +2154,15 @@ async function resolveVidnestHls(opts: {
 
   let hianimeSubUrls: Set<string> | null = null;
   let animehubSubUrls: Set<string> | null = null;
+  let explicitEmptyResponses = 0;
+
   if (opts.audio === 'dub') {
-    const [hiSub, hubSub] = await Promise.all([
+    const [hiSubRes, hubSubRes] = await Promise.all([
       fetchVidnestEndpoint(`https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/sub/hd-2`, transportKey),
       fetchVidnestEndpoint(`https://promox.vidnest.fun/animehub/${opts.anilistId}/${opts.ep}/sub`, transportKey)
     ]);
+    const hiSub = hiSubRes.data;
+    const hubSub = hubSubRes.data;
     hianimeSubUrls = new Set(
       (Array.isArray(hiSub?.sources) ? (hiSub.sources as Array<{ url?: string; file?: string }>) : [])
         .map((s) => (s.url || s.file || '').trim())
@@ -2166,7 +2177,8 @@ async function resolveVidnestHls(opts: {
 
   await Promise.all(
     endpoints.map(async (epDef) => {
-      const dec = await fetchVidnestEndpoint(epDef.url, transportKey);
+      const { data: dec, explicitEmpty } = await fetchVidnestEndpoint(epDef.url, transportKey);
+      if (explicitEmpty) explicitEmptyResponses += 1;
       if (!dec) return;
 
       const rawIntro = dec.intro as { start?: number; end?: number } | undefined;
@@ -2338,7 +2350,8 @@ async function resolveVidnestHls(opts: {
     sources: collectedSources,
     tracks: collectedTracks,
     intro,
-    outro
+    outro,
+    confirmedEmpty: collectedSources.length === 0 && explicitEmptyResponses >= 2
   };
 }
 
@@ -2600,7 +2613,8 @@ async function resolveHlsFromEndpointsUncached(opts: {
       sources: mergedSources,
       tracks: direct.tracks.length > 0 ? direct.tracks : allAnime.tracks,
       intro: direct.intro,
-      outro: direct.outro
+      outro: direct.outro,
+      vidnestEmpty: direct.confirmedEmpty
     };
   }
 
@@ -2609,7 +2623,8 @@ async function resolveHlsFromEndpointsUncached(opts: {
     sources: [],
     tracks: [],
     intro: null,
-    outro: null
+    outro: null,
+    vidnestEmpty: direct.confirmedEmpty
   };
 }
 

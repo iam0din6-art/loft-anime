@@ -42,7 +42,7 @@ function normalizeAssTime(raw: string): string {
 
 const ASS_DRAWING_PATH_RE = /^m\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?(?:\s+[lbspc]\s+-?\d+(?:\.\d+)?){2,}/i;
 const ASS_SIGN_TAG_RE = /\{\\[^}]*(?:an[4-9]|pos\(|move\(|org\(|clip\(|iclip\()/i;
-const ASS_SIGN_STYLE_RE = /\b(signs?|hud|screen|status|skill|title|note|card|notice|board|caption|top|op|ed|romaji|kanji|lyric|karaoke|fx|banner|label|credit|typeset)\b/i;
+const ASS_SIGN_STYLE_RE = /\b(signs?|hud|screen|status|skill|system|quest|mission|window|popup|tooltip|panel|overlay|menu|alert|warning|notice|board|caption|title|note|card|info|top|op|ed|romaji|kanji|lyric|karaoke|fx|banner|label|credit|typeset)\b/i;
 
 function isAssVectorDrawing(rawText: string): boolean {
   if (/\{\\[^}]*p[1-9]\d*[^}]*\}/i.test(rawText)) return true;
@@ -54,9 +54,12 @@ function cleanSubtitleTextBlock(rawText: string): string {
   return rawText
     .replace(/\\N|\\n/g, '\n')
     .replace(/\\h/g, ' ')
+    .replace(/\{\*\}[^{}\n]*\{\*([^}\n]+)\}/g, '$1')
+    .replace(/\{\*([^}\n]*)\}/g, '$1')
     .replace(/\{\\[^}]*\}/g, '')
     .replace(/<\/?font[^>]*>/gi, '')
     .replace(/<\/?(?:b|i|u|s|ruby|rt|rp)>/gi, '')
+    .replace(/[ \t]{3,}/g, ' · ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -132,6 +135,8 @@ function srtToWebVtt(rawText: string): string {
 
   if (cleaned.startsWith('WEBVTT')) {
     return `${cleaned
+      .replace(/\{\*\}[^{}\n]*\{\*([^}\n]+)\}/g, '$1')
+      .replace(/\{\*([^}\n]*)\}/g, '$1')
       .replace(/\{\\[^}]*\}/g, (tag) => (ASS_SIGN_TAG_RE.test(tag) ? '[\u200BSIGN]' : ''))
       .replace(/<\/?font[^>]*>/gi, '')}\n`;
   }

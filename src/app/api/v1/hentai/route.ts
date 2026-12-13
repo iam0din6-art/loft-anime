@@ -47,6 +47,12 @@ export async function GET(req: NextRequest) {
       resolveEmbedServers({ anilistId: media.id, malId: media.idMal ?? null, ep, audio })
     ]);
 
+    const adjustedServers = servers.map((s) =>
+      s.id.startsWith('vidnest') && (hls.vidnestEmpty || hls.sources.length === 0)
+        ? { ...s, healthy: false }
+        : s
+    );
+
     return NextResponse.json(
       {
         api: 'Anime Loft +18 Hentai API v1',
@@ -58,7 +64,7 @@ export async function GET(req: NextRequest) {
         audio,
         sources: hls.sources,
         tracks: hls.tracks,
-        servers
+        servers: adjustedServers
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );

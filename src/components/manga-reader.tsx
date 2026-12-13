@@ -1078,7 +1078,7 @@ export function MangaReader({
                     type="button"
                     disabled={!missingOfflineAsc.length}
                     onClick={() => startBatchDownload(missingOfflineAsc.slice(0, 5))}
-                    className="min-h-[36px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
+                    className="min-h-[40px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
                   >
                     {t('batchNextN', { n: 5 })}
                   </button>
@@ -1086,7 +1086,7 @@ export function MangaReader({
                     type="button"
                     disabled={!missingOfflineAsc.length}
                     onClick={() => startBatchDownload(missingOfflineAsc.slice(0, 10))}
-                    className="min-h-[36px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
+                    className="min-h-[40px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
                   >
                     {t('batchNextN', { n: 10 })}
                   </button>
@@ -1094,7 +1094,7 @@ export function MangaReader({
                     type="button"
                     disabled={!missingOfflineAsc.length}
                     onClick={() => startBatchDownload(missingOfflineAsc)}
-                    className="min-h-[36px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
+                    className="min-h-[40px] rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card disabled:opacity-40"
                   >
                     {t('batchAllMissing', { n: missingOfflineAsc.length })}
                   </button>
@@ -1108,7 +1108,7 @@ export function MangaReader({
                         if (batchToIdx < nextFrom) setBatchToIdx(nextFrom);
                       }}
                       aria-label={t('batchFrom')}
-                      className="loft-select min-h-[36px] rounded-xl border border-line/20 bg-card px-2.5 text-xs font-semibold text-text outline-none"
+                      className="loft-select min-h-[40px] rounded-xl border border-line/20 bg-card px-2.5 text-xs font-semibold text-text outline-none"
                     >
                       {langChaptersAsc.map((c, idx) => (
                         <option key={c.id} value={idx}>
@@ -1125,7 +1125,7 @@ export function MangaReader({
                         if (nextTo < batchFromIdx) setBatchFromIdx(nextTo);
                       }}
                       aria-label={t('batchTo')}
-                      className="loft-select min-h-[36px] rounded-xl border border-line/20 bg-card px-2.5 text-xs font-semibold text-text outline-none"
+                      className="loft-select min-h-[40px] rounded-xl border border-line/20 bg-card px-2.5 text-xs font-semibold text-text outline-none"
                     >
                       {langChaptersAsc.map((c, idx) => (
                         <option key={c.id} value={idx}>
@@ -1141,7 +1141,7 @@ export function MangaReader({
                         const hi = Math.max(batchFromIdx, batchToIdx);
                         startBatchDownload(langChaptersAsc.slice(lo, hi + 1));
                       }}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:opacity-40"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi disabled:opacity-40"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t('batchStartRange')}</span>
@@ -1334,13 +1334,13 @@ export function MangaReader({
                 disabled={!nextChapter}
                 onClick={() => nextChapter && openChapter(nextChapter)}
                 aria-label={t('nextChapter')}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-line/20 bg-raised text-text transition-colors hover:bg-card disabled:opacity-35"
+                className="grid h-11 w-11 place-items-center rounded-xl border border-line/20 bg-raised text-text transition-colors hover:bg-card disabled:opacity-35"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
               {languages.length > 0 && (
-                <label className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text">
+                <label className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text">
                   <Globe className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                   <select
                     value={selectedLang}
@@ -1376,7 +1376,7 @@ export function MangaReader({
                   type="button"
                   disabled={aniStatusSaving}
                   onClick={handleManualSync}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi disabled:opacity-50"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi disabled:opacity-50"
                 >
                   <Cloud className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                   <span>
@@ -1394,7 +1394,7 @@ export function MangaReader({
                     setReaderMode('webtoon');
                     saveReaderPref({ readerMode: 'webtoon' });
                   }}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                     readerMode === 'webtoon' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -1407,7 +1407,7 @@ export function MangaReader({
                     setReaderMode('single');
                     saveReaderPref({ readerMode: 'single' });
                   }}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                     readerMode === 'single' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -1420,7 +1420,7 @@ export function MangaReader({
                     setReaderMode('double');
                     saveReaderPref({ readerMode: 'double' });
                   }}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                     readerMode === 'double' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -1437,7 +1437,7 @@ export function MangaReader({
                     setReadDir(nextDir);
                     saveReaderPref({ readDir: nextDir });
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-xl border border-line/20 bg-raised px-2.5 font-mono text-xs font-bold text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi"
+                  className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap rounded-xl border border-line/20 bg-raised px-2.5 font-mono text-xs font-bold text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi"
                 >
                   {readDir === 'rtl' ? t('dirRtl') : t('dirLtr')}
                 </button>
@@ -1450,7 +1450,7 @@ export function MangaReader({
                   setHighQuality(next);
                   saveReaderPref({ highQuality: next });
                 }}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition-colors ${
+                className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition-colors ${
                   highQuality
                     ? 'border-accent-hi/50 bg-accent/15 text-accent-hi'
                     : 'border-line/20 bg-raised text-muted hover:text-text'
@@ -1762,7 +1762,7 @@ export function MangaReader({
                     type="button"
                     disabled={pageIdx <= 0}
                     onClick={() => stepPage(-1)}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-35"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-35"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     <span>{t('prevPageBtn')}</span>
@@ -1779,7 +1779,7 @@ export function MangaReader({
                         : pageIdx >= pages.length - 1
                     }
                     onClick={() => stepPage(1)}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi disabled:opacity-35"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi disabled:opacity-35"
                   >
                     <span>{t('nextPageBtn')}</span>
                     <ChevronRight className="h-4 w-4" />
@@ -1794,7 +1794,7 @@ export function MangaReader({
             <button
               type="button"
               onClick={closeReaderToChapters}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-4 text-xs font-semibold text-text transition-colors hover:bg-raised"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-4 text-xs font-semibold text-text transition-colors hover:bg-raised"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>{t('backToChapters')}</span>
@@ -1805,7 +1805,7 @@ export function MangaReader({
                 type="button"
                 disabled={!prevChapter}
                 onClick={() => prevChapter && openChapter(prevChapter)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-4 text-xs font-semibold text-text transition-colors hover:bg-raised disabled:opacity-35"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-4 text-xs font-semibold text-text transition-colors hover:bg-raised disabled:opacity-35"
               >
                 <ChevronLeft className="h-4 w-4" />
                 <span>{t('prevChapter')}</span>
@@ -1815,7 +1815,7 @@ export function MangaReader({
                 type="button"
                 disabled={!nextChapter}
                 onClick={() => nextChapter && openChapter(nextChapter)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-hi disabled:opacity-35"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-hi disabled:opacity-35"
               >
                 <span>{t('nextChapter')}</span>
                 <ChevronRight className="h-4 w-4" />

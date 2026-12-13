@@ -16,6 +16,7 @@ export function HomeTabs({
   studiosSection,
   top10Section,
   moviesSection,
+  spotlightSection,
   classicsSection,
   upcomingSection,
   genreSection
@@ -29,6 +30,7 @@ export function HomeTabs({
   studiosSection?: React.ReactNode;
   top10Section: React.ReactNode;
   moviesSection: React.ReactNode;
+  spotlightSection?: React.ReactNode;
   classicsSection: React.ReactNode;
   upcomingSection: React.ReactNode;
   genreSection: React.ReactNode;
@@ -96,6 +98,7 @@ export function HomeTabs({
           {studiosSection}
           {top10Section}
           {moviesSection}
+          {spotlightSection}
           {classicsSection}
           {upcomingSection}
           {genreSection}

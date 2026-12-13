@@ -202,6 +202,7 @@ export function Player({
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [showCastModal, setShowCastModal] = useState(false);
   const [castCopiedKey, setCastCopiedKey] = useState<'stream' | 'page' | null>(null);
+  const [castPromptFeedback, setCastPromptFeedback] = useState<string | null>(null);
   const lastVideoElRef = useRef<HTMLVideoElement | null>(null);
   const [offlineMode, setOfflineMode] = useState(false);
   const [offlinePlayable, setOfflinePlayable] = useState<OfflinePlayableSource | null>(null);
@@ -253,6 +254,8 @@ export function Player({
   const [embeddedAudioTracks, setEmbeddedAudioTracks] = useState<AudioStreamTrack[]>([]);
   const [activeEmbeddedAudioId, setActiveEmbeddedAudioId] = useState<number>(-1);
   const [subNoticeDismissed, setSubNoticeDismissed] = useState(false);
+  const [showManualHlsForm, setShowManualHlsForm] = useState(false);
+  const [streamRefreshNonce, setStreamRefreshNonce] = useState(0);
   const autoSyncedEpRef = useRef<Set<number>>(new Set());
   const hostTokenRef = useRef<string>('');
   const pidRef = useRef<string>('');
@@ -439,7 +442,7 @@ export function Player({
     if (!activePresetPool.length || activeHlsMeta?.isM3U8 || customStreamUrl) return [];
     const lang = activeHlsMeta?.audioLang;
     const samePool = activePresetPool.filter((s) => !s.isM3U8 && (!lang || s.audioLang === lang));
-    if (samePool.length < 2) return [];
+    if (!samePool.length) return [];
     const seen = new Set<string>();
     const opts: Array<{ label: string; url: string }> = [];
     for (const s of samePool) {
@@ -460,7 +463,7 @@ export function Player({
       seen.add(lbl);
       opts.push({ label: lbl, url: s.url });
     }
-    return opts.length > 1 ? opts : [];
+    return opts;
   }, [activePresetPool, activeHlsMeta, customStreamUrl]);
 
   const directCastStreamUrl = useMemo(() => {
@@ -483,6 +486,7 @@ export function Player({
 
   const handleRequestCast = useCallback((videoEl: HTMLVideoElement | null) => {
     if (videoEl) lastVideoElRef.current = videoEl;
+    setCastPromptFeedback(null);
     const target = videoEl || lastVideoElRef.current;
     const vid = target as (HTMLVideoElement & {
       webkitShowPlaybackTargetPicker?: () => void;
@@ -981,6 +985,7 @@ export function Player({
     if (anime.format) params.set('format', anime.format);
     if (customEndpoint) params.set('endpoint', customEndpoint);
     if (customHentaiEndpoint) params.set('hentaiEndpoint', customHentaiEndpoint);
+    if (streamRefreshNonce > 0) params.set('fresh', '1');
 
     setSubLoading(true);
     setHlsResolving(true);
@@ -1056,9 +1061,13 @@ export function Player({
             setCustomStreamInput((resolvedRaw[0] || resolvedList[0]).url);
           }
 
+          let anyHealthyEmbed = false;
           if (Array.isArray(d.servers) && d.servers.length > 0) {
             const healthMap: Record<string, boolean> = {};
-            for (const s of d.servers) healthMap[s.id] = s.healthy;
+            for (const s of d.servers) {
+              healthMap[s.id] = s.healthy;
+              if (s.healthy) anyHealthyEmbed = true;
+            }
             setServerHealth(healthMap);
 
             if (autoRef.current && !manualOverrideRef.current && !playingRef.current) {
@@ -1074,12 +1083,14 @@ export function Player({
 
           const anyHlsAvailable = resolvedRaw.length > 0 || resolvedDub.length > 0 || resolvedList.length > 0;
           if (!manualOverrideRef.current && !anyHlsAvailable) {
-            if (!anime.isAdult) {
+            if (!anime.isAdult || anyHealthyEmbed) {
               setEngine('embed');
+            } else {
+              setEngine('hls');
             }
           } else if (!manualOverrideRef.current && anyHlsAvailable) {
             const savedEng = localStorage.getItem('loft_player_engine');
-            if (savedEng !== 'embed') setEngine('hls');
+            if (savedEng !== 'embed' || anime.isAdult) setEngine('hls');
           }
         }
       )
@@ -1098,7 +1109,7 @@ export function Player({
     return () => {
       alive = false;
     };
-  }, [anime.id, anime.title, anime.format, anime.isAdult, ep, audio, locale]);
+  }, [anime.id, anime.title, anime.format, anime.isAdult, ep, audio, locale, streamRefreshNonce]);
 
   // Embed loading timeout & auto-switch
   useEffect(() => {
@@ -1776,57 +1787,109 @@ export function Player({
                   }}
                 />
               ) : (
-                <div className="flex aspect-video w-full flex-col items-center justify-center gap-4 rounded-2xl border border-line/20 bg-surface/95 p-6 text-center shadow-2xl">
-                  <TvMinimalPlay className="h-10 w-10 text-accent-hi" aria-hidden="true" />
-                  <div className="max-w-md space-y-1">
-                    <h2 className="text-base font-semibold text-text">{t('hlsTitle')}</h2>
-                    <p className="text-xs text-muted">
-                      {hlsResolving ? t('loading') : t('hlsSub')}
+                <div
+                  className={`flex aspect-video w-full flex-col items-center justify-center gap-4 rounded-2xl border p-5 text-center shadow-2xl sm:p-7 ${
+                    anime.isAdult
+                      ? 'border-red-500/30 bg-gradient-to-b from-red-950/30 via-surface/95 to-surface'
+                      : 'border-line/20 bg-surface/95'
+                  }`}
+                >
+                  <TvMinimalPlay
+                    className={`h-10 w-10 ${anime.isAdult ? 'text-red-400' : 'text-accent-hi'}`}
+                    aria-hidden="true"
+                  />
+                  <div className="max-w-lg space-y-1.5">
+                    <h2 className="text-base font-bold text-text sm:text-lg">
+                      {anime.isAdult ? t('adultTitle') : t('hlsTitle')}
+                    </h2>
+                    <p className="text-xs leading-relaxed text-muted sm:text-sm">
+                      {hlsResolving ? t('loading') : anime.isAdult ? t('adultSub') : t('hlsSub')}
                     </p>
                   </div>
                   {!hlsResolving && (
                     <>
-                      <form onSubmit={applyDirectHlsUrl} className="flex w-full max-w-md gap-2">
-                        <input
-                          value={customStreamInput}
-                          onChange={(e) => setCustomStreamInput(e.target.value)}
-                          placeholder="https://.../master.m3u8"
-                          className="min-h-[42px] flex-1 rounded-xl border border-line/25 bg-card px-3 text-xs text-text outline-none focus-visible:border-accent-hi"
-                        />
-                        <button
-                          type="submit"
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi"
-                        >
-                          <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                          {t('hlsLoad')}
-                        </button>
-                      </form>
-                      {anime.isAdult && (
-                        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      {anime.isAdult ? (
+                        <div className="flex w-full max-w-xl flex-wrap items-center justify-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setStreamRefreshNonce((n) => n + 1)}
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-accent-hi"
+                          >
+                            <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{t('reload')}</span>
+                          </button>
                           {ADULT_EXTERNAL_SOURCES.map((src) => (
                             <a
                               key={src.id}
                               href={src.buildUrl(anime.title)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-500/12 px-3.5 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
                             >
                               <span>{src.label}</span>
-                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                             </a>
                           ))}
                         </div>
+                      ) : (
+                        <form onSubmit={applyDirectHlsUrl} className="flex w-full max-w-md gap-2">
+                          <input
+                            value={customStreamInput}
+                            onChange={(e) => setCustomStreamInput(e.target.value)}
+                            placeholder="https://.../master.m3u8"
+                            className="min-h-[44px] flex-1 rounded-xl border border-line/25 bg-card px-3 text-xs text-text outline-none focus-visible:border-accent-hi"
+                          />
+                          <button
+                            type="submit"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                            {t('hlsLoad')}
+                          </button>
+                        </form>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setManualOverride(true);
-                          setEngine('embed');
-                        }}
-                        className="text-xs font-semibold text-accent-hi underline-offset-2 hover:underline"
-                      >
-                        {t('useEmbed')}
-                      </button>
+
+                      {anime.isAdult && showManualHlsForm && (
+                        <form onSubmit={applyDirectHlsUrl} className="flex w-full max-w-md gap-2 pt-1">
+                          <input
+                            value={customStreamInput}
+                            onChange={(e) => setCustomStreamInput(e.target.value)}
+                            placeholder="https://.../master.m3u8"
+                            className="min-h-[44px] flex-1 rounded-xl border border-line/25 bg-card px-3 text-xs text-text outline-none focus-visible:border-accent-hi"
+                          />
+                          <button
+                            type="submit"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                            {t('hlsLoad')}
+                          </button>
+                        </form>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+                        {anime.isAdult && (
+                          <button
+                            type="button"
+                            onClick={() => setShowManualHlsForm((v) => !v)}
+                            className="min-h-[36px] text-xs font-medium text-muted underline-offset-2 hover:text-text hover:underline"
+                          >
+                            .m3u8 / .mp4
+                          </button>
+                        )}
+                        {(!anime.isAdult || Object.values(serverHealth).some(Boolean)) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManualOverride(true);
+                              setEngine('embed');
+                            }}
+                            className="min-h-[36px] text-xs font-semibold text-accent-hi underline-offset-2 hover:underline"
+                          >
+                            {t('useEmbed')}
+                          </button>
+                        )}
+                      </div>
                     </>
                   )}
                 </div>
@@ -1966,156 +2029,155 @@ export function Player({
                   </button>
                 )}
 
-                {/* Unified Server & HLS Engine Selector */}
                 <div ref={serverMenuRef} className="relative">
                   <button
                     type="button"
                     onClick={() => setShowServerMenu((v) => !v)}
                     aria-expanded={showServerMenu}
                     aria-haspopup="menu"
-                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold text-text transition-colors ${
-                      showServerMenu
-                        ? 'border-accent-hi bg-raised ring-1 ring-accent-hi/50'
-                        : 'border-line/20 bg-card hover:border-accent-hi/50 hover:bg-raised'
-                    }`}
-                  >
-                    <Server className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-                    <span>
-                      {offlineMode
-                        ? tOff('offlineReady')
-                        : engine === 'hls'
-                          ? `HLS ${hlsPreset}`
-                          : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label || t('servers')}
-                    </span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 text-muted transition-transform ${showServerMenu ? 'rotate-180 text-accent-hi' : ''}`}
-                      aria-hidden="true"
-                    />
-                  </button>
-
-                  {showServerMenu && (
-                    <div
-                      role="menu"
-                      className="absolute bottom-full start-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line/30 bg-surface p-2 shadow-[0_22px_54px_rgba(0,0,0,0.85)]"
-                    >
-                      <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-hi">
-                        Theater HD ({t('auto')})
-                      </p>
-                      <div className="space-y-0.5">
-                        {(
-                          [
-                            { id: 1 as const, label: t('hlsRawClean') },
-                            {
-                              id: 2 as const,
-                              label:
-                                playableDubCodes.length > 0
-                                  ? `${t('hlsLocaleDub')} (${playableDubCodes.join(' · ')})`
-                                  : t('hlsLocaleDub')
-                            },
-                            { id: 3 as const, label: t('hlsRaw1') },
-                            { id: 4 as const, label: t('hlsRaw2') }
-                          ]
-                        ).map((preset) => {
-                          const active = !offlineMode && engine === 'hls' && hlsPreset === preset.id && !customStreamUrl;
-                          const dubDisabled = preset.id === 2 && audioAvailability !== null && !audioAvailability.dub;
-                          return (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              onClick={() => {
-                                applyHlsPreset(preset.id);
-                                setShowServerMenu(false);
-                              }}
-                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-                                active
-                                  ? 'bg-accent text-white shadow-sm'
-                                  : dubDisabled
-                                    ? 'text-muted/60 hover:bg-raised'
-                                    : 'text-text hover:bg-raised'
-                              }`}
-                            >
-                              <span className="inline-flex items-center gap-2 text-start">
-                                <TvMinimalPlay className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
-                                <span>{preset.label}</span>
-                              </span>
-                              {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <div className="my-1.5 h-px bg-line/15" />
-                      <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
-                        {t('servers')} (Embed)
-                      </p>
-                      <div className="max-h-52 space-y-0.5 overflow-y-auto">
-                        {availableServers.map((s) => {
-                          const active = engine === 'embed' && serverId === s.id;
-                          const offline = serverHealth[s.id] === false;
-                          return (
-                            <button
-                              key={s.id}
-                              type="button"
-                              onClick={() => {
-                                setOfflineMode(false);
-                                setEngine('embed');
-                                localStorage.setItem('loft_player_engine', 'embed');
-                                setManualOverride(true);
-                                setServerId(s.id);
-                                setShowServerMenu(false);
-                              }}
-                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-                                active
-                                  ? 'bg-accent text-white shadow-sm'
-                                  : offline
-                                    ? 'text-muted/50 hover:bg-raised'
-                                    : 'text-text hover:bg-raised'
-                              }`}
-                            >
-                              <span>{s.label}</span>
-                              <span className={`text-[10px] font-bold ${active ? 'text-white/90' : offline ? 'text-red-400/70' : 'text-emerald-400'}`}>
-                                {active ? '✓' : offline ? 'Offline' : 'Online'}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Audio & 12-Language Subtitle Drawer Toggle */}
-                <button
-                  type="button"
-                  onClick={() => setDockPanel((cur) => (cur === 'tracks' ? 'none' : 'tracks'))}
-                  aria-expanded={dockPanel === 'tracks'}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    dockPanel === 'tracks'
-                      ? 'border-accent-hi bg-accent text-white shadow-sm'
-                      : 'border-line/20 bg-card text-text hover:border-accent-hi/50 hover:bg-raised'
+                  className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold text-text transition-colors ${
+                    showServerMenu
+                      ? 'border-accent-hi bg-raised ring-1 ring-accent-hi/50'
+                      : 'border-line/20 bg-card hover:border-accent-hi/50 hover:bg-raised'
                   }`}
                 >
-                  <Captions className={`h-3.5 w-3.5 ${dockPanel === 'tracks' ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                  <Server className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                   <span>
-                    {audio === 'dub' ? `DUB (${activeDubCode})` : 'JA'} ·{' '}
-                    {autoSyncSubs ? preferredSubLang.toUpperCase() : t('subtitlesOff')}
+                    {offlineMode
+                      ? tOff('offlineReady')
+                      : engine === 'hls'
+                        ? `HLS ${hlsPreset}`
+                        : DEFAULT_SERVERS.find((s) => s.id === serverId)?.label || t('servers')}
                   </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-muted transition-transform ${showServerMenu ? 'rotate-180 text-accent-hi' : ''}`}
+                    aria-hidden="true"
+                  />
                 </button>
 
-                {/* Extra Tools Drawer Toggle (My List Status, Offline Download, Watch Party, Embed Actions) */}
-                <button
-                  type="button"
-                  onClick={() => setDockPanel((cur) => (cur === 'more' ? 'none' : 'more'))}
-                  aria-expanded={dockPanel === 'more'}
-                  aria-label={t('moreTools')}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    dockPanel === 'more'
-                      ? 'border-accent-hi bg-accent text-white shadow-sm'
-                      : 'border-line/20 bg-card text-text hover:border-accent-hi/50 hover:bg-raised'
-                  }`}
-                >
-                  <MoreVertical className={`h-3.5 w-3.5 ${dockPanel === 'more' ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
-                  <span>{t('moreTools')}</span>
-                </button>
+                {showServerMenu && (
+                  <div
+                    role="menu"
+                    className="absolute bottom-full start-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line/30 bg-surface p-2 shadow-[0_22px_54px_rgba(0,0,0,0.85)]"
+                  >
+                    <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-hi">
+                      Theater HD ({t('auto')})
+                    </p>
+                    <div className="space-y-0.5">
+                      {(
+                        [
+                          { id: 1 as const, label: t('hlsRawClean') },
+                          {
+                            id: 2 as const,
+                            label:
+                              playableDubCodes.length > 0
+                                ? `${t('hlsLocaleDub')} (${playableDubCodes.join(' · ')})`
+                                : t('hlsLocaleDub')
+                          },
+                          { id: 3 as const, label: t('hlsRaw1') },
+                          { id: 4 as const, label: t('hlsRaw2') }
+                        ]
+                      ).map((preset) => {
+                        const active = !offlineMode && engine === 'hls' && hlsPreset === preset.id && !customStreamUrl;
+                        const dubDisabled = preset.id === 2 && audioAvailability !== null && !audioAvailability.dub;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              applyHlsPreset(preset.id);
+                              setShowServerMenu(false);
+                            }}
+                            className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'bg-accent text-white shadow-sm'
+                                : dubDisabled
+                                  ? 'text-muted/60 hover:bg-raised'
+                                  : 'text-text hover:bg-raised'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2 text-start">
+                              <TvMinimalPlay className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                              <span>{preset.label}</span>
+                            </span>
+                            {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="my-1.5 h-px bg-line/15" />
+                    <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                      {t('servers')} (Embed)
+                    </p>
+                    <div className="max-h-52 space-y-0.5 overflow-y-auto">
+                      {availableServers.map((s) => {
+                        const active = engine === 'embed' && serverId === s.id;
+                        const offline = serverHealth[s.id] === false;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              setOfflineMode(false);
+                              setEngine('embed');
+                              localStorage.setItem('loft_player_engine', 'embed');
+                              setManualOverride(true);
+                              setServerId(s.id);
+                              setShowServerMenu(false);
+                            }}
+                            className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'bg-accent text-white shadow-sm'
+                                : offline
+                                  ? 'text-muted/50 hover:bg-raised'
+                                  : 'text-text hover:bg-raised'
+                            }`}
+                          >
+                            <span>{s.label}</span>
+                            <span className={`text-[10px] font-bold ${active ? 'text-white/90' : offline ? 'text-red-400/70' : 'text-emerald-400'}`}>
+                              {active ? '✓' : offline ? 'Offline' : 'Online'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Audio & 12-Language Subtitle Drawer Toggle */}
+              <button
+                type="button"
+                onClick={() => setDockPanel((cur) => (cur === 'tracks' ? 'none' : 'tracks'))}
+                aria-expanded={dockPanel === 'tracks'}
+                className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  dockPanel === 'tracks'
+                    ? 'border-accent-hi bg-accent text-white shadow-sm'
+                    : 'border-line/20 bg-card text-text hover:border-accent-hi/50 hover:bg-raised'
+                }`}
+              >
+                <Captions className={`h-3.5 w-3.5 ${dockPanel === 'tracks' ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                <span>
+                  {audio === 'dub' ? `DUB (${activeDubCode})` : 'JA'} ·{' '}
+                  {autoSyncSubs ? preferredSubLang.toUpperCase() : t('subtitlesOff')}
+                </span>
+              </button>
+
+              {/* Extra Tools Drawer Toggle (My List Status, Offline Download, Watch Party, Embed Actions) */}
+              <button
+                type="button"
+                onClick={() => setDockPanel((cur) => (cur === 'more' ? 'none' : 'more'))}
+                aria-expanded={dockPanel === 'more'}
+                aria-label={t('moreTools')}
+                className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  dockPanel === 'more'
+                    ? 'border-accent-hi bg-accent text-white shadow-sm'
+                    : 'border-line/20 bg-card text-text hover:border-accent-hi/50 hover:bg-raised'
+                }`}
+              >
+                <MoreVertical className={`h-3.5 w-3.5 ${dockPanel === 'more' ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
+                <span>{t('moreTools')}</span>
+              </button>
 
                 {offlinePlayable?.playUrl && (
                   <button
@@ -3160,28 +3222,42 @@ export function Player({
             <p className="text-xs leading-relaxed text-muted">{t('castDesc')}</p>
 
             {lastVideoElRef.current && (
-              <button
-                type="button"
-                onClick={() => {
-                  const vid = lastVideoElRef.current as (HTMLVideoElement & {
-                    webkitShowPlaybackTargetPicker?: () => void;
-                    remote?: { prompt?: () => Promise<void> };
-                  }) | null;
-                  if (vid?.webkitShowPlaybackTargetPicker) {
-                    try {
-                      vid.webkitShowPlaybackTargetPicker();
-                      return;
-                    } catch {
-                      // fallback silently
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCastPromptFeedback(null);
+                    const vid = lastVideoElRef.current as (HTMLVideoElement & {
+                      webkitShowPlaybackTargetPicker?: () => void;
+                      remote?: { prompt?: () => Promise<void> };
+                    }) | null;
+                    if (vid?.webkitShowPlaybackTargetPicker) {
+                      try {
+                        vid.webkitShowPlaybackTargetPicker();
+                        return;
+                      } catch {
+                        // fallback below
+                      }
                     }
-                  }
-                  vid?.remote?.prompt?.().catch(() => {});
-                }}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
-              >
-                <Tv className="h-4 w-4" aria-hidden="true" />
-                <span>{t('castBrowserBtn')}</span>
-              </button>
+                    if (vid?.remote && typeof vid.remote.prompt === 'function') {
+                      vid.remote.prompt().catch(() => {
+                        setCastPromptFeedback(t('castTipChrome'));
+                      });
+                      return;
+                    }
+                    setCastPromptFeedback(t('castTipChrome'));
+                  }}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+                >
+                  <Tv className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('castBrowserBtn')}</span>
+                </button>
+                {castPromptFeedback && (
+                  <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200">
+                    {castPromptFeedback}
+                  </p>
+                )}
+              </div>
             )}
 
             {directCastStreamUrl && (

@@ -9,12 +9,19 @@ import { GenreRow } from '@/components/genre-row';
 import { HomeTabs } from '@/components/home-tabs';
 import { MangaRow } from '@/components/manga-row';
 import { StudiosRow } from '@/components/studios-row';
-import { getDailySpotlight, getHomeData, getMangaBrowse, HomeData, MangaMedia } from '@/lib/anilist';
+import { HomeSpotlightStrip } from '@/components/home-spotlight-strip';
+import { getDailySpotlight, getHomeData, getMangaBrowse, HomeData, MangaMedia, Media } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
 function isEmpty(d: HomeData | null): boolean {
   return !d || (!d.trending.length && !d.season.length && !d.airing.length && !d.top.length);
+}
+
+function pickMidSpotlight(data: HomeData, heroIds: Set<number>): Media | null {
+  const pool = [...data.top, ...data.classics, ...data.movies, ...data.trending];
+  const withBanner = pool.find((m) => !heroIds.has(m.id) && Boolean(m.bannerImage));
+  return withBanner || pool.find((m) => !heroIds.has(m.id)) || pool[0] || null;
 }
 
 export default async function HomePage({ params: { locale } }: { params: { locale: string } }) {
@@ -36,13 +43,17 @@ export default async function HomePage({ params: { locale } }: { params: { local
     data = null;
   }
 
+  const heroItems = data ? getDailySpotlight(data) : [];
+  const heroIds = new Set(heroItems.map((m) => m.id));
+  const midSpotlightItem = data ? pickMidSpotlight(data, heroIds) : null;
+
   return (
     <>
       <Header />
       <main id="main" className="min-h-screen">
         {data ? (
           <>
-            <Hero items={getDailySpotlight(data)} locale={locale} />
+            <Hero items={heroItems} locale={locale} />
             <HomeTabs
               labels={{
                 all: tTabs('all'),
@@ -61,6 +72,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
               studiosSection={<StudiosRow title={t('featuredStudios')} />}
               top10Section={<Row title={t('top10')} items={data.top} locale={locale} href="/browse?sort=SCORE_DESC" ranked />}
               moviesSection={<Row title={t('movies')} items={data.movies} locale={locale} href="/browse?format=MOVIE" />}
+              spotlightSection={<HomeSpotlightStrip item={midSpotlightItem} locale={locale} />}
               classicsSection={<Row title={t('classics')} items={data.classics} locale={locale} href="/browse?sort=SCORE_DESC" />}
               upcomingSection={<Row title={t('upcoming')} items={data.upcoming} locale={locale} href="/schedule" />}
               genreSection={<GenreRow title={t('genres')} />}

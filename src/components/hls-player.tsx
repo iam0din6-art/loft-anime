@@ -195,12 +195,16 @@ function formatTime(sec: number): string {
 const VTT_DRAWING_PATH_RE = /^m\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?(?:\s+[lbspc]\s+-?\d+(?:\.\d+)?){2,}/im;
 const VTT_SIGN_TAG_RE = /\{\\[^}]*(?:an[4-9]|pos\(|move\(|org\(|clip\(|iclip\()/i;
 const VTT_HUD_PREFIX_RE =
-  /^(?:\[[^\]]{1,42}\]|(?:item|skill|status|habilidade|sistema|miss[aã]o|quest|atributo|efeito|dano|n[ií]vel|lv\.?|hp|mp|xp|exp|for[cç]a|agilidade|vitalidade|intelig[eê]ncia|mana)\s*[:+\-0-9])/i;
+  /^(?:\[[^\]]{1,56}\]|【[^】]{1,56}】|《[^》]{1,56}》|(?:item|skill|status|habilidade|sistema|miss[aã]o|quest|informa[cç][aã]o|informa[cç][oõ]es|objetivo|objective|goal|aviso|alerta|warning|alert|notifica[cç][aã]o|recompensa|reward|penalidade|penalty|dificuldade|atributo|efeito|dano|n[ií]vel|lv\.?|hp|mp|xp|exp|for[cç]a|agilidade|vitalidade|intelig[eê]ncia|mana)\b(?:\s+da\s+miss[aã]o)?\s*(?:[:+\-0-9]|$))/i;
+const VTT_STAT_ROW_RE = /^.{1,36}\s*(?:·|\t|:)\s*(?:\[\d+\s*\/\s*\d+\]|[+-]\d+%?|\d+\s*\/\s*\d+)$/m;
+const VTT_SPOKEN_DIALOGUE_RE = /^[-–—"“'‘¡¿]/;
 
 function cleanCueText(raw: string): string {
   const noTags = raw
     .replace(/\u200B/g, '')
     .replace(/\[SIGN\]/gi, '')
+    .replace(/\{\*\}[^{}\n]*\{\*([^}\n]+)\}/g, '$1')
+    .replace(/\{\*([^}\n]*)\}/g, '$1')
     .replace(/\{\\[^}]*\}/g, '')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/gi, ' ')
@@ -210,6 +214,7 @@ function cleanCueText(raw: string): string {
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
     .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]{3,}/g, ' · ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -289,29 +294,59 @@ function parseWebVttCues(rawVtt: string): ParsedVttCue[] {
     const cueText = cleanCueText(rawBody);
     if (!cueText) continue;
 
-    const isSign = hasSignMarker || VTT_HUD_PREFIX_RE.test(cueText);
+    const isSign = hasSignMarker || VTT_HUD_PREFIX_RE.test(cueText) || VTT_STAT_ROW_RE.test(cueText);
     cues.push({ start, end, text: cueText, isSign });
   }
 
   cues.sort((a, b) => a.start - b.start);
 
-  // Detect crowded multi-cue HUD/skill bursts (e.g. Overgeared / RPG status menus)
+  // Drop per-character ASS karaoke/motion-tracking letter explosions (<= 2 non-space chars clustered >= 3 times within +-0.6s)
+  const compactLens = cues.map((c) => c.text.replace(/\s+/g, '').length);
+  const filteredCues: ParsedVttCue[] = [];
   for (let i = 0; i < cues.length; i++) {
-    const c = cues[i];
-    if (c.isSign || c.text.length > 58 || c.text.startsWith('-') || /[?!]$/.test(c.text)) continue;
-    let simultaneousShort = 0;
-    for (let j = Math.max(0, i - 6); j < Math.min(cues.length, i + 7); j++) {
-      const other = cues[j];
-      if (other.start <= c.end && other.end >= c.start && Math.abs(other.start - c.start) <= 0.45 && other.text.length <= 58) {
-        simultaneousShort += 1;
+    if (compactLens[i] <= 2) {
+      let shortCluster = 0;
+      for (let j = Math.max(0, i - 16); j < Math.min(cues.length, i + 17); j++) {
+        if (j === i) continue;
+        if (compactLens[j] <= 3 && Math.abs(cues[j].start - cues[i].start) <= 0.6) {
+          shortCluster += 1;
+          if (shortCluster >= 3) break;
+        }
+      }
+      if (shortCluster >= 3) continue;
+    }
+    filteredCues.push(cues[i]);
+  }
+
+  // Detect crowded multi-cue HUD/skill panels (e.g. Overgeared / Solo Leveling quest & skill windows)
+  for (let i = 0; i < filteredCues.length; i++) {
+    const c = filteredCues[i];
+    if (c.isSign || c.text.length > 115 || VTT_SPOKEN_DIALOGUE_RE.test(c.text) || /[?!]$/.test(c.text)) {
+      continue;
+    }
+    let simultaneousCount = 0;
+    let sameStartSignNeighbors = 0;
+    for (let j = Math.max(0, i - 10); j < Math.min(filteredCues.length, i + 11); j++) {
+      const other = filteredCues[j];
+      if (
+        other.start <= c.end &&
+        other.end >= c.start &&
+        Math.abs(other.start - c.start) <= 0.45 &&
+        other.text.length <= 115 &&
+        !VTT_SPOKEN_DIALOGUE_RE.test(other.text)
+      ) {
+        simultaneousCount += 1;
+        if (Math.abs(other.start - c.start) <= 0.2 && other.isSign) {
+          sameStartSignNeighbors += 1;
+        }
       }
     }
-    if (simultaneousShort >= 3) {
+    if (simultaneousCount >= 3 || (simultaneousCount >= 2 && sameStartSignNeighbors >= 1)) {
       c.isSign = true;
     }
   }
 
-  return cues;
+  return filteredCues;
 }
 
 export function HlsVideoPlayer({
@@ -419,6 +454,7 @@ export function HlsVideoPlayer({
   const previewCacheRef = useRef<Map<number, string>>(new Map());
   const pendingPreviewBucketRef = useRef<number | null>(null);
   const lastPreviewSeekRef = useRef<number>(0);
+  const previewHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const parsedCuesCacheRef = useRef<Map<string, ParsedVttCue[]>>(new Map());
   const failedSubUrlsRef = useRef<Set<string>>(new Set());
@@ -474,6 +510,14 @@ export function HlsVideoPlayer({
   onStreamErrorRef.current = onStreamError;
   const onPlaybackSyncRef = useRef(onPlaybackSync);
   onPlaybackSyncRef.current = onPlaybackSync;
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
+  const onNearEndRef = useRef(onNearEnd);
+  onNearEndRef.current = onNearEnd;
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
+  const onAudioTracksChangeRef = useRef(onAudioTracksChange);
+  onAudioTracksChangeRef.current = onAudioTracksChange;
   const remoteApplyingUntilRef = useRef(0);
   const streamErrorLabelRef = useRef(labels.streamError);
   streamErrorLabelRef.current = labels.streamError;
@@ -489,6 +533,8 @@ export function HlsVideoPlayer({
   const mediaRecoveryCountRef = useRef(0);
   const lastRenderedSignRef = useRef<string>('');
   const lastSavedProgressTimeRef = useRef(-1);
+  const lastUiTimeUpdateRef = useRef(-1);
+  const lastUiBufferedPctRef = useRef(0);
   const hasExplicitSubStyleRef = useRef(false);
 
   useEffect(() => {
@@ -608,8 +654,8 @@ export function HlsVideoPlayer({
   }, []);
 
   useEffect(() => {
-    onAudioTracksChange?.(audioTracks, activeAudioTrack);
-  }, [audioTracks, activeAudioTrack, onAudioTracksChange]);
+    onAudioTracksChangeRef.current?.(audioTracks, activeAudioTrack);
+  }, [audioTracks, activeAudioTrack]);
 
   const scheduleHide = useCallback(() => {
     setShowControls(true);
@@ -651,6 +697,10 @@ export function HlsVideoPlayer({
   useEffect(() => {
     previewInitStartedRef.current = false;
     pendingPreviewBucketRef.current = null;
+    if (previewHoverTimerRef.current) {
+      clearTimeout(previewHoverTimerRef.current);
+      previewHoverTimerRef.current = null;
+    }
     previewCacheRef.current.clear();
     if (previewHlsRef.current) {
       previewHlsRef.current.destroy();
@@ -682,6 +732,9 @@ export function HlsVideoPlayer({
     mediaRecoveryCountRef.current = 0;
     nativeRetryCountRef.current = 0;
     appliedInitialSeekRef.current = false;
+    lastUiTimeUpdateRef.current = -1;
+    lastUiBufferedPctRef.current = 0;
+    lastSavedProgressTimeRef.current = -1;
     autoSkippedRef.current.clear();
 
     if (hlsRef.current) {
@@ -693,19 +746,22 @@ export function HlsVideoPlayer({
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
+        startFragPrefetch: true,
         backBufferLength: 60,
-        maxBufferLength: 30,
-        maxMaxBufferLength: 60,
-        maxBufferHole: 0.6,
-        nudgeOffset: 0.15,
-        nudgeMaxRetry: 5,
+        maxBufferLength: 45,
+        maxMaxBufferLength: 90,
+        maxBufferHole: 0.5,
+        highBufferWatchdogPeriod: 3,
+        nudgeOffset: 0.05,
+        nudgeMaxRetry: 2,
         maxFragLookUpTolerance: 0.25,
         manifestLoadingTimeOut: 15000,
-        manifestLoadingMaxRetry: 3,
+        manifestLoadingMaxRetry: 4,
         levelLoadingTimeOut: 15000,
-        levelLoadingMaxRetry: 3,
-        fragLoadingTimeOut: 20000,
-        fragLoadingMaxRetry: 4
+        levelLoadingMaxRetry: 4,
+        fragLoadingTimeOut: 22000,
+        fragLoadingMaxRetry: 6,
+        fragLoadingRetryDelay: 500
       });
       hlsRef.current = hls;
       hls.loadSource(src);
@@ -768,10 +824,16 @@ export function HlsVideoPlayer({
 
         const qSeek = pendingQualitySeekRef.current;
         const resumeAt = qSeek > 1 ? qSeek : initialTimeRef.current;
-        if (!appliedInitialSeekRef.current && resumeAt > 5 && (!video.duration || resumeAt < video.duration - 15)) {
-          video.currentTime = resumeAt;
+        if (qSeek > 1) {
+          video.currentTime = qSeek;
           appliedInitialSeekRef.current = true;
           pendingQualitySeekRef.current = 0;
+          initialTimeRef.current = 0;
+        } else if (!appliedInitialSeekRef.current) {
+          if (resumeAt > 5 && (!video.duration || resumeAt < video.duration - 15)) {
+            video.currentTime = resumeAt;
+          }
+          appliedInitialSeekRef.current = true;
           initialTimeRef.current = 0;
         }
         video.playbackRate = speedRef.current;
@@ -780,16 +842,17 @@ export function HlsVideoPlayer({
 
       hls.on(Hls.Events.ERROR, (_evt, data) => {
         if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetryCountRef.current < 3) {
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetryCountRef.current < 4) {
           networkRetryCountRef.current += 1;
-          hls.startLoad();
+          const resumePos = video.currentTime;
+          hls.startLoad(resumePos > 0 ? resumePos : -1);
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveryCountRef.current < 2) {
           const savedPos = video.currentTime;
           mediaRecoveryCountRef.current += 1;
-          hls.recoverMediaError();
-          if (savedPos > 1 && Math.abs(video.currentTime - savedPos) > 2) {
-            video.currentTime = savedPos;
+          if (savedPos > 1) {
+            pendingQualitySeekRef.current = savedPos;
           }
+          hls.recoverMediaError();
         } else {
           hls.destroy();
           hlsRef.current = null;
@@ -820,16 +883,20 @@ export function HlsVideoPlayer({
         pendingQualitySeekRef.current = 0;
         appliedInitialSeekRef.current = true;
         initialTimeRef.current = 0;
-      } else if (!appliedInitialSeekRef.current && resumeAt > 5 && video.duration && resumeAt < video.duration - 15) {
-        video.currentTime = resumeAt;
-        appliedInitialSeekRef.current = true;
-        initialTimeRef.current = 0;
+      } else if (!appliedInitialSeekRef.current) {
+        if (resumeAt > 5 && video.duration && resumeAt < video.duration - 15) {
+          video.currentTime = resumeAt;
+        }
+        if (video.duration > 0) {
+          appliedInitialSeekRef.current = true;
+          initialTimeRef.current = 0;
+        }
       }
       video.play().catch(() => {});
     };
     const onNativeErr = () => {
       if (!activeNative) return;
-      if (nativeRetryCountRef.current < 2) {
+      if (nativeRetryCountRef.current < 3) {
         const resumePos = video.currentTime > 1 ? video.currentTime : pendingQualitySeekRef.current || initialTimeRef.current;
         nativeRetryCountRef.current += 1;
         pendingQualitySeekRef.current = resumePos;
@@ -839,7 +906,7 @@ export function HlsVideoPlayer({
           videoRef.current.src = `${src}${sep}_r=${nativeRetryCountRef.current}`;
           videoRef.current.playbackRate = speedRef.current;
           videoRef.current.load();
-        }, 450 * nativeRetryCountRef.current);
+        }, 600 * nativeRetryCountRef.current);
         return;
       }
       if (onStreamErrorRef.current) {
@@ -923,11 +990,14 @@ export function HlsVideoPlayer({
       }
     }
 
-    // Keep dialogue crisp and readable (max 2 simultaneous spoken cues)
-    const finalDialogue = dialogueList.slice(-2);
+    // Keep dialogue crisp and readable (max 2 simultaneous spoken cues) and strip any duplicate HUD lines
     const finalSigns = signList
-      .filter((s) => s.length <= 64)
+      .filter((s) => s.length <= 72)
       .slice(0, 2);
+    const signNormSet = new Set(finalSigns.map((s) => s.replace(/\s+/g, ' ').trim()));
+    const finalDialogue = dialogueList
+      .filter((d) => !signNormSet.has(d.replace(/\s+/g, ' ').trim()))
+      .slice(-2);
 
     const joinedDialogue = finalDialogue.join('\n');
     if (joinedDialogue !== lastRenderedCaptionRef.current) {
@@ -1162,11 +1232,13 @@ export function HlsVideoPlayer({
       const span = iv.endTime - iv.startTime;
       if (!Number.isFinite(iv.startTime) || !Number.isFinite(iv.endTime) || span < 15) return false;
       if (iv.type === 'op') {
-        if (iv.startTime > 420 || span > 135) return false;
-        if (duration > 0 && iv.endTime >= duration - 5) return false;
+        const maxOpStart = duration > 0 ? Math.min(260, duration * 0.28) : 260;
+        if (iv.startTime > maxOpStart || span > 125) return false;
+        if (duration > 0 && iv.endTime >= duration - 10) return false;
         return true;
       }
-      return iv.startTime >= 300 && span <= 150;
+      const minEdStart = duration > 600 ? Math.max(540, duration * 0.68) : 540;
+      return iv.startTime >= minEdStart && span <= 150;
     });
   }, [skipIntervals, duration]);
 
@@ -1391,12 +1463,13 @@ export function HlsVideoPlayer({
   }, [src]);
 
   const initScrubberPreviewEngine = useCallback(() => {
-    if (previewInitStartedRef.current || !previewSafeSrc) return;
+    // Never open a second competing download connection for single-stream direct MP4s (causes stalls on HD playback)
+    if (!isHlsSource || previewInitStartedRef.current || !previewSafeSrc) return;
     const pv = previewVideoRef.current;
     if (!pv) return;
     previewInitStartedRef.current = true;
 
-    if (isHlsSource && Hls.isSupported()) {
+    if (Hls.isSupported()) {
       const phls = new Hls({
         enableWorker: true,
         autoStartLoad: false,
@@ -1424,12 +1497,6 @@ export function HlsVideoPlayer({
       });
       phls.loadSource(previewSafeSrc);
       phls.attachMedia(pv);
-      return;
-    }
-
-    if (!isHlsSource) {
-      pv.src = previewSafeSrc;
-      pv.load();
     }
   }, [isHlsSource, previewSafeSrc]);
 
@@ -1475,7 +1542,12 @@ export function HlsVideoPlayer({
   const handleSeekBarHover = useCallback(
     (clientX: number, rect: DOMRect) => {
       if (!rect.width || duration <= 0) return;
-      initScrubberPreviewEngine();
+      if (isHlsSource && !previewInitStartedRef.current && !previewHoverTimerRef.current) {
+        previewHoverTimerRef.current = setTimeout(() => {
+          previewHoverTimerRef.current = null;
+          initScrubberPreviewEngine();
+        }, 350);
+      }
       const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const hoverTime = pct * duration;
       const bucket = Math.round(hoverTime / 3) * 3;
@@ -1503,13 +1575,13 @@ export function HlsVideoPlayer({
       }
 
       const pv = previewVideoRef.current;
-      if (pv && pv.readyState >= 1) {
+      if (isHlsSource && previewInitStartedRef.current && pv && pv.readyState >= 1) {
         const now = Date.now();
-        if (now - lastPreviewSeekRef.current > 140) {
+        if (now - lastPreviewSeekRef.current > 180) {
           lastPreviewSeekRef.current = now;
           pendingPreviewBucketRef.current = bucket;
           try {
-            if (isHlsSource && previewHlsRef.current) {
+            if (previewHlsRef.current) {
               previewHlsRef.current.startLoad(Math.max(0, hoverTime - 1));
             }
             pv.currentTime = hoverTime;
@@ -1570,6 +1642,8 @@ export function HlsVideoPlayer({
       <video
         ref={videoRef}
         playsInline
+        preload="auto"
+        x-webkit-airplay="allow"
         crossOrigin="anonymous"
         onClick={() => {
           if (Date.now() - lastTouchTimeRef.current < 900) return;
@@ -1592,42 +1666,53 @@ export function HlsVideoPlayer({
           setPlaying(false);
           const v = videoRef.current;
           if (v) {
+            lastUiTimeUpdateRef.current = v.currentTime;
+            setCurrentTime(v.currentTime);
             if (Date.now() > remoteApplyingUntilRef.current) {
               onPlaybackSyncRef.current?.(v.currentTime, false);
             }
             if (v.currentTime > 1) {
               lastSavedProgressTimeRef.current = v.currentTime;
-              onProgress?.(v.currentTime, v.duration || 0);
+              onProgressRef.current?.(v.currentTime, v.duration || 0);
             }
           }
         }}
         onSeeked={() => {
           const v = videoRef.current;
           if (!v) return;
+          lastUiTimeUpdateRef.current = v.currentTime;
+          setCurrentTime(v.currentTime);
           updateCaptionsForTime(v.currentTime);
           if (Date.now() > remoteApplyingUntilRef.current) {
             onPlaybackSyncRef.current?.(v.currentTime, !v.paused);
           }
           if (v.currentTime > 1) {
             lastSavedProgressTimeRef.current = v.currentTime;
-            onProgress?.(v.currentTime, v.duration || 0);
+            onProgressRef.current?.(v.currentTime, v.duration || 0);
           }
         }}
         onTimeUpdate={() => {
           const v = videoRef.current;
           if (!v) return;
-          setCurrentTime(v.currentTime);
           updateCaptionsForTime(v.currentTime);
+          if (Math.abs(v.currentTime - lastUiTimeUpdateRef.current) >= 0.25) {
+            lastUiTimeUpdateRef.current = v.currentTime;
+            setCurrentTime(v.currentTime);
+          }
           if (v.buffered.length > 0 && v.duration > 0) {
-            setBufferedPct(Math.min(100, (v.buffered.end(v.buffered.length - 1) / v.duration) * 100));
+            const nextBuf = Math.min(100, (v.buffered.end(v.buffered.length - 1) / v.duration) * 100);
+            if (Math.abs(nextBuf - lastUiBufferedPctRef.current) >= 0.5) {
+              lastUiBufferedPctRef.current = nextBuf;
+              setBufferedPct(nextBuf);
+            }
           }
           if (!nearEndFiredRef.current && v.duration >= 45 && v.currentTime / v.duration >= 0.85) {
             nearEndFiredRef.current = true;
-            onNearEnd?.();
+            onNearEndRef.current?.();
           }
           if (Math.abs(v.currentTime - lastSavedProgressTimeRef.current) >= 3) {
             lastSavedProgressTimeRef.current = v.currentTime;
-            onProgress?.(v.currentTime, v.duration || 0);
+            onProgressRef.current?.(v.currentTime, v.duration || 0);
             if (Date.now() > remoteApplyingUntilRef.current) {
               onPlaybackSyncRef.current?.(v.currentTime, !v.paused);
             }
@@ -1639,21 +1724,29 @@ export function HlsVideoPlayer({
           setDuration(v.duration || 0);
           v.volume = volume;
           v.muted = muted;
-          if (
-            !appliedInitialSeekRef.current &&
-            initialTimeRef.current > 5 &&
-            v.duration &&
-            initialTimeRef.current < v.duration - 15
-          ) {
-            v.currentTime = initialTimeRef.current;
+          if (pendingQualitySeekRef.current > 1 && (!v.duration || pendingQualitySeekRef.current < v.duration - 2)) {
+            v.currentTime = pendingQualitySeekRef.current;
+            pendingQualitySeekRef.current = 0;
             appliedInitialSeekRef.current = true;
             initialTimeRef.current = 0;
+          } else if (!appliedInitialSeekRef.current) {
+            if (
+              initialTimeRef.current > 5 &&
+              v.duration &&
+              initialTimeRef.current < v.duration - 15
+            ) {
+              v.currentTime = initialTimeRef.current;
+            }
+            if (v.duration > 0) {
+              appliedInitialSeekRef.current = true;
+              initialTimeRef.current = 0;
+            }
           }
           updateCaptionsForTime(v.currentTime);
         }}
         onEnded={() => {
           setPlaying(false);
-          if (autoNext && !upNextDismissed) onEnded?.();
+          if (autoNext && !upNextDismissed) onEndedRef.current?.();
         }}
         className="h-full w-full bg-black object-contain"
       />
@@ -2026,7 +2119,13 @@ export function HlsVideoPlayer({
         <div
           className="relative mb-2 flex touch-none items-center"
           onMouseMove={(e) => handleSeekBarHover(e.clientX, e.currentTarget.getBoundingClientRect())}
-          onMouseLeave={() => setHoverPreview(null)}
+          onMouseLeave={() => {
+            if (previewHoverTimerRef.current) {
+              clearTimeout(previewHoverTimerRef.current);
+              previewHoverTimerRef.current = null;
+            }
+            setHoverPreview(null);
+          }}
           onTouchMove={(e) => {
             const touch = e.touches?.[0];
             if (touch) handleSeekBarHover(touch.clientX, e.currentTarget.getBoundingClientRect());
@@ -2038,21 +2137,34 @@ export function HlsVideoPlayer({
               className="pointer-events-none absolute bottom-7 z-30 -translate-x-1/2 overflow-hidden rounded-xl border border-line/40 bg-surface p-1 shadow-[0_14px_34px_rgba(0,0,0,0.88)]"
               style={{ left: `${Math.max(10, Math.min(90, hoverPreview.pct))}%` }}
             >
-              <div className="relative flex h-20 w-36 items-center justify-center overflow-hidden rounded-lg bg-black">
-                {hoverPreview.frameUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={hoverPreview.frameUrl}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-1 text-[10px] font-mono text-white/60">
-                    <span className="h-3.5 w-3.5 animate-spin rounded-full border border-white/25 border-t-accent-hi" />
+              {hoverPreview.frameUrl || isHlsSource ? (
+                <div className="relative flex h-20 w-36 items-center justify-center overflow-hidden rounded-lg bg-black">
+                  {hoverPreview.frameUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={hoverPreview.frameUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-1 text-[10px] font-mono text-white/60">
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border border-white/25 border-t-accent-hi" />
+                    </div>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-2 py-1">
+                    <span className="font-mono text-[11px] font-bold tabular-nums text-white">
+                      {formatTime(hoverPreview.time)}
+                    </span>
+                    {hoverPreview.chapter && (
+                      <span className="rounded bg-accent px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white">
+                        {hoverPreview.chapter === 'op' ? 'OP' : 'ED'}
+                      </span>
+                    )}
                   </div>
-                )}
-                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-2 py-1">
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 px-2.5 py-1">
                   <span className="font-mono text-[11px] font-bold tabular-nums text-white">
                     {formatTime(hoverPreview.time)}
                   </span>
@@ -2062,7 +2174,7 @@ export function HlsVideoPlayer({
                     </span>
                   )}
                 </div>
-              </div>
+              )}
             </div>
           )}
 
@@ -2303,6 +2415,11 @@ export function HlsVideoPlayer({
                   ))}
                 </select>
               </label>
+            ) : mp4QualityOptions.length === 1 ? (
+              <span className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-white sm:inline-flex">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                <span>{mp4QualityOptions[0].label}</span>
+              </span>
             ) : null}
 
             {orderedTracks.length > 0 && (

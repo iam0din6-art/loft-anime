@@ -35,7 +35,16 @@
     "upcoming": "다음 시즌 예정",
     "classics": "명작 클래식",
     "trendingManga": "인기 만화 & 웹툰",
-    "featuredStudios": "추천 애니메이션 스튜디오"
+    "featuredStudios": "추천 애니메이션 스튜디오",
+    "midSpotlightEyebrow": "큐레이션 스포트라이트",
+    "quickDubTitle": "더빙 애니메이션",
+    "quickDubSub": "다국어 오디오 지원 작품",
+    "quickShortTitle": "단편 시리즈",
+    "quickShortSub": "1~13화 분량의 부담 없는 정주행",
+    "quickScheduleTitle": "주간 편성표",
+    "quickScheduleSub": "요일별 신작 에피소드 확인",
+    "quickMangaTitle": "만화 & 웹툰",
+    "quickMangaSub": "고화질 뷰어 및 오프라인 저장"
   },
   "tagline": "모든 시즌, 모든 이야기. 조용히 감상하는 나만의 Loft.",
   "footer": "Anime Loft는 비영리 개인 프로젝트입니다. 동영상 파일을 호스팅하지 않으며 스트림은 외부 제공자에서, 작품 정보는 AniList에서 불러옵니다.",
@@ -837,6 +846,8 @@
       "party": "워치 파티 동기화 (방)"
     },
     "changelog": {
+      "playbackPolishTitle": "재생, +18 및 빌드 v2.8.0",
+      "playbackPolishDesc": "VidNest +18 거짓 404 폴백 정리, 끊김 없는 재생 안정화, 컴패니언 이름 동기화 및 데스크톱 패키징 수정.",
       "fullscreenTitle": "전체화면 자동 숨김 & 터치 제스처",
       "fullscreenDesc": "전체화면 시 바가 자동으로 사라지며 1회 탭 HUD, 2회 탭 ±15초 이동.",
       "tracksTitle": "VidNest 스타일 오디오 & 12개 언어",

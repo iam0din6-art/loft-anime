@@ -10,14 +10,15 @@ export const MAINTENANCE_SECTIONS = [
 
 export type MaintenanceSection = (typeof MAINTENANCE_SECTIONS)[number];
 
-export const SITE_VERSION = '2.7.0';
+export const SITE_VERSION = '2.8.0';
 
 export interface ChangelogItem {
   id: string;
-  key: 'fullscreen' | 'tracks' | 'mangaApi' | 'responsive' | 'guardian';
+  key: 'playbackPolish' | 'fullscreen' | 'tracks' | 'mangaApi' | 'responsive' | 'guardian';
 }
 
 export const CHANGELOG_ITEMS: ChangelogItem[] = [
+  { id: 'v280-polish', key: 'playbackPolish' },
   { id: 'v262-fs', key: 'fullscreen' },
   { id: 'v262-tracks', key: 'tracks' },
   { id: 'v262-manga', key: 'mangaApi' },

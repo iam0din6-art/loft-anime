@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowUp, ChevronRight, Download, EyeOff, Github, Minus, ShieldCheck, Shirt, Sparkles, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -366,7 +366,7 @@ export function Mascot() {
 
   const companionShortName = companionMeta.name.split(' ')[0] || companionMeta.name;
   const pageCtx = detectContext(pathname);
-  const lines = useMemo(() => {
+  const { lines, greetingIndex } = useMemo(() => {
     const rawBase = LINES[locale] || LINES.en;
     const base = rawBase.map((line) => line.replace(/\{name\}/g, companionMeta.name));
     const personalizedBase = nickname
@@ -376,14 +376,24 @@ export function Mascot() {
     const matchedGenre = animeGenres.find((g) => Boolean(genreDict[g]));
     const genreTip = matchedGenre ? genreDict[matchedGenre] : null;
     const ctxTip = CONTEXT_TIPS[locale]?.[pageCtx] ?? CONTEXT_TIPS.en?.[pageCtx];
-    if (genreTip && ctxTip) return [genreTip, ctxTip, ...personalizedBase];
-    if (genreTip) return [genreTip, ...personalizedBase];
-    return ctxTip ? [ctxTip, ...personalizedBase] : personalizedBase;
+    if (genreTip && ctxTip) return { lines: [genreTip, ctxTip, ...personalizedBase], greetingIndex: 2 };
+    if (genreTip) return { lines: [genreTip, ...personalizedBase], greetingIndex: 1 };
+    if (ctxTip) return { lines: [ctxTip, ...personalizedBase], greetingIndex: 1 };
+    return { lines: personalizedBase, greetingIndex: 0 };
   }, [locale, pageCtx, animeGenres, nickname, companionMeta.name]);
+
+  const prevCompanionRef = useRef<CompanionId>(companionId);
 
   useEffect(() => {
     setIdx(0);
-  }, [pageCtx, animeGenres, companionId]);
+  }, [pageCtx, animeGenres]);
+
+  useEffect(() => {
+    if (prevCompanionRef.current !== companionId) {
+      prevCompanionRef.current = companionId;
+      setIdx(greetingIndex);
+    }
+  }, [companionId, greetingIndex]);
 
   useEffect(() => {
     const dev = localStorage.getItem('loft_device');
@@ -430,6 +440,8 @@ export function Mascot() {
       const next = (e as CustomEvent<string>).detail;
       if (isValidCompanionId(next)) {
         setCompanionId(next);
+        setBubbleOpen(true);
+        localStorage.setItem('loft_mascot_min', '0');
       }
     }
     function onToggleMascot() {
@@ -558,6 +570,7 @@ export function Mascot() {
     const cur = COMPANIONS.findIndex((c) => c.id === companionId);
     const next = COMPANIONS[(cur + 1) % COMPANIONS.length].id;
     setCompanionId(next);
+    setIdx(greetingIndex);
     localStorage.setItem('loft_companion', next);
     window.dispatchEvent(new CustomEvent('loft:companion', { detail: next }));
   }

@@ -109,7 +109,7 @@ export function MangaFilters({
                   key={tab.id || 'all'}
                   type="button"
                   onClick={() => go({ country: tab.id, adult: '', tag: '' })}
-                  className={`min-h-[38px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
+                  className={`min-h-[40px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
                     active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -174,7 +174,7 @@ export function MangaFilters({
               href="/api/v1/hentai?genre=Hentai"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-2.5 py-1 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-3 py-1.5 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
             >
               <span>/api/v1/hentai</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function MangaFilters({
             <button
               type="button"
               onClick={() => go({ format: value.format === 'ONE_SHOT' ? '' : 'ONE_SHOT' })}
-              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-[11px] font-bold transition-colors ${
                 value.format === 'ONE_SHOT'
                   ? 'border-red-400 bg-red-600 text-white'
                   : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
@@ -195,7 +195,7 @@ export function MangaFilters({
             <button
               type="button"
               onClick={() => go({ format: value.format === 'MANGA' ? '' : 'MANGA' })}
-              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-[11px] font-bold transition-colors ${
                 value.format === 'MANGA'
                   ? 'border-red-400 bg-red-600 text-white'
                   : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
@@ -206,7 +206,7 @@ export function MangaFilters({
             <button
               type="button"
               onClick={() => go({ country: value.country === 'KR' ? '' : 'KR' })}
-              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-[11px] font-bold transition-colors ${
                 value.country === 'KR'
                   ? 'border-red-400 bg-red-600 text-white'
                   : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
@@ -217,7 +217,7 @@ export function MangaFilters({
             <button
               type="button"
               onClick={() => go({ sort: value.sort === 'SCORE_DESC' ? 'POPULARITY_DESC' : 'SCORE_DESC' })}
-              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-[11px] font-bold transition-colors ${
                 value.sort === 'SCORE_DESC'
                   ? 'border-red-400 bg-red-600 text-white'
                   : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
@@ -232,7 +232,7 @@ export function MangaFilters({
               value={value.tag || ''}
               aria-label="+18 Subgenre"
               onChange={(e) => go({ tag: e.target.value })}
-              className="loft-select min-h-[30px] shrink-0 rounded-lg border border-red-500/40 bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-red-100 outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+              className="loft-select min-h-[40px] shrink-0 rounded-lg border border-red-500/40 bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-red-100 outline-none focus-visible:ring-2 focus-visible:ring-red-400"
             >
               <option value="">+18 · {tb('allGenres')}</option>
               {ADULT_TAGS.map((tagItem) => (
@@ -249,7 +249,7 @@ export function MangaFilters({
                     key={tagItem.value}
                     type="button"
                     onClick={() => go({ tag: active ? '' : tagItem.value })}
-                    className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-[11px] font-semibold transition-colors ${
                       active
                         ? 'border-red-300 bg-red-600 text-white shadow-sm'
                         : 'border-red-500/25 bg-surface/55 text-red-200/90 hover:bg-red-500/20'
@@ -374,7 +374,7 @@ export function MangaFilters({
                   key={g}
                   type="button"
                   onClick={() => go({ genre: active ? '' : g })}
-                  className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                  className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
                     active
                       ? 'border-accent-hi bg-accent text-white shadow-sm'
                       : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
@@ -398,7 +398,7 @@ export function MangaFilters({
                         ...(g === 'Hentai' && active ? { tag: '' } : {})
                       })
                     }
-                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
                       active
                         ? 'border-red-400 bg-red-600 text-white'
                         : 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
@@ -417,7 +417,7 @@ export function MangaFilters({
                 setSearchText('');
                 router.push('/manga', { scroll: false });
               }}
-              className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-raised px-3 py-1 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-raised px-3 py-1 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{tb('reset')}</span>

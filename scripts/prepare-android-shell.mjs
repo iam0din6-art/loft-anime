@@ -328,8 +328,8 @@ function patchAndroid() {
   }
 
   const twaCfg = readJson('twa-manifest.json');
-  const versionCode = Number(twaCfg.appVersionCode) || 20700;
-  const versionName = String(twaCfg.appVersionName || '2.7.0');
+  const versionCode = Number(twaCfg.appVersionCode) || 20800;
+  const versionName = String(twaCfg.appVersionName || '2.8.0');
 
   patchManifest(path.join(androidDir, 'app/src/main/AndroidManifest.xml'));
   patchBuildGradle(path.join(androidDir, 'app/build.gradle'), versionCode, versionName);
