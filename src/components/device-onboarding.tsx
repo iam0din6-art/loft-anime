@@ -139,7 +139,7 @@ export function DeviceOnboarding() {
       data-loft-modal="true"
       role="dialog"
       aria-modal="true"
-      aria-label={t('title')}
+      aria-label={t('title', { name: meta.name })}
       className="fixed inset-0 z-[90] grid place-items-center bg-black/75 p-4 backdrop-blur-md"
     >
       <motion.div
@@ -278,7 +278,7 @@ export function DeviceOnboarding() {
         {/* Greeting & Responsive Device Picker */}
         <div className="px-5 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-5">
           <h2 className="text-balance font-display text-xl font-bold tracking-tight text-text sm:text-2xl">
-            {t('title')}
+            {t('title', { name: meta.name })}
           </h2>
           <p className="mx-auto mt-1.5 max-w-[40ch] text-xs leading-relaxed text-muted sm:text-sm">
             {t('text')}

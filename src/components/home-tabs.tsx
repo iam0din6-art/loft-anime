@@ -12,6 +12,8 @@ export function HomeTabs({
   trendingSection,
   seasonSection,
   airingSection,
+  mangaSection,
+  studiosSection,
   top10Section,
   moviesSection,
   classicsSection,
@@ -23,6 +25,8 @@ export function HomeTabs({
   trendingSection: React.ReactNode;
   seasonSection: React.ReactNode;
   airingSection: React.ReactNode;
+  mangaSection?: React.ReactNode;
+  studiosSection?: React.ReactNode;
   top10Section: React.ReactNode;
   moviesSection: React.ReactNode;
   classicsSection: React.ReactNode;
@@ -88,6 +92,8 @@ export function HomeTabs({
           {trendingSection}
           {seasonSection}
           {airingSection}
+          {mangaSection}
+          {studiosSection}
           {top10Section}
           {moviesSection}
           {classicsSection}

@@ -3,6 +3,7 @@ import { extractOfficialDubLangs, getMedia, serverAdultEnabled, titleOf } from '
 import {
   extractCrossIds,
   fetchAniZipRaw,
+  getSourceQualityRank,
   resolveEmbedServers,
   resolveHlsFromEndpoints,
   resolveSkipIntervals,
@@ -172,8 +173,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
             a.audioLang === effectiveDubLang || (a.audioLangs || []).includes(effectiveDubLang) ? 0 : 1;
           const bMatch =
             b.audioLang === effectiveDubLang || (b.audioLangs || []).includes(effectiveDubLang) ? 0 : 1;
-          return aMatch - bMatch;
+          if (aMatch !== bMatch) return aMatch - bMatch;
+          return getSourceQualityRank(a) - getSourceQualityRank(b);
         });
+      } else {
+        dubSources.sort((a, b) => getSourceQualityRank(a) - getSourceQualityRank(b));
       }
 
       const dubLangSet = new Set<string>();

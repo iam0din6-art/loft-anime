@@ -40,23 +40,83 @@ function normalizeAssTime(raw: string): string {
   return `${h}:${min}:${s}.${ms}`;
 }
 
+const ASS_DRAWING_PATH_RE = /^m\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?(?:\s+[lbspc]\s+-?\d+(?:\.\d+)?){2,}/i;
+const ASS_SIGN_TAG_RE = /\{\\[^}]*(?:an[4-9]|pos\(|move\(|org\(|clip\(|iclip\()/i;
+const ASS_SIGN_STYLE_RE = /\b(signs?|hud|screen|status|skill|title|note|card|notice|board|caption|top|op|ed|romaji|kanji|lyric|karaoke|fx|banner|label|credit|typeset)\b/i;
+
+function isAssVectorDrawing(rawText: string): boolean {
+  if (/\{\\[^}]*p[1-9]\d*[^}]*\}/i.test(rawText)) return true;
+  const plain = rawText.replace(/\{\\[^}]*\}/g, '').trim();
+  return ASS_DRAWING_PATH_RE.test(plain);
+}
+
+function cleanSubtitleTextBlock(rawText: string): string {
+  return rawText
+    .replace(/\\N|\\n/g, '\n')
+    .replace(/\\h/g, ' ')
+    .replace(/\{\\[^}]*\}/g, '')
+    .replace(/<\/?font[^>]*>/gi, '')
+    .replace(/<\/?(?:b|i|u|s|ruby|rt|rp)>/gi, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function convertAssToWebVtt(cleaned: string): string {
   const out: string[] = ['WEBVTT', ''];
+  const seen = new Set<string>();
+  let startIdx = 1;
+  let endIdx = 2;
+  let styleIdx = 3;
+  let nameIdx = 4;
+  let textIdx = 9;
+
   for (const line of cleaned.split('\n')) {
+    if (/^Format:/i.test(line)) {
+      const cols = line
+        .replace(/^Format:\s*/i, '')
+        .split(',')
+        .map((c) => c.trim().toLowerCase());
+      const sI = cols.indexOf('start');
+      const eI = cols.indexOf('end');
+      const stI = cols.indexOf('style');
+      const nI = cols.indexOf('name');
+      const tI = cols.indexOf('text');
+      if (sI >= 0 && eI >= 0 && tI >= 0) {
+        startIdx = sI;
+        endIdx = eI;
+        styleIdx = stI >= 0 ? stI : 3;
+        nameIdx = nI >= 0 ? nI : 4;
+        textIdx = tI;
+      }
+      continue;
+    }
+
     if (!/^Dialogue:/i.test(line)) continue;
     const body = line.replace(/^Dialogue:\s*/i, '');
     const parts = body.split(',');
-    if (parts.length < 10) continue;
-    const start = normalizeAssTime(parts[1] || '');
-    const end = normalizeAssTime(parts[2] || '');
-    const text = parts
-      .slice(9)
-      .join(',')
-      .replace(/\\N|\\n/g, '\n')
-      .replace(/\{\\[^}]*\}/g, '')
-      .trim();
-    if (!start || !end || !text) continue;
-    out.push(`${start} --> ${end}`);
+    if (parts.length <= textIdx) continue;
+
+    const start = normalizeAssTime(parts[startIdx] || '');
+    const end = normalizeAssTime(parts[endIdx] || '');
+    const style = (parts[styleIdx] || '').trim();
+    const actor = (parts[nameIdx] || '').trim();
+    const rawDialogue = parts.slice(textIdx).join(',');
+
+    if (!start || !end || isAssVectorDrawing(rawDialogue)) continue;
+    const isSign =
+      ASS_SIGN_TAG_RE.test(rawDialogue) ||
+      ASS_SIGN_STYLE_RE.test(style) ||
+      ASS_SIGN_STYLE_RE.test(actor);
+
+    const text = cleanSubtitleTextBlock(rawDialogue);
+    if (!text) continue;
+
+    const dedup = `${start}|${end}|${isSign ? '1' : '0'}|${text}`;
+    if (seen.has(dedup)) continue;
+    seen.add(dedup);
+
+    out.push(isSign ? `${start} --> ${end} line:8% align:center` : `${start} --> ${end}`);
     out.push(text);
     out.push('');
   }
@@ -72,7 +132,7 @@ function srtToWebVtt(rawText: string): string {
 
   if (cleaned.startsWith('WEBVTT')) {
     return `${cleaned
-      .replace(/\{\\[^}]*\}/g, '')
+      .replace(/\{\\[^}]*\}/g, (tag) => (ASS_SIGN_TAG_RE.test(tag) ? '[\u200BSIGN]' : ''))
       .replace(/<\/?font[^>]*>/gi, '')}\n`;
   }
 
@@ -80,24 +140,40 @@ function srtToWebVtt(rawText: string): string {
     return convertAssToWebVtt(cleaned);
   }
 
-  const lines = cleaned
-    .replace(/\{\\[^}]*\}/g, '')
-    .replace(/<\/?font[^>]*>/gi, '')
-    .split('\n');
   const out: string[] = ['WEBVTT', ''];
+  const seen = new Set<string>();
+  const blocks = cleaned.split(/\n{2,}/);
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (/^\d{1,2}:\d{2}:\d{2},\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2},\d{3}/.test(line)) {
-      out.push(line.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, (_, hms, ms) => {
-        const parts = hms.split(':');
-        return `${parts[0].padStart(2, '0')}:${parts[1]}:${parts[2]}.${ms}`;
-      }));
-    } else if (/^\d+$/.test(line.trim()) && i + 1 < lines.length && /-->/.test(lines[i + 1])) {
-      continue;
-    } else {
-      out.push(line);
-    }
+  for (const block of blocks) {
+    const rawLines = block.split('\n').map((l) => l.trimEnd());
+    const timeIdx = rawLines.findIndex((l) =>
+      /^\d{1,2}:\d{2}:\d{2}[.,]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[.,]\d{3}/.test(l)
+    );
+    if (timeIdx < 0) continue;
+
+    const timeLine = rawLines[timeIdx].replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, (_, hms, ms) => {
+      const parts = hms.split(':');
+      return `${parts[0].padStart(2, '0')}:${parts[1]}:${parts[2]}.${ms}`;
+    });
+
+    const rawBody = rawLines.slice(timeIdx + 1).join('\n');
+    if (isAssVectorDrawing(rawBody)) continue;
+
+    const hasTopSignTag = ASS_SIGN_TAG_RE.test(rawBody);
+    const body = cleanSubtitleTextBlock(rawBody);
+    if (!body) continue;
+
+    const hasLineSetting = /\bline:/i.test(timeLine);
+    const finalTimeLine =
+      hasTopSignTag && !hasLineSetting ? `${timeLine.trim()} line:8% align:center` : timeLine.trim();
+
+    const dedup = `${finalTimeLine}|${body}`;
+    if (seen.has(dedup)) continue;
+    seen.add(dedup);
+
+    out.push(finalTimeLine);
+    out.push(body);
+    out.push('');
   }
 
   return `${out.join('\n')}\n`;

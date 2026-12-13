@@ -33,7 +33,9 @@
     "movies": "Películas de Anime",
     "top10": "Top 10 Mejor Valorados",
     "upcoming": "Próxima temporada",
-    "classics": "Clásicos Aclamados"
+    "classics": "Clásicos Aclamados",
+    "trendingManga": "Manga y Manhwa en Tendencia",
+    "featuredStudios": "Estudios Destacados"
   },
   "tagline": "Cada temporada, cada historia. Un Loft tranquilo para verlo todo.",
   "footer": "Anime Loft es privado y sin ánimo de lucro. No aloja vídeos; los streams vienen de proveedores externos y los datos del catálogo de AniList.",
@@ -154,7 +156,7 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Accesorio de Nagisa Kubo",
+    "yukiStyleLabel": "Accesorio · {name}",
     "yukiStyles": {
       "classic": "Clásica",
       "sweater": "Suéter de Invierno",
@@ -445,7 +447,18 @@
     "partyHostActive": "En vivo · Anfitrión: {name}",
     "partyActiveUsers": "{count} en sala",
     "adultApiBadge": "API +18 integrada",
-    "adultApiOpen": "JSON API +18"
+    "adultApiOpen": "JSON API +18",
+    "castToTv": "Transmitir a TV",
+    "castTitle": "Transmitir a TV (Cast / AirPlay)",
+    "castDesc": "Envía este episodio a tu Chromecast, Smart TV, Android TV o Apple TV en la misma red Wi-Fi.",
+    "castStreamUrl": "Enlace directo del stream (.m3u8 / .mp4)",
+    "castPageUrl": "Enlace del episodio",
+    "castCopy": "Copiar",
+    "castCopied": "¡Copiado!",
+    "castShare": "Compartir",
+    "castBrowserBtn": "Abrir selector de TV / AirPlay",
+    "castTipChrome": "En Chrome o Edge: abre el menú del navegador y elige “Enviar…” para transmitir a tu TV.",
+    "castTipTvApp": "En Smart TV o móvil: copia el enlace directo arriba y ábrelo en Web Video Caster, VLC o tu TV."
   },
   "sorts": {
     "popular": "Popular",
@@ -485,7 +498,7 @@
     "retry": "Intentar de nuevo"
   },
   "onboarding": {
-    "title": "¡Hola, soy Nagisa Kubo!",
+    "title": "¡Hola, soy {name}!",
     "text": "¿Qué dispositivo usas? Ajustaré el diseño, el tamaño de las tarjetas y el foco para él. Puedes cambiarlo luego en Configuración.",
     "pc": "Ordenador",
     "pcSub": "Escritorio / portátil",
@@ -535,10 +548,10 @@
     "minimize": "Minimizar",
     "recommend": "Recomendar anime",
     "thinking": "Analizando catálogo…",
-    "shortcuts": "S / Buscar · Flechas Tarjetas · K Kubo · Esc Cerrar",
+    "shortcuts": "S / Buscar · Flechas Tarjetas · K {name} · Esc Cerrar",
     "nextTip": "Siguiente consejo",
-    "hideYuki": "Ocultar a Kubo",
-    "showYuki": "Mostrar a Kubo",
+    "hideYuki": "Ocultar a {name}",
+    "showYuki": "Mostrar a {name}",
     "backToTop": "Volver arriba",
     "cycleCompanion": "Cambiar compañero",
     "cycleAccessory": "Cambiar accesorio"

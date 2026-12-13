@@ -33,7 +33,9 @@
     "movies": "أفلام أنمي",
     "top10": "أفضل 10 تقييمًا",
     "upcoming": "الموسم القادم",
-    "classics": "كلاسيكيات خالدة"
+    "classics": "كلاسيكيات خالدة",
+    "trendingManga": "مانجا ومانهوا رائجة",
+    "featuredStudios": "استوديوهات مميزة"
   },
   "tagline": "كل موسم، كل حكاية. Loft هادئ لتشاهد كل شيء.",
   "footer": "Anime Loft مشروع خاص وغير ربحي. لا يستضيف أي ملفات فيديو؛ البث من مزودين خارجيين وبيانات الكتالوج من AniList.",
@@ -154,7 +156,7 @@
     "sakura": "ساكورا",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "إكسسوار ناجيسا كوبو",
+    "yukiStyleLabel": "إكسسوار {name}",
     "yukiStyles": {
       "classic": "كلاسيكي",
       "sweater": "كنزة شتوية",
@@ -445,7 +447,18 @@
     "partyHostActive": "مباشر · المضيف: {name}",
     "partyActiveUsers": "{count} في الغرفة",
     "adultApiBadge": "واجهة +18 مدمجة",
-    "adultApiOpen": "JSON واجهة +18"
+    "adultApiOpen": "JSON واجهة +18",
+    "castToTv": "بث إلى التلفاز",
+    "castTitle": "البث إلى التلفاز (Cast / AirPlay)",
+    "castDesc": "أرسل هذه الحلقة إلى Chromecast أو Smart TV أو Android TV أو Apple TV على نفس شبكة Wi-Fi.",
+    "castStreamUrl": "رابط البث المباشر (.m3u8 / .mp4)",
+    "castPageUrl": "رابط الحلقة",
+    "castCopy": "نسخ",
+    "castCopied": "تم النسخ!",
+    "castShare": "مشاركة",
+    "castBrowserBtn": "فتح منتقي التلفاز / AirPlay",
+    "castTipChrome": "في Chrome أو Edge: افتح قائمة المتصفح واختر “البث… / Cast” للإرسال إلى التلفاز.",
+    "castTipTvApp": "على التلفاز الذكي أو الهاتف: انسخ رابط البث المباشر أعلاه والصقه في Web Video Caster أو VLC."
   },
   "sorts": {
     "popular": "شائع",
@@ -485,7 +498,7 @@
     "retry": "حاول مرة أخرى"
   },
   "onboarding": {
-    "title": "مرحبًا، أنا ناجيسا كوبو!",
+    "title": "مرحبًا، أنا {name}!",
     "text": "ما الجهاز الذي تستخدمه؟ سأضبط التخطيط وحجم البطاقات والتركيز له. يمكنك تغيير ذلك لاحقًا في الإعدادات.",
     "pc": "كمبيوتر",
     "pcSub": "مكتبي / محمول",
@@ -535,10 +548,10 @@
     "minimize": "تصغير",
     "recommend": "اقترح أنمي",
     "thinking": "جارٍ البحث في الأرشيف…",
-    "shortcuts": "S / بحث · الأسهم للبطاقات · K كوبو · Esc إغلاق",
+    "shortcuts": "S / بحث · الأسهم للبطاقات · K {name} · Esc إغلاق",
     "nextTip": "النصيحة التالية",
-    "hideYuki": "إخفاء كوبو",
-    "showYuki": "إظهار كوبو",
+    "hideYuki": "إخفاء {name}",
+    "showYuki": "إظهار {name}",
     "backToTop": "العودة للأعلى",
     "cycleCompanion": "تبديل الرفيق",
     "cycleAccessory": "تبديل الإكسسوار"

@@ -33,7 +33,9 @@
     "movies": "Anime Movies",
     "top10": "Top 10 Rated",
     "upcoming": "Upcoming next season",
-    "classics": "Acclaimed Classics"
+    "classics": "Acclaimed Classics",
+    "trendingManga": "Trending Manga & Manhwa",
+    "featuredStudios": "Featured Studios"
   },
   "tagline": "Every season, every story. One quiet Loft to watch it all.",
   "footer": "Anime Loft is private and non-profit. It hosts no video files; streams come from third-party providers and catalog data from AniList.",
@@ -154,7 +156,7 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Nagisa Kubo Accessory",
+    "yukiStyleLabel": "{name} Accessory",
     "yukiStyles": {
       "classic": "Classic",
       "sweater": "Winter Sweater",
@@ -445,7 +447,18 @@
     "partyHostActive": "Live · Host: {name}",
     "partyActiveUsers": "{count} in room",
     "adultApiBadge": "Built-in 18+ API",
-    "adultApiOpen": "18+ API JSON"
+    "adultApiOpen": "18+ API JSON",
+    "castToTv": "Cast to TV",
+    "castTitle": "Cast to TV (Chromecast / AirPlay)",
+    "castDesc": "Send this episode to a Chromecast, Smart TV, Android TV, or Apple TV on your Wi-Fi network.",
+    "castStreamUrl": "Direct stream URL (.m3u8 / .mp4)",
+    "castPageUrl": "Episode watch link",
+    "castCopy": "Copy",
+    "castCopied": "Copied!",
+    "castShare": "Share",
+    "castBrowserBtn": "Open TV / AirPlay picker",
+    "castTipChrome": "In Chrome/Edge on desktop or Android: open the browser menu and select “Cast…” to send to your TV.",
+    "castTipTvApp": "On Smart TVs or mobile: copy the direct stream link above into Web Video Caster, VLC, or your TV player."
   },
   "sorts": {
     "popular": "Popular",
@@ -485,7 +498,7 @@
     "retry": "Try again"
   },
   "onboarding": {
-    "title": "Hi, I'm Nagisa Kubo!",
+    "title": "Hi, I’m {name}!",
     "text": "Which device are you using? I'll tune the layout, card size and focus for it. You can change this later in Settings.",
     "pc": "Computer",
     "pcSub": "Desktop / notebook",
@@ -535,10 +548,10 @@
     "minimize": "Minimize",
     "recommend": "Recommend anime",
     "thinking": "Scanning archive…",
-    "shortcuts": "S / Search · Arrows Cards · K Kubo · Esc Close",
+    "shortcuts": "S / Search · Arrows Cards · K {name} · Esc Close",
     "nextTip": "Next tip",
-    "hideYuki": "Hide Kubo",
-    "showYuki": "Show Kubo",
+    "hideYuki": "Hide {name}",
+    "showYuki": "Show {name}",
     "backToTop": "Back to top",
     "cycleCompanion": "Switch companion",
     "cycleAccessory": "Switch accessory"

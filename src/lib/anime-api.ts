@@ -38,9 +38,29 @@ export interface HlsSourceItem {
     | 'hentaigasm'
     | 'custom';
   cleanRaw?: boolean;
+  quality?: string;
   audioLang?: string;
   audioLangs?: string[];
   hasMultiAudio?: boolean;
+}
+
+export function getSourceQualityRank(item: Pick<HlsSourceItem, 'isM3U8' | 'quality' | 'url'>): number {
+  const q = (item.quality || '').toLowerCase();
+  if (q === '1080p') return 0;
+  if (q === '720p') return 1;
+  if (item.isM3U8) return 1;
+  if (q === '480p') return 2;
+  if (q === '360p') return 3;
+  try {
+    const dec = decodeURIComponent(item.url);
+    if (/[?&]itag=37\b/.test(dec)) return 0;
+    if (/[?&]itag=22\b/.test(dec)) return 1;
+    if (/[?&]itag=59\b/.test(dec)) return 2;
+    if (/[?&]itag=18\b/.test(dec)) return 3;
+  } catch {
+    // ignore decode errors
+  }
+  return 2;
 }
 
 export interface UnifiedEpisodeItem {
@@ -514,10 +534,16 @@ export async function resolveSkipIntervals(malId: number | null, ep: number): Pr
             typeof r.interval?.startTime === 'number' &&
             typeof r.interval?.endTime === 'number'
           ) {
+            const startTime = r.interval.startTime;
+            const endTime = r.interval.endTime;
+            const span = endTime - startTime;
+            if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || span < 15) continue;
+            if (r.skipType === 'op' && (startTime > 420 || span > 135)) continue;
+            if (r.skipType === 'ed' && (startTime < 300 || span > 150)) continue;
             intervals.push({
               type: r.skipType,
-              startTime: r.interval.startTime,
-              endTime: r.interval.endTime
+              startTime,
+              endTime
             });
           }
         }
@@ -1026,7 +1052,54 @@ async function resolveAnimesDigitalStreams(opts: {
     if (!epRes.ok) return [];
     const epHtml = await epRes.text();
 
-    const googleUrls: string[] = [];
+    const itagQualityLabel = (itag: string): string | undefined => {
+      if (itag === '37') return '1080p';
+      if (itag === '22') return '720p';
+      if (itag === '59') return '480p';
+      if (itag === '18') return '360p';
+      return undefined;
+    };
+    const itagPriority = (itag: string): number => {
+      if (itag === '37') return 0;
+      if (itag === '22') return 1;
+      if (itag === '59') return 2;
+      if (itag === '18') return 3;
+      return 4;
+    };
+
+    const byItag = new Map<string, { url: string; quality?: string; prio: number }>();
+
+    const extractFromBloggerPlayer = async (bloggerUrl: string, referer: string) => {
+      if (!isSafeExternalHttpsUrl(bloggerUrl)) return;
+      const vidRes = await fetch(bloggerUrl, {
+        headers: { ...ua, Referer: referer },
+        signal: AbortSignal.timeout(4500)
+      });
+      if (!vidRes.ok) return;
+      const vidHtml = decodeBasicHtmlEntities(await vidRes.text())
+        .replace(/\\u0026/g, '&')
+        .replace(/\\u003d/g, '=')
+        .replace(/\\\//g, '/');
+      const rawMatches = Array.from(
+        vidHtml.matchAll(/https:\/\/[a-z0-9.-]+\.googlevideo\.com\/videoplayback[^"'\s<>\\]+/g),
+        (m) => m[0]
+      );
+      for (const candidate of rawMatches) {
+        const parsed = isSafeExternalHttpsUrl(candidate);
+        if (!parsed || !parsed.hostname.endsWith('.googlevideo.com')) continue;
+        const itag = parsed.searchParams.get('itag') || '';
+        const mime = (parsed.searchParams.get('mime') || '').toLowerCase();
+        if (!itag || (mime && !mime.startsWith('video/'))) continue;
+        if (!byItag.has(itag)) {
+          byItag.set(itag, {
+            url: parsed.toString(),
+            quality: itagQualityLabel(itag),
+            prio: itagPriority(itag)
+          });
+        }
+      }
+    };
+
     const bgMatch = epHtml.match(/animesdigital\.org\/([A-Za-z0-9+/_=-]{20,})\/(\d+)\/bg\.mp4/);
     if (bgMatch?.[1]) {
       let blogUrl = '';
@@ -1041,42 +1114,43 @@ async function resolveAnimesDigitalStreams(opts: {
         if (blogRes.ok) {
           const blogHtml = await blogRes.text();
           const bloggerLinks = Array.from(
-            blogHtml.matchAll(/https:\/\/www\.blogger\.com\/video\.g\?token=[^"'\s<>\\]+/g),
-            (m) => decodeBasicHtmlEntities(m[0])
+            new Set(
+              Array.from(
+                blogHtml.matchAll(/https:\/\/www\.blogger\.com\/video\.g\?token=[^"'\s<>\\]+/g),
+                (m) => decodeBasicHtmlEntities(m[0])
+              )
+            )
           );
-          const chosenBlogger = bloggerLinks[tokenIdx] || bloggerLinks[0];
-          if (chosenBlogger && isSafeExternalHttpsUrl(chosenBlogger)) {
-            const vidRes = await fetch(chosenBlogger, {
-              headers: { ...ua, Referer: blogUrl },
-              signal: AbortSignal.timeout(4500)
-            });
-            if (vidRes.ok) {
-              const vidHtml = decodeBasicHtmlEntities(await vidRes.text())
-                .replace(/\\u0026/g, '&')
-                .replace(/\\u003d/g, '=')
-                .replace(/\\\//g, '/');
-              const rawMatches = Array.from(
-                vidHtml.matchAll(/https:\/\/[a-z0-9.-]+\.googlevideo\.com\/videoplayback[^"'\s<>\\]+/g),
-                (m) => m[0]
-              );
-              const unique = Array.from(new Set(rawMatches)).filter((u) => isSafeExternalHttpsUrl(u) !== null);
-              // Prefer 720p/1080p MP4 (itag=22 or higher) before 360p (itag=18)
-              unique.sort((a, b) => {
-                const rank = (u: string) => (u.includes('itag=37') || u.includes('itag=22') ? 0 : u.includes('itag=18') ? 1 : 2);
-                return rank(a) - rank(b);
-              });
-              googleUrls.push(...unique.slice(0, 2));
-            }
+          const orderedLinks: string[] = [];
+          if (bloggerLinks[tokenIdx]) orderedLinks.push(bloggerLinks[tokenIdx]);
+          for (const lk of bloggerLinks) {
+            if (!orderedLinks.includes(lk)) orderedLinks.push(lk);
+          }
+          for (const lk of orderedLinks.slice(0, 3)) {
+            await extractFromBloggerPlayer(lk, blogUrl);
+            if (byItag.has('37') || byItag.has('22')) break;
           }
         }
       }
     }
 
-    return googleUrls.map((u) => ({
-      url: buildStreamProxyUrl(u, null, 'mp4'),
+    if (byItag.size === 0) {
+      const directBlogger = epHtml.match(/https:\/\/www\.blogger\.com\/video\.g\?token=[^"'\s<>\\]+/);
+      if (directBlogger?.[0]) {
+        await extractFromBloggerPlayer(decodeBasicHtmlEntities(directBlogger[0]), targetEpUrl);
+      }
+    }
+
+    const sortedItems = Array.from(byItag.values())
+      .sort((a, b) => a.prio - b.prio)
+      .slice(0, 3);
+
+    return sortedItems.map((item) => ({
+      url: buildStreamProxyUrl(item.url, null, 'mp4'),
       isM3U8: false,
       provider: 'animesdigital' as const,
       cleanRaw: true,
+      quality: item.quality,
       audioLang: opts.mode === 'dub' ? 'pt' : 'ja',
       audioLangs: [opts.mode === 'dub' ? 'pt' : 'ja'],
       hasMultiAudio: false

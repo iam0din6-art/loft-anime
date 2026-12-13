@@ -33,7 +33,9 @@
     "movies": "অ্যানিমে মুভি",
     "top10": "সেরা ১০ রেটেড",
     "upcoming": "আসন্ন মৌসুম",
-    "classics": "প্রশংসিত ক্লাসিকস"
+    "classics": "প্রশংসিত ক্লাসিকস",
+    "trendingManga": "জনপ্রিয় মাঙ্গা ও মানহওয়া",
+    "featuredStudios": "সেরা অ্যানিমে স্টুডিও"
   },
   "tagline": "প্রতিটি সিজন, প্রতিটি গল্প। সব দেখার জন্য এক শান্ত Loft।",
   "footer": "Anime Loft একটি প্রাইভেট ও অলাভজনক প্রকল্প। এটি কোনো ভিডিও ফাইল হোস্ট করে না; স্ট্রিম আসে তৃতীয় পক্ষের প্রোভাইডার থেকে, ক্যাটালগ ডেটা AniList থেকে।",
@@ -154,7 +156,7 @@
     "sakura": "সাকুরা",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "নাগিসা কুবো অ্যাক্সেসরি",
+    "yukiStyleLabel": "{name} অ্যাক্সেসরি",
     "yukiStyles": {
       "classic": "ক্লাসিক",
       "sweater": "শীতের সোয়েটার",
@@ -445,7 +447,18 @@
     "partyHostActive": "লাইভ · হোস্ট: {name}",
     "partyActiveUsers": "{count} জন রুমে",
     "adultApiBadge": "বিল্ট-ইন 18+ API",
-    "adultApiOpen": "18+ API JSON"
+    "adultApiOpen": "18+ API JSON",
+    "castToTv": "টিভিতে কাস্ট করুন",
+    "castTitle": "টিভিতে কাস্ট করুন (Cast / AirPlay)",
+    "castDesc": "একই Wi-Fi নেটওয়ার্কের Chromecast, Smart TV, Android TV বা Apple TV-তে এই পর্বটি পাঠান।",
+    "castStreamUrl": "ডাইরেক্ট স্ট্রিম লিংক (.m3u8 / .mp4)",
+    "castPageUrl": "পর্বের লিংক",
+    "castCopy": "কপি",
+    "castCopied": "কপি হয়েছে!",
+    "castShare": "শেয়ার",
+    "castBrowserBtn": "টিভি / AirPlay বাছাই করুন",
+    "castTipChrome": "Chrome/Edge মেনু থেকে “Cast…” নির্বাচন করে সরাসরি টিভিতে দেখুন।",
+    "castTipTvApp": "স্মার্ট টিভি বা ফোনে: উপরের স্ট্রিম লিংকটি কপি করে Web Video Caster বা VLC-তে চালান।"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -485,7 +498,7 @@
     "retry": "আবার চেষ্টা করুন"
   },
   "onboarding": {
-    "title": "হাই, আমি নাগিসা কুবো!",
+    "title": "হাই, আমি {name}!",
     "text": "আপনি কোন ডিভাইস ব্যবহার করছেন? আমি এর জন্য লেআউট, কার্ডের আকার এবং ফোকাস সমন্বয় করব। আপনি পরে সেটিংসে এটি পরিবর্তন করতে পারেন।",
     "pc": "কম্পিউটার",
     "pcSub": "ডেস্কটপ / ল্যাপটপ",
@@ -535,10 +548,10 @@
     "minimize": "ছোট করুন",
     "recommend": "অ্যানিমে সাজেস্ট করুন",
     "thinking": "তালিকা খুঁজছি…",
-    "shortcuts": "S / খুঁজুন · তীর কার্ড · K কুবো · Esc বন্ধ",
+    "shortcuts": "S / খুঁজুন · তীর কার্ড · K {name} · Esc বন্ধ",
     "nextTip": "পরবর্তী টিপ",
-    "hideYuki": "কুবো লুকান",
-    "showYuki": "কুবো দেখান",
+    "hideYuki": "{name} লুকান",
+    "showYuki": "{name} দেখান",
     "backToTop": "উপরে যান",
     "cycleCompanion": "সঙ্গী বদলান",
     "cycleAccessory": "অ্যাক্সেসরি বদলান"

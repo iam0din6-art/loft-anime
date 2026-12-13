@@ -33,7 +33,9 @@
     "movies": "Anime-Filme",
     "top10": "Top 10 Bewertet",
     "upcoming": "Nächste Saison",
-    "classics": "Gefeierte Klassiker"
+    "classics": "Gefeierte Klassiker",
+    "trendingManga": "Beliebte Manga & Manhwa",
+    "featuredStudios": "Top-Studios"
   },
   "tagline": "Jede Saison, jede Geschichte. Ein ruhiges Loft für alles.",
   "footer": "Anime Loft ist privat und gemeinnützig. Es hostet keine Videodateien; Streams stammen von Drittanbietern und Katalogdaten von AniList.",
@@ -154,7 +156,7 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Nagisa Kubo Accessoire",
+    "yukiStyleLabel": "{name} Accessoire",
     "yukiStyles": {
       "classic": "Klassisch",
       "sweater": "Winterpullover",
@@ -445,7 +447,18 @@
     "partyHostActive": "Live · Host: {name}",
     "partyActiveUsers": "{count} im Raum",
     "adultApiBadge": "Integrierte 18+-API",
-    "adultApiOpen": "18+-API JSON"
+    "adultApiOpen": "18+-API JSON",
+    "castToTv": "Auf TV übertragen",
+    "castTitle": "Auf TV übertragen (Cast / AirPlay)",
+    "castDesc": "Sende diese Folge an Chromecast, Smart TV, Android TV oder Apple TV im selben WLAN.",
+    "castStreamUrl": "Direkter Stream-Link (.m3u8 / .mp4)",
+    "castPageUrl": "Folgen-Link",
+    "castCopy": "Kopieren",
+    "castCopied": "Kopiert!",
+    "castShare": "Teilen",
+    "castBrowserBtn": "TV- / AirPlay-Auswahl öffnen",
+    "castTipChrome": "In Chrome/Edge: Browser-Menü öffnen und „Übertragen…“ wählen.",
+    "castTipTvApp": "Auf Smart TV oder Handy: Direkten Stream-Link kopieren und in Web Video Caster oder VLC öffnen."
   },
   "sorts": {
     "popular": "Beliebt",
@@ -485,7 +498,7 @@
     "retry": "Erneut versuchen"
   },
   "onboarding": {
-    "title": "Hi, ich bin Nagisa Kubo!",
+    "title": "Hi, ich bin {name}!",
     "text": "Welches Gerät benutzt du? Ich passe Layout, Kartengröße und Fokus darauf an. Du kannst das später in den Einstellungen ändern.",
     "pc": "Computer",
     "pcSub": "Desktop / Laptop",
@@ -535,10 +548,10 @@
     "minimize": "Minimieren",
     "recommend": "Anime empfehlen",
     "thinking": "Durchsuche Katalog…",
-    "shortcuts": "S / Suche · Pfeile Karten · K Kubo · Esc Schließen",
+    "shortcuts": "S / Suche · Pfeile Karten · K {name} · Esc Schließen",
     "nextTip": "Nächster Tipp",
-    "hideYuki": "Kubo ausblenden",
-    "showYuki": "Kubo einblenden",
+    "hideYuki": "{name} ausblenden",
+    "showYuki": "{name} einblenden",
     "backToTop": "Nach oben",
     "cycleCompanion": "Begleiter wechseln",
     "cycleAccessory": "Accessoire wechseln"

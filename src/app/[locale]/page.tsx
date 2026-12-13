@@ -7,7 +7,9 @@ import { Row } from '@/components/row';
 import { ContinueWatching } from '@/components/continue-watching';
 import { GenreRow } from '@/components/genre-row';
 import { HomeTabs } from '@/components/home-tabs';
-import { getDailySpotlight, getHomeData, HomeData } from '@/lib/anilist';
+import { MangaRow } from '@/components/manga-row';
+import { StudiosRow } from '@/components/studios-row';
+import { getDailySpotlight, getHomeData, getMangaBrowse, HomeData, MangaMedia } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,9 +24,14 @@ export default async function HomePage({ params: { locale } }: { params: { local
   const tTabs = await getTranslations('tabs');
 
   let data: HomeData | null = null;
+  let trendingManga: MangaMedia[] = [];
   try {
-    const fetched = await getHomeData();
+    const [fetched, mangaRes] = await Promise.all([
+      getHomeData(),
+      getMangaBrowse({ sort: 'TRENDING_DESC', page: 1 }).catch(() => ({ media: [] as MangaMedia[] }))
+    ]);
     data = isEmpty(fetched) ? null : fetched;
+    trendingManga = mangaRes.media ?? [];
   } catch {
     data = null;
   }
@@ -50,6 +57,8 @@ export default async function HomePage({ params: { locale } }: { params: { local
               trendingSection={<Row title={t('trending')} items={data.trending} locale={locale} href="/browse?sort=TRENDING_DESC" ranked />}
               seasonSection={<Row title={t('season')} items={data.season} locale={locale} href="/browse?sort=POPULARITY_DESC" />}
               airingSection={<Row title={t('airing')} items={data.airing} locale={locale} href="/browse?sort=TRENDING_DESC" />}
+              mangaSection={<MangaRow title={t('trendingManga')} items={trendingManga} />}
+              studiosSection={<StudiosRow title={t('featuredStudios')} />}
               top10Section={<Row title={t('top10')} items={data.top} locale={locale} href="/browse?sort=SCORE_DESC" ranked />}
               moviesSection={<Row title={t('movies')} items={data.movies} locale={locale} href="/browse?format=MOVIE" />}
               classicsSection={<Row title={t('classics')} items={data.classics} locale={locale} href="/browse?sort=SCORE_DESC" />}

@@ -163,12 +163,19 @@ export async function GET(req: NextRequest) {
       reqHeaders.Range = range;
     }
 
-    const upstream = await fetch(safeTarget.toString(), {
-      headers: reqHeaders,
-      redirect: 'follow',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(15000)
-    });
+    const connectCtrl = new AbortController();
+    const connectTimer = setTimeout(() => connectCtrl.abort(), 15000);
+    let upstream: Response;
+    try {
+      upstream = await fetch(safeTarget.toString(), {
+        headers: reqHeaders,
+        redirect: 'follow',
+        cache: 'no-store',
+        signal: connectCtrl.signal
+      });
+    } finally {
+      clearTimeout(connectTimer);
+    }
 
     if (!upstream.ok && upstream.status !== 206) {
       return Response.json({ error: `Upstream HTTP ${upstream.status}` }, { status: 502 });

@@ -33,7 +33,9 @@
     "movies": "アニメ映画",
     "top10": "トップ10",
     "upcoming": "来期放送予定",
-    "classics": "不朽の名作"
+    "classics": "不朽の名作",
+    "trendingManga": "人気のマンガ・ウェブトゥーン",
+    "featuredStudios": "注目スタジオ"
   },
   "tagline": "すべての季節、すべての物語。静かに楽しむあなただけの Loft。",
   "footer": "Anime Loft は非営利のプライベートプロジェクトです。動画ファイルはホストせず、配信は外部プロバイダー、作品データは AniList を利用しています。",
@@ -154,7 +156,7 @@
     "sakura": "サクラ",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "久保渚咲 アクセサリー",
+    "yukiStyleLabel": "{name} アクセサリー",
     "yukiStyles": {
       "classic": "クラシック",
       "sweater": "冬セーター",
@@ -445,7 +447,18 @@
     "partyHostActive": "同期中 · ホスト: {name}",
     "partyActiveUsers": "{count}人参加中",
     "adultApiBadge": "内蔵18+ API",
-    "adultApiOpen": "18+ API JSON"
+    "adultApiOpen": "18+ API JSON",
+    "castToTv": "テレビにキャスト",
+    "castTitle": "テレビにキャスト (Cast / AirPlay)",
+    "castDesc": "同じWi-Fi内のChromecast、Smart TV、Android TV、Apple TVへ送信します。",
+    "castStreamUrl": "ダイレクトストリームURL (.m3u8 / .mp4)",
+    "castPageUrl": "エピソードURL",
+    "castCopy": "コピー",
+    "castCopied": "コピー済み",
+    "castShare": "共有",
+    "castBrowserBtn": "TV / AirPlay 選択を開く",
+    "castTipChrome": "Chrome/Edgeでは、ブラウザメニューの「キャスト…」からテレビに送信できます。",
+    "castTipTvApp": "スマートTVやスマホでは、上の直接URLをWeb Video CasterやVLCで開いてください。"
   },
   "sorts": {
     "popular": "人気順",
@@ -485,7 +498,7 @@
     "retry": "再試行"
   },
   "onboarding": {
-    "title": "やっほー、久保渚咲だよ！",
+    "title": "やっほー、{name}だよ！",
     "text": "お使いのデバイスを教えてください。画面サイズや操作に合わせてレイアウトを最適化します（後で変更できます）。",
     "pc": "パソコン",
     "pcSub": "デスクトップ / ノート",
@@ -535,10 +548,10 @@
     "minimize": "折りたたむ",
     "recommend": "アニメをおすすめ",
     "thinking": "カタログを検索中…",
-    "shortcuts": "S / 検索 · 矢印 カード · K 渚咲 · Esc 閉じる",
+    "shortcuts": "S / 検索 · 矢印 カード · K {name} · Esc 閉じる",
     "nextTip": "次のヒント",
-    "hideYuki": "渚咲を隠す",
-    "showYuki": "渚咲を表示",
+    "hideYuki": "{name}を隠す",
+    "showYuki": "{name}を表示",
     "backToTop": "一番上へ",
     "cycleCompanion": "コンパニオン切替",
     "cycleAccessory": "アクセサリー変更"

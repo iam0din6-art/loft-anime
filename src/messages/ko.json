@@ -33,7 +33,9 @@
     "movies": "극장판 애니메이션",
     "top10": "평점 Top 10",
     "upcoming": "다음 시즌 예정",
-    "classics": "명작 클래식"
+    "classics": "명작 클래식",
+    "trendingManga": "인기 만화 & 웹툰",
+    "featuredStudios": "추천 애니메이션 스튜디오"
   },
   "tagline": "모든 시즌, 모든 이야기. 조용히 감상하는 나만의 Loft.",
   "footer": "Anime Loft는 비영리 개인 프로젝트입니다. 동영상 파일을 호스팅하지 않으며 스트림은 외부 제공자에서, 작품 정보는 AniList에서 불러옵니다.",
@@ -154,7 +156,7 @@
     "sakura": "사쿠라",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "쿠보 나기사 액세서리",
+    "yukiStyleLabel": "{name} 액세서리",
     "yukiStyles": {
       "classic": "클래식",
       "sweater": "겨울 스웨터",
@@ -445,7 +447,18 @@
     "partyHostActive": "실시간 · 호스트: {name}",
     "partyActiveUsers": "{count}명 참여 중",
     "adultApiBadge": "내장 18+ API",
-    "adultApiOpen": "18+ API JSON"
+    "adultApiOpen": "18+ API JSON",
+    "castToTv": "TV로 전송",
+    "castTitle": "TV로 전송 (Cast / AirPlay)",
+    "castDesc": "같은 Wi-Fi의 Chromecast, 스마트 TV, Android TV, Apple TV로 재생을 보냅니다.",
+    "castStreamUrl": "직접 스트림 URL (.m3u8 / .mp4)",
+    "castPageUrl": "에피소드 링크",
+    "castCopy": "복사",
+    "castCopied": "복사됨!",
+    "castShare": "공유",
+    "castBrowserBtn": "TV / AirPlay 선택기 열기",
+    "castTipChrome": "Chrome/Edge 메뉴에서 “전송…”을 선택해 TV로 연결할 수 있습니다.",
+    "castTipTvApp": "스마트 TV 또는 모바일에서는 위 스트림 링크를 Web Video Caster나 VLC에 붙여넣으세요."
   },
   "sorts": {
     "popular": "인기순",
@@ -485,7 +498,7 @@
     "retry": "다시 시도"
   },
   "onboarding": {
-    "title": "안녕, 나는 쿠보 나기사야!",
+    "title": "안녕, 나는 {name}!",
     "text": "어떤 기기를 사용 중인가요? 기기에 맞게 레이아웃과 카드 크기를 맞춰드릴게요.",
     "pc": "컴퓨터",
     "pcSub": "데스크톱 / 노트북",
@@ -535,10 +548,10 @@
     "minimize": "최소화",
     "recommend": "애니 추천받기",
     "thinking": "목록 탐색 중…",
-    "shortcuts": "S / 검색 · 방향키 카드 · K 쿠보 · Esc 닫기",
+    "shortcuts": "S / 검색 · 방향키 카드 · K {name} · Esc 닫기",
     "nextTip": "다음 팁",
-    "hideYuki": "쿠보 숨기기",
-    "showYuki": "쿠보 보이기",
+    "hideYuki": "{name} 숨기기",
+    "showYuki": "{name} 보이기",
     "backToTop": "맨 위로",
     "cycleCompanion": "컴패니언 변경",
     "cycleAccessory": "액세서리 변경"

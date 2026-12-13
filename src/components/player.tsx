@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   AudioLines,
   Captions,
+  Cast,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -30,6 +31,8 @@ import {
   Send,
   Server,
   Settings2,
+  Share2,
+  Tv,
   TvMinimalPlay,
   Upload,
   Users,
@@ -85,6 +88,7 @@ interface HlsSourceMeta {
   isM3U8?: boolean;
   provider?: string;
   cleanRaw?: boolean;
+  quality?: string;
   audioLang?: string;
   audioLangs?: string[];
   hasMultiAudio?: boolean;
@@ -196,6 +200,9 @@ export function Player({
   const [partySending, setPartySending] = useState(false);
   const [epMenuOpen, setEpMenuOpen] = useState<number | null>(null);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [showCastModal, setShowCastModal] = useState(false);
+  const [castCopiedKey, setCastCopiedKey] = useState<'stream' | 'page' | null>(null);
+  const lastVideoElRef = useRef<HTMLVideoElement | null>(null);
   const [offlineMode, setOfflineMode] = useState(false);
   const [offlinePlayable, setOfflinePlayable] = useState<OfflinePlayableSource | null>(null);
   const [downloadedEpSet, setDownloadedEpSet] = useState<Set<number>>(new Set());
@@ -427,6 +434,77 @@ export function Player({
   const activeHlsUrl = customStreamUrl || activeHlsMeta?.url || '';
   const forcedAudioLang: string = hlsPreset === 2 || audio === 'dub' ? activeDubCode.toLowerCase() : 'ja';
   const isCleanRawStream = activeHlsMeta ? activeHlsMeta.cleanRaw !== false : true;
+
+  const mp4QualityOptions = useMemo(() => {
+    if (!activePresetPool.length || activeHlsMeta?.isM3U8 || customStreamUrl) return [];
+    const lang = activeHlsMeta?.audioLang;
+    const samePool = activePresetPool.filter((s) => !s.isM3U8 && (!lang || s.audioLang === lang));
+    if (samePool.length < 2) return [];
+    const seen = new Set<string>();
+    const opts: Array<{ label: string; url: string }> = [];
+    for (const s of samePool) {
+      let lbl = s.quality || '';
+      if (!lbl) {
+        try {
+          const dec = decodeURIComponent(s.url);
+          if (/[?&]itag=37\b/.test(dec)) lbl = '1080p';
+          else if (/[?&]itag=22\b/.test(dec)) lbl = '720p';
+          else if (/[?&]itag=59\b/.test(dec)) lbl = '480p';
+          else if (/[?&]itag=18\b/.test(dec)) lbl = '360p';
+          else lbl = 'HD';
+        } catch {
+          lbl = 'HD';
+        }
+      }
+      if (seen.has(lbl)) continue;
+      seen.add(lbl);
+      opts.push({ label: lbl, url: s.url });
+    }
+    return opts.length > 1 ? opts : [];
+  }, [activePresetPool, activeHlsMeta, customStreamUrl]);
+
+  const directCastStreamUrl = useMemo(() => {
+    if (!activeHlsUrl) return '';
+    if (activeHlsUrl.startsWith('/api/v1/stream-proxy')) {
+      try {
+        const qs = activeHlsUrl.split('?')[1] || '';
+        const raw = new URLSearchParams(qs).get('url');
+        if (raw && /^https:\/\//i.test(raw)) return raw;
+      } catch {
+        // ignore query decode error
+      }
+    }
+    if (/^https?:\/\//i.test(activeHlsUrl)) return activeHlsUrl;
+    if (typeof window !== 'undefined' && activeHlsUrl.startsWith('/')) {
+      return `${window.location.origin}${activeHlsUrl}`;
+    }
+    return '';
+  }, [activeHlsUrl]);
+
+  const handleRequestCast = useCallback((videoEl: HTMLVideoElement | null) => {
+    if (videoEl) lastVideoElRef.current = videoEl;
+    const target = videoEl || lastVideoElRef.current;
+    const vid = target as (HTMLVideoElement & {
+      webkitShowPlaybackTargetPicker?: () => void;
+      remote?: { prompt?: () => Promise<void> };
+    }) | null;
+
+    if (vid?.webkitShowPlaybackTargetPicker) {
+      try {
+        vid.webkitShowPlaybackTargetPicker();
+        return;
+      } catch {
+        // fall back to Remote Playback or modal
+      }
+    }
+    if (vid?.remote && typeof vid.remote.prompt === 'function') {
+      vid.remote.prompt().catch(() => {
+        setShowCastModal(true);
+      });
+      return;
+    }
+    setShowCastModal(true);
+  }, []);
 
   const combinedTracks = useMemo<HlsSubtitleTrack[]>(() => {
     const seen = new Set<string>();
@@ -1150,6 +1228,7 @@ export function Player({
       if (e.key === 'Escape') {
         setShowSettings(false);
         setShowServerMenu(false);
+        setShowCastModal(false);
         setEpMenuOpen(null);
         setLightsOff(false);
         return;
@@ -1357,6 +1436,15 @@ export function Player({
             </div>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setShowCastModal(true)}
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line/20 bg-surface text-text transition-colors hover:border-accent-hi hover:bg-raised"
+            aria-label={t('castToTv')}
+            title={t('castToTv')}
+          >
+            <Cast className="h-5 w-5 text-accent-hi" aria-hidden="true" />
+          </button>
           <button
             type="button"
             onClick={() => setLightsOff((v) => !v)}
@@ -1576,6 +1664,7 @@ export function Player({
                 }}
                 onPlaybackSync={pushPlaybackToParty}
                 dubInitials={dubInitials}
+                onRequestCast={handleRequestCast}
                 labels={{
                   quality: t('quality'),
                   speed: t('speed'),
@@ -1595,6 +1684,7 @@ export function Player({
                   watchNow: t('watchNowBtn'),
                   cancel: tOff('cancelDownload'),
                   volume: t('volume'),
+                  cast: t('castToTv'),
                   pip: t('pip'),
                   fullscreen: t('fullscreen'),
                   streamError: t('hlsError')
@@ -1632,6 +1722,12 @@ export function Player({
                   onStreamError={handleHlsStreamError}
                   onPlaybackSync={pushPlaybackToParty}
                   dubInitials={dubInitials}
+                  mp4QualityOptions={mp4QualityOptions}
+                  onSelectMp4Quality={(selectedUrl) => {
+                    const idx = activePresetPool.findIndex((s) => s.url === selectedUrl);
+                    if (idx >= 0) setHlsSourceIdx(idx);
+                  }}
+                  onRequestCast={handleRequestCast}
                   onAudioTracksChange={(trs, activeId) => {
                     setEmbeddedAudioTracks(trs);
                     setActiveEmbeddedAudioId(activeId);
@@ -1659,6 +1755,7 @@ export function Player({
                     watchNow: t('watchNowBtn'),
                     cancel: tOff('cancelDownload'),
                     volume: t('volume'),
+                    cast: t('castToTv'),
                     pip: t('pip'),
                     fullscreen: t('fullscreen'),
                     streamError: t('hlsError')
@@ -3030,6 +3127,131 @@ export function Player({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {showCastModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('castTitle')}
+          onClick={() => setShowCastModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-line/25 bg-surface p-5 text-text shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Cast className="h-5 w-5 text-accent-hi" aria-hidden="true" />
+                <h2 className="text-base font-bold">{t('castTitle')}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCastModal(false)}
+                className="grid h-8 w-8 place-items-center rounded-lg bg-raised text-muted hover:text-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed text-muted">{t('castDesc')}</p>
+
+            {lastVideoElRef.current && (
+              <button
+                type="button"
+                onClick={() => {
+                  const vid = lastVideoElRef.current as (HTMLVideoElement & {
+                    webkitShowPlaybackTargetPicker?: () => void;
+                    remote?: { prompt?: () => Promise<void> };
+                  }) | null;
+                  if (vid?.webkitShowPlaybackTargetPicker) {
+                    try {
+                      vid.webkitShowPlaybackTargetPicker();
+                      return;
+                    } catch {
+                      // fallback silently
+                    }
+                  }
+                  vid?.remote?.prompt?.().catch(() => {});
+                }}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+              >
+                <Tv className="h-4 w-4" aria-hidden="true" />
+                <span>{t('castBrowserBtn')}</span>
+              </button>
+            )}
+
+            {directCastStreamUrl && (
+              <div className="space-y-1.5 rounded-xl border border-line/20 bg-card/70 p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted">{t('castStreamUrl')}</p>
+                <div className="flex items-center gap-2">
+                  <input
+                    readOnly
+                    value={directCastStreamUrl}
+                    className="min-h-[36px] flex-1 rounded-lg border border-line/20 bg-surface px-2.5 font-mono text-[11px] text-text/90 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(directCastStreamUrl);
+                      setCastCopiedKey('stream');
+                      setTimeout(() => setCastCopiedKey((cur) => (cur === 'stream' ? null : cur)), 2000);
+                    }}
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-raised px-3 text-xs font-semibold text-text hover:bg-accent hover:text-white"
+                  >
+                    {castCopiedKey === 'stream' ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{castCopiedKey === 'stream' ? t('castCopied') : t('castCopy')}</span>
+                  </button>
+                </div>
+                <a
+                  href={`wvc-x-callback://open?url=${encodeURIComponent(directCastStreamUrl)}`}
+                  className="mt-1 inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-surface px-3 text-xs font-semibold text-accent-hi hover:bg-raised"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Web Video Caster (Android TV / Roku / Fire TV)</span>
+                </a>
+              </div>
+            )}
+
+            <div className="space-y-1.5 rounded-xl border border-line/20 bg-card/70 p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted">{t('castPageUrl')}</p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pageUrl = `${window.location.origin}${window.location.pathname}?ep=${ep}`;
+                    navigator.clipboard?.writeText(pageUrl);
+                    setCastCopiedKey('page');
+                    setTimeout(() => setCastCopiedKey((cur) => (cur === 'page' ? null : cur)), 2000);
+                  }}
+                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-raised px-3 text-xs font-semibold text-text hover:bg-card"
+                >
+                  {castCopiedKey === 'page' ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{castCopiedKey === 'page' ? t('castCopied') : t('castCopy')}</span>
+                </button>
+                {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pageUrl = `${window.location.origin}${window.location.pathname}?ep=${ep}`;
+                      navigator.share({ title: `${anime.title} · EP ${ep}`, url: pageUrl }).catch(() => {});
+                    }}
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-raised px-3 text-xs font-semibold text-text hover:bg-card"
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    <span>{t('castShare')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5 rounded-xl border border-line/15 bg-bg/50 p-3 text-[11px] leading-relaxed text-muted">
+              <p>• {t('castTipChrome')}</p>
+              <p>• {t('castTipTvApp')}</p>
+            </div>
           </div>
         </div>
       )}

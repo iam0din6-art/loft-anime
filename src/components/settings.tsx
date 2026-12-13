@@ -905,7 +905,7 @@ setInterval(pollRelay, POLL_MS);
             </div>
           </Card>
 
-          <Card title={t('yukiStyleLabel')} Icon={Sparkles}>
+          <Card title={t('yukiStyleLabel', { name: activeCompanionMeta.name })} Icon={Sparkles}>
             {/* Multi-Companion Character Selector */}
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {COMPANIONS.map((c) => {

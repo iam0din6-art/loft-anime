@@ -33,7 +33,9 @@
     "movies": "Аниме-фильмы",
     "top10": "Топ 10 по рейтингу",
     "upcoming": "Следующий сезон",
-    "classics": "Признанная классика"
+    "classics": "Признанная классика",
+    "trendingManga": "Популярная манга и манхва",
+    "featuredStudios": "Лучшие студии"
   },
   "tagline": "Каждый сезон, каждая история. Спокойный Loft для вашего аниме.",
   "footer": "Anime Loft — частный некоммерческий проект. Видеофайлы не хранятся на сервере; потоки идут от сторонних провайдеров, а каталог — из AniList.",
@@ -154,7 +156,7 @@
     "sakura": "Сакура",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Аксессуар Нагисы Кубо",
+    "yukiStyleLabel": "Аксессуар · {name}",
     "yukiStyles": {
       "classic": "Классика",
       "sweater": "Зимний свитер",
@@ -445,7 +447,18 @@
     "partyHostActive": "В эфире · Хост: {name}",
     "partyActiveUsers": "{count} в комнате",
     "adultApiBadge": "Встроенный API 18+",
-    "adultApiOpen": "JSON API 18+"
+    "adultApiOpen": "JSON API 18+",
+    "castToTv": "На экран ТВ",
+    "castTitle": "Трансляция на ТВ (Cast / AirPlay)",
+    "castDesc": "Отправьте серию на Chromecast, Smart TV, Android TV или Apple TV в одной сети Wi-Fi.",
+    "castStreamUrl": "Прямая ссылка потока (.m3u8 / .mp4)",
+    "castPageUrl": "Ссылка на серию",
+    "castCopy": "Копировать",
+    "castCopied": "Скопировано!",
+    "castShare": "Поделиться",
+    "castBrowserBtn": "Выбрать ТВ / AirPlay",
+    "castTipChrome": "В Chrome/Edge откройте меню браузера и нажмите «Транслировать…».",
+    "castTipTvApp": "Для Smart TV или телефона: скопируйте прямую ссылку выше в Web Video Caster или VLC."
   },
   "sorts": {
     "popular": "Популярные",
@@ -485,7 +498,7 @@
     "retry": "Повторить"
   },
   "onboarding": {
-    "title": "Привет, я Нагиса Кубо!",
+    "title": "Привет, я {name}!",
     "text": "Какое устройство вы используете? Я настрою интерфейс и размер карточек под него.",
     "pc": "Компьютер",
     "pcSub": "ПК / Ноутбук",
@@ -535,10 +548,10 @@
     "minimize": "Свернуть",
     "recommend": "Посоветовать аниме",
     "thinking": "Ищу в каталоге…",
-    "shortcuts": "S / Поиск · Стрелки Карточки · K Кубо · Esc Закрыть",
+    "shortcuts": "S / Поиск · Стрелки Карточки · K {name} · Esc Закрыть",
     "nextTip": "Следующий совет",
-    "hideYuki": "Скрыть Кубо",
-    "showYuki": "Показать Кубо",
+    "hideYuki": "Скрыть {name}",
+    "showYuki": "Показать {name}",
     "backToTop": "Наверх",
     "cycleCompanion": "Сменить спутника",
     "cycleAccessory": "Сменить аксессуар"

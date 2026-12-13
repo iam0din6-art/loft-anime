@@ -33,7 +33,9 @@
     "movies": "एनीमे फ़िल्में",
     "top10": "शीर्ष 10 रेटेड",
     "upcoming": "आने वाला सीज़न",
-    "classics": "प्रसिद्ध क्लासिक्स"
+    "classics": "प्रसिद्ध क्लासिक्स",
+    "trendingManga": "ट्रेंडिंग मंगा और मनह्वा",
+    "featuredStudios": "प्रमुख स्टूडियो"
   },
   "tagline": "हर सीज़न, हर कहानी। सब देखने के लिए एक शांत Loft।",
   "footer": "Anime Loft निजी और गैर-लाभकारी है। यह कोई वीडियो फ़ाइल होस्ट नहीं करता; स्ट्रीम तृतीय पक्ष प्रदाताओं से और कैटलॉग डेटा AniList से आता है।",
@@ -154,7 +156,7 @@
     "sakura": "साकुरा",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "नागिसा कुबो एक्सेसरी",
+    "yukiStyleLabel": "{name} एक्सेसरी",
     "yukiStyles": {
       "classic": "क्लासिक",
       "sweater": "विंटर स्वेटर",
@@ -445,7 +447,18 @@
     "partyHostActive": "लाइव · होस्ट: {name}",
     "partyActiveUsers": "{count} लोग रूम में",
     "adultApiBadge": "इनबिल्ट 18+ API",
-    "adultApiOpen": "18+ API JSON"
+    "adultApiOpen": "18+ API JSON",
+    "castToTv": "टीवी पर कास्ट करें",
+    "castTitle": "टीवी पर कास्ट करें (Cast / AirPlay)",
+    "castDesc": "इस एपिसोड को एक ही Wi-Fi पर मौजूद Chromecast, Smart TV, Android TV या Apple TV पर भेजें।",
+    "castStreamUrl": "डायरेक्ट स्ट्रीम URL (.m3u8 / .mp4)",
+    "castPageUrl": "एपिसोड लिंक",
+    "castCopy": "कॉपी करें",
+    "castCopied": "कॉपी हो गया!",
+    "castShare": "शेयर करें",
+    "castBrowserBtn": "टीवी / AirPlay पिकर खोलें",
+    "castTipChrome": "Chrome/Edge में ब्राउज़र मेन्यू खोलें और टीवी पर भेजने के लिए “Cast…” चुनें।",
+    "castTipTvApp": "Smart TV या मोबाइल पर: ऊपर दिया लिंक कॉपी करके Web Video Caster या VLC में खोलें।"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -485,7 +498,7 @@
     "retry": "फिर कोशिश करें"
   },
   "onboarding": {
-    "title": "हाय, मैं नागिसा कुबो हूँ!",
+    "title": "हाय, मैं {name} हूँ!",
     "text": "आप कौन सा डिवाइस उपयोग कर रहे हैं? मैं इसके लिए लेआउट, कार्ड का आकार और फोकस समायोजित करूंगा। आप इसे बाद में सेटिंग्स में बदल सकते हैं।",
     "pc": "कंप्यूटर",
     "pcSub": "डेस्कटॉप / लैपटॉप",
@@ -535,10 +548,10 @@
     "minimize": "छोटा करें",
     "recommend": "एनीमे सुझाएं",
     "thinking": "कैटलॉग देख रही हूँ…",
-    "shortcuts": "S / खोजें · तीर कार्ड · K कुबो · Esc बंद",
+    "shortcuts": "S / खोजें · तीर कार्ड · K {name} · Esc बंद",
     "nextTip": "अगला सुझाव",
-    "hideYuki": "कुबो छिपाएँ",
-    "showYuki": "कुबो दिखाएँ",
+    "hideYuki": "{name} छिपाएँ",
+    "showYuki": "{name} दिखाएँ",
     "backToTop": "ऊपर जाएँ",
     "cycleCompanion": "साथी बदलें",
     "cycleAccessory": "एक्सेसरी बदलें"

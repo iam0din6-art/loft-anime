@@ -33,7 +33,9 @@
     "movies": "Filmes de Anime",
     "top10": "Top 10 Avaliados",
     "upcoming": "Em breve (Próxima temporada)",
-    "classics": "Clássicos Aclamados"
+    "classics": "Clássicos Aclamados",
+    "trendingManga": "Mangás e Manhwas em Alta",
+    "featuredStudios": "Estúdios em Destaque"
   },
   "tagline": "Cada temporada, cada história. Um Loft tranquilo para ver tudo.",
   "footer": "O Anime Loft é privado e sem fins lucrativos. Não hospeda arquivos de vídeo; os streams vêm de provedores terceiros e os dados do catálogo do AniList.",
@@ -154,7 +156,7 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Acessório da Nagisa Kubo",
+    "yukiStyleLabel": "Acessório · {name}",
     "yukiStyles": {
       "classic": "Clássica",
       "sweater": "Suéter de Inverno",
@@ -445,7 +447,18 @@
     "partyHostActive": "Ao vivo · Anfitrião: {name}",
     "partyActiveUsers": "{count} na sala",
     "adultApiBadge": "API +18 integrada",
-    "adultApiOpen": "JSON da API +18"
+    "adultApiOpen": "JSON da API +18",
+    "castToTv": "Transmitir para TV",
+    "castTitle": "Transmitir para TV (Cast / AirPlay)",
+    "castDesc": "Envie este episódio para Chromecast, Smart TV, Android TV ou Apple TV na mesma rede Wi-Fi.",
+    "castStreamUrl": "Link direto do vídeo (.m3u8 / .mp4)",
+    "castPageUrl": "Link deste episódio",
+    "castCopy": "Copiar",
+    "castCopied": "Copiado!",
+    "castShare": "Compartilhar",
+    "castBrowserBtn": "Abrir seletor de TV / AirPlay",
+    "castTipChrome": "No Chrome/Edge do PC ou Android: abra o menu do navegador e clique em “Transmitir…” para espelhar na TV.",
+    "castTipTvApp": "Em Smart TVs ou celular: copie o link direto acima e cole no Web Video Caster, VLC ou app da TV."
   },
   "sorts": {
     "popular": "Popular",
@@ -485,7 +498,7 @@
     "retry": "Tentar de novo"
   },
   "onboarding": {
-    "title": "Oi, eu sou a Nagisa Kubo!",
+    "title": "Oi, eu sou {name}!",
     "text": "Qual dispositivo você está usando? Eu ajusto o layout, o tamanho dos cards e o foco para ele. Você pode mudar isso depois nas Configurações.",
     "pc": "Computador",
     "pcSub": "Desktop / notebook",
@@ -535,10 +548,10 @@
     "minimize": "Minimizar",
     "recommend": "Recomendar anime",
     "thinking": "Analisando catálogo…",
-    "shortcuts": "S / Buscar · Setas Cards · K Kubo · Esc Fechar",
+    "shortcuts": "S / Buscar · Setas Cards · K {name} · Esc Fechar",
     "nextTip": "Próxima dica",
-    "hideYuki": "Esconder Kubo",
-    "showYuki": "Mostrar Kubo",
+    "hideYuki": "Esconder {name}",
+    "showYuki": "Mostrar {name}",
     "backToTop": "Voltar ao topo",
     "cycleCompanion": "Trocar companheiro",
     "cycleAccessory": "Trocar acessório"

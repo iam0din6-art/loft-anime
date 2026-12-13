@@ -135,84 +135,84 @@ const CONTEXT_TIPS: Record<string, Partial<Record<PageContext, string>>> = {
 
 const LINES: Record<string, string[]> = {
   en: [
-    'Hi! I’m Nagisa Kubo — I promise you won’t stay invisible here. Pick an anime and I’ll keep track right where you stopped.',
+    'Hi! I’m {name} — I promise you won’t stay invisible here. Pick an anime and I’ll keep track right where you stopped.',
     'Press S or / anytime to jump straight to search, Arrow keys for cards, K to toggle me, and Esc to close.',
     'Connect AniList in My List to pull Watching to Completed — and Favorites sync both ways automatically.',
     'Streams come from third parties and may show ads. Use Brave and Adblock for a clean, quiet watch.',
     'Try customizing my scarf, cat ears, headphones or beret in Settings → Appearance!'
   ],
   pt: [
-    'Oi! Eu sou a Nagisa Kubo — prometo que você não passa despercebido por aqui. Dê play e eu guardo onde você parou!',
+    'Oi! Eu sou {name} — prometo que você não passa despercebido por aqui. Dê play e eu guardo onde você parou!',
     'Aperte S ou / para buscar na hora, Setas para navegar nos cards, K para me chamar e Esc para fechar.',
     'Conecte o AniList em Minha Lista para trazer Assistindo até Completado — e sincronizar Favoritos em 2 vias.',
     'As transmissões vêm de terceiros e podem ter anúncios. Use Brave e Adblock para assistir sem sustos.',
     'Experimente trocar meus acessórios (cachecol, orelhas de gato, fone, boina e mais) lá em Configurações!'
   ],
   es: [
-    '¡Hola! Soy Nagisa Kubo. Elige un anime, dale play y recordaré exactamente dónde te quedaste.',
+    '¡Hola! Soy {name}. Elige un anime, dale play y recordaré exactamente dónde te quedaste.',
     'Pulsa S o / para buscar al instante, las Flechas para navegar, K para llamarme y Esc para cerrar.',
     'Conecta AniList en Mi Lista para importar tus listas y sincronizar Favoritos en dos vías.',
     'Los streams vienen de terceros y pueden mostrar anuncios. Usa Brave y Adblock para protegerte.',
     'Personaliza mi bufanda, orejas de gato, auriculares o boina en Ajustes → Apariencia.'
   ],
   fr: [
-    'Salut ! Moi c’est Nagisa Kubo. Choisissez un anime et je garderai toujours votre progression en mémoire.',
+    'Salut ! Moi c’est {name}. Choisissez un anime et je garderai toujours votre progression en mémoire.',
     'Appuyez sur S ou / pour rechercher, les Flèches pour naviguer, K pour m’afficher et Esc pour fermer.',
     'Connectez AniList dans Ma Liste pour synchroniser vos listes et Favoris dans les deux sens.',
     'Les streams viennent de tiers. Utilisez Brave et Adblock pour regarder tranquillement.',
     'Changez mon écharpe, mes oreilles de chat ou mon béret dans Paramètres → Apparence !'
   ],
   zh: [
-    '嗨！我是久保渚咲。选一部动画按下播放，我会牢牢记住你看到哪里哦！',
+    '嗨！我是{name}。选一部动画按下播放，我会牢牢记住你看到哪里哦！',
     '随时按 S 或 / 快速搜索，方向键浏览卡片，按 K 召唤或隐藏我，按 Esc 关闭弹窗。',
     '在“我的列表”连接 AniList，即可同步所有观看状态列表与双向收藏。',
     '视频流来自第三方。建议使用 Brave 与 Adblock 享受清爽无弹窗体验。',
     '快去“设置 → 外观”里给我换上围巾、猫耳、耳机或贝雷帽吧！'
   ],
   hi: [
-    'हाय! मैं नागिसा कुबो हूँ — कोई एनीमे चुनें, प्ले दबाएं और मैं याद रखूंगी कि आप कहाँ रुके थे!',
+    'हाय! मैं {name} हूँ — कोई एनीमे चुनें, प्ले दबाएं और मैं याद रखूंगी कि आप कहाँ रुके थे!',
     'तुरंत खोजने के लिए S या / दबाएं, कार्ड्स के लिए तीर कुंजियाँ, और मुझे दिखाने के लिए K।',
     'अपनी सभी सूचियाँ और Favorites दो-तरफ़ा सिंक करने के लिए AniList कनेक्ट करें।',
     'बेहतर और विज्ञापन-मुक्त अनुभव के लिए Brave और Adblock का उपयोग करें।',
     'सेटिंग्स → दिखावट में जाकर मेरे स्कार्फ़, कैट इयर्स या हेडफ़ोन बदलें!'
   ],
   ar: [
-    'مرحبًا! أنا ناجيسا كوبو. اختر أنمي واضغط تشغيل وسأحفظ لك مكان توقفك دائمًا.',
+    'مرحبًا! أنا {name}. اختر أنمي واضغط تشغيل وسأحفظ لك مكان توقفك دائمًا.',
     'اضغط S أو / للبحث الفوري، والأسهم للتنقل، و K لإظهاري وإخفائي.',
     'اربط AniList في قائمتي لمزامنة قوائمك والمفضلة في الاتجاهين.',
     'البثوث من أطراف ثالثة. استخدم Brave و Adblock لتجربة خالية من الإعلانات.',
     'جرّب تغيير الوشاح أو أذني القطة أو سماعات الرأس في الإعدادات!'
   ],
   bn: [
-    'হাই! আমি নাগিসা কুবো — যেকোনো অ্যানিমে প্লে করুন, আপনি ঠিক কোথায় থেমেছিলেন আমি মনে রাখব!',
+    'হাই! আমি {name} — যেকোনো অ্যানিমে প্লে করুন, আপনি ঠিক কোথায় থেমেছিলেন আমি মনে রাখব!',
     'যেকোনো সময় খুঁজতে S বা / চাপুন, কার্ড ঘোরাতে তীর কী এবং আমাকে ডাকতে K চাপুন।',
     'সব তালিকা ও Favorites দুই-দিকে সিঙ্ক করতে আমার তালিকায় AniList যুক্ত করুন।',
     'অ্যাড-মুক্ত নিরাপদ অভিজ্ঞতার জন্য Brave ও Adblock ব্যবহার করুন।',
     'সেটিংস থেকে আমার স্কার্ফ, বিড়ালের কান বা হেডফোন কাস্টমাইজ করে দেখুন!'
   ],
   de: [
-    'Hi! Ich bin Nagisa Kubo. Such dir einen Anime aus — ich merke mir genau, wo du aufgehört hast.',
+    'Hi! Ich bin {name}. Such dir einen Anime aus — ich merke mir genau, wo du aufgehört hast.',
     'Drücke S oder / für die Schnellsuche, Pfeiltasten für Karten und K für mich.',
     'Verbinde AniList in Meine Liste für Zwei-Wege-Sync deiner Watchlists und Favoriten.',
     'Streams stammen von Drittanbietern. Nutze Brave und Adblock zum Schutz.',
     'Probiere meinen Schal, Katzenohren, Kopfhörer oder Barett unter Einstellungen!'
   ],
   ja: [
-    'やっほー、久保渚咲だよ！観たい作品を選んでね、どこまで観たかちゃんと覚えておくから。',
+    'やっほー、{name}だよ！観たい作品を選んでね、どこまで観たかちゃんと覚えておくから。',
     'S や / で即検索、矢印キーでカード移動、K キーでいつでも私を呼べるよ。',
     'マイリストで AniList を連携すると視聴リストとお気に入りが双方向同期されます。',
     '配信は外部ソースを利用しています。快適視聴のため Brave や広告ブロックを推奨します。',
     '設定の見た目タブからマフラーや猫耳、ヘッドホンに着せ替えできるよ！'
   ],
   ko: [
-    '안녕! 나는 쿠보 나기사야. 애니를 고르고 재생하면 멈춘 곳을 꼭 기억해 둘게.',
+    '안녕! 나는 {name}(이)야. 애니를 고르고 재생하면 멈춘 곳을 꼭 기억해 둘게.',
     'S 또는 / 로 검색하고 화살표 키로 이동, K 키로 나를 부르거나 숨길 수 있어.',
     '내 목록에서 AniList를 연결하면 시청 목록과 즐겨찾기가 양방향 동기화됩니다.',
     '스트림은 외부 제공처를 사용합니다. Brave와 광고 차단을 권장해요.',
     '설정에서 내 목도리, 고양이 귀, 헤드폰 액세서리를 바꿔보세요!'
   ],
   ru: [
-    'Привет! Я Нагиса Кубо. Выбирай аниме и жми Play — я точно запомню, где ты остановился.',
+    'Привет! Я {name}. Выбирай аниме и жми Play — я точно запомню, где ты остановился.',
     'Нажми S или / для поиска, стрелки для карточек и K чтобы позвать меня.',
     'Подключи AniList в «Моём списке» для двусторонней синхронизации списков и избранного.',
     'Видеопотоки идут от сторонних источников. Используйте Brave и Adblock для защиты.',
@@ -364,9 +364,11 @@ export function Mascot() {
   const [nickname, setNickname] = useState('');
   const companionMeta = getCompanionMeta(companionId);
 
+  const companionShortName = companionMeta.name.split(' ')[0] || companionMeta.name;
   const pageCtx = detectContext(pathname);
   const lines = useMemo(() => {
-    const base = LINES[locale] || LINES.en;
+    const rawBase = LINES[locale] || LINES.en;
+    const base = rawBase.map((line) => line.replace(/\{name\}/g, companionMeta.name));
     const personalizedBase = nickname
       ? [`${nickname} — ${base[0]}`, ...base.slice(1)]
       : base;
@@ -377,11 +379,11 @@ export function Mascot() {
     if (genreTip && ctxTip) return [genreTip, ctxTip, ...personalizedBase];
     if (genreTip) return [genreTip, ...personalizedBase];
     return ctxTip ? [ctxTip, ...personalizedBase] : personalizedBase;
-  }, [locale, pageCtx, animeGenres, nickname]);
+  }, [locale, pageCtx, animeGenres, nickname, companionMeta.name]);
 
   useEffect(() => {
     setIdx(0);
-  }, [pageCtx, animeGenres]);
+  }, [pageCtx, animeGenres, companionId]);
 
   useEffect(() => {
     const dev = localStorage.getItem('loft_device');
@@ -681,8 +683,8 @@ export function Mascot() {
                     type="button"
                     onClick={() => toggleHidden(true)}
                     className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-card hover:text-rose-400"
-                    aria-label={t('hideYuki')}
-                    title={t('hideYuki')}
+                    aria-label={t('hideYuki', { name: companionShortName })}
+                    title={t('hideYuki', { name: companionShortName })}
                   >
                     <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -690,7 +692,7 @@ export function Mascot() {
               </div>
 
               <motion.p
-                key={loading ? 'thinking' : `${pageCtx}-${idx % lines.length}`}
+                key={loading ? 'thinking' : `${companionId}-${pageCtx}-${idx % lines.length}`}
                 initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 3 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
@@ -756,10 +758,10 @@ export function Mascot() {
               </div>
 
               <p className="mt-2.5 border-t border-line/20 pt-2 text-[10.5px] font-medium leading-tight text-muted">
-                {t('shortcuts')}
+                {t('shortcuts', { name: companionShortName })}
               </p>
 
-              {/* Solid opaque speech bubble pointer arrow toward chibi Nagisa */}
+              {/* Solid opaque speech bubble pointer arrow toward active companion */}
               <span
                 aria-hidden="true"
                 className="absolute -bottom-2 end-9 h-4 w-4 rotate-45 border-b border-e border-line/40 bg-surface"
@@ -772,8 +774,8 @@ export function Mascot() {
           <button
             type="button"
             onClick={() => toggleHidden(false)}
-            aria-label={t('showYuki')}
-            title={t('showYuki')}
+            aria-label={t('showYuki', { name: companionShortName })}
+            title={t('showYuki', { name: companionShortName })}
             className="pointer-events-auto grid h-11 w-11 place-items-center rounded-xl border border-line/35 bg-surface text-accent-hi shadow-xl transition-transform hover:scale-105"
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />

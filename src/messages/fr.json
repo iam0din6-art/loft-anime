@@ -33,7 +33,9 @@
     "movies": "Films d’Anime",
     "top10": "Top 10 Mieux Notés",
     "upcoming": "Prochaine saison",
-    "classics": "Classiques Cultes"
+    "classics": "Classiques Cultes",
+    "trendingManga": "Mangas et Manhwas Populaires",
+    "featuredStudios": "Studios en Vedette"
   },
   "tagline": "Chaque saison, chaque histoire. Un Loft paisible pour tout regarder.",
   "footer": "Anime Loft est privé et à but non lucratif. Il n'héberge aucune vidéo ; les flux viennent de fournisseurs tiers et les données du catalogue d'AniList.",
@@ -154,7 +156,7 @@
     "sakura": "Sakura",
     "anilili": "Anilili",
     "animeflix": "Animeflix",
-    "yukiStyleLabel": "Accessoire de Nagisa Kubo",
+    "yukiStyleLabel": "Accessoire · {name}",
     "yukiStyles": {
       "classic": "Classique",
       "sweater": "Pull d’Hiver",
@@ -445,7 +447,18 @@
     "partyHostActive": "En direct · Hôte : {name}",
     "partyActiveUsers": "{count} dans la salle",
     "adultApiBadge": "API +18 intégrée",
-    "adultApiOpen": "JSON API +18"
+    "adultApiOpen": "JSON API +18",
+    "castToTv": "Diffuser sur TV",
+    "castTitle": "Diffuser sur TV (Cast / AirPlay)",
+    "castDesc": "Envoyez cet épisode vers Chromecast, Smart TV, Android TV ou Apple TV sur le même réseau Wi-Fi.",
+    "castStreamUrl": "Lien direct du flux (.m3u8 / .mp4)",
+    "castPageUrl": "Lien de l’épisode",
+    "castCopy": "Copier",
+    "castCopied": "Copié !",
+    "castShare": "Partager",
+    "castBrowserBtn": "Ouvrir le sélecteur TV / AirPlay",
+    "castTipChrome": "Dans Chrome ou Edge : ouvrez le menu du navigateur et cliquez sur « Diffuser… ».",
+    "castTipTvApp": "Sur Smart TV ou mobile : copiez le lien direct ci-dessus dans Web Video Caster ou VLC."
   },
   "sorts": {
     "popular": "Populaires",
@@ -485,7 +498,7 @@
     "retry": "Réessayer"
   },
   "onboarding": {
-    "title": "Salut, moi c'est Nagisa Kubo !",
+    "title": "Salut, moi c’est {name} !",
     "text": "Quel appareil utilisez-vous ? J'ajusterai la mise en page, la taille des cartes et le focus pour lui. Vous pourrez changer plus tard dans les Paramètres.",
     "pc": "Ordinateur",
     "pcSub": "Bureau / portable",
@@ -535,10 +548,10 @@
     "minimize": "Réduire",
     "recommend": "Recommander un anime",
     "thinking": "Analyse du catalogue…",
-    "shortcuts": "S / Chercher · Flèches Cartes · K Kubo · Esc Fermer",
+    "shortcuts": "S / Chercher · Flèches Cartes · K {name} · Esc Fermer",
     "nextTip": "Conseil suivant",
-    "hideYuki": "Masquer Kubo",
-    "showYuki": "Afficher Kubo",
+    "hideYuki": "Masquer {name}",
+    "showYuki": "Afficher {name}",
     "backToTop": "Haut de page",
     "cycleCompanion": "Changer de compagnon",
     "cycleAccessory": "Changer d’accessoire"
