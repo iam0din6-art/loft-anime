@@ -5,13 +5,29 @@ export interface ActivityEntry {
   title: string;
   cover: string;
   progressLabel: string;
+  unitNumber?: string | number;
+  unitLabel?: string;
   genres?: string[];
   at: number;
 }
 
+export type LogActivityInput = Omit<ActivityEntry, 'id' | 'at' | 'progressLabel'> & {
+  progressLabel?: string;
+  at?: number;
+};
+
 const ACTIVITY_KEY = 'loft_activity_log_v1';
 const GENRE_CACHE_KEY = 'loft_genre_tally_v1';
 const MAX_ACTIVITIES = 120;
+
+function buildProgressLabel(entry: LogActivityInput): string {
+  if (typeof entry.progressLabel === 'string' && entry.progressLabel.trim()) {
+    return entry.progressLabel.trim();
+  }
+  const unitStr = entry.unitNumber !== undefined && entry.unitNumber !== '' ? `Ch. ${entry.unitNumber}` : '';
+  const extra = entry.unitLabel ? ` — ${entry.unitLabel}` : '';
+  return `${unitStr}${extra}`.trim() || 'Reading';
+}
 
 export function loadActivityLog(): ActivityEntry[] {
   if (typeof window === 'undefined') return [];
@@ -35,28 +51,31 @@ export function loadActivityLog(): ActivityEntry[] {
   }
 }
 
-export function logActivity(entry: Omit<ActivityEntry, 'id' | 'at'> & { at?: number }) {
+export function logActivity(entry: LogActivityInput) {
   if (typeof window === 'undefined') return;
   const now = entry.at ?? Date.now();
+  const progressLabel = buildProgressLabel(entry);
   const prev = loadActivityLog();
+
   // Deduplicate same title & progress within 25 minutes so rapid saves don't flood diary
   const filtered = prev.filter(
     (item) =>
       !(
         item.mediaType === entry.mediaType &&
         item.mediaId === entry.mediaId &&
-        item.progressLabel === entry.progressLabel &&
+        item.progressLabel === progressLabel &&
         Math.abs(now - item.at) < 25 * 60_000
       )
   );
-  const next: ActivityEntry[] = [
-    {
-      ...entry,
-      id: `${entry.mediaType}:${entry.mediaId}:${now.toString(36)}`,
-      at: now
-    },
-    ...filtered
-  ].slice(0, MAX_ACTIVITIES);
+
+  const normalizedEntry: ActivityEntry = {
+    ...entry,
+    progressLabel,
+    id: `${entry.mediaType}:${entry.mediaId}:${now.toString(36)}`,
+    at: now
+  };
+
+  const next: ActivityEntry[] = [normalizedEntry, ...filtered].slice(0, MAX_ACTIVITIES);
 
   try {
     localStorage.setItem(ACTIVITY_KEY, JSON.stringify(next));
