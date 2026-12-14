@@ -57,7 +57,8 @@ function sortLangCodes(codes: Iterable<string>): string[] {
   });
 }
 
-export async function GET(req: NextRequest, { params }: { params: { id: string; ep: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string; ep: string }> }) {
+  const params = await props.params;
   const anilistId = Number(params.id);
   const ep = Number(params.ep);
 
@@ -76,7 +77,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
   const titleParam = (sp.get('title') || '').trim().slice(0, 160);
   const customEndpoint = (sp.get('endpoint') || '').trim();
   const customHentaiEndpoint = (sp.get('hentaiEndpoint') || '').trim();
-  const allowAdult = serverAdultEnabled();
+  const allowAdult = (await serverAdultEnabled());
   const skipProbes = sp.get('mode') === 'hls';
   const fresh = sp.get('fresh') === '1';
 
