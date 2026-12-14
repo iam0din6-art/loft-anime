@@ -2,16 +2,17 @@ import { cookies } from 'next/headers';
 
 export const ANILIST_API = 'https://graphql.anilist.co';
 
-function adultVar(): boolean | null {
+async function adultVar(): Promise<boolean | null> {
   try {
-    return cookies().get('loft_nsfw')?.value === '1' ? null : false;
+    const store = await cookies();
+    return store.get('loft_nsfw')?.value === '1' ? null : false;
   } catch {
     return false;
   }
 }
 
-export function serverAdultEnabled(): boolean {
-  return adultVar() === null;
+export async function serverAdultEnabled(): Promise<boolean> {
+  return (await adultVar()) === null;
 }
 
 export interface Media {
@@ -170,8 +171,8 @@ export async function queryAniList<T>(query: string, variables?: Record<string, 
 
 // When +18 is on we must OMIT the isAdult argument entirely — passing null
 // makes AniList return zero results.
-function adultClause(): string {
-  return adultVar() === false ? 'isAdult: false' : '';
+async function adultClause(): Promise<string> {
+  return (await adultVar()) === false ? 'isAdult: false' : '';
 }
 
 function currentSeason() {
@@ -186,7 +187,7 @@ function currentUtcDayKey(): string {
 
 export async function getHomeData(): Promise<HomeData> {
   const { season, year } = currentSeason();
-  const nsfw = adultVar() === null ? 'nsfw' : 'sfw';
+  const nsfw = (await adultVar()) === null ? 'nsfw' : 'sfw';
   const dayKey = currentUtcDayKey();
   const cacheKey = `home:${dayKey}:${nsfw}:${season}:${year}`;
   const { hit, fresh } = getCached<HomeData>(cacheKey);
@@ -201,7 +202,7 @@ export async function getHomeData(): Promise<HomeData> {
       movies?: { media?: Media[] };
       upcoming?: { media?: Media[] };
       classics?: { media?: Media[] };
-    }>(HOME_QUERY.replace(/__ADULT__/g, adultClause()), { season, year });
+    }>(HOME_QUERY.replace(/__ADULT__/g, (await adultClause())), { season, year });
 
     const data: HomeData = {
       trending: d.trending?.media ?? [],
@@ -438,7 +439,7 @@ function matchesLength(episodes: number | null, length: string | null): boolean 
 }
 
 export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
-  const clause = adultClause();
+  const clause = (await adultClause());
   const allowAdult = clause === '';
   const cleanFormat = vars.format && ALLOWED_ANIME_FORMATS.has(vars.format) ? vars.format : null;
   const cleanSeason = vars.season && ALLOWED_SEASONS.has(vars.season) ? vars.season : null;
@@ -743,7 +744,7 @@ const ALL_ANILIST_GENRES = [
 ];
 
 export async function getGenres(): Promise<string[]> {
-  const allowAdult = adultVar() !== false;
+  const allowAdult = (await adultVar()) !== false;
   return allowAdult ? ALL_ANILIST_GENRES : ALL_ANILIST_GENRES.filter((g) => g !== 'Hentai');
 }
 
@@ -758,7 +759,7 @@ const SEARCH_QUERY = `query($q: String) {
 export async function getSearch(q: string): Promise<Media[]> {
   const trimmed = q.trim();
   if (!trimmed) return [];
-  const clause = adultClause();
+  const clause = (await adultClause());
   const nsfw = clause ? 'sfw' : 'nsfw';
   const cacheKey = `search:${nsfw}:${trimmed.toLowerCase()}`;
   const { hit, fresh } = getCached<Media[]>(cacheKey);
@@ -963,7 +964,7 @@ const SCHEDULE_QUERY = `query($start: Int, $end: Int, $page: Int) {
 }`;
 
 export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
-  const allowAdult = adultVar() !== false;
+  const allowAdult = (await adultVar()) !== false;
   const nowSec = Math.floor(Date.now() / 1000);
   // Align window to 10-minute bucket so cache hits consistently
   const start = Math.floor(nowSec / 600) * 600 - 12 * 3600;
@@ -1037,7 +1038,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   hasNext: boolean;
   total: number;
 }> {
-  const clause = adultClause();
+  const clause = (await adultClause());
   const allowAdult = clause === '';
   if (!allowAdult && (vars.adultOnly || vars.genre === 'Hentai' || vars.tag)) {
     return { media: [], hasNext: false, total: 0 };
@@ -1229,7 +1230,7 @@ export interface MangaDetail extends MangaMedia {
 
 export async function getMangaDetail(id: number): Promise<MangaDetail | null> {
   if (!Number.isInteger(id) || id <= 0) return null;
-  const allowAdult = serverAdultEnabled();
+  const allowAdult = (await serverAdultEnabled());
   const cacheKey = `manga-detail-v2:${id}`;
   const { hit, fresh } = getCached<MangaDetail | null>(cacheKey);
   if (hit && fresh) {
@@ -1378,7 +1379,7 @@ function filterStaffAdult(staff: StaffPerson, allowAdult: boolean): StaffPerson 
 }
 export async function getStaffPerson(id: number): Promise<StaffPerson | null> {
   if (!Number.isInteger(id) || id <= 0) return null;
-  const allowAdult = serverAdultEnabled();
+  const allowAdult = (await serverAdultEnabled());
   const cacheKey = `staff-v1:${id}`;
   const { hit, fresh } = getCached<StaffPerson | null>(cacheKey);
   if (hit && fresh) return filterStaffAdult(hit, allowAdult);
