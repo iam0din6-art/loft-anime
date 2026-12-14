@@ -236,24 +236,76 @@ function patchBuildGradle(gradlePath, versionCode, versionName) {
   fs.writeFileSync(gradlePath, gradle);
 }
 
-function patchMainActivity(androidDir) {
+function patchMainActivity(androidDir, versionName, versionCode) {
   const javaPath = path.join(androidDir, 'app/src/main/java/app/animeloft/client/MainActivity.java');
   if (!fs.existsSync(javaPath)) return;
 
   const content = `package app.animeloft.client;
 
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private boolean detectTvDevice() {
+        try {
+            UiModeManager uiModeManager = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
+            return uiModeManager != null && uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public class LoftAndroidBridge {
+        private final boolean isTvDevice;
+
+        LoftAndroidBridge(boolean isTvDevice) {
+            this.isTvDevice = isTvDevice;
+        }
+
+        @JavascriptInterface
+        public String getVersionName() {
+            return ${JSON.stringify(String(versionName))};
+        }
+
+        @JavascriptInterface
+        public int getVersionCode() {
+            return ${Number(versionCode)};
+        }
+
+        @JavascriptInterface
+        public boolean isTv() {
+            return this.isTvDevice;
+        }
+
+        @JavascriptInterface
+        public void openUpdateUrl(final String rawUrl) {
+            if (rawUrl == null || !rawUrl.startsWith("https://")) return;
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(rawUrl));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                } catch (Exception ignored) {
+                }
+            });
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().getDecorView().setBackgroundColor(Color.parseColor("#050B14"));
+        final boolean isTv = detectTvDevice();
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
             webView.setBackgroundColor(Color.parseColor("#050B14"));
@@ -261,6 +313,11 @@ public class MainActivity extends BridgeActivity {
             settings.setMediaPlaybackRequiresUserGesture(false);
             settings.setDomStorageEnabled(true);
             settings.setDatabaseEnabled(true);
+            String curUa = settings.getUserAgentString();
+            if (curUa != null && !curUa.contains("AnimeLoftAndroid/")) {
+                settings.setUserAgentString(curUa + " AnimeLoftAndroid/${String(versionName)}/${Number(versionCode)}" + (isTv ? " AndroidTV" : ""));
+            }
+            webView.addJavascriptInterface(new LoftAndroidBridge(isTv), "LOFT_ANDROID");
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         }
     }
@@ -328,12 +385,12 @@ function patchAndroid() {
   }
 
   const twaCfg = readJson('twa-manifest.json');
-  const versionCode = Number(twaCfg.appVersionCode) || 20800;
-  const versionName = String(twaCfg.appVersionName || '2.8.0');
+  const versionCode = Number(twaCfg.appVersionCode) || 20900;
+  const versionName = String(twaCfg.appVersionName || '2.9.0');
 
   patchManifest(path.join(androidDir, 'app/src/main/AndroidManifest.xml'));
   patchBuildGradle(path.join(androidDir, 'app/build.gradle'), versionCode, versionName);
-  patchMainActivity(androidDir);
+  patchMainActivity(androidDir, versionName, versionCode);
   generateAndroidGraphics(androidDir);
 
   console.log(`[prepare-android-shell] Patched Android Mobile + Android TV Leanback shell (v${versionName} / ${versionCode})`);

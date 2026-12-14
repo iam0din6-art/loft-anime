@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   AudioLines,
+  Bookmark,
   Captions,
   Cast,
   Check,
@@ -14,6 +15,7 @@ import {
   ChevronRight,
   CloudUpload,
   Copy,
+  Download,
   ExternalLink,
   FastForward,
   HardDriveDownload,
@@ -25,13 +27,17 @@ import {
   Maximize,
   Minimize,
   MessageSquare,
+  Moon,
   MoreVertical,
   Play,
+  Repeat,
   RotateCw,
   Send,
   Server,
   Settings2,
   Share2,
+  Sparkles,
+  Timer,
   Tv,
   TvMinimalPlay,
   Upload,
@@ -42,6 +48,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { ADULT_EXTERNAL_SOURCES, DEFAULT_SERVERS, buildEmbedUrl } from '@/lib/servers';
 import { loadPersonalization } from '@/lib/personalization';
+import { logActivity, recordMediaGenres } from '@/lib/activity-log';
 import {
   type OfflinePlayableSource,
   createOfflinePlayableSource,
@@ -50,16 +57,26 @@ import {
 } from '@/lib/offline-episodes';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import {
+  type AudioBoostLevel,
   type AudioStreamTrack,
+  formatSubtitleDisplayLabel,
   getLangRegex,
   HlsVideoPlayer,
   type HlsSubtitleTrack,
   SITE_LANGUAGES,
-  type SubSize
+  type SleepTimerMode,
+  SUB_COLOR_HEX,
+  type SubBgOpacity,
+  type SubColor,
+  type SubFont,
+  type SubSize,
+  type VideoFilterPreset,
+  type VideoFitMode
 } from './hls-player';
 import { AdblockTip } from './adblock-tip';
 import { CoverImage } from './cover-image';
 import { OfflineDownloadModal } from './offline-download-modal';
+import { QrCodeBox } from './qr-code-box';
 
 export interface PlayerAnime {
   id: number;
@@ -68,12 +85,77 @@ export interface PlayerAnime {
   cover: string;
   format?: string | null;
   isAdult?: boolean;
+  genres?: string[];
 }
 
 export interface PlayerEpisodeMeta {
   title: string | null;
   thumbnail: string | null;
   length: number | null;
+}
+
+interface AnimePerPref {
+  audio?: 'sub' | 'dub';
+  dubLang?: string;
+  subLang?: string;
+  speed?: number;
+}
+
+interface SceneBookmark {
+  id: string;
+  time: number;
+  label: string;
+}
+
+const ANIME_PREFS_KEY = 'loft_anime_prefs_v1';
+const SCENE_BOOKMARKS_KEY = 'loft_scene_bookmarks_v1';
+
+function readAnimePref(animeId: number): AnimePerPref {
+  try {
+    const raw = localStorage.getItem(ANIME_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, AnimePerPref>;
+    return parsed?.[String(animeId)] || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAnimePref(animeId: number, patch: AnimePerPref): void {
+  try {
+    const raw = localStorage.getItem(ANIME_PREFS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, AnimePerPref>) : {};
+    const key = String(animeId);
+    parsed[key] = { ...(parsed[key] || {}), ...patch };
+    localStorage.setItem(ANIME_PREFS_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function readSceneBookmarks(animeId: number, epNum: number): SceneBookmark[] {
+  try {
+    const raw = localStorage.getItem(SCENE_BOOKMARKS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Record<string, SceneBookmark[]>;
+    const list = parsed?.[`${animeId}:${epNum}`];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeSceneBookmarks(animeId: number, epNum: number, list: SceneBookmark[]): void {
+  try {
+    const raw = localStorage.getItem(SCENE_BOOKMARKS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, SceneBookmark[]>) : {};
+    const key = `${animeId}:${epNum}`;
+    if (list.length === 0) delete parsed[key];
+    else parsed[key] = list.slice(0, 24);
+    localStorage.setItem(SCENE_BOOKMARKS_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore quota errors
+  }
 }
 
 interface ResolvedServerInfo {
@@ -241,6 +323,20 @@ export function Player({
   const [hlsQuality, setHlsQuality] = useState('highest');
   const [hlsSpeed, setHlsSpeed] = useState(1);
   const [subSize, setSubSize] = useState<SubSize>('md');
+  const [subOffset, setSubOffset] = useState(0);
+  const [secondarySubUrl, setSecondarySubUrl] = useState('');
+  const [subColor, setSubColor] = useState<SubColor>('white');
+  const [subFont, setSubFont] = useState<SubFont>('sans');
+  const [subBgOpacity, setSubBgOpacity] = useState<SubBgOpacity>('auto');
+  const [videoFilter, setVideoFilter] = useState<VideoFilterPreset>('normal');
+  const [videoFit, setVideoFit] = useState<VideoFitMode>('contain');
+  const [audioBoost, setAudioBoost] = useState<AudioBoostLevel>(1);
+  const [nightMode, setNightMode] = useState(false);
+  const [sleepTimer, setSleepTimer] = useState<SleepTimerMode>('off');
+  const [loopState, setLoopState] = useState<{ loopA: number | null; loopB: number | null }>({
+    loopA: null,
+    loopB: null
+  });
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
   const [autoSyncDub, setAutoSyncDub] = useState(true);
@@ -257,6 +353,7 @@ export function Player({
   const [showManualHlsForm, setShowManualHlsForm] = useState(false);
   const [streamRefreshNonce, setStreamRefreshNonce] = useState(0);
   const autoSyncedEpRef = useRef<Set<number>>(new Set());
+  const prefetchedNextRef = useRef<Map<string, Promise<Record<string, unknown> | null>>>(new Map());
   const hostTokenRef = useRef<string>('');
   const pidRef = useRef<string>('');
   const playbackRef = useRef<{ time: number; playing: boolean; updatedAt: number }>({
@@ -264,7 +361,43 @@ export function Player({
     playing: false,
     updatedAt: 0
   });
+  const liveTimeRef = useRef<{ ep: number; time: number }>({ ep, time: 0 });
   const serverMenuRef = useRef<HTMLDivElement>(null);
+  const loggedWatchRef = useRef<Set<string>>(new Set());
+  const [sceneBookmarks, setSceneBookmarks] = useState<SceneBookmark[]>([]);
+
+  useEffect(() => {
+    setSceneBookmarks(readSceneBookmarks(anime.id, ep));
+  }, [anime.id, ep]);
+
+  const addSceneBookmark = useCallback(
+    (timeSec: number, customLabel?: string) => {
+      const cleanSec = Math.max(0, Math.round(timeSec));
+      const nextItem: SceneBookmark = {
+        id: `${cleanSec}_${Date.now().toString(36)}`,
+        time: cleanSec,
+        label: (customLabel || '').trim() || `${t('sceneTag')} ${fmtSec(cleanSec)}`
+      };
+      setSceneBookmarks((prev) => {
+        const deduped = prev.filter((b) => Math.abs(b.time - cleanSec) > 2);
+        const updated = [...deduped, nextItem].sort((a, b) => a.time - b.time);
+        writeSceneBookmarks(anime.id, ep, updated);
+        return updated;
+      });
+    },
+    [anime.id, ep, t]
+  );
+
+  const removeSceneBookmark = useCallback(
+    (id: string) => {
+      setSceneBookmarks((prev) => {
+        const updated = prev.filter((b) => b.id !== id);
+        writeSceneBookmarks(anime.id, ep, updated);
+        return updated;
+      });
+    },
+    [anime.id, ep]
+  );
 
   const playableDubCodes = useMemo(() => {
     const found = new Set<string>();
@@ -309,6 +442,10 @@ export function Player({
 
   const applyHlsPreset = useCallback(
     (preset: 1 | 2 | 3 | 4) => {
+      const curTime = videoStageRef.current?.querySelector('video')?.currentTime;
+      if (typeof curTime === 'number' && Number.isFinite(curTime) && curTime > 1) {
+        liveTimeRef.current = { ep, time: curTime };
+      }
       setOfflineMode(false);
       setCustomStreamUrl('');
       setManualOverride(false);
@@ -333,6 +470,7 @@ export function Player({
         setAutoSyncSubs(false);
         localStorage.setItem('loft_audio', 'dub');
         localStorage.setItem('loft_auto_sync_dub', '1');
+        writeAnimePref(anime.id, { audio: 'dub' });
         window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
       } else if (preset === 1) {
         setHlsPreset(1);
@@ -341,12 +479,14 @@ export function Player({
         setAutoSyncSubs(true);
         localStorage.setItem('loft_audio', 'sub');
         localStorage.setItem('loft_auto_sync_subs', '1');
+        writeAnimePref(anime.id, { audio: 'sub' });
         window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
       } else if (preset === 3) {
         setHlsPreset(3);
         setHlsSourceIdx(hlsRawSources.length > 1 ? 1 : 0);
         setAudio('sub');
         localStorage.setItem('loft_audio', 'sub');
+        writeAnimePref(anime.id, { audio: 'sub' });
         if (autoSyncSubs) {
           window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
         }
@@ -355,12 +495,13 @@ export function Player({
         setHlsSourceIdx(hlsRawSources.length > 2 ? 2 : hlsRawSources.length > 1 ? 1 : 0);
         setAudio('sub');
         localStorage.setItem('loft_audio', 'sub');
+        writeAnimePref(anime.id, { audio: 'sub' });
         if (autoSyncSubs) {
           window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
         }
       }
     },
-    [audioAvailability, autoSyncSubs, hlsDubSources.length, hlsRawSources.length, preferredSubLang]
+    [anime.id, audioAvailability, autoSyncSubs, ep, hlsDubSources.length, hlsRawSources.length, preferredSubLang]
   );
 
   const selectDubLanguage = useCallback(
@@ -369,6 +510,7 @@ export function Player({
       if (!iso || iso === 'ja') return;
       setSelectedDubLang(iso);
       localStorage.setItem('loft_pref_dub_lang', iso);
+      writeAnimePref(anime.id, { audio: 'dub', dubLang: iso });
       setHlsSourceIdx(0);
       if (engine === 'hls') {
         applyHlsPreset(2);
@@ -378,7 +520,7 @@ export function Player({
         localStorage.setItem('loft_audio', 'dub');
       }
     },
-    [applyHlsPreset, engine]
+    [anime.id, applyHlsPreset, engine]
   );
 
   useEffect(() => {
@@ -535,6 +677,10 @@ export function Player({
   }, [token, ep, anime.id, syncAniListProgress]);
 
   const handleHlsStreamError = useCallback(() => {
+    const curTime = videoStageRef.current?.querySelector('video')?.currentTime;
+    if (typeof curTime === 'number' && Number.isFinite(curTime) && curTime > 1) {
+      liveTimeRef.current = { ep, time: curTime };
+    }
     if (customStreamUrl) {
       setCustomStreamUrl('');
       return;
@@ -544,7 +690,7 @@ export function Player({
     } else if (auto) {
       setEngine('embed');
     }
-  }, [customStreamUrl, hlsSourceIdx, activePresetPool.length, auto]);
+  }, [customStreamUrl, ep, hlsSourceIdx, activePresetPool.length, auto]);
 
   useEffect(() => {
     let active = true;
@@ -607,6 +753,11 @@ export function Player({
     return c && c.ep === ep && typeof c.time === 'number' ? c.time : 0;
   }, [continueMap, anime.id, ep]);
 
+  const effectiveResumeTime =
+    liveTimeRef.current.ep === ep && liveTimeRef.current.time > 1
+      ? liveTimeRef.current.time
+      : savedContinueTime;
+
   const EP_CHUNK = 50;
   const epChunks = useMemo(() => {
     if (unknownEpisodes || total <= EP_CHUNK) return [];
@@ -662,9 +813,10 @@ export function Player({
   }, [serverId]);
 
   useEffect(() => {
+    const animePref = readAnimePref(anime.id);
     const def = localStorage.getItem('loft_default_server');
     if (def && DEFAULT_SERVERS.some((s) => s.id === def)) setServerId(def);
-    const savedAudio = localStorage.getItem('loft_audio');
+    const savedAudio = animePref.audio || localStorage.getItem('loft_audio');
     if (savedAudio === 'dub' || savedAudio === 'sub') setAudio(savedAudio);
     const savedAuto = localStorage.getItem('loft_auto_switch');
     if (savedAuto === '0') setAuto(false);
@@ -675,12 +827,31 @@ export function Player({
     else setEngine('hls');
     const savedQ = localStorage.getItem('loft_hls_quality');
     if (savedQ) setHlsQuality(savedQ);
-    const savedSpd = Number(localStorage.getItem('loft_hls_speed'));
+    const savedSpd = animePref.speed ?? Number(localStorage.getItem('loft_hls_speed'));
     if (savedSpd >= 0.5 && savedSpd <= 2) setHlsSpeed(savedSpd);
     const savedSubSize = localStorage.getItem('loft_sub_size');
     if (savedSubSize === 'sm' || savedSubSize === 'md' || savedSubSize === 'lg' || savedSubSize === 'xl') {
       setSubSize(savedSubSize);
     }
+    const savedSubColor = localStorage.getItem('loft_sub_color');
+    if (savedSubColor === 'white' || savedSubColor === 'yellow' || savedSubColor === 'cyan') setSubColor(savedSubColor);
+    const savedSubFont = localStorage.getItem('loft_sub_font');
+    if (savedSubFont === 'sans' || savedSubFont === 'rounded' || savedSubFont === 'serif' || savedSubFont === 'mono') {
+      setSubFont(savedSubFont);
+    }
+    const savedSubBg = localStorage.getItem('loft_sub_bg');
+    if (savedSubBg === 'auto' || savedSubBg === '0' || savedSubBg === '45' || savedSubBg === '75' || savedSubBg === '95') {
+      setSubBgOpacity(savedSubBg);
+    }
+    const savedFilter = localStorage.getItem('loft_video_filter');
+    if (savedFilter === 'normal' || savedFilter === 'vivid' || savedFilter === 'warm' || savedFilter === 'bright' || savedFilter === 'sharp') {
+      setVideoFilter(savedFilter);
+    }
+    const savedBoost = Number(localStorage.getItem('loft_audio_boost'));
+    if (savedBoost === 1 || savedBoost === 1.25 || savedBoost === 1.5) setAudioBoost(savedBoost);
+    setNightMode(localStorage.getItem('loft_audio_night') === '1');
+    const savedFit = localStorage.getItem('loft_video_fit');
+    if (savedFit === 'contain' || savedFit === 'cover' || savedFit === 'fill') setVideoFit(savedFit);
     const savedSkip = localStorage.getItem('loft_aniskip');
     if (savedSkip === 'off' || savedSkip === 'button' || savedSkip === 'auto') setAniSkipMode(savedSkip);
     const syncSubs = localStorage.getItem('loft_auto_sync_subs') !== '0';
@@ -688,9 +859,9 @@ export function Player({
     const syncDub = localStorage.getItem('loft_auto_sync_dub') !== '0';
     setAutoSyncDub(syncDub);
     setWatchPartyEnabled(localStorage.getItem('loft_watch_party_enabled') !== '0');
-    const customSub = localStorage.getItem('loft_pref_sub_lang');
-    setPreferredSubLang(syncSubs ? locale : customSub || locale);
-    const savedDubPref = (localStorage.getItem('loft_pref_dub_lang') || '').trim().toLowerCase();
+    const customSub = animePref.subLang || localStorage.getItem('loft_pref_sub_lang');
+    setPreferredSubLang(animePref.subLang ? animePref.subLang : syncSubs ? locale : customSub || locale);
+    const savedDubPref = (animePref.dubLang || localStorage.getItem('loft_pref_dub_lang') || '').trim().toLowerCase();
     if (savedDubPref && savedDubPref !== 'auto' && savedDubPref !== 'ja') {
       setSelectedDubLang(savedDubPref);
     } else if (locale === 'pt' || locale === 'en' || locale === 'it' || locale === 'es' || locale === 'fr' || locale === 'de') {
@@ -731,9 +902,44 @@ export function Player({
       const next = (e as CustomEvent<SubSize>).detail;
       if (next === 'sm' || next === 'md' || next === 'lg' || next === 'xl') setSubSize(next);
     }
+    function onSubOffsetSync(e: Event) {
+      const val = (e as CustomEvent<number>).detail;
+      if (typeof val === 'number' && Number.isFinite(val)) setSubOffset(val);
+    }
+    function onFitSync(e: Event) {
+      const val = (e as CustomEvent<VideoFitMode>).detail;
+      if (val === 'contain' || val === 'cover' || val === 'fill') setVideoFit(val);
+    }
+    function onSleepSync(e: Event) {
+      const val = (e as CustomEvent<SleepTimerMode>).detail;
+      if (val) setSleepTimer(val);
+    }
+    function onLoopSync(e: Event) {
+      const d = (e as CustomEvent<{ loopA: number | null; loopB: number | null }>).detail;
+      if (d) setLoopState(d);
+    }
+    function onHlsSpeedSync(e: Event) {
+      const val = (e as CustomEvent<number>).detail;
+      if (typeof val === 'number' && val >= 0.5 && val <= 2) {
+        setHlsSpeed(val);
+        writeAnimePref(anime.id, { speed: val });
+      }
+    }
     window.addEventListener('loft:sub-size', onExternalSubSize);
-    return () => window.removeEventListener('loft:sub-size', onExternalSubSize);
-  }, [locale]);
+    window.addEventListener('loft:sub-offset-sync', onSubOffsetSync);
+    window.addEventListener('loft:hls-video-fit-sync', onFitSync);
+    window.addEventListener('loft:hls-sleep-sync', onSleepSync);
+    window.addEventListener('loft:hls-loop-sync', onLoopSync);
+    window.addEventListener('loft:hls-speed-sync', onHlsSpeedSync);
+    return () => {
+      window.removeEventListener('loft:sub-size', onExternalSubSize);
+      window.removeEventListener('loft:sub-offset-sync', onSubOffsetSync);
+      window.removeEventListener('loft:hls-video-fit-sync', onFitSync);
+      window.removeEventListener('loft:hls-sleep-sync', onSleepSync);
+      window.removeEventListener('loft:hls-loop-sync', onLoopSync);
+      window.removeEventListener('loft:hls-speed-sync', onHlsSpeedSync);
+    };
+  }, [locale, anime.id]);
 
   const sendPartyLeave = useCallback((room: string, asHost: boolean) => {
     if (!room) return;
@@ -925,7 +1131,7 @@ export function Player({
   const activeEpTitle = episodeMeta[ep]?.title || episodeTitles?.[ep] || null;
   const activeOpInterval = useMemo(() => skipIntervals.find((s) => s.type === 'op') || null, [skipIntervals]);
 
-  // Save continue-watching in local library
+  // Save continue-watching in local library & activity diary
   useEffect(() => {
     saveContinue({
       id: anime.id,
@@ -934,7 +1140,22 @@ export function Player({
       ep,
       updated: Date.now()
     });
-  }, [anime.id, anime.title, anime.cover, ep, saveContinue]);
+    const sessionKey = `${anime.id}:${ep}`;
+    if (!loggedWatchRef.current.has(sessionKey)) {
+      loggedWatchRef.current.add(sessionKey);
+      logActivity({
+        mediaType: 'anime',
+        mediaId: anime.id,
+        title: anime.title,
+        cover: anime.cover,
+        unitNumber: ep,
+        unitLabel: activeEpTitle || undefined
+      });
+      if (anime.genres?.length) {
+        recordMediaGenres(anime.genres);
+      }
+    }
+  }, [anime.id, anime.title, anime.cover, anime.genres, ep, activeEpTitle, saveContinue]);
 
   // Live Discord Rich Presence while watching
   useEffect(() => {
@@ -951,12 +1172,13 @@ export function Player({
     });
   }, [rpcEnabled, anime.id, anime.title, anime.cover, ep, audio, total, unknownEpisodes, t, updatePresence]);
 
-  // Restore user's preferred audio mode cleanly on episode change so each episode can check Dub support fresh
+  // Restore user's preferred audio mode cleanly on episode change (respecting per-anime override)
   useEffect(() => {
     setDubFallbackNotice(false);
     setSubNoticeDismissed(false);
     setAudioAvailability(null);
-    const savedAudio = localStorage.getItem('loft_audio');
+    const animePref = readAnimePref(anime.id);
+    const savedAudio = animePref.audio || localStorage.getItem('loft_audio');
     if (savedAudio === 'dub') {
       setAudio('dub');
       setHlsPreset(2);
@@ -964,6 +1186,9 @@ export function Player({
     } else {
       setAudio('sub');
       setHlsPreset((cur) => (cur === 2 ? 1 : cur));
+    }
+    if (animePref.dubLang) {
+      setSelectedDubLang(animePref.dubLang);
     }
   }, [anime.id, ep]);
 
@@ -994,9 +1219,14 @@ export function Player({
     setHlsDubSources([]);
     setHlsSourceIdx(0);
     setCustomStreamUrl('');
+    setSubOffset(0);
+    setSecondarySubUrl('');
 
-    fetch(`/api/v1/stream/${anime.id}/${ep}?${params.toString()}`)
-      .then((r) => (r.ok ? r.json() : null))
+    const reqUrl = `/api/v1/stream/${anime.id}/${ep}?${params.toString()}`;
+    const cachedPrefetch = streamRefreshNonce === 0 ? prefetchedNextRef.current.get(reqUrl) : undefined;
+    if (cachedPrefetch) prefetchedNextRef.current.delete(reqUrl);
+
+    (cachedPrefetch ?? fetch(reqUrl).then((r) => (r.ok ? r.json() : null)))
       .then(
         (
           d: {
@@ -1235,13 +1465,22 @@ export function Player({
   }, []);
 
   useEffect(() => {
+    function closeAllModals() {
+      setShowSettings(false);
+      setShowServerMenu(false);
+      setShowCastModal(false);
+      setShowPartyModal(false);
+      setShowDownloadModal(false);
+      setEpMenuOpen(null);
+      setLightsOff(false);
+    }
+    function onGamepadEp(e: Event) {
+      const delta = (e as CustomEvent<number>).detail;
+      if (delta === 1 || delta === -1) go(delta);
+    }
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        setShowSettings(false);
-        setShowServerMenu(false);
-        setShowCastModal(false);
-        setEpMenuOpen(null);
-        setLightsOff(false);
+        closeAllModals();
         return;
       }
       const tag = (e.target as HTMLElement)?.tagName;
@@ -1260,11 +1499,18 @@ export function Player({
       else if (e.key.toLowerCase() === 'p') go(-1);
       else if (e.key.toLowerCase() === 'f') toggleFullscreen();
       else if (e.key.toLowerCase() === 'r') setReloadNonce((n) => n + 1);
-      else if (e.key.toLowerCase() === 's') setShowSettings((v) => !v);
-      else if (e.key.toLowerCase() === 'l') setLightsOff((v) => !v);
+      else if (e.key.toLowerCase() === 's' && !e.defaultPrevented && engine === 'embed' && !offlineMode) {
+        setShowSettings((v) => !v);
+      } else if (e.key.toLowerCase() === 'l') setLightsOff((v) => !v);
     }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('loft:escape', closeAllModals);
+    window.addEventListener('loft:gamepad-ep', onGamepadEp);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('loft:escape', closeAllModals);
+      window.removeEventListener('loft:gamepad-ep', onGamepadEp);
+    };
   }, [go, toggleFullscreen, engine, offlineMode]);
 
   function reload() {
@@ -1643,7 +1889,7 @@ export function Player({
                 aniSkipMode={aniSkipMode}
                 defaultQuality={hlsQuality}
                 defaultSpeed={hlsSpeed}
-                initialTime={savedContinueTime}
+                initialTime={effectiveResumeTime}
                 preferredLang={preferredSubLang}
                 autoSyncSubs={autoSyncSubs}
                 autoSyncDub={autoSyncDub}
@@ -1661,8 +1907,10 @@ export function Player({
                 onSelectSubLang={(lang) => {
                   setPreferredSubLang(lang);
                   localStorage.setItem('loft_pref_sub_lang', lang);
+                  writeAnimePref(anime.id, { subLang: lang });
                 }}
                 onProgress={(time, dur) => {
+                  liveTimeRef.current = { ep, time };
                   saveContinue({
                     id: anime.id,
                     title: anime.title,
@@ -1675,6 +1923,8 @@ export function Player({
                 }}
                 onPlaybackSync={pushPlaybackToParty}
                 dubInitials={dubInitials}
+                sceneBookmarks={sceneBookmarks}
+                onQuickBookmark={(sec) => addSceneBookmark(sec)}
                 onRequestCast={handleRequestCast}
                 labels={{
                   quality: t('quality'),
@@ -1683,6 +1933,19 @@ export function Player({
                   subtitles: t('subtitles'),
                   subtitlesOff: t('subtitlesOff'),
                   subSize: t('subSize'),
+                  subSigns: t('subSignsToggle'),
+                  subSync: t('subSync'),
+                  subDual: t('subDual'),
+                  subDualOff: t('subDualOff'),
+                  downloadSub: t('downloadVtt'),
+                  nightMode: t('nightMode'),
+                  audioBoost: t('audioBoost'),
+                  picturePreset: t('picturePreset'),
+                  fitMode: t('fitMode'),
+                  sleepTimer: t('sleepTimer'),
+                  loopScene: t('loopScene'),
+                  postCredits: t('postCredits'),
+                  skipToPostCredits: t('skipToPostCredits'),
                   skipIntro: t('skipIntro'),
                   skipIntroFallback: t('skipIntroFallback'),
                   skipOutro: t('skipOutro'),
@@ -1698,7 +1961,11 @@ export function Player({
                   cast: t('castToTv'),
                   pip: t('pip'),
                   fullscreen: t('fullscreen'),
-                  streamError: t('hlsError')
+                  streamError: t('hlsError'),
+                  touchLock: t('touchLock'),
+                  touchUnlockHint: t('touchUnlockHint'),
+                  bookmarkScene: t('bookmarkScene'),
+                  nextEpCountdown: t('nextEpCountdown')
                 }}
                 onEnded={() => {
                   if (autoNext) setEp((e) => Math.min(maxEp, e + 1));
@@ -1716,7 +1983,7 @@ export function Player({
                   aniSkipMode={aniSkipMode}
                   defaultQuality={hlsQuality}
                   defaultSpeed={hlsSpeed}
-                  initialTime={savedContinueTime}
+                  initialTime={effectiveResumeTime}
                   preferredLang={preferredSubLang}
                   autoSyncSubs={autoSyncSubs}
                   autoSyncDub={autoSyncDub}
@@ -1735,6 +2002,10 @@ export function Player({
                   dubInitials={dubInitials}
                   mp4QualityOptions={mp4QualityOptions}
                   onSelectMp4Quality={(selectedUrl) => {
+                    const curTime = videoStageRef.current?.querySelector('video')?.currentTime;
+                    if (typeof curTime === 'number' && Number.isFinite(curTime) && curTime > 1) {
+                      liveTimeRef.current = { ep, time: curTime };
+                    }
                     const idx = activePresetPool.findIndex((s) => s.url === selectedUrl);
                     if (idx >= 0) setHlsSourceIdx(idx);
                   }}
@@ -1746,7 +2017,10 @@ export function Player({
                   onSelectSubLang={(lang) => {
                     setPreferredSubLang(lang);
                     localStorage.setItem('loft_pref_sub_lang', lang);
+                    writeAnimePref(anime.id, { subLang: lang });
                   }}
+                  sceneBookmarks={sceneBookmarks}
+                  onQuickBookmark={(sec) => addSceneBookmark(sec)}
                   labels={{
                     quality: t('quality'),
                     speed: t('speed'),
@@ -1754,6 +2028,19 @@ export function Player({
                     subtitles: t('subtitles'),
                     subtitlesOff: t('subtitlesOff'),
                     subSize: t('subSize'),
+                    subSigns: t('subSignsToggle'),
+                    subSync: t('subSync'),
+                    subDual: t('subDual'),
+                    subDualOff: t('subDualOff'),
+                    downloadSub: t('downloadVtt'),
+                    nightMode: t('nightMode'),
+                    audioBoost: t('audioBoost'),
+                    picturePreset: t('picturePreset'),
+                    fitMode: t('fitMode'),
+                    sleepTimer: t('sleepTimer'),
+                    loopScene: t('loopScene'),
+                    postCredits: t('postCredits'),
+                    skipToPostCredits: t('skipToPostCredits'),
                     skipIntro: t('skipIntro'),
                     skipIntroFallback: t('skipIntroFallback'),
                     skipOutro: t('skipOutro'),
@@ -1769,9 +2056,14 @@ export function Player({
                     cast: t('castToTv'),
                     pip: t('pip'),
                     fullscreen: t('fullscreen'),
-                    streamError: t('hlsError')
+                    streamError: t('hlsError'),
+                    touchLock: t('touchLock'),
+                    touchUnlockHint: t('touchUnlockHint'),
+                    bookmarkScene: t('bookmarkScene'),
+                    nextEpCountdown: t('nextEpCountdown')
                   }}
                   onProgress={(time, dur) => {
+                    liveTimeRef.current = { ep, time };
                     saveContinue({
                       id: anime.id,
                       title: anime.title,
@@ -1781,6 +2073,40 @@ export function Player({
                       duration: dur,
                       updated: Date.now()
                     });
+                    if (hasNextEp && dur > 60 && (time / dur >= 0.72 || dur - time <= 180)) {
+                      const customEndpoint = (localStorage.getItem('loft_hls_api') || '').trim();
+                      const customHentaiEndpoint = anime.isAdult ? (localStorage.getItem('loft_hentai_api') || '').trim() : '';
+                      const storedDubPref = (localStorage.getItem('loft_pref_dub_lang') || '').trim().toLowerCase();
+                      const resolvedDubLang =
+                        storedDubPref && storedDubPref !== 'auto' && storedDubPref !== 'ja' ? storedDubPref : locale;
+                      const p = new URLSearchParams({
+                        audio,
+                        lang: locale,
+                        dubLang: resolvedDubLang,
+                        title: anime.title,
+                        mode: 'all'
+                      });
+                      if (anime.format) p.set('format', anime.format);
+                      if (customEndpoint) p.set('endpoint', customEndpoint);
+                      if (customHentaiEndpoint) p.set('hentaiEndpoint', customHentaiEndpoint);
+                      const nextReqUrl = `/api/v1/stream/${anime.id}/${ep + 1}?${p.toString()}`;
+                      if (!prefetchedNextRef.current.has(nextReqUrl)) {
+                        const promise = fetch(nextReqUrl)
+                          .then((r) => (r.ok ? r.json() : null))
+                          .then((nextData) => {
+                            const tracks = [
+                              ...(Array.isArray(nextData?.hls?.tracks) ? nextData.hls.tracks : []),
+                              ...(Array.isArray(nextData?.subtitles) ? nextData.subtitles : [])
+                            ] as HlsSubtitleTrack[];
+                            const rx = getLangRegex(preferredSubLang);
+                            const prefTr = tracks.find((tr) => rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false));
+                            if (prefTr?.url) fetch(prefTr.url).catch(() => {});
+                            return nextData as Record<string, unknown> | null;
+                          })
+                          .catch(() => null);
+                        prefetchedNextRef.current.set(nextReqUrl, promise);
+                      }
+                    }
                   }}
                   onEnded={() => {
                     if (autoNext) setEp((e) => Math.min(maxEp, e + 1));
@@ -2438,10 +2764,132 @@ export function Player({
 
                   {subLoading && <span className="ms-1 text-[11px] text-muted">{t('searchingSubs')}</span>}
                 </div>
+
+                {/* Subtitle Sync Offset, Dual Study Subtitles, Color/Font/Opacity & VTT Download */}
+                {engine === 'hls' && combinedTracks.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-line/15 pt-2.5">
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-line/20 bg-surface p-0.5">
+                      <span className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted">
+                        {t('subSync')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-sub-offset', { detail: { delta: -0.5 } }))}
+                        className="min-h-[30px] rounded-lg px-2 font-mono text-[11px] font-bold text-text hover:bg-raised"
+                      >
+                        -0.5s
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-sub-offset', { detail: { reset: true } }))}
+                        className="min-h-[30px] rounded-lg px-2 font-mono text-[11px] font-bold text-accent-hi hover:bg-raised"
+                      >
+                        {subOffset === 0 ? '0.0s' : `${subOffset > 0 ? '+' : ''}${subOffset.toFixed(1)}s`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-sub-offset', { detail: { delta: 0.5 } }))}
+                        className="min-h-[30px] rounded-lg px-2 font-mono text-[11px] font-bold text-text hover:bg-raised"
+                      >
+                        +0.5s
+                      </button>
+                    </div>
+
+                    {combinedTracks.length > 1 && (
+                      <select
+                        value={secondarySubUrl}
+                        aria-label={t('subDual')}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSecondarySubUrl(val);
+                          if (!val) {
+                            window.dispatchEvent(new CustomEvent('loft:hls-select-secondary-track', { detail: { off: true } }));
+                          } else {
+                            window.dispatchEvent(new CustomEvent('loft:hls-select-secondary-track', { detail: { url: val } }));
+                          }
+                        }}
+                        className="loft-select min-h-[34px] rounded-xl border border-line/20 bg-surface py-1 ps-2.5 text-[11px] font-semibold text-text outline-none"
+                      >
+                        <option value="" className="bg-surface text-text">
+                          {t('subDual')}: {t('subDualOff')}
+                        </option>
+                        {combinedTracks.map((tr, i) => (
+                          <option key={`${tr.url}-sec-${i}`} value={tr.url} className="bg-surface text-text">
+                            {formatSubtitleDisplayLabel(tr.label, tr.lang)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-line/20 bg-surface p-0.5">
+                      {(['white', 'yellow', 'cyan'] as const).map((clr) => (
+                        <button
+                          key={clr}
+                          type="button"
+                          onClick={() => {
+                            setSubColor(clr);
+                            localStorage.setItem('loft_sub_color', clr);
+                            window.dispatchEvent(new CustomEvent('loft:sub-style-ext', { detail: { color: clr } }));
+                          }}
+                          aria-label={clr}
+                          className={`grid h-7 w-7 place-items-center rounded-lg transition-colors ${
+                            subColor === clr ? 'bg-accent/25 ring-1 ring-accent-hi' : 'hover:bg-raised'
+                          }`}
+                        >
+                          <span className="h-3 w-3 rounded-full border border-white/30" style={{ backgroundColor: SUB_COLOR_HEX[clr] }} />
+                        </button>
+                      ))}
+                    </div>
+
+                    <select
+                      value={subFont}
+                      aria-label={t('subFont')}
+                      onChange={(e) => {
+                        const next = e.target.value as SubFont;
+                        setSubFont(next);
+                        localStorage.setItem('loft_sub_font', next);
+                        window.dispatchEvent(new CustomEvent('loft:sub-style-ext', { detail: { font: next } }));
+                      }}
+                      className="loft-select min-h-[34px] rounded-xl border border-line/20 bg-surface py-1 ps-2.5 text-[11px] font-semibold text-text outline-none"
+                    >
+                      <option value="sans" className="bg-surface text-text">Sans</option>
+                      <option value="rounded" className="bg-surface text-text">Rounded</option>
+                      <option value="serif" className="bg-surface text-text">Serif</option>
+                      <option value="mono" className="bg-surface text-text">Mono</option>
+                    </select>
+
+                    <select
+                      value={subBgOpacity}
+                      aria-label={t('subBg')}
+                      onChange={(e) => {
+                        const next = e.target.value as SubBgOpacity;
+                        setSubBgOpacity(next);
+                        localStorage.setItem('loft_sub_bg', next);
+                        window.dispatchEvent(new CustomEvent('loft:sub-style-ext', { detail: { bgOpacity: next } }));
+                      }}
+                      className="loft-select min-h-[34px] rounded-xl border border-line/20 bg-surface py-1 ps-2.5 text-[11px] font-semibold text-text outline-none"
+                    >
+                      <option value="auto" className="bg-surface text-text">{t('subBg')}: Auto</option>
+                      <option value="0" className="bg-surface text-text">0%</option>
+                      <option value="45" className="bg-surface text-text">45%</option>
+                      <option value="75" className="bg-surface text-text">75%</option>
+                      <option value="95" className="bg-surface text-text">95%</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-download-vtt'))}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:border-accent-hi hover:bg-raised"
+                    >
+                      <Download className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                      <span>{t('downloadVtt')}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Expandable Panel 2: My List Status, Offline Download, Watch Party & Embed Actions */}
+            {/* Expandable Panel 2: My List Status, Offline Download, Watch Party, Audio Enhancer & Picture Presets */}
             {dockPanel === 'more' && (
               <div className="flex flex-wrap items-center gap-2 rounded-b-2xl bg-card/45 px-3 py-3 text-xs sm:px-4">
                 <select
@@ -2522,6 +2970,177 @@ export function Player({
                     <Users className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                     <span>{partyRoom || t('watchParty')}</span>
                   </button>
+                )}
+
+                {engine === 'hls' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !nightMode;
+                        setNightMode(next);
+                        localStorage.setItem('loft_audio_night', next ? '1' : '0');
+                        window.dispatchEvent(new CustomEvent('loft:hls-audio-enhance', { detail: { nightMode: next } }));
+                      }}
+                      aria-pressed={nightMode}
+                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        nightMode
+                          ? 'border-accent-hi bg-accent text-white'
+                          : 'border-line/20 bg-surface text-text hover:bg-raised'
+                      }`}
+                    >
+                      <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t('nightMode')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next: AudioBoostLevel = audioBoost === 1 ? 1.25 : audioBoost === 1.25 ? 1.5 : 1;
+                        setAudioBoost(next);
+                        localStorage.setItem('loft_audio_boost', String(next));
+                        window.dispatchEvent(new CustomEvent('loft:hls-audio-enhance', { detail: { boost: next } }));
+                      }}
+                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono text-xs font-bold transition-colors ${
+                        audioBoost > 1
+                          ? 'border-accent-hi bg-accent text-white'
+                          : 'border-line/20 bg-surface text-text hover:bg-raised'
+                      }`}
+                    >
+                      <span>{t('audioBoost')}: {Math.round(audioBoost * 100)}%</span>
+                    </button>
+
+                    <label className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-2.5 text-xs font-semibold text-text">
+                      <Sparkles className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                      <select
+                        value={videoFilter}
+                        aria-label={t('picturePreset')}
+                        onChange={(e) => {
+                          const next = e.target.value as VideoFilterPreset;
+                          setVideoFilter(next);
+                          localStorage.setItem('loft_video_filter', next);
+                          window.dispatchEvent(new CustomEvent('loft:hls-video-filter', { detail: next }));
+                        }}
+                        className="bg-transparent text-xs font-semibold text-text outline-none"
+                      >
+                        <option value="normal" className="bg-surface text-text">{t('pictureNormal')}</option>
+                        <option value="vivid" className="bg-surface text-text">{t('pictureVivid')}</option>
+                        <option value="warm" className="bg-surface text-text">{t('pictureWarm')}</option>
+                        <option value="bright" className="bg-surface text-text">{t('pictureBright')}</option>
+                        <option value="sharp" className="bg-surface text-text">{t('pictureSharp')}</option>
+                      </select>
+                    </label>
+
+                    <label className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-2.5 text-xs font-semibold text-text">
+                      <Maximize className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                      <select
+                        value={videoFit}
+                        aria-label={t('fitMode')}
+                        onChange={(e) => {
+                          const next = e.target.value as VideoFitMode;
+                          setVideoFit(next);
+                          localStorage.setItem('loft_video_fit', next);
+                          window.dispatchEvent(new CustomEvent('loft:hls-video-fit', { detail: next }));
+                        }}
+                        className="bg-transparent text-xs font-semibold text-text outline-none"
+                      >
+                        <option value="contain" className="bg-surface text-text">{t('fitContain')}</option>
+                        <option value="cover" className="bg-surface text-text">{t('fitCover')}</option>
+                        <option value="fill" className="bg-surface text-text">{t('fitFill')}</option>
+                      </select>
+                    </label>
+
+                    <label className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-2.5 text-xs font-semibold text-text">
+                      <Timer className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                      <select
+                        value={sleepTimer}
+                        aria-label={t('sleepTimer')}
+                        onChange={(e) => {
+                          const next = e.target.value as SleepTimerMode;
+                          setSleepTimer(next);
+                          window.dispatchEvent(new CustomEvent('loft:hls-sleep-timer', { detail: next }));
+                        }}
+                        className="bg-transparent text-xs font-semibold text-text outline-none"
+                      >
+                        <option value="off" className="bg-surface text-text">{t('sleepTimer')}: {t('sleepOff')}</option>
+                        <option value="15" className="bg-surface text-text">15 min</option>
+                        <option value="30" className="bg-surface text-text">30 min</option>
+                        <option value="60" className="bg-surface text-text">60 min</option>
+                        <option value="epEnd" className="bg-surface text-text">{t('sleepEpEnd')}</option>
+                      </select>
+                    </label>
+
+                    <div className="inline-flex min-h-[38px] items-center overflow-hidden rounded-xl border border-line/20 bg-surface text-xs font-semibold text-text">
+                      <span className="inline-flex items-center gap-1 px-2.5 text-[11px] text-muted">
+                        <Repeat className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+                        {t('loopScene')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-loop', { detail: { action: 'setA' } }))}
+                        className={`min-h-[38px] px-2.5 font-mono text-[11px] font-bold transition-colors ${
+                          loopState.loopA !== null ? 'bg-sky-500/20 text-sky-300' : 'hover:bg-raised'
+                        }`}
+                      >
+                        A
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-loop', { detail: { action: 'setB' } }))}
+                        className={`min-h-[38px] px-2.5 font-mono text-[11px] font-bold transition-colors ${
+                          loopState.loopB !== null ? 'bg-sky-600 text-white' : 'hover:bg-raised'
+                        }`}
+                      >
+                        B
+                      </button>
+                      {loopState.loopA !== null && (
+                        <button
+                          type="button"
+                          onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-loop', { detail: { action: 'clear' } }))}
+                          aria-label={t('loopClear')}
+                          className="min-h-[38px] px-2 text-muted hover:bg-red-500/20 hover:text-red-300"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = videoStageRef.current?.querySelector('video')?.currentTime ?? liveTimeRef.current.time ?? 0;
+                          addSceneBookmark(cur);
+                        }}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/12 px-3 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25"
+                      >
+                        <Bookmark className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                        <span>{t('bookmarkScene')}</span>
+                      </button>
+                      {sceneBookmarks.map((bm) => (
+                        <span
+                          key={bm.id}
+                          className="inline-flex min-h-[36px] items-center overflow-hidden rounded-xl border border-line/20 bg-surface text-xs"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-seek', { detail: bm.time }))}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-mono font-semibold tabular-nums text-amber-300 hover:bg-raised"
+                          >
+                            {fmtSec(bm.time)}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeSceneBookmark(bm.id)}
+                            aria-label={t('removeBookmark')}
+                            className="px-1.5 py-1.5 text-muted hover:bg-red-500/20 hover:text-red-300"
+                          >
+                            <X className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </>
                 )}
 
                 {engine === 'embed' && (
@@ -3322,6 +3941,19 @@ export function Player({
                   </button>
                 )}
               </div>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-line/20 bg-card/70 p-3">
+              <QrCodeBox
+                value={
+                  directCastStreamUrl ||
+                  (typeof window !== 'undefined'
+                    ? `${window.location.origin}${window.location.pathname}?ep=${ep}`
+                    : '')
+                }
+                size={136}
+                label={t('castQrHint')}
+              />
             </div>
 
             <div className="space-y-1.5 rounded-xl border border-line/15 bg-bg/50 p-3 text-[11px] leading-relaxed text-muted">

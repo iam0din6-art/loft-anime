@@ -60,9 +60,11 @@ export function AnimePeople({
               const person = s.node!;
               const img = person.image?.large || person.image?.medium;
               return (
-                <div
+                <Link
                   key={`${person.id}-${s.role || ''}`}
-                  className="flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-card/80 p-2.5 transition-colors hover:border-accent-hi/40"
+                  href={`/people/${person.id}`}
+                  data-nav-card="true"
+                  className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-card/80 p-2.5 transition-colors hover:border-accent-hi/60 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                 >
                   <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-raised">
                     {img && (
@@ -72,15 +74,15 @@ export function AnimePeople({
                         alt={person.name.full}
                         loading="lazy"
                         referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-text">{person.name.full}</p>
+                    <p className="truncate text-xs font-bold text-text group-hover:text-accent-hi">{person.name.full}</p>
                     {s.role && <p className="mt-0.5 truncate text-[11px] text-muted">{s.role}</p>}
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
@@ -145,9 +147,13 @@ export function AnimePeople({
 
                   {/* Voice Actor Side */}
                   {va && (
-                    <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5 text-end">
+                    <Link
+                      href={`/people/${va.id}`}
+                      data-nav-card="true"
+                      className="group flex min-w-0 flex-1 items-center justify-end gap-2.5 rounded-lg text-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                    >
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-text/90">{va.name.full}</p>
+                        <p className="truncate text-xs font-semibold text-text/90 group-hover:text-accent-hi">{va.name.full}</p>
                         <p className="mt-0.5 font-mono text-[10px] font-bold text-accent-hi">
                           {vaLang === 'EN' && edge.enVAs?.[0] ? 'EN' : 'JP'}
                         </p>
@@ -160,11 +166,11 @@ export function AnimePeople({
                             alt={va.name.full}
                             loading="lazy"
                             referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         )}
                       </div>
-                    </div>
+                    </Link>
                   )}
                 </div>
               );

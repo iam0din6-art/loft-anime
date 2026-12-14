@@ -28,7 +28,10 @@ export default async function BrowsePage({
     genre: searchParams.genre || '',
     tag: isAdultOn ? sanitizeAdultTag(searchParams.tag) || '' : '',
     studio: searchParams.studio || '',
-    audio: searchParams.audio === 'dub' || searchParams.audio === 'sub' ? searchParams.audio : '',
+    audio:
+      searchParams.audio === 'pt-dub' || searchParams.audio === 'dub' || searchParams.audio === 'sub'
+        ? searchParams.audio
+        : '',
     status: searchParams.status || '',
     minScore: searchParams.minScore || '',
     length: searchParams.length || '',
@@ -51,7 +54,10 @@ export default async function BrowsePage({
         genre: value.genre || null,
         tag: value.tag || null,
         studio: value.studio ? Number(value.studio) : null,
-        audio: value.audio === 'dub' || value.audio === 'sub' ? value.audio : null,
+        audio:
+          value.audio === 'pt-dub' || value.audio === 'dub' || value.audio === 'sub'
+            ? value.audio
+            : null,
         status: value.status || null,
         minScore: value.minScore ? Number(value.minScore) : null,
         length: value.length || null,
@@ -79,6 +85,13 @@ export default async function BrowsePage({
     : null;
   const activeSummary = [
     value.adult === '1' ? '+18 / Hentai' : null,
+    value.audio === 'pt-dub'
+      ? t('audioPtDub')
+      : value.audio === 'dub'
+        ? t('audioDub')
+        : value.audio === 'sub'
+          ? t('audioSub')
+          : null,
     activeStudioName,
     value.tag,
     value.genre,

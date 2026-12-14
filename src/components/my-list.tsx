@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
+  Award,
   BookOpen,
   Bookmark,
   Calendar,
   Captions,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -14,20 +16,49 @@ import {
   Cloud,
   Download,
   ExternalLink,
+  FolderOpen,
+  Grid3X3,
   HardDriveDownload,
   Heart,
+  History,
   Pause,
   Play,
+  Plus,
   RefreshCw,
   RotateCcw,
+  Scale,
   Search,
+  Share2,
   Star,
+  StickyNote,
   Trash2,
+  Trophy,
   Tv,
   X,
   XCircle
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import {
+  type ActivityEntry,
+  type ActivityPeriod,
+  clearActivityLog,
+  getTopGenresFromHistory,
+  groupActivityByPeriod,
+  loadActivityLog
+} from '@/lib/activity-log';
+import {
+  type CollectionItem,
+  type CustomCollection,
+  createCollection,
+  decodeCollectionShare,
+  deleteCollection,
+  encodeCollectionShare,
+  importSharedCollection,
+  loadCollections,
+  loadPersonalNotes,
+  savePersonalNote,
+  toggleCollectionItem
+} from '@/lib/collections';
 import {
   type OfflineEpisodeSummary,
   deleteOfflineEpisode,
@@ -42,10 +73,12 @@ import {
   deleteOfflineMangaSeries,
   listOfflineMangaChapters
 } from '@/lib/offline-manga';
+import { AnimeComparator } from './anime-comparator';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
+import { type CollageCandidate, CollageMaker } from './collage-maker';
 import { CoverImage } from './cover-image';
 
-type ListTab = 'saved' | 'history' | 'offline' | 'external' | AniListStatus;
+type ListTab = 'saved' | 'history' | 'diary' | 'collections' | 'offline' | 'external' | AniListStatus;
 type MediaMode = 'anime' | 'manga';
 
 interface SyncedTrackerItem {
@@ -127,6 +160,21 @@ export function MyList() {
   const [externalFilter, setExternalFilter] = useState<'all' | 'mal' | 'kitsu' | 'simkl'>('all');
   const [listQuery, setListQuery] = useState('');
   const [personalRatings, setPersonalRatings] = useState<Record<string, number>>({});
+  const [collections, setCollections] = useState<CustomCollection[]>([]);
+  const [activeCollectionId, setActiveCollectionId] = useState<string>('');
+  const [newCollectionName, setNewCollectionName] = useState('');
+  const [personalNotes, setPersonalNotes] = useState<Record<string, string>>({});
+  const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
+  const [editingNoteText, setEditingNoteText] = useState('');
+  const [activityEntries, setActivityEntries] = useState<ActivityEntry[]>([]);
+  const [topGenres, setTopGenres] = useState<{ genre: string; count: number }[]>([]);
+  const [collageOpen, setCollageOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [pendingImport, setPendingImport] = useState<{
+    name: string;
+    items: Omit<CollectionItem, 'addedAt'>[];
+  } | null>(null);
 
   useEffect(() => {
     setClientInput(clientId);
@@ -142,6 +190,44 @@ export function MyList() {
     } catch {
       /* ignore */
     }
+    const syncCols = () => {
+      const cols = loadCollections();
+      setCollections(cols);
+      setActiveCollectionId((prev) => (prev && cols.some((c) => c.id === prev) ? prev : cols[0]?.id || ''));
+    };
+    const syncNotes = () => {
+      setPersonalNotes(loadPersonalNotes());
+    };
+    const syncActivity = () => {
+      setActivityEntries(loadActivityLog());
+      setTopGenres(getTopGenresFromHistory(5));
+    };
+    syncCols();
+    syncNotes();
+    syncActivity();
+
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const importToken = sp.get('importCol');
+      if (importToken) {
+        const decoded = decodeCollectionShare(importToken);
+        if (decoded) {
+          setPendingImport(decoded);
+          setTab('collections');
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+
+    window.addEventListener('loft:collections-updated', syncCols);
+    window.addEventListener('loft:notes-updated', syncNotes);
+    window.addEventListener('loft:activity-updated', syncActivity);
+    return () => {
+      window.removeEventListener('loft:collections-updated', syncCols);
+      window.removeEventListener('loft:notes-updated', syncNotes);
+      window.removeEventListener('loft:activity-updated', syncActivity);
+    };
   }, []);
 
   function setPersonalRating(kind: 'anime' | 'manga', id: number, score: number) {
@@ -431,10 +517,101 @@ export function MyList() {
   }, [externalEntries, externalFilter, normQ]);
 
   const activeStatusEntries = useMemo(() => {
-    if (tab === 'saved' || tab === 'history' || tab === 'offline' || tab === 'external') return [];
+    if (
+      tab === 'saved' ||
+      tab === 'history' ||
+      tab === 'diary' ||
+      tab === 'collections' ||
+      tab === 'offline' ||
+      tab === 'external'
+    ) {
+      return [];
+    }
     const list = activeListsMap[tab] || [];
     return normQ ? list.filter((e) => e.title.toLowerCase().includes(normQ)) : list;
   }, [activeListsMap, tab, normQ]);
+
+  const activeCollection = useMemo(
+    () => collections.find((c) => c.id === activeCollectionId) || collections[0] || null,
+    [collections, activeCollectionId]
+  );
+
+  const filteredCollectionItems = useMemo(() => {
+    if (!activeCollection) return [];
+    return normQ
+      ? activeCollection.items.filter((x) => x.title.toLowerCase().includes(normQ))
+      : activeCollection.items;
+  }, [activeCollection, normQ]);
+
+  const filteredDiaryEntries = useMemo(
+    () => (normQ ? activityEntries.filter((a) => a.title.toLowerCase().includes(normQ)) : activityEntries),
+    [activityEntries, normQ]
+  );
+
+  const groupedDiary = useMemo(
+    () => groupActivityByPeriod(filteredDiaryEntries),
+    [filteredDiaryEntries]
+  );
+
+  const milestones = useMemo(() => {
+    const items = [
+      {
+        key: 'firstSteps',
+        label: t('badgeFirstSteps'),
+        unlocked: activityStats.totalEpisodes >= 1 || activityStats.totalChapters >= 1
+      },
+      {
+        key: 'marathoner',
+        label: t('badgeMarathoner'),
+        unlocked: activityStats.totalEpisodes >= 50
+      },
+      {
+        key: 'centurion',
+        label: t('badgeCenturion'),
+        unlocked: activityStats.totalEpisodes >= 100 || activityStats.totalHours >= 40
+      },
+      {
+        key: 'reader',
+        label: t('badgeReader'),
+        unlocked: activityStats.totalChapters >= 30
+      },
+      {
+        key: 'curator',
+        label: t('badgeCurator'),
+        unlocked: collections.length >= 1
+      }
+    ];
+    return items;
+  }, [activityStats, collections.length, t]);
+
+  const toolCandidates = useMemo<CollageCandidate[]>(() => {
+    const list: CollageCandidate[] = [];
+    for (const f of favs) {
+      list.push({ id: f.id, title: f.title, cover: f.cover, mediaType: 'anime' });
+    }
+    for (const h of historyItems) {
+      list.push({ id: h.id, title: h.title, cover: h.cover, mediaType: 'anime' });
+    }
+    for (const st of ['COMPLETED', 'CURRENT', 'PLANNING'] as const) {
+      for (const e of mergedAnimeLists[st] || []) {
+        list.push({ id: e.mediaId, title: e.title, cover: e.cover, mediaType: 'anime' });
+      }
+    }
+    for (const mf of mangaFavs) {
+      list.push({ id: mf.id, title: mf.title, cover: mf.cover, mediaType: 'manga' });
+    }
+    return list;
+  }, [favs, historyItems, mergedAnimeLists, mangaFavs]);
+
+  const clearImportParam = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('importCol');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      /* ignore */
+    }
+  };
 
   if (!libraryReady) {
     return (
@@ -596,30 +773,133 @@ export function MyList() {
         </div>
       )}
 
-      {/* Media Switcher (Anime / Manga) + Quick Search */}
+      {/* Shared Collection Import Banner */}
+      {pendingImport && (
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-accent-hi/40 bg-accent/10 p-4 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-text">
+              {t('importColTitle', { name: pendingImport.name })}
+            </p>
+            <p className="text-xs text-muted">
+              {t('importColDesc', { count: pendingImport.items.length })}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const imported = importSharedCollection(pendingImport);
+                if (imported) {
+                  setActiveCollectionId(imported.id);
+                  setTab('collections');
+                }
+                setPendingImport(null);
+                clearImportParam();
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('importColConfirm')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPendingImport(null);
+                clearImportParam();
+              }}
+              className="inline-flex min-h-[38px] items-center rounded-xl border border-line/20 bg-surface px-3 text-xs font-semibold text-muted hover:text-text"
+            >
+              {t('importColDismiss')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Milestones & Favorite Genres Strip */}
+      {(activityStats.totalAnime > 0 || activityStats.totalChapters > 0 || topGenres.length > 0 || collections.length > 0) && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-line/15 bg-surface/65 p-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text">
+              <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              <span>{t('milestonesTitle')}</span>
+            </span>
+            {milestones.map((m) => (
+              <span
+                key={m.key}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                  m.unlocked
+                    ? 'border-amber-400/35 bg-amber-500/12 text-amber-300'
+                    : 'border-line/15 bg-raised/50 text-muted/65'
+                }`}
+              >
+                <Award className="h-3 w-3" aria-hidden="true" />
+                <span>{m.label}</span>
+              </span>
+            ))}
+          </div>
+
+          {topGenres.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                {t('topGenresLabel')}
+              </span>
+              {topGenres.map((g) => (
+                <span
+                  key={g.genre}
+                  className="rounded-lg border border-accent-hi/25 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent-hi"
+                >
+                  {g.genre}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Media Switcher (Anime / Manga) + Studio Tools + Quick Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-2xl border border-line/20 bg-surface/80 p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1 rounded-2xl border border-line/20 bg-surface/80 p-1">
+            <button
+              type="button"
+              onClick={() => setMediaMode('anime')}
+              className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                mediaMode === 'anime' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+              }`}
+            >
+              <Tv className="h-4 w-4" aria-hidden="true" />
+              <span>{tAl('animeTab')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMediaMode('manga');
+              }}
+              className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                mediaMode === 'manga' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+              }`}
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>{tAl('mangaTab')}</span>
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setMediaMode('anime')}
-            className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              mediaMode === 'anime' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
-            }`}
+            onClick={() => setCollageOpen(true)}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line/20 bg-surface/85 px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:bg-raised"
           >
-            <Tv className="h-4 w-4" aria-hidden="true" />
-            <span>{tAl('animeTab')}</span>
+            <Grid3X3 className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+            <span>{t('openCollage')}</span>
           </button>
+
           <button
             type="button"
-            onClick={() => {
-              setMediaMode('manga');
-            }}
-            className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              mediaMode === 'manga' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
-            }`}
+            onClick={() => setCompareOpen(true)}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line/20 bg-surface/85 px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:bg-raised"
           >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>{tAl('mangaTab')}</span>
+            <Scale className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+            <span>{t('openCompare')}</span>
           </button>
         </div>
 
@@ -674,6 +954,44 @@ export function MyList() {
             <span className="relative z-10">{tTabs('history')}</span>
             <span className={`relative z-10 text-xs tabular-nums ${tab === 'history' ? 'text-white/85' : 'text-muted'}`}>
               · {activeHistoryCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'diary'}
+            onClick={() => setTab('diary')}
+            className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+              tab === 'diary' ? 'text-white' : 'text-muted hover:text-text'
+            }`}
+          >
+            {tab === 'diary' && (
+              <span className="absolute inset-0 rounded-xl bg-accent shadow-sm" aria-hidden="true" />
+            )}
+            <History className="relative z-10 h-4 w-4" aria-hidden="true" />
+            <span className="relative z-10">{t('diaryTab')}</span>
+            <span className={`relative z-10 text-xs tabular-nums ${tab === 'diary' ? 'text-white/85' : 'text-muted'}`}>
+              · {activityEntries.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'collections'}
+            onClick={() => setTab('collections')}
+            className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+              tab === 'collections' ? 'text-white' : 'text-muted hover:text-text'
+            }`}
+          >
+            {tab === 'collections' && (
+              <span className="absolute inset-0 rounded-xl bg-accent shadow-sm" aria-hidden="true" />
+            )}
+            <FolderOpen className="relative z-10 h-4 w-4" aria-hidden="true" />
+            <span className="relative z-10">{t('collectionsTab')}</span>
+            <span className={`relative z-10 text-xs tabular-nums ${tab === 'collections' ? 'text-white/85' : 'text-muted'}`}>
+              · {collections.length}
             </span>
           </button>
 
@@ -764,6 +1082,9 @@ export function MyList() {
           <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {filteredAnimeFavs.map((f) => {
               const myScore = personalRatings[`anime:${f.id}`] || 0;
+              const noteKey = `anime:${f.id}`;
+              const savedNote = personalNotes[noteKey] || '';
+              const isEditingNote = editingNoteKey === noteKey;
               return (
                 <div key={f.id} className="group relative flex min-w-0 flex-col gap-1.5">
                   <Link
@@ -783,22 +1104,72 @@ export function MyList() {
                     </div>
                     <span className="clamp-2 text-sm font-medium leading-snug text-text">{f.title}</span>
                   </Link>
-                  <label className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted">
-                    <Star className={`h-3 w-3 ${myScore > 0 ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} aria-hidden="true" />
-                    <select
-                      value={myScore}
-                      onChange={(e) => setPersonalRating('anime', f.id, Number(e.target.value))}
-                      aria-label={`${t('myRating')} · ${f.title}`}
-                      className="bg-transparent text-[11px] font-semibold text-text/90 outline-none hover:text-accent-hi"
+                  <div className="flex items-center justify-between gap-1">
+                    <label className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted">
+                      <Star className={`h-3 w-3 ${myScore > 0 ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} aria-hidden="true" />
+                      <select
+                        value={myScore}
+                        onChange={(e) => setPersonalRating('anime', f.id, Number(e.target.value))}
+                        aria-label={`${t('myRating')} · ${f.title}`}
+                        className="bg-transparent text-[11px] font-semibold text-text/90 outline-none hover:text-accent-hi"
+                      >
+                        <option value={0} className="bg-surface text-text">{t('myRating')}</option>
+                        {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
+                          <option key={n} value={n} className="bg-surface text-text">
+                            {n}/10
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isEditingNote) {
+                          savePersonalNote('anime', f.id, editingNoteText);
+                          setEditingNoteKey(null);
+                        } else {
+                          setEditingNoteKey(noteKey);
+                          setEditingNoteText(savedNote);
+                        }
+                      }}
+                      aria-label={t('personalNote')}
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+                        savedNote ? 'text-accent-hi hover:bg-accent/15' : 'text-muted hover:bg-raised hover:text-text'
+                      }`}
                     >
-                      <option value={0} className="bg-surface text-text">{t('myRating')}</option>
-                      {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n} className="bg-surface text-text">
-                          {n}/10
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  {isEditingNote ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        savePersonalNote('anime', f.id, editingNoteText);
+                        setEditingNoteKey(null);
+                      }}
+                      className="flex items-center gap-1"
+                    >
+                      <input
+                        type="text"
+                        autoFocus
+                        value={editingNoteText}
+                        onChange={(e) => setEditingNoteText(e.target.value)}
+                        onBlur={() => {
+                          savePersonalNote('anime', f.id, editingNoteText);
+                          setEditingNoteKey(null);
+                        }}
+                        placeholder={t('notePlaceholder')}
+                        maxLength={280}
+                        className="min-h-[30px] min-w-0 flex-1 rounded-lg border border-line/25 bg-surface px-2 text-[11px] text-text outline-none focus-visible:border-accent-hi"
+                      />
+                    </form>
+                  ) : (
+                    savedNote && (
+                      <p className="line-clamp-2 text-[11px] leading-snug text-muted" title={savedNote}>
+                        {savedNote}
+                      </p>
+                    )
+                  )}
                   <button
                     type="button"
                     onClick={() => removeFav(f.id)}
@@ -1028,6 +1399,297 @@ export function MyList() {
             })}
           </div>
         )
+      )}
+
+      {tab === 'diary' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line/20 bg-surface/75 px-4 py-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-text">
+              <History className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+              <span>{t('diaryHeading')}</span>
+            </div>
+            {activityEntries.length > 0 && (
+              <button
+                type="button"
+                onClick={clearActivityLog}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-red-500/10 px-3 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('diaryClear')}</span>
+              </button>
+            )}
+          </div>
+
+          {!filteredDiaryEntries.length ? (
+            <div className="py-16 text-center text-sm text-muted">
+              <p>{t('diaryEmpty')}</p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {(['today', 'yesterday', 'week', 'older'] as ActivityPeriod[]).map((period) => {
+                const items = groupedDiary[period];
+                if (!items.length) return null;
+                return (
+                  <div key={period} className="space-y-2.5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-accent-hi">
+                      {t(`diaryPeriods.${period}`)}
+                    </h3>
+                    <div className="divide-y divide-line/15 overflow-hidden rounded-2xl border border-line/20 bg-surface/80">
+                      {items.map((entry) => {
+                        const href =
+                          entry.mediaType === 'manga'
+                            ? `/manga/${entry.mediaId}`
+                            : `/watch/${entry.mediaId}`;
+                        const timeLabel = new Date(entry.at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        });
+                        return (
+                          <Link
+                            key={entry.id}
+                            href={href}
+                            className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-raised/70"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="h-12 w-9 shrink-0 overflow-hidden rounded-lg border border-line/20 bg-card">
+                                <CoverImage
+                                  src={entry.cover}
+                                  animeId={entry.mediaId}
+                                  mediaType={entry.mediaType}
+                                  preferHighRes={false}
+                                  alt={entry.title}
+                                  fallbackTitle={entry.title}
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-text">
+                                  {entry.title}
+                                </p>
+                                <p className="mt-0.5 text-xs font-medium text-muted">
+                                  {entry.mediaType === 'manga' ? tAl('mangaTab') : tAl('animeTab')} · {entry.progressLabel}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted">
+                              {timeLabel}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'collections' && (
+        <div className="space-y-5">
+          <div className="flex flex-col gap-3 rounded-2xl border border-line/20 bg-surface/75 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const created = createCollection(newCollectionName);
+                if (created) {
+                  setActiveCollectionId(created.id);
+                  setNewCollectionName('');
+                }
+              }}
+              className="flex flex-1 items-center gap-2 sm:max-w-sm"
+            >
+              <input
+                type="text"
+                value={newCollectionName}
+                onChange={(e) => setNewCollectionName(e.target.value)}
+                placeholder={t('newCollectionPlaceholder')}
+                maxLength={48}
+                className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-line/25 bg-raised px-3 text-xs font-medium text-text placeholder:text-muted outline-none focus-visible:border-accent-hi"
+              />
+              <button
+                type="submit"
+                disabled={!newCollectionName.trim()}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-hi disabled:opacity-45"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('createCollection')}</span>
+              </button>
+            </form>
+
+            {activeCollection && (
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const tokenStr = encodeCollectionShare(activeCollection);
+                      const shareUrl = `${window.location.origin}${window.location.pathname}?importCol=${tokenStr}`;
+                      await navigator.clipboard.writeText(shareUrl);
+                      setShareCopied(true);
+                      window.setTimeout(() => setShareCopied(false), 2200);
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:bg-card"
+                >
+                  {shareCopied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  ) : (
+                    <Share2 className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                  )}
+                  <span>{shareCopied ? t('shareCollectionCopied') : t('shareCollection')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteCollection(activeCollection.id)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500/10 px-3 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('deleteCollection')}</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {!collections.length ? (
+            <div className="py-16 text-center text-sm text-muted">
+              <p>{t('collectionsEmpty')}</p>
+            </div>
+          ) : (
+            <>
+              <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+                {collections.map((col) => {
+                  const active = activeCollection?.id === col.id;
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      onClick={() => setActiveCollectionId(col.id)}
+                      className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'border-accent-hi bg-accent text-white'
+                          : 'border-line/20 bg-surface text-text hover:bg-raised'
+                      }`}
+                    >
+                      <span>{col.name}</span>
+                      <span className="font-mono text-[11px] tabular-nums opacity-80">
+                        · {col.items.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeCollection && !filteredCollectionItems.length ? (
+                <div className="py-12 text-center text-sm text-muted">
+                  <p>{t('collectionItemsEmpty')}</p>
+                </div>
+              ) : (
+                <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {filteredCollectionItems.map((item) => {
+                    const noteKey = `${item.mediaType}:${item.id}`;
+                    const savedNote = personalNotes[noteKey] || '';
+                    const isEditingNote = editingNoteKey === noteKey;
+                    const href = item.mediaType === 'manga' ? `/manga/${item.id}` : `/anime/${item.id}`;
+                    return (
+                      <div key={`${item.mediaType}:${item.id}`} className="group relative flex min-w-0 flex-col gap-1.5">
+                        <Link
+                          href={href}
+                          data-nav-card="true"
+                          className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                        >
+                          <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                            <CoverImage
+                              src={item.cover}
+                              animeId={item.id}
+                              mediaType={item.mediaType}
+                              alt={item.title}
+                              fallbackTitle={item.title}
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                          </div>
+                          <span className="clamp-2 text-sm font-medium leading-snug text-text">{item.title}</span>
+                        </Link>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-medium uppercase text-muted">
+                            {item.mediaType === 'manga' ? tAl('mangaTab') : tAl('animeTab')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isEditingNote) {
+                                savePersonalNote(item.mediaType, item.id, editingNoteText);
+                                setEditingNoteKey(null);
+                              } else {
+                                setEditingNoteKey(noteKey);
+                                setEditingNoteText(savedNote);
+                              }
+                            }}
+                            aria-label={t('personalNote')}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+                              savedNote ? 'text-accent-hi hover:bg-accent/15' : 'text-muted hover:bg-raised hover:text-text'
+                            }`}
+                          >
+                            <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                        {isEditingNote ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              savePersonalNote(item.mediaType, item.id, editingNoteText);
+                              setEditingNoteKey(null);
+                            }}
+                          >
+                            <input
+                              type="text"
+                              autoFocus
+                              value={editingNoteText}
+                              onChange={(e) => setEditingNoteText(e.target.value)}
+                              onBlur={() => {
+                                savePersonalNote(item.mediaType, item.id, editingNoteText);
+                                setEditingNoteKey(null);
+                              }}
+                              placeholder={t('notePlaceholder')}
+                              maxLength={280}
+                              className="min-h-[30px] w-full rounded-lg border border-line/25 bg-surface px-2 text-[11px] text-text outline-none focus-visible:border-accent-hi"
+                            />
+                          </form>
+                        ) : (
+                          savedNote && (
+                            <p className="line-clamp-2 text-[11px] leading-snug text-muted" title={savedNote}>
+                              {savedNote}
+                            </p>
+                          )
+                        )}
+                        {activeCollection && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              toggleCollectionItem(activeCollection.id, {
+                                id: item.id,
+                                mediaType: item.mediaType,
+                                title: item.title,
+                                cover: item.cover
+                              })
+                            }
+                            aria-label={t('remove', { title: item.title })}
+                            className="absolute end-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       )}
 
       {tab === 'offline' && (
@@ -1338,7 +2000,7 @@ export function MyList() {
         </div>
       )}
 
-      {tab !== 'saved' && tab !== 'history' && tab !== 'offline' && tab !== 'external' && (
+      {tab !== 'saved' && tab !== 'history' && tab !== 'diary' && tab !== 'collections' && tab !== 'offline' && tab !== 'external' && (
         anilistLoading && activeStatusEntries.length === 0 ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -1437,6 +2099,18 @@ export function MyList() {
           </div>
         )
       )}
+
+      <CollageMaker
+        open={collageOpen}
+        onClose={() => setCollageOpen(false)}
+        candidates={toolCandidates}
+      />
+
+      <AnimeComparator
+        open={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        candidates={toolCandidates}
+      />
     </div>
   );
 }

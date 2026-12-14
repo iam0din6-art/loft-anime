@@ -57,6 +57,7 @@ export {
   type AdultTagItem
 } from './studios';
 import { sanitizeAdultTag } from './studios';
+import { PT_BR_DUB_IDS } from './dubs';
 
 const ALLOWED_ANIME_FORMATS = new Set(['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT', 'MUSIC']);
 const ALLOWED_MANGA_FORMATS = new Set(['MANGA', 'ONE_SHOT', 'NOVEL']);
@@ -413,7 +414,7 @@ export interface BrowseVars {
   tag?: string | null;
   search?: string | null;
   studio?: number | null;
-  audio?: 'sub' | 'dub' | null;
+  audio?: 'sub' | 'dub' | 'pt-dub' | null;
   status?: string | null;
   minScore?: number | null;
   length?: string | null;
@@ -528,6 +529,44 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     }
   }
 
+  // Dedicated PT-BR Dub catalog filter via curated confirmed PT-BR dubbed AniList IDs
+  if (vars.audio === 'pt-dub') {
+    const ptPage = Math.max(1, vars.page ?? 1);
+    if (ptPage > 1 || vars.adultOnly) {
+      return { media: [], hasNext: false, total: 0 };
+    }
+    try {
+      const ptArgs: string[] = ['type: ANIME', 'id_in: $ids', `sort: [${cleanSort}]`];
+      if (cleanSeason) ptArgs.push(`season: ${cleanSeason}`);
+      if (validYear) ptArgs.push(`seasonYear: ${validYear}`);
+      if (cleanFormat) ptArgs.push(`format: ${cleanFormat}`);
+      if (cleanStatus) ptArgs.push(`status: ${cleanStatus}`);
+      if (cleanMinScore) ptArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
+      if (normalizedVars.genre) ptArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+      if (clause) ptArgs.push(clause);
+
+      const d = await queryAniList<{ Page: { media: Media[] } }>(
+        `query($ids: [Int]) {
+          Page(page: 1, perPage: 50) {
+            media(${ptArgs.join(', ')}) { ${MEDIA_FIELDS} }
+          }
+        }`,
+        { ids: PT_BR_DUB_IDS }
+      );
+      const filtered = (d.Page?.media ?? []).filter((m) => matchesLength(m.episodes, cleanLength));
+      const result: BrowseResult = {
+        media: filtered,
+        hasNext: false,
+        total: filtered.length
+      };
+      setCached(cacheKey, result, 10 * 60 * 1000);
+      return result;
+    } catch (err) {
+      if (hit) return hit;
+      throw err;
+    }
+  }
+
   // Audio availability filter (Subbed / Dubbed) via AllAnime AniList-mapped index
   if (vars.audio === 'dub' || vars.audio === 'sub') {
     try {
@@ -584,7 +623,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         // Verified multi-lang dubbed catalog highlights (PT-BR + EN + IT) mixed cleanly into Page 1 Dub Browse
         const MULTI_DUB_PRIORITY_IDS =
           vars.audio === 'dub' && aaPage === 1 && !vars.year && !vars.season
-            ? [154587, 151807, 171018, 113415, 101922, 127230, 16498, 21, 1735, 11061, 5114, 1535, 140960, 128546]
+            ? PT_BR_DUB_IDS.slice(0, 18)
             : [];
 
         const ids = Array.from(new Set([...MULTI_DUB_PRIORITY_IDS, ...rawAaIds])).slice(0, 44);
@@ -1278,4 +1317,113 @@ function filterMangaDetailAdult(detail: MangaDetail, allowAdult: boolean): Manga
         }
       : detail.recommendations
   };
+}
+
+export interface StaffCharacterEdge {
+  role: string | null;
+  node: {
+    id: number;
+    name: { full: string | null; native?: string | null } | null;
+    image?: { large?: string | null; medium?: string | null } | null;
+  } | null;
+  media?: (Media | null)[] | null;
+}
+
+export interface StaffMediaEdge {
+  staffRole: string | null;
+  node: (Media & { type?: 'ANIME' | 'MANGA' | null }) | null;
+}
+
+export interface StaffPerson {
+  id: number;
+  name: { full: string | null; native?: string | null; alternative?: (string | null)[] | null } | null;
+  image?: { large?: string | null; medium?: string | null } | null;
+  description?: string | null;
+  primaryOccupations?: (string | null)[] | null;
+  gender?: string | null;
+  age?: number | null;
+  homeTown?: string | null;
+  favourites?: number | null;
+  yearsActive?: (number | null)[] | null;
+  characters?: { edges?: (StaffCharacterEdge | null)[] | null } | null;
+  staffMedia?: { edges?: (StaffMediaEdge | null)[] | null } | null;
+}
+
+function filterStaffAdult(staff: StaffPerson, allowAdult: boolean): StaffPerson {
+  if (allowAdult) return staff;
+  return {
+    ...staff,
+    characters: staff.characters?.edges
+      ? {
+          edges: staff.characters.edges
+            .map((edge) => {
+              if (!edge) return null;
+              const safeMedia = (edge.media || []).filter((m) => m && !m.isAdult);
+              if ((edge.media?.length || 0) > 0 && safeMedia.length === 0) return null;
+              return { ...edge, media: safeMedia };
+            })
+            .filter((e): e is StaffCharacterEdge => Boolean(e))
+        }
+      : staff.characters,
+    staffMedia: staff.staffMedia?.edges
+      ? {
+          edges: staff.staffMedia.edges.filter((edge) => edge?.node && !edge.node.isAdult)
+        }
+      : staff.staffMedia
+  };
+}
+
+export async function getStaffPerson(id: number): Promise<StaffPerson | null> {
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const allowAdult = serverAdultEnabled();
+  const cacheKey = `staff-v1:${id}`;
+  const { hit, fresh } = getCached<StaffPerson | null>(cacheKey);
+  if (hit && fresh) return filterStaffAdult(hit, allowAdult);
+
+  try {
+    const d = await queryAniList<{ Staff: StaffPerson | null }>(
+      `query($id: Int) {
+        Staff(id: $id) {
+          id
+          name { full native alternative }
+          image { large medium }
+          description(asHtml: false)
+          primaryOccupations
+          gender
+          age
+          homeTown
+          favourites
+          yearsActive
+          characters(sort: [FAVOURITES_DESC, ROLE], perPage: 24) {
+            edges {
+              role
+              node {
+                id
+                name { full native }
+                image { large medium }
+              }
+              media {
+                ${MEDIA_FIELDS}
+              }
+            }
+          }
+          staffMedia(sort: [POPULARITY_DESC], perPage: 24) {
+            edges {
+              staffRole
+              node {
+                ${MEDIA_FIELDS}
+                type
+              }
+            }
+          }
+        }
+      }`,
+      { id }
+    );
+    const s = d.Staff ?? null;
+    if (s) setCached(cacheKey, s, 15 * 60 * 1000);
+    return s ? filterStaffAdult(s, allowAdult) : null;
+  } catch {
+    return hit ? filterStaffAdult(hit, allowAdult) : null;
+  }
 }

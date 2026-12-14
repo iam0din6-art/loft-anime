@@ -4,7 +4,14 @@ import { useEffect, useState } from 'react';
 import { AudioLines, Captions, Dices, Palette, Play, Shuffle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
-import type { SubSize } from './hls-player';
+import {
+  SUB_COLOR_HEX,
+  SUB_FONT_FAMILY,
+  type SubBgOpacity,
+  type SubColor,
+  type SubFont,
+  type SubSize
+} from './hls-player';
 
 type SubStyle = 'outline' | 'soft' | 'opaque';
 
@@ -52,6 +59,9 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
   const [preset, setPreset] = useState<1 | 2 | 3 | 4>(1);
   const [subStyle, setSubStyle] = useState<SubStyle>('outline');
   const [subSize, setSubSize] = useState<SubSize>('md');
+  const [subColor, setSubColor] = useState<SubColor>('white');
+  const [subFont, setSubFont] = useState<SubFont>('sans');
+  const [subBgOpacity, setSubBgOpacity] = useState<SubBgOpacity>('auto');
   const [subPos, setSubPos] = useState<'bottom' | 'top'>('bottom');
   const [lineIdx, setLineIdx] = useState(0);
   const [demoIdx, setDemoIdx] = useState(0);
@@ -65,6 +75,18 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
     if (savedSize === 'sm' || savedSize === 'md' || savedSize === 'lg' || savedSize === 'xl') {
       setSubSize(savedSize);
     }
+    const savedColor = localStorage.getItem('loft_sub_color');
+    if (savedColor === 'white' || savedColor === 'yellow' || savedColor === 'cyan') {
+      setSubColor(savedColor);
+    }
+    const savedFont = localStorage.getItem('loft_sub_font');
+    if (savedFont === 'sans' || savedFont === 'rounded' || savedFont === 'serif' || savedFont === 'mono') {
+      setSubFont(savedFont);
+    }
+    const savedBg = localStorage.getItem('loft_sub_bg');
+    if (savedBg === 'auto' || savedBg === '0' || savedBg === '45' || savedBg === '75' || savedBg === '95') {
+      setSubBgOpacity(savedBg);
+    }
     const savedPos = localStorage.getItem('loft_sub_pos');
     if (savedPos === 'top' || savedPos === 'bottom') {
       setSubPos(savedPos);
@@ -75,12 +97,23 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
         setSubSize(next);
       }
     }
+    function onSubStyleExtEvent(e: Event) {
+      const d = (e as CustomEvent<{ color?: SubColor; font?: SubFont; bgOpacity?: SubBgOpacity }>).detail;
+      if (!d) return;
+      if (d.color === 'white' || d.color === 'yellow' || d.color === 'cyan') setSubColor(d.color);
+      if (d.font === 'sans' || d.font === 'rounded' || d.font === 'serif' || d.font === 'mono') setSubFont(d.font);
+      if (d.bgOpacity === 'auto' || d.bgOpacity === '0' || d.bgOpacity === '45' || d.bgOpacity === '75' || d.bgOpacity === '95') {
+        setSubBgOpacity(d.bgOpacity);
+      }
+    }
     window.addEventListener('loft:sub-size', onSubSizeEvent);
+    window.addEventListener('loft:sub-style-ext', onSubStyleExtEvent);
     const id = setInterval(() => {
       setLineIdx((n) => (n + 1) % 2);
     }, 3600);
     return () => {
       window.removeEventListener('loft:sub-size', onSubSizeEvent);
+      window.removeEventListener('loft:sub-style-ext', onSubStyleExtEvent);
       clearInterval(id);
     };
   }, []);
@@ -106,6 +139,18 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
     setSubSize(next);
     localStorage.setItem('loft_sub_size', next);
     window.dispatchEvent(new CustomEvent('loft:sub-size', { detail: next }));
+  }
+
+  function updateColor(next: SubColor) {
+    setSubColor(next);
+    localStorage.setItem('loft_sub_color', next);
+    window.dispatchEvent(new CustomEvent('loft:sub-style-ext', { detail: { color: next } }));
+  }
+
+  function updateFont(next: SubFont) {
+    setSubFont(next);
+    localStorage.setItem('loft_sub_font', next);
+    window.dispatchEvent(new CustomEvent('loft:sub-style-ext', { detail: { font: next } }));
   }
 
   function togglePos() {
@@ -187,20 +232,37 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
             }`}
           >
             <p
-              style={
-                subStyle === 'outline'
+              style={{
+                color: SUB_COLOR_HEX[subColor],
+                fontFamily: SUB_FONT_FAMILY[subFont],
+                ...(subBgOpacity !== 'auto'
                   ? {
+                      backgroundColor:
+                        subBgOpacity === '0'
+                          ? 'transparent'
+                          : `rgba(0,0,0,${Number(subBgOpacity) / 100})`,
                       textShadow:
-                        '0 2px 6px rgba(0,0,0,0.98), 0 0 12px rgba(0,0,0,0.92), 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000'
+                        subBgOpacity === '0' || subBgOpacity === '45'
+                          ? '0 2px 6px rgba(0,0,0,0.98), 0 0 12px rgba(0,0,0,0.92), 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000'
+                          : undefined
                     }
-                  : undefined
-              }
-              className={`max-w-[92%] font-sans font-bold leading-snug text-white ${SUB_SIZE_CLASS[subSize]} ${
-                subStyle === 'opaque'
-                  ? 'rounded-xl bg-black/95 px-4 py-2 shadow-2xl'
-                  : subStyle === 'soft'
-                    ? 'rounded-md bg-black/65 px-3.5 py-1 backdrop-blur-[2px]'
-                    : 'px-2 py-0.5'
+                  : subStyle === 'outline'
+                    ? {
+                        textShadow:
+                          '0 2px 6px rgba(0,0,0,0.98), 0 0 12px rgba(0,0,0,0.92), 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000'
+                      }
+                    : undefined)
+              }}
+              className={`max-w-[92%] font-bold leading-snug ${SUB_SIZE_CLASS[subSize]} ${
+                subBgOpacity !== 'auto'
+                  ? subBgOpacity === '0'
+                    ? 'px-2 py-0.5'
+                    : 'rounded-xl px-4 py-1.5 shadow-xl'
+                  : subStyle === 'opaque'
+                    ? 'rounded-xl bg-black/95 px-4 py-2 shadow-2xl'
+                    : subStyle === 'soft'
+                      ? 'rounded-md bg-black/65 px-3.5 py-1 backdrop-blur-[2px]'
+                      : 'px-2 py-0.5'
               }`}
             >
               {activeLines[lineIdx]}
@@ -286,6 +348,34 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
           >
             {subPos === 'bottom' ? tp('subPosBottom') : tp('subPosTop')}
           </button>
+
+          <div className="inline-flex items-center gap-1 rounded-lg border border-line/20 bg-surface p-0.5">
+            {(['white', 'yellow', 'cyan'] as const).map((clr) => (
+              <button
+                key={clr}
+                type="button"
+                onClick={() => updateColor(clr)}
+                aria-label={clr}
+                className={`grid h-6 w-6 place-items-center rounded-md transition-colors ${
+                  subColor === clr ? 'bg-accent/25 ring-1 ring-accent-hi' : 'hover:bg-raised'
+                }`}
+              >
+                <span className="h-3 w-3 rounded-full border border-white/30" style={{ backgroundColor: SUB_COLOR_HEX[clr] }} />
+              </button>
+            ))}
+          </div>
+
+          <select
+            value={subFont}
+            onChange={(e) => updateFont(e.target.value as SubFont)}
+            aria-label={tp('subFont')}
+            className="min-h-[30px] rounded-lg border border-line/20 bg-surface px-2 text-[11px] font-semibold text-text outline-none"
+          >
+            <option value="sans">Sans</option>
+            <option value="rounded">Rounded</option>
+            <option value="serif">Serif</option>
+            <option value="mono">Mono</option>
+          </select>
         </div>
       </div>
     </div>

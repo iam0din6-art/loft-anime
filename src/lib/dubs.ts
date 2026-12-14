@@ -1,0 +1,52 @@
+// Curated AniList IDs confirmed to carry Brazilian Portuguese (PT-BR) official dubs & streams
+export const PT_BR_DUB_IDS: number[] = [
+  154587, // Frieren: Beyond Journey's End
+  151807, // Solo Leveling
+  176496, // Solo Leveling: Arise from the Shadow
+  171018, // DAN DA DAN
+  113415, // Jujutsu Kaisen
+  145064, // Jujutsu Kaisen Season 2
+  101922, // Demon Slayer: Kimetsu no Yaiba
+  127230, // Chainsaw Man
+  16498, // Attack on Titan
+  21, // One Piece
+  20, // Naruto
+  1735, // Naruto Shippuden
+  11061, // Hunter x Hunter (2011)
+  5114, // Fullmetal Alchemist: Brotherhood
+  1535, // Death Note
+  140960, // SPY x FAMILY
+  158927, // SPY x FAMILY Season 2
+  153288, // Kaiju No. 8
+  151801, // Mashle: Magic and Muscles
+  101348, // Vinland Saga
+  128546, // Vinland Saga Season 2 / Multi-dub highlight
+  269, // Bleach
+  116674, // Bleach: Thousand-Year Blood War
+  813, // Dragon Ball Z
+  21175, // Dragon Ball Super
+  21087, // One-Punch Man
+  21507, // Mob Psycho 100
+  21459, // My Hero Academia
+  20605, // Tokyo Ghoul
+  11757, // Sword Art Online
+  21355, // Re:ZERO -Starting Life in Another World-
+  20832, // Overlord
+  101280, // That Time I Got Reincarnated as a Slime
+  108465, // Mushoku Tensei: Jobless Reincarnation
+  120377, // Cyberpunk: Edgerunners
+  153518, // Shangri-La Frontier
+  137822, // BLUE LOCK
+  20464, // Haikyu!!
+  97940, // Black Clover
+  105333, // Dr. STONE
+  101921, // Kaguya-sama: Love is War
+  124080, // Horimiya
+  161645 // The Apothecary Diaries
+];
+
+export const PT_BR_DUB_ID_SET = new Set<number>(PT_BR_DUB_IDS);
+
+export function hasConfirmedPtBrDub(animeId: number): boolean {
+  return PT_BR_DUB_ID_SET.has(animeId);
+}

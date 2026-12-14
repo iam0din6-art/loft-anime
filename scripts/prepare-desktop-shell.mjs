@@ -408,19 +408,45 @@ function main() {
 `;
   fs.writeFileSync(path.join(OUT_DIR, 'offline.html'), offlineHtml);
 
-  const preloadJs = `const { contextBridge } = require('electron');
+  const preloadJs = `const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('LOFT_DESKTOP', {
   platform: process.platform,
-  version: ${JSON.stringify(version)}
+  arch: process.arch,
+  version: ${JSON.stringify(version)},
+  downloadUpdate: (url) => ipcRenderer.invoke('loft-download-update', url),
+  openExternal: (url) => ipcRenderer.invoke('loft-open-external', url),
+  onDownloadProgress: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    const listener = (_event, payload) => cb(payload);
+    ipcRenderer.on('loft-update-progress', listener);
+    return () => ipcRenderer.removeListener('loft-update-progress', listener);
+  }
 });
 `;
   fs.writeFileSync(path.join(OUT_DIR, 'preload.js'), preloadJs);
 
-  const mainJs = `const { app, BrowserWindow, shell, session } = require('electron');
+  const mainJs = `const { app, BrowserWindow, shell, session, ipcMain } = require('electron');
 const path = require('path');
 
 const START_URL = ${JSON.stringify(startUrl)};
 const ALLOWED_ORIGIN = ${JSON.stringify(targetOrigin)};
+const APP_VERSION = ${JSON.stringify(version)};
+
+function isAllowedUpdateUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || '').trim());
+    if (u.protocol !== 'https:') return null;
+    const host = u.hostname.toLowerCase();
+    const startHost = new URL(START_URL).hostname.toLowerCase();
+    const ok =
+      host === 'github.com' ||
+      host.endsWith('.githubusercontent.com') ||
+      host === startHost;
+    return ok ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -441,6 +467,11 @@ function createWindow() {
       sandbox: false
     }
   });
+
+  const baseUa = win.webContents.getUserAgent();
+  if (!baseUa.includes('AnimeLoftDesktop/')) {
+    win.webContents.setUserAgent(baseUa + ' AnimeLoftDesktop/' + APP_VERSION);
+  }
 
   win.setMenuBarVisibility(false);
   win.loadURL(START_URL);
@@ -466,7 +497,83 @@ function createWindow() {
       event.preventDefault();
     }
   });
+
+  return win;
 }
+
+ipcMain.handle('loft-open-external', async (_event, rawUrl) => {
+  try {
+    const u = new URL(String(rawUrl || '').trim());
+    if (u.protocol !== 'https:') return { ok: false };
+    await shell.openExternal(u.toString());
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+});
+
+ipcMain.handle('loft-download-update', async (event, rawUrl) => {
+  const safeUrl = isAllowedUpdateUrl(rawUrl);
+  if (!safeUrl) {
+    return { ok: false, error: 'Blocked update URL' };
+  }
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win) return { ok: false, error: 'Window unavailable' };
+
+  return new Promise((resolve) => {
+    const ses = win.webContents.session;
+    let settled = false;
+
+    const onWillDownload = (_evt, item) => {
+      if (settled) return;
+      const itemUrl = item.getURL();
+      if (itemUrl !== safeUrl && !itemUrl.includes('github') && !itemUrl.includes('AnimeLoft')) {
+        return;
+      }
+      ses.removeListener('will-download', onWillDownload);
+
+      const cleanName = path.basename(item.getFilename() || 'AnimeLoft-Update').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const savePath = path.join(app.getPath('downloads'), cleanName);
+      item.setSavePath(savePath);
+
+      item.on('updated', (_e, state) => {
+        if (win.isDestroyed()) return;
+        const total = item.getTotalBytes();
+        const received = item.getReceivedBytes();
+        const pct = total > 0 ? Math.round((received / total) * 100) : 0;
+        if (state === 'progressing') {
+          win.webContents.send('loft-update-progress', { state: 'progressing', received, total, pct, filePath: savePath });
+        }
+      });
+
+      item.once('done', (_e, state) => {
+        settled = true;
+        if (state === 'completed') {
+          if (!win.isDestroyed()) {
+            win.webContents.send('loft-update-progress', { state: 'completed', received: item.getTotalBytes(), total: item.getTotalBytes(), pct: 100, filePath: savePath });
+          }
+          shell.openPath(savePath).catch(() => {});
+          resolve({ ok: true, filePath: savePath });
+        } else {
+          if (!win.isDestroyed()) {
+            win.webContents.send('loft-update-progress', { state: 'failed', pct: 0, error: state });
+          }
+          resolve({ ok: false, error: state });
+        }
+      });
+    };
+
+    ses.on('will-download', onWillDownload);
+    setTimeout(() => {
+      if (!settled) {
+        ses.removeListener('will-download', onWillDownload);
+        resolve({ ok: false, error: 'Download initialization timed out' });
+      }
+    }, 15000);
+
+    win.webContents.downloadURL(safeUrl);
+  });
+});
 
 app.whenReady().then(() => {
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {

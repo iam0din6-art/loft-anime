@@ -1,6 +1,7 @@
 import { Play } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Media, coverOf, titleOf } from '@/lib/anilist';
+import { hasConfirmedPtBrDub } from '@/lib/dubs';
 import { CardFav } from './card-fav';
 import { CardMenu } from './card-menu';
 import { CoverImage } from './cover-image';
@@ -49,6 +50,11 @@ export function AnimeCard({
           {media.isAdult && (
             <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600/95 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow">
               18+
+            </span>
+          )}
+          {!media.isAdult && hasConfirmedPtBrDub(media.id) && (
+            <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md border border-sky-300/30 bg-sky-700/90 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow backdrop-blur-sm">
+              DUB PT
             </span>
           )}
           {airingLabel && media.status === 'RELEASING' && !media.isAdult && (

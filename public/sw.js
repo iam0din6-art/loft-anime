@@ -1,4 +1,4 @@
-const CACHE = 'loft-v7';
+const CACHE = 'loft-v8';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/assets/icon-192.png', '/assets/icon-512.png', '/assets/nagisa-kubo.png'];
 
@@ -8,8 +8,16 @@ self.addEventListener('install', (event) => {
       .open(CACHE)
       .then((cache) => cache.addAll(PRECACHE))
       .catch(() => {})
-      .then(() => self.skipWaiting())
+      .then(() => {
+        if (!self.registration.active) return self.skipWaiting();
+      })
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {

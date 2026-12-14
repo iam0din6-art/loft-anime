@@ -104,7 +104,8 @@
     "anyLength": "전체 분량",
     "lengthShort": "단편 (1–13화)",
     "lengthMedium": "중편 (14–26화)",
-    "lengthLong": "장편 (27화 이상)"
+    "lengthLong": "장편 (27화 이상)",
+    "audioPtDub": "PT-BR 더빙"
   },
   "search": {
     "title": "검색",
@@ -131,7 +132,18 @@
     "statsHours": "시청 시간",
     "statsChapters": "읽은 챕터",
     "filterPlaceholder": "목록 검색…",
-    "myRating": "내 평점"
+    "myRating": "내 평점",
+    "collectionsTab": "컬렉션",
+    "collectionsBtn": "컬렉션 및 메모",
+    "collectionsEmpty": "나만의 컬렉션을 만들어 작품을 정리하세요.",
+    "collectionItemsEmpty": "이 컬렉션에 아직 작품이 없습니다.",
+    "newCollectionPlaceholder": "새 컬렉션 이름…",
+    "createCollection": "만들기",
+    "deleteCollection": "컬렉션 삭제",
+    "personalNote": "개인 메모",
+    "notePlaceholder": "간단한 메모 입력…",
+    "saveNote": "메모 저장",
+    "noteSaved": "저장됨!"
   },
   "settings": {
     "appearance": "화면 스타일",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "18+ 잠금 해제 시에만 표시됩니다. 내장 18+ API(/api/v1/hentai)를 보완합니다.",
     "hentaiApiTitle": "호스팅 18+ / Hentai API (v1)",
     "hentaiApiSub": "18+ 모드 해제 시에만 작동: 성인 카탈로그 및 통합 직접 스트림.",
-    "allReleases": "모든 릴리스"
+    "allReleases": "모든 릴리스",
+    "subSignsSub": "대사 자막과 화면 속 안내문·RPG 스킬 창을 분리하여 표시하거나 숨깁니다.",
+    "checkUpdatesBtn": "업데이트 확인",
+    "whatsNewBtn": "v{v} 변경 사항",
+    "nightModeSub": "작은 대사와 큰 액션 사운드의 볼륨 차이를 완화합니다"
   },
   "player": {
     "prev": "이전화",
@@ -467,7 +483,34 @@
     "castShare": "공유",
     "castBrowserBtn": "TV / AirPlay 선택기 열기",
     "castTipChrome": "Chrome/Edge 메뉴에서 “전송…”을 선택해 TV로 연결할 수 있습니다.",
-    "castTipTvApp": "스마트 TV 또는 모바일에서는 위 스트림 링크를 Web Video Caster나 VLC에 붙여넣으세요."
+    "castTipTvApp": "스마트 TV 또는 모바일에서는 위 스트림 링크를 Web Video Caster나 VLC에 붙여넣으세요.",
+    "subSignsToggle": "화면 자막 / RPG 창",
+    "subSync": "싱크",
+    "subDual": "이중 자막",
+    "subDualOff": "끔",
+    "subFont": "글꼴",
+    "subColor": "색상",
+    "subBg": "배경 투명도",
+    "downloadVtt": ".VTT 저장",
+    "nightMode": "야간 모드",
+    "audioBoost": "음량",
+    "picturePreset": "화면 모드",
+    "pictureNormal": "기본",
+    "pictureVivid": "선명하게",
+    "pictureWarm": "따뜻하게",
+    "pictureBright": "밝게",
+    "pictureSharp": "또렷하게",
+    "postCredits": "쿠키 영상",
+    "skipToPostCredits": "쿠키 영상으로 건너뛰기",
+    "fitMode": "화면 맞춤",
+    "fitContain": "맞춤",
+    "fitCover": "확대",
+    "fitFill": "채우기",
+    "sleepTimer": "타이머",
+    "sleepOff": "끔",
+    "sleepEpEnd": "에피소드 끝",
+    "loopScene": "반복",
+    "loopClear": "반복 해제"
   },
   "sorts": {
     "popular": "인기순",
@@ -548,10 +591,19 @@
     "nextUpEp": "다음 EP {ep}",
     "filterEpisode": "회차 또는 제목…",
     "canonOnly": "원작 에피만 ({canon}/{total})",
-    "fillerBadge": "필러"
+    "fillerBadge": "필러",
+    "themesTitle": "주제가 (OP / ED)",
+    "openingsLabel": "오프닝",
+    "endingsLabel": "엔딩",
+    "copyTheme": "곡명 복사",
+    "themeCopied": "복사됨!"
   },
   "actions": {
-    "surprise": "랜덤 추천"
+    "surprise": "랜덤 추천",
+    "pickerTitle": "오늘 뭐 볼까?",
+    "pickerMovie": "극장판",
+    "pickerRolling": "애니메이션 고르는 중…",
+    "pickerRoll": "다시 뽑기"
   },
   "mascot": {
     "minimize": "최소화",
@@ -846,8 +898,8 @@
       "party": "워치 파티 동기화 (방)"
     },
     "changelog": {
-      "playbackPolishTitle": "재생, +18 및 빌드 v2.8.0",
-      "playbackPolishDesc": "VidNest +18 거짓 404 폴백 정리, 끊김 없는 재생 안정화, 컴패니언 이름 동기화 및 데스크톱 패키징 수정.",
+      "playbackPolishTitle": "재생 안정화, 자막 개선 및 업데이터 v2.9.0",
+      "playbackPolishDesc": "장면 건너뛰기 및 멈춤 방지, RPG 상태창 자막 분리, TV 전송 및 앱 내 업데이트 지원.",
       "fullscreenTitle": "전체화면 자동 숨김 & 터치 제스처",
       "fullscreenDesc": "전체화면 시 바가 자동으로 사라지며 1회 탭 HUD, 2회 탭 ±15초 이동.",
       "tracksTitle": "VidNest 스타일 오디오 & 12개 언어",
@@ -904,6 +956,40 @@
       "childrens": "꿈과 모험의 이야기가 가득한 하루.",
       "halloween": "미스터리 애니메이션을 감상하기 좋은 밤입니다.",
       "lunar": "행운과 평온이 가득한 새해가 되길 바랍니다."
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "새 업데이트 사용 가능",
+    "updateAvailableDesc": "재생 안정화, 자막 개선 및 안정성이 향상된 새 버전의 Anime Loft가 준비되었습니다.",
+    "postUpdateTitle": "Anime Loft v{v} 업데이트 완료",
+    "postUpdateDesc": "업데이트가 완료되었습니다! 이번 버전에서 수정 및 개선된 내용을 확인하세요.",
+    "upToDateTitle": "최신 버전입니다",
+    "upToDateDesc": "현재 최신 버전(v{v})을 사용하고 있습니다.",
+    "whatsChangedHeading": "수정 및 변경 사항",
+    "updateNowBtn": "지금 업데이트",
+    "updatingBtn": "업데이트 중…",
+    "laterBtn": "나중에",
+    "gotItBtn": "확인",
+    "openReleasesBtn": "직접 다운로드",
+    "close": "닫기",
+    "downloading": "업데이트 다운로드 중…",
+    "desktopDownloading": "PC 설치 파일을 백그라운드에서 다운로드하는 중…",
+    "desktopInstallerLaunched": "다운로드 완료! 업데이트를 마치기 위해 설치 프로그램을 실행했습니다.",
+    "androidDownloading": "새 APK 다운로드를 시작했습니다. 기존 데이터를 유지한 채 설치할 수 있습니다.",
+    "pwaUpdating": "새 버전을 적용하고 캐시를 정리하는 중…",
+    "downloadFallbackNotice": "설치를 완료하기 위해 브라우저에서 직접 다운로드 링크를 엽니다.",
+    "androidDataSafeNote": "앱을 덮어쓰기 업데이트해도 즐겨찾기, 시청 기록 및 설정이 그대로 유지됩니다.",
+    "notes": {
+      "streamStabilityTitle": "장면 跳躍(건너뛰기) 및 멈춤 없는 재생",
+      "streamStabilityDesc": "버퍼 지연 자동 복구 및 정확한 시점 전환으로 대사가 끊기거나 건너뛰지 않습니다.",
+      "rpgSubtitlesTitle": "RPG 스킬·상태창과 분리된 깔끔한 대사 자막",
+      "rpgSubtitlesDesc": "대화 자막을 또렷하게 유지하고 화면 표지판이나 RPG 창은 선택 토글로 분리했습니다.",
+      "appUpdaterTitle": "인앱 업데이터 및 업데이트 내역 안내",
+      "appUpdaterDesc": "APK, PC 데스크톱, PWA 새 버전을 안내하고 설치 완료 후 수정 사항을 표시합니다.",
+      "castAndQualityTitle": "TV 전송 및 더빙 스트림 고화질 지원",
+      "castAndQualityDesc": "플레이어 내 Cast/AirPlay 버튼과 더빙 스트림 최고 해상도 자동 선택을 지원합니다.",
+      "companionsTitle": "마스코트 이름 및 대사 동기화",
+      "companionsDesc": "마스코트를 변경할 때마다 팝업에 올바른 이름과 대사가 표시됩니다."
     }
   }
 }

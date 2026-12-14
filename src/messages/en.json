@@ -104,7 +104,8 @@
     "anyLength": "Any length",
     "lengthShort": "Short (1–13 eps)",
     "lengthMedium": "Medium (14–26 eps)",
-    "lengthLong": "Long (27+ eps)"
+    "lengthLong": "Long (27+ eps)",
+    "audioPtDub": "PT-BR Dub"
   },
   "search": {
     "title": "Search",
@@ -131,7 +132,18 @@
     "statsHours": "Watch time",
     "statsChapters": "Chapters read",
     "filterPlaceholder": "Filter your list…",
-    "myRating": "My score"
+    "myRating": "My score",
+    "collectionsTab": "Collections",
+    "collectionsBtn": "Collection & Note",
+    "collectionsEmpty": "Create a custom collection to organize your titles.",
+    "collectionItemsEmpty": "No titles in this collection yet.",
+    "newCollectionPlaceholder": "New collection name…",
+    "createCollection": "Create",
+    "deleteCollection": "Delete collection",
+    "personalNote": "Personal note",
+    "notePlaceholder": "Write a quick note…",
+    "saveNote": "Save note",
+    "noteSaved": "Saved!"
   },
   "settings": {
     "appearance": "Appearance",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "Visible only while 18+ mode is unlocked. Extends the built-in 18+ API (/api/v1/hentai).",
     "hentaiApiTitle": "Hosted 18+ / Hentai API (v1)",
     "hentaiApiSub": "Active only when 18+ mode is unlocked: adult catalog and integrated direct streams.",
-    "allReleases": "All Releases"
+    "allReleases": "All Releases",
+    "subSignsSub": "Show or hide on-screen signs and RPG skill/status boxes separately from spoken dialogue.",
+    "checkUpdatesBtn": "Check for updates",
+    "whatsNewBtn": "What’s new in v{v}",
+    "nightModeSub": "Evens out quiet dialogue and loud action scenes"
   },
   "player": {
     "prev": "Prev",
@@ -467,7 +483,34 @@
     "castShare": "Share",
     "castBrowserBtn": "Open TV / AirPlay picker",
     "castTipChrome": "In Chrome/Edge on desktop or Android: open the browser menu and select “Cast…” to send to your TV.",
-    "castTipTvApp": "On Smart TVs or mobile: copy the direct stream link above into Web Video Caster, VLC, or your TV player."
+    "castTipTvApp": "On Smart TVs or mobile: copy the direct stream link above into Web Video Caster, VLC, or your TV player.",
+    "subSignsToggle": "Screen Signs / RPG HUD",
+    "subSync": "Sync",
+    "subDual": "Dual sub",
+    "subDualOff": "Off",
+    "subFont": "Font",
+    "subColor": "Color",
+    "subBg": "Opacity",
+    "downloadVtt": "Download .VTT",
+    "nightMode": "Night mode",
+    "audioBoost": "Volume",
+    "picturePreset": "Picture",
+    "pictureNormal": "Normal",
+    "pictureVivid": "Vivid",
+    "pictureWarm": "Warm",
+    "pictureBright": "Bright",
+    "pictureSharp": "Sharp",
+    "postCredits": "Post-credits",
+    "skipToPostCredits": "Skip to post-credits",
+    "fitMode": "Screen fit",
+    "fitContain": "Fit",
+    "fitCover": "Zoom",
+    "fitFill": "Stretch",
+    "sleepTimer": "Sleep",
+    "sleepOff": "Off",
+    "sleepEpEnd": "End of EP",
+    "loopScene": "Loop",
+    "loopClear": "Clear loop"
   },
   "sorts": {
     "popular": "Popular",
@@ -548,10 +591,19 @@
     "nextUpEp": "Next EP {ep}",
     "filterEpisode": "EP # or title…",
     "canonOnly": "Canon only ({canon}/{total})",
-    "fillerBadge": "FILLER"
+    "fillerBadge": "FILLER",
+    "themesTitle": "Soundtracks (OP / ED)",
+    "openingsLabel": "Openings",
+    "endingsLabel": "Endings",
+    "copyTheme": "Copy song title",
+    "themeCopied": "Copied!"
   },
   "actions": {
-    "surprise": "Surprise me"
+    "surprise": "Surprise me",
+    "pickerTitle": "What to watch today?",
+    "pickerMovie": "Movie",
+    "pickerRolling": "Picking an anime…",
+    "pickerRoll": "Pick another"
   },
   "mascot": {
     "minimize": "Minimize",
@@ -846,8 +898,8 @@
       "party": "Watch Party Sync (Rooms)"
     },
     "changelog": {
-      "playbackPolishTitle": "Playback, +18 & Packaging v2.8.0",
-      "playbackPolishDesc": "Clean +18 VidNest fallback without false 404 errors, smooth non-skipping HLS, synced companions, and fixed Desktop builds.",
+      "playbackPolishTitle": "Smooth playback, cleaner subs & updater v2.9.0",
+      "playbackPolishDesc": "Anti-skip HLS buffering, RPG HUD subtitle separation, TV casting, and built-in app updates.",
       "fullscreenTitle": "Fullscreen Auto-Hide & Touch Gestures",
       "fullscreenDesc": "Header and bars hide automatically in fullscreen; single-tap toggles HUD, double-tap seeks ±15s.",
       "tracksTitle": "VidNest-Style Audio & 12-Language Subs",
@@ -904,6 +956,40 @@
       "childrens": "Celebrating the stories that keep imagination, adventure, and wonder alive.",
       "halloween": "Pick a thrilling mystery or supernatural classic under the October moon.",
       "lunar": "Wishing prosperity, bright lanterns, and peaceful nights ahead."
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "New update available",
+    "updateAvailableDesc": "A new Anime Loft release is ready with playback fixes, subtitle improvements, and stability upgrades.",
+    "postUpdateTitle": "Updated to Anime Loft v{v}",
+    "postUpdateDesc": "Update complete! Here is what was fixed and improved in this version.",
+    "upToDateTitle": "You are up to date",
+    "upToDateDesc": "You are already running the latest version (v{v}).",
+    "whatsChangedHeading": "What’s changed & fixed",
+    "updateNowBtn": "Update now",
+    "updatingBtn": "Updating…",
+    "laterBtn": "Later",
+    "gotItBtn": "Got it",
+    "openReleasesBtn": "Manual download",
+    "close": "Close",
+    "downloading": "Downloading update…",
+    "desktopDownloading": "Downloading desktop installer in the background…",
+    "desktopInstallerLaunched": "Download complete! The installer has been opened to finish updating.",
+    "androidDownloading": "APK download started. Tap the downloaded file to update while keeping your local data.",
+    "pwaUpdating": "Applying update and refreshing app cache…",
+    "downloadFallbackNotice": "Opening the direct installer link in your browser to complete the update.",
+    "androidDataSafeNote": "Your favorites, watch history, and settings stay intact when updating over the installed app.",
+    "notes": {
+      "streamStabilityTitle": "Smooth playback without skips or stalls",
+      "streamStabilityDesc": "Automatic buffer stall recovery and exact-timestamp mirror handoff prevent abrupt scene jumps.",
+      "rpgSubtitlesTitle": "Clean dialogue separated from RPG skill & status windows",
+      "rpgSubtitlesDesc": "Keeps spoken lines readable while RPG HUD panels and screen signs stay tucked into an optional toggle.",
+      "appUpdaterTitle": "In-app updater & post-update changelog",
+      "appUpdaterDesc": "Checks for new Desktop, Android APK, and PWA releases and displays fixes right after updating.",
+      "castAndQualityTitle": "Cast to TV & crisp dubbed stream quality",
+      "castAndQualityDesc": "One-tap Cast/AirPlay dialog in the player and highest-resolution selection on dubbed audio streams.",
+      "companionsTitle": "Synced mascot names & custom reactions",
+      "companionsDesc": "Every companion now shows its matching name, portrait, and lines inside popup dialogs."
     }
   }
 }

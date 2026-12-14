@@ -10,6 +10,7 @@ import { DeviceOnboarding } from '@/components/device-onboarding';
 import { ServiceWorkerRegister } from '@/components/service-worker-register';
 import { MobileNav } from '@/components/mobile-nav';
 import { InstallPrompt } from '@/components/install-prompt';
+import { AppUpdater } from '@/components/app-updater';
 import { KeyboardNavigation } from '@/components/keyboard-navigation';
 import { DiscordPresenceTracker } from '@/components/discord-presence-tracker';
 import { OfflineIndicator } from '@/components/offline-indicator';
@@ -119,6 +120,7 @@ export default async function LocaleLayout({
             <MobileNav />
             <OfflineIndicator />
             <InstallPrompt />
+            <AppUpdater />
             <Mascot />
             <GuardianSentinel />
             <LoftGuardianModal />

@@ -104,7 +104,8 @@
     "anyLength": "कोई भी अवधि",
     "lengthShort": "छोटा (1–13 एपिसोड)",
     "lengthMedium": "मध्यम (14–26 एपिसोड)",
-    "lengthLong": "लंबा (27+ एपिसोड)"
+    "lengthLong": "लंबा (27+ एपिसोड)",
+    "audioPtDub": "PT-BR डब"
   },
   "search": {
     "title": "खोजें",
@@ -131,7 +132,18 @@
     "statsHours": "देखने का समय",
     "statsChapters": "पढ़े गए अध्याय",
     "filterPlaceholder": "अपनी सूची फ़िल्टर करें…",
-    "myRating": "मेरी रेटिंग"
+    "myRating": "मेरी रेटिंग",
+    "collectionsTab": "कलेक्शन",
+    "collectionsBtn": "कलेक्शन व नोट",
+    "collectionsEmpty": "अपने टाइटल व्यवस्थित करने के लिए कस्टम कलेक्शन बनाएँ।",
+    "collectionItemsEmpty": "इस कलेक्शन में अभी कोई टाइटल नहीं है।",
+    "newCollectionPlaceholder": "नए कलेक्शन का नाम…",
+    "createCollection": "बनाएँ",
+    "deleteCollection": "कलेक्शन हटाएँ",
+    "personalNote": "निजी नोट",
+    "notePlaceholder": "संक्षिप्त नोट लिखें…",
+    "saveNote": "नोट सहेजें",
+    "noteSaved": "सहेजा गया!"
   },
   "settings": {
     "appearance": "दिखावाट",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "केवल 18+ मोड अनलॉक होने पर दिखाई देता है। इनबिल्ट 18+ API (/api/v1/hentai) को बढ़ाता है।",
     "hentaiApiTitle": "होस्टेड 18+ / Hentai API (v1)",
     "hentaiApiSub": "केवल 18+ मोड अनलॉक होने पर सक्रिय: वयस्क कैटलॉग और डायरेक्ट स्ट्रीम।",
-    "allReleases": "सभी रिलीज़"
+    "allReleases": "सभी रिलीज़",
+    "subSignsSub": "संवाद उपशीर्षक से अलग ऑन-स्क्रीन साइन और RPG स्किल बॉक्स दिखाएं या छिपाएं।",
+    "checkUpdatesBtn": "अपडेट जांचें",
+    "whatsNewBtn": "v{v} में नया क्या है",
+    "nightModeSub": "धीमे संवाद और तेज़ एक्शन दृश्यों की आवाज़ को संतुलित करता है"
   },
   "player": {
     "prev": "पिछला",
@@ -467,7 +483,34 @@
     "castShare": "शेयर करें",
     "castBrowserBtn": "टीवी / AirPlay पिकर खोलें",
     "castTipChrome": "Chrome/Edge में ब्राउज़र मेन्यू खोलें और टीवी पर भेजने के लिए “Cast…” चुनें।",
-    "castTipTvApp": "Smart TV या मोबाइल पर: ऊपर दिया लिंक कॉपी करके Web Video Caster या VLC में खोलें।"
+    "castTipTvApp": "Smart TV या मोबाइल पर: ऊपर दिया लिंक कॉपी करके Web Video Caster या VLC में खोलें।",
+    "subSignsToggle": "स्क्रीन साइन / RPG मेन्यू",
+    "subSync": "सिंक",
+    "subDual": "दोहरे सबटाइटल",
+    "subDualOff": "बंद",
+    "subFont": "फ़ॉन्ट",
+    "subColor": "रंग",
+    "subBg": "अपारदर्शिता",
+    "downloadVtt": ".VTT डाउनलोड",
+    "nightMode": "नाइट मोड",
+    "audioBoost": "वॉल्यूम",
+    "picturePreset": "पिक्चर",
+    "pictureNormal": "सामान्य",
+    "pictureVivid": "चटकीला",
+    "pictureWarm": "गर्म",
+    "pictureBright": "उजला",
+    "pictureSharp": "स्पष्ट",
+    "postCredits": "पोस्ट-क्रेडिट्स",
+    "skipToPostCredits": "पोस्ट-क्रेडिट्स पर जाएँ",
+    "fitMode": "स्क्रीन फ़िट",
+    "fitContain": "फ़िट",
+    "fitCover": "ज़ूम",
+    "fitFill": "स्ट्रेच",
+    "sleepTimer": "स्लीप टाइमर",
+    "sleepOff": "बंद",
+    "sleepEpEnd": "एपिसोड के अंत में",
+    "loopScene": "लूप",
+    "loopClear": "लूप हटाएँ"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -548,10 +591,19 @@
     "nextUpEp": "अगला EP {ep}",
     "filterEpisode": "EP # या शीर्षक…",
     "canonOnly": "केवल कैनन ({canon}/{total})",
-    "fillerBadge": "फ़िलर"
+    "fillerBadge": "फ़िलर",
+    "themesTitle": "साउंडट्रैक (OP / ED)",
+    "openingsLabel": "ओपनिंग्स",
+    "endingsLabel": "एंडिंग्स",
+    "copyTheme": "गाने का नाम कॉपी करें",
+    "themeCopied": "कॉपी हो गया!"
   },
   "actions": {
-    "surprise": "मुझे चौंकाओ"
+    "surprise": "मुझे चौंकाओ",
+    "pickerTitle": "आज क्या देखें?",
+    "pickerMovie": "मूवी",
+    "pickerRolling": "एनीमे चुना जा रहा है…",
+    "pickerRoll": "दूसरा चुनें"
   },
   "mascot": {
     "minimize": "छोटा करें",
@@ -846,8 +898,8 @@
       "party": "वॉच पार्टी सिंक (रूम्स)"
     },
     "changelog": {
-      "playbackPolishTitle": "प्लेबैक, +18 और पैकेज v2.8.0",
-      "playbackPolishDesc": "VidNest +18 नकली 404 त्रुटियों से बचाव, बिना रुके स्थिर स्ट्रीम, सही कंपैनियन नाम और डेस्कटॉप इंस्टॉलर सुधार।",
+      "playbackPolishTitle": "स्मूथ प्लेबैक, साफ सबटाइटल व अपडेटर v2.9.0",
+      "playbackPolishDesc": "बिना सीन स्किप या बफरिंग रुकावट के स्ट्रीमिंग, RPG सबटाइटल अलगाव और इन-ऐप अपडेटर।",
       "fullscreenTitle": "फ़ुलस्क्रीन ऑटो-हाइड और टच जेस्चर",
       "fullscreenDesc": "फ़ुलस्क्रीन में बार अपने आप छिपते हैं; सिंगल टैप HUD और डबल टैप ±15s।",
       "tracksTitle": "VidNest स्टाइल ऑडियो और 12 भाषाएँ",
@@ -904,6 +956,40 @@
       "childrens": "कल्पना और रोमांच की कहानियों का उत्सव।",
       "halloween": "अक्टूबर की रात में रहस्य और सुपरनैचुरल एनीमे का मज़ा लें।",
       "lunar": "शांति, समृद्धि और उज्ज्वल दिनों की शुभकामनाएँ।"
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "नया अपडेट उपलब्ध है",
+    "updateAvailableDesc": "प्लेबैक सुधार, बेहतर सबटाइटल और स्थिरता के साथ नया Anime Loft संस्करण तैयार है।",
+    "postUpdateTitle": "Anime Loft v{v} पर अपडेट हुआ",
+    "postUpdateDesc": "अपडेट पूरा हो गया! इस संस्करण में क्या ठीक किया और सुधारा गया है, यहाँ देखें।",
+    "upToDateTitle": "आपका ऐप अपडेटेड है",
+    "upToDateDesc": "आप पहले से नवीनतम संस्करण (v{v}) चला रहे हैं।",
+    "whatsChangedHeading": "क्या बदला और ठीक हुआ",
+    "updateNowBtn": "अभी अपडेट करें",
+    "updatingBtn": "अपडेट हो रहा है…",
+    "laterBtn": "बाद में",
+    "gotItBtn": "समझ गया",
+    "openReleasesBtn": "मैन्युअल डाउनलोड",
+    "close": "बंद करें",
+    "downloading": "अपडेट डाउनलोड हो रहा है…",
+    "desktopDownloading": "बैकग्राउंड में डेस्कटॉप इंस्टॉलर डाउनलोड हो रहा है…",
+    "desktopInstallerLaunched": "डाउनलोड पूरा! अपडेट पूरा करने के लिए इंस्टॉलर खुल गया है।",
+    "androidDownloading": "APK डाउनलोड शुरू हो गया। आपका डेटा सुरक्षित रखते हुए ऊपर इंस्टॉल करने के लिए फ़ाइल खोलें।",
+    "pwaUpdating": "नया संस्करण लागू किया जा रहा है और कैश ताज़ा हो रहा है…",
+    "downloadFallbackNotice": "इंस्टॉल पूरा करने के लिए ब्राउज़र में सीधा डाउनलोड लिंक खुल रहा है।",
+    "androidDataSafeNote": "मौजूदा ऐप पर अपडेट करने से आपके पसंदीदा, इतिहास और सेटिंग्स सुरक्षित रहती हैं।",
+    "notes": {
+      "streamStabilityTitle": "बिना स्किप या रुकावट के स्मूथ प्लेबैक",
+      "streamStabilityDesc": "ऑटो बफर रिकवरी और सटीक टाइमस्टैम्प स्विचिंग से सीन अचानक आगे नहीं बढ़ते।",
+      "rpgSubtitlesTitle": "RPG स्किल बॉक्स से अलग साफ संवाद सबटाइटल",
+      "rpgSubtitlesDesc": "बोले गए संवाद स्पष्ट रहते हैं और स्क्रीन साइन व RPG स्टेटस कार्ड अलग टॉगल में रहते हैं।",
+      "appUpdaterTitle": "इन-ऐप अपडेटर और अपडेट के बाद बदलाव सूची",
+      "appUpdaterDesc": "APK, PC और PWA पर नए अपडेट की सूचना देता है और अपडेट के बाद सुधार दिखाता है।",
+      "castAndQualityTitle": "TV कास्टिंग और डब स्ट्रीम में उच्च गुणवत्ता",
+      "castAndQualityDesc": "प्लेयर में Cast/AirPlay बटन और डब ऑडियो पर ऑटोमैटिक उच्च रिज़ॉल्यूशन चयन।",
+      "companionsTitle": "सही नाम और संवादों के साथ मैस्कॉट",
+      "companionsDesc": "प्रत्येक साथी अब पॉपअप में अपना सही नाम और संवाद दिखाता है।"
     }
   }
 }

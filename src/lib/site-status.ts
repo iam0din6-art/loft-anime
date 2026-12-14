@@ -10,7 +10,8 @@ export const MAINTENANCE_SECTIONS = [
 
 export type MaintenanceSection = (typeof MAINTENANCE_SECTIONS)[number];
 
-export const SITE_VERSION = '2.8.0';
+export const SITE_VERSION = '2.9.0';
+export const SITE_VERSION_CODE = 20900;
 
 export interface ChangelogItem {
   id: string;
@@ -18,13 +19,42 @@ export interface ChangelogItem {
 }
 
 export const CHANGELOG_ITEMS: ChangelogItem[] = [
-  { id: 'v280-polish', key: 'playbackPolish' },
+  { id: 'v290-polish', key: 'playbackPolish' },
   { id: 'v262-fs', key: 'fullscreen' },
   { id: 'v262-tracks', key: 'tracks' },
   { id: 'v262-manga', key: 'mangaApi' },
   { id: 'v262-ui', key: 'responsive' },
   { id: 'v262-guard', key: 'guardian' }
 ];
+
+// Strictly SFW release note keys shown in the in-app update & "What's Fixed" modal
+export const APP_RELEASE_NOTE_KEYS = [
+  'streamStability',
+  'rpgSubtitles',
+  'appUpdater',
+  'castAndQuality',
+  'companions'
+] as const;
+
+export type AppReleaseNoteKey = (typeof APP_RELEASE_NOTE_KEYS)[number];
+
+export function compareSemver(a: string, b: string): number {
+  const pa = a
+    .replace(/^v/i, '')
+    .split('.')
+    .map((n) => parseInt(n, 10) || 0);
+  const pb = b
+    .replace(/^v/i, '')
+    .split('.')
+    .map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
 
 const SECTION_SET = new Set<string>(MAINTENANCE_SECTIONS);
 

@@ -4,12 +4,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
+  Clock,
   HardDriveDownload,
   LayoutGrid,
   LayoutList,
   MoreVertical,
   Play,
-  Search
+  Search,
+  Shield,
+  ShieldAlert
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -21,10 +24,20 @@ import type { EpisodeMetaItem } from '@/lib/episodes';
 const CHUNK_SIZE = 100;
 const QUICK_STATUSES: AniListStatus[] = ['CURRENT', 'PLANNING', 'PAUSED', 'COMPLETED'];
 
+function formatHoursMinutes(totalMins: number): string {
+  const clean = Math.max(0, Math.round(totalMins));
+  const h = Math.floor(clean / 60);
+  const m = clean % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h`;
+  return `${m}m`;
+}
+
 export function AnimeDetailTabs({
   animeId,
   animeTitle = '',
   totalEpisodes,
+  durationMin = null,
   animeCover,
   animeBanner,
   nextEpLabel,
@@ -39,6 +52,7 @@ export function AnimeDetailTabs({
   animeId: number;
   animeTitle?: string;
   totalEpisodes: number | null;
+  durationMin?: number | null;
   animeCover?: string;
   animeBanner?: string | null;
   nextEpLabel?: string | null;
@@ -94,6 +108,7 @@ export function AnimeDetailTabs({
   const [chunkIdx, setChunkIdx] = useState(0);
   const [epQuery, setEpQuery] = useState('');
   const [canonOnly, setCanonOnly] = useState(false);
+  const [spoilerShield, setSpoilerShield] = useState(false);
   const [offlineEpSet, setOfflineEpSet] = useState<Set<number>>(new Set());
   const [openMenuEp, setOpenMenuEp] = useState<number | null>(null);
   const menuContainerRef = useRef<HTMLDivElement>(null);
@@ -102,6 +117,31 @@ export function AnimeDetailTabs({
     () => (showFillerGuide ? countCanonEpisodes(animeId, maxRenderEps) : maxRenderEps),
     [showFillerGuide, animeId, maxRenderEps]
   );
+
+  const avgEpMinutes = durationMin && durationMin > 0 ? durationMin : 24;
+  const totalMarathonLabel = useMemo(
+    () => (effectiveTotal > 0 ? formatHoursMinutes(effectiveTotal * avgEpMinutes) : ''),
+    [effectiveTotal, avgEpMinutes]
+  );
+  const remainingEps = Math.max(0, effectiveTotal - watchedUpTo);
+  const remainingMarathonLabel = useMemo(
+    () => (watchedUpTo > 0 && remainingEps > 0 ? formatHoursMinutes(remainingEps * avgEpMinutes) : ''),
+    [watchedUpTo, remainingEps, avgEpMinutes]
+  );
+
+  useEffect(() => {
+    try {
+      setSpoilerShield(localStorage.getItem('loft_spoiler_shield') === '1');
+    } catch {
+      // ignore storage errors
+    }
+    function onSpoilerEvent(e: Event) {
+      const next = (e as CustomEvent<boolean>).detail;
+      if (typeof next === 'boolean') setSpoilerShield(next);
+    }
+    window.addEventListener('loft:spoiler-shield', onSpoilerEvent);
+    return () => window.removeEventListener('loft:spoiler-shield', onSpoilerEvent);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -211,6 +251,16 @@ export function AnimeDetailTabs({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-lg font-bold text-text md:text-xl">{tt('episodes')}</h2>
+              {totalMarathonLabel && (
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-xs font-medium tabular-nums text-muted">
+                  <Clock className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                  <span>
+                    {remainingMarathonLabel
+                      ? td('marathonRemaining', { total: totalMarathonLabel, remaining: remainingMarathonLabel })
+                      : td('marathonTotal', { total: totalMarathonLabel })}
+                  </span>
+                </span>
+              )}
               {(savedEntry || anilistProgress > 0) && (
                 <Link
                   href={`/watch/${animeId}?ep=${resumeEp}`}
@@ -232,6 +282,34 @@ export function AnimeDetailTabs({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !spoilerShield;
+                  setSpoilerShield(next);
+                  try {
+                    localStorage.setItem('loft_spoiler_shield', next ? '1' : '0');
+                  } catch {
+                    // ignore
+                  }
+                  window.dispatchEvent(new CustomEvent('loft:spoiler-shield', { detail: next }));
+                }}
+                aria-pressed={spoilerShield}
+                title={td('spoilerShieldToggle')}
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  spoilerShield
+                    ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                    : 'border-line/25 bg-surface text-muted hover:border-accent-hi/50 hover:text-text'
+                }`}
+              >
+                {spoilerShield ? (
+                  <ShieldAlert className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                ) : (
+                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{td('spoilerShieldToggle')}</span>
+              </button>
+
               {showFillerGuide && (
                 <button
                   type="button"
@@ -315,15 +393,20 @@ export function AnimeDetailTabs({
                 const isOffline = offlineEpSet.has(n);
                 const isFiller = showFillerGuide && isFillerEpisode(animeId, n);
                 const meta = episodeMetaMap?.[n];
+                const isSpoilerMasked = spoilerShield && !isWatched && n > watchedUpTo;
                 return (
                   <Link
                     key={n}
                     href={`/watch/${animeId}?ep=${n}`}
                     data-nav-card="true"
                     title={
-                      `${meta?.title ? `EP ${n}: ${meta.title}` : `${tp('episode')} ${n}`}${
-                        isFiller ? ` (${td('fillerBadge')})` : ''
-                      }`
+                      `${
+                        isSpoilerMasked
+                          ? td('spoilerHiddenTitle')
+                          : meta?.title
+                            ? `EP ${n}: ${meta.title}`
+                            : `${tp('episode')} ${n}`
+                      }${isFiller ? ` (${td('fillerBadge')})` : ''}`
                     }
                     className={`group relative flex min-h-[44px] items-center justify-center gap-1 rounded-xl border font-mono text-xs font-bold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
                       isCurrent
@@ -356,6 +439,7 @@ export function AnimeDetailTabs({
                 const meta = episodeMetaMap?.[n];
                 const thumbSrc = meta?.thumbnail || fallbackThumb;
                 const menuOpen = openMenuEp === n;
+                const isSpoilerMasked = spoilerShield && !isWatched && n > watchedUpTo;
 
                 return (
                   <div
@@ -391,7 +475,11 @@ export function AnimeDetailTabs({
                               }
                             }}
                             className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-                              meta?.thumbnail ? '' : 'opacity-75'
+                              isSpoilerMasked
+                                ? 'scale-110 blur-md brightness-50'
+                                : meta?.thumbnail
+                                  ? ''
+                                  : 'opacity-75'
                             }`}
                           />
                         )}
@@ -426,10 +514,16 @@ export function AnimeDetailTabs({
                           {isOffline && <HardDriveDownload className="h-3 w-3 text-emerald-400" aria-hidden="true" />}
                         </div>
                         <span className="mt-0.5 block truncate text-xs font-semibold text-text">
-                          {meta?.title || `${tp('episode')} ${n}`}
+                          {isSpoilerMasked ? td('spoilerHiddenTitle') : meta?.title || `${tp('episode')} ${n}`}
                         </span>
-                        {meta?.overview && (
-                          <span className="mt-0.5 line-clamp-1 text-[11px] text-muted">{meta.overview}</span>
+                        {isSpoilerMasked ? (
+                          <span className="mt-0.5 line-clamp-1 text-[11px] italic text-amber-300/80">
+                            {td('spoilerHiddenDesc')}
+                          </span>
+                        ) : (
+                          meta?.overview && (
+                            <span className="mt-0.5 line-clamp-1 text-[11px] text-muted">{meta.overview}</span>
+                          )
                         )}
                       </div>
                     </Link>

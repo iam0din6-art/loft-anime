@@ -46,21 +46,18 @@ export interface HlsSourceItem {
 
 export function getSourceQualityRank(item: Pick<HlsSourceItem, 'isM3U8' | 'quality' | 'url'>): number {
   const q = (item.quality || '').toLowerCase();
-  if (q === '1080p') return 0;
-  if (q === '720p') return 1;
-  if (item.isM3U8) return 1;
-  if (q === '480p') return 2;
-  if (q === '360p') return 3;
+  let dec = item.url;
   try {
-    const dec = decodeURIComponent(item.url);
-    if (/[?&]itag=37\b/.test(dec)) return 0;
-    if (/[?&]itag=22\b/.test(dec)) return 1;
-    if (/[?&]itag=59\b/.test(dec)) return 2;
-    if (/[?&]itag=18\b/.test(dec)) return 3;
+    dec = decodeURIComponent(item.url).toLowerCase();
   } catch {
-    // ignore decode errors
+    dec = item.url.toLowerCase();
   }
-  return 2;
+  if (q.includes('1080') || /[?&]itag=37\b|\b1080p\b/.test(dec)) return 0;
+  if (item.isM3U8 && !q.includes('480') && !q.includes('360') && !/\b(?:480|360)p\b/.test(dec)) return 1;
+  if (q.includes('720') || /[?&]itag=22\b|\b720p\b/.test(dec)) return 2;
+  if (q.includes('480') || /[?&]itag=59\b|\b480p\b/.test(dec)) return 4;
+  if (q.includes('360') || /[?&]itag=18\b|\b360p\b/.test(dec)) return 5;
+  return 3;
 }
 
 export interface UnifiedEpisodeItem {
@@ -2588,16 +2585,23 @@ async function resolveHlsFromEndpointsUncached(opts: {
     ...direct.sources.filter((s) => !s.cleanRaw)
   ];
 
+  const sortBucketByQuality = (list: HlsSourceItem[]) =>
+    [...list].sort((a, b) => getSourceQualityRank(a) - getSourceQualityRank(b));
+
+  const sortedPtDubs = sortBucketByQuality(ptDubs);
+  const sortedEnDubs = opts.audio === 'dub' ? sortBucketByQuality(enDubs) : enDubs;
+  const sortedOtherExtraDubs = sortBucketByQuality(otherExtraDubs);
+
   const rawBucket =
     opts.audio === 'dub' && prefDub === 'pt'
-      ? [...ptDubs, ...enDubs, ...otherExtraDubs]
+      ? [...sortedPtDubs, ...sortedEnDubs, ...sortedOtherExtraDubs]
       : opts.audio === 'dub' && prefDub === 'en'
-        ? [...enDubs, ...ptDubs, ...otherExtraDubs]
+        ? [...sortedEnDubs, ...sortedPtDubs, ...sortedOtherExtraDubs]
         : opts.audio === 'dub' && prefDub === 'it'
-          ? [...otherExtraDubs, ...ptDubs, ...enDubs]
+          ? [...sortedOtherExtraDubs, ...sortedPtDubs, ...sortedEnDubs]
           : opts.audio === 'dub'
-            ? [...ptDubs, ...enDubs, ...otherExtraDubs]
-            : enDubs;
+            ? [...sortedPtDubs, ...sortedEnDubs, ...sortedOtherExtraDubs]
+            : sortedEnDubs;
 
   const mergedSources: HlsSourceItem[] = [];
   const seen = new Set<string>();

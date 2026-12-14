@@ -104,7 +104,8 @@
     "anyLength": "Любая длина",
     "lengthShort": "Короткие (1–13)",
     "lengthMedium": "Средние (14–26)",
-    "lengthLong": "Длинные (27+)"
+    "lengthLong": "Длинные (27+)",
+    "audioPtDub": "Озвучка PT-BR"
   },
   "search": {
     "title": "Поиск",
@@ -131,7 +132,18 @@
     "statsHours": "Время просмотра",
     "statsChapters": "Прочитано глав",
     "filterPlaceholder": "Поиск по списку…",
-    "myRating": "Моя оценка"
+    "myRating": "Моя оценка",
+    "collectionsTab": "Коллекции",
+    "collectionsBtn": "Коллекция и заметка",
+    "collectionsEmpty": "Создайте свою коллекцию, чтобы упорядочить тайтлы.",
+    "collectionItemsEmpty": "В этой коллекции пока нет тайтлов.",
+    "newCollectionPlaceholder": "Название коллекции…",
+    "createCollection": "Создать",
+    "deleteCollection": "Удалить коллекцию",
+    "personalNote": "Личная заметка",
+    "notePlaceholder": "Напишите короткую заметку…",
+    "saveNote": "Сохранить",
+    "noteSaved": "Сохранено!"
   },
   "settings": {
     "appearance": "Оформление",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "Отображается только при разблокированном 18+. Дополняет встроенный API (/api/v1/hentai).",
     "hentaiApiTitle": "Встроенный API 18+ / Hentai (v1)",
     "hentaiApiSub": "Активен только в режиме 18+: взрослый каталог и прямые потоки.",
-    "allReleases": "Все релизы"
+    "allReleases": "Все релизы",
+    "subSignsSub": "Отдельное включение или скрытие экранных надписей и окон навыков RPG от реплик персонажей.",
+    "checkUpdatesBtn": "Проверить обновления",
+    "whatsNewBtn": "Новое в v{v}",
+    "nightModeSub": "Выравнивает тихие диалоги и громкие сцены действия"
   },
   "player": {
     "prev": "Пред.",
@@ -467,7 +483,34 @@
     "castShare": "Поделиться",
     "castBrowserBtn": "Выбрать ТВ / AirPlay",
     "castTipChrome": "В Chrome/Edge откройте меню браузера и нажмите «Транслировать…».",
-    "castTipTvApp": "Для Smart TV или телефона: скопируйте прямую ссылку выше в Web Video Caster или VLC."
+    "castTipTvApp": "Для Smart TV или телефона: скопируйте прямую ссылку выше в Web Video Caster или VLC.",
+    "subSignsToggle": "Надписи / RPG-меню",
+    "subSync": "Синхрон.",
+    "subDual": "Двойные субт.",
+    "subDualOff": "Выкл.",
+    "subFont": "Шрифт",
+    "subColor": "Цвет",
+    "subBg": "Прозрачность",
+    "downloadVtt": "Скачать .VTT",
+    "nightMode": "Ночной режим",
+    "audioBoost": "Громкость",
+    "picturePreset": "Картинка",
+    "pictureNormal": "Обычный",
+    "pictureVivid": "Яркий",
+    "pictureWarm": "Тёплый",
+    "pictureBright": "Светлый",
+    "pictureSharp": "Чёткий",
+    "postCredits": "После титров",
+    "skipToPostCredits": "К сцене после титров",
+    "fitMode": "Экран",
+    "fitContain": "Вместить",
+    "fitCover": "Зум",
+    "fitFill": "Растянуть",
+    "sleepTimer": "Таймер",
+    "sleepOff": "Выкл.",
+    "sleepEpEnd": "Конец серии",
+    "loopScene": "Петля",
+    "loopClear": "Сбросить петлю"
   },
   "sorts": {
     "popular": "Популярные",
@@ -548,10 +591,19 @@
     "nextUpEp": "След. EP {ep}",
     "filterEpisode": "Серия или название…",
     "canonOnly": "Только канон ({canon}/{total})",
-    "fillerBadge": "ФИЛЛЕР"
+    "fillerBadge": "ФИЛЛЕР",
+    "themesTitle": "Саундтреки (OP / ED)",
+    "openingsLabel": "Опенинги",
+    "endingsLabel": "Эндинги",
+    "copyTheme": "Копировать название",
+    "themeCopied": "Скопировано!"
   },
   "actions": {
-    "surprise": "Удиви меня"
+    "surprise": "Удиви меня",
+    "pickerTitle": "Что посмотреть сегодня?",
+    "pickerMovie": "Фильм",
+    "pickerRolling": "Подбираем аниме…",
+    "pickerRoll": "Выбрать другое"
   },
   "mascot": {
     "minimize": "Свернуть",
@@ -846,8 +898,8 @@
       "party": "Синхронизация Watch Party"
     },
     "changelog": {
-      "playbackPolishTitle": "Плеер, +18 и сборки v2.8.0",
-      "playbackPolishDesc": "Чистый фолбэк VidNest +18 без ложных 404, плавное воспроизведение без пропусков, синхронизация маскота и исправленные сборки для ПК.",
+      "playbackPolishTitle": "Плавное видео, субтитры и обновления v2.9.0",
+      "playbackPolishDesc": "Защита от скачков и зависаний, очистка RPG-меню в субтитрах, трансляция на ТВ и автообновление.",
       "fullscreenTitle": "Полноэкранный режим и жесты",
       "fullscreenDesc": "Панели скрываются сами; 1 касание — меню, 2 касания — перемотка ±15с.",
       "tracksTitle": "Аудио и 12 языков в стиле VidNest",
@@ -904,6 +956,40 @@
       "childrens": "Пусть в каждом остаётся тяга к приключениям.",
       "halloween": "Время мистики и детективов в октябрьскую ночь.",
       "lunar": "Мира, радости и ярких фонариков в новом году."
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "Доступно обновление",
+    "updateAvailableDesc": "Вышла новая версия Anime Loft с исправлениями плеера, субтитров и стабильности.",
+    "postUpdateTitle": "Anime Loft обновлён до v{v}",
+    "postUpdateDesc": "Обновление завершено! Вот что было исправлено и улучшено.",
+    "upToDateTitle": "У вас последняя версия",
+    "upToDateDesc": "Вы уже используете актуальную версию (v{v}).",
+    "whatsChangedHeading": "Что изменилось и исправлено",
+    "updateNowBtn": "Обновить сейчас",
+    "updatingBtn": "Обновление…",
+    "laterBtn": "Позже",
+    "gotItBtn": "Понятно",
+    "openReleasesBtn": "Скачать вручную",
+    "close": "Закрыть",
+    "downloading": "Загрузка обновления…",
+    "desktopDownloading": "Фоновая загрузка установщика для ПК…",
+    "desktopInstallerLaunched": "Загрузка завершена! Установщик запущен для завершения обновления.",
+    "androidDownloading": "Загрузка нового APK началась. Установите поверх старой версии без потери данных.",
+    "pwaUpdating": "Применение новой версии и очистка кэша…",
+    "downloadFallbackNotice": "Открытие прямой ссылки на загрузку в браузере.",
+    "androidDataSafeNote": "Избранное, история и настройки сохраняются при обновлении поверх приложения.",
+    "notes": {
+      "streamStabilityTitle": "Плавное воспроизведение без скачков и зависаний",
+      "streamStabilityDesc": "Автовосстановление буфера и точное переключение зеркал на нужной секунде без резких обрывов.",
+      "rpgSubtitlesTitle": "Чистые диалоги отдельно от RPG-окон и табличек",
+      "rpgSubtitlesDesc": "Речь остаётся читаемой, а окна навыков и надписи вынесены в отдельный переключатель.",
+      "appUpdaterTitle": "Встроенное обновление и список исправлений",
+      "appUpdaterDesc": "Уведомление о выходе новой версии в APK, на ПК и в PWA со списком исправлений после установки.",
+      "castAndQualityTitle": "Трансляция на ТВ и высокое качество дубляжа",
+      "castAndQualityDesc": "Кнопка Cast/AirPlay в плеере и автоматический выбор максимального качества для дубляжа.",
+      "companionsTitle": "Синхронизация имён и фраз маскотов",
+      "companionsDesc": "Каждый компаньон теперь корректно отображает своё имя и реплики во всплывающем окне."
     }
   }
 }

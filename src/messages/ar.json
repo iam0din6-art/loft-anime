@@ -104,7 +104,8 @@
     "anyLength": "أي طول",
     "lengthShort": "قصير (1–13)",
     "lengthMedium": "متوسط (14–26)",
-    "lengthLong": "طويل (27+)"
+    "lengthLong": "طويل (27+)",
+    "audioPtDub": "دبلجة PT-BR"
   },
   "search": {
     "title": "بحث",
@@ -131,7 +132,18 @@
     "statsHours": "وقت المشاهدة",
     "statsChapters": "فصول مقروءة",
     "filterPlaceholder": "تصفية القائمة…",
-    "myRating": "تقييمي"
+    "myRating": "تقييمي",
+    "collectionsTab": "المجموعات",
+    "collectionsBtn": "المجموعة والملاحظة",
+    "collectionsEmpty": "أنشئ مجموعة مخصصة لتنظيم أعمالك.",
+    "collectionItemsEmpty": "لا توجد أعمال في هذه المجموعة بعد.",
+    "newCollectionPlaceholder": "اسم المجموعة الجديدة…",
+    "createCollection": "إنشاء",
+    "deleteCollection": "حذف المجموعة",
+    "personalNote": "ملاحظة شخصية",
+    "notePlaceholder": "اكتب ملاحظة سريعة…",
+    "saveNote": "حفظ الملاحظة",
+    "noteSaved": "تم الحفظ!"
   },
   "settings": {
     "appearance": "المظهر",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "يظهر فقط عند فتح وضع +18. يُكمّل الواجهة المدمجة (/api/v1/hentai).",
     "hentaiApiTitle": "واجهة +18 / Hentai المستضافة (v1)",
     "hentaiApiSub": "تعمل فقط عند فتح وضع +18: كتالوج البالغين والبث المباشر المدمج.",
-    "allReleases": "كل الإصدارات"
+    "allReleases": "كل الإصدارات",
+    "subSignsSub": "إظهار أو إخفاء نصوص الشاشة ونوافذ مهارات RPG بشكل منفصل عن الحوار المنطوق.",
+    "checkUpdatesBtn": "التحقق من التحديثات",
+    "whatsNewBtn": "الجديد في v{v}",
+    "nightModeSub": "يوازن بين الحوارات الهادئة ومشاهد الحركة الصاخبة ليلاً"
   },
   "player": {
     "prev": "السابق",
@@ -467,7 +483,34 @@
     "castShare": "مشاركة",
     "castBrowserBtn": "فتح منتقي التلفاز / AirPlay",
     "castTipChrome": "في Chrome أو Edge: افتح قائمة المتصفح واختر “البث… / Cast” للإرسال إلى التلفاز.",
-    "castTipTvApp": "على التلفاز الذكي أو الهاتف: انسخ رابط البث المباشر أعلاه والصقه في Web Video Caster أو VLC."
+    "castTipTvApp": "على التلفاز الذكي أو الهاتف: انسخ رابط البث المباشر أعلاه والصقه في Web Video Caster أو VLC.",
+    "subSignsToggle": "لافتات الشاشة / قوائم RPG",
+    "subSync": "المزامنة",
+    "subDual": "ترجمة مزدوجة",
+    "subDualOff": "إيقاف",
+    "subFont": "الخط",
+    "subColor": "اللون",
+    "subBg": "الشفافية",
+    "downloadVtt": "تنزيل .VTT",
+    "nightMode": "الوضع الليلي",
+    "audioBoost": "الصوت",
+    "picturePreset": "الصورة",
+    "pictureNormal": "عادي",
+    "pictureVivid": "حيوي",
+    "pictureWarm": "دافئ",
+    "pictureBright": "ساطع",
+    "pictureSharp": "حاد",
+    "postCredits": "بعد الشارة",
+    "skipToPostCredits": "تخطي إلى ما بعد الشارة",
+    "fitMode": "ملاءمة الشاشة",
+    "fitContain": "احتواء",
+    "fitCover": "تكبير",
+    "fitFill": "تمديد",
+    "sleepTimer": "مؤقت النوم",
+    "sleepOff": "إيقاف",
+    "sleepEpEnd": "نهاية الحلقة",
+    "loopScene": "تكرار",
+    "loopClear": "إلغاء التكرار"
   },
   "sorts": {
     "popular": "شائع",
@@ -548,10 +591,19 @@
     "nextUpEp": "التالي EP {ep}",
     "filterEpisode": "رقم الحلقة أو العنوان…",
     "canonOnly": "الحلقات الأصلية فقط ({canon}/{total})",
-    "fillerBadge": "حشو"
+    "fillerBadge": "حشو",
+    "themesTitle": "الشارات الغنائية (OP / ED)",
+    "openingsLabel": "البدايات",
+    "endingsLabel": "النهايات",
+    "copyTheme": "نسخ اسم الأغنية",
+    "themeCopied": "تم النسخ!"
   },
   "actions": {
-    "surprise": "فاجئني"
+    "surprise": "فاجئني",
+    "pickerTitle": "ماذا تشاهد اليوم؟",
+    "pickerMovie": "فيلم",
+    "pickerRolling": "جارٍ اختيار أنمي…",
+    "pickerRoll": "اختيار آخر"
   },
   "mascot": {
     "minimize": "تصغير",
@@ -846,8 +898,8 @@
       "party": "مزامنة غرف Watch Party"
     },
     "changelog": {
-      "playbackPolishTitle": "التشغيل و+18 والحزم v2.8.0",
-      "playbackPolishDesc": "معالجة نظيفة لأخطاء 404 في VidNest +18، تشغيل مستقر دون تقطيع، مزامنة المرافق، وإصلاح حزم سطح المكتب.",
+      "playbackPolishTitle": "تشغيل سلس وترجمة محسّنة ومحدّث v2.9.0",
+      "playbackPolishDesc": "تخزين مؤقت يمنع تخطي المشاهد والتوقف، وفصل قوائم RPG في الترجمة، ومحدّث مدمج للتطبيق.",
       "fullscreenTitle": "إخفاء تلقائي بملء الشاشة ولمس محسّن",
       "fullscreenDesc": "تختفي الأشرطة تلقائيًا؛ لمسة واحدة لإظهار/إخفاء التحكم ولمستان ±15 ثانية.",
       "tracksTitle": "صوت و 12 لغة بأسلوب VidNest",
@@ -904,6 +956,40 @@
       "childrens": "نحتفي بالقصص التي تُبقي الخيال حيًا.",
       "halloween": "ليلة رائعة لمشاهدة أعمال الغموض والإثارة.",
       "lunar": "أمنيات بالسلام والازدهار في العام الجديد."
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "يتوفر تحديث جديد",
+    "updateAvailableDesc": "يتوفر إصدار جديد من Anime Loft مع إصلاحات التشغيل وتحسينات الترجمة وزيادة الاستقرار.",
+    "postUpdateTitle": "تم التحديث إلى Anime Loft v{v}",
+    "postUpdateDesc": "اكتمل التحديث! إليك ما تم إصلاحه وتحسينه في هذا الإصدار.",
+    "upToDateTitle": "تطبيقك محدث بالفعل",
+    "upToDateDesc": "أنت تستخدم أحدث إصدار بالفعل (v{v}).",
+    "whatsChangedHeading": "ما الذي تغير وتم إصلاحه",
+    "updateNowBtn": "تحديث الآن",
+    "updatingBtn": "جارٍ التحديث…",
+    "laterBtn": "لاحقاً",
+    "gotItBtn": "حسناً",
+    "openReleasesBtn": "تنزيل يدوي",
+    "close": "إغلاق",
+    "downloading": "جارٍ تنزيل التحديث…",
+    "desktopDownloading": "جارٍ تنزيل مثبت سطح المكتب في الخلفية…",
+    "desktopInstallerLaunched": "اكتمل التنزيل! تم فتح المثبت لإتمام التحديث.",
+    "androidDownloading": "بدأ تنزيل ملف APK الجديد. افتحه للتحديث مع الحفاظ على بياناتك.",
+    "pwaUpdating": "جارٍ تطبيق التحديث وتنظيف ذاكرة التخزين المؤقت…",
+    "downloadFallbackNotice": "جارٍ فتح رابط التنزيل المباشر في المتصفح لإتمام التثبيت.",
+    "androidDataSafeNote": "تبقى المفضلة وسجل المشاهدة والإعدادات محفوظة عند التحديث فوق التطبيق المثبت.",
+    "notes": {
+      "streamStabilityTitle": "تشغيل مستمر دون تقطع أو تخطي مشاهد",
+      "streamStabilityDesc": "استعادة تلقائية للتخزين المؤقت وتبديل دقيق للمسار عند نفس الثانية لمنع القفز المفاجئ.",
+      "rpgSubtitlesTitle": "حوارات واضحة مفصولة عن نوافذ ومهارات RPG",
+      "rpgSubtitlesDesc": "يحافظ على وضوح الحوار مع وضع لافتات الشاشة ونوافذ الحالة في زر اختياري منفصل.",
+      "appUpdaterTitle": "محدّث مدمج مع سجل الإصلاحات",
+      "appUpdaterDesc": "يكتشف الإصدارات الجديدة لتطبيق Android وسطح المكتب وPWA ويعرض ما تم إصلاحه بعد التثبيت.",
+      "castAndQualityTitle": "البث للتلفاز وجودة عالية للدبلجة",
+      "castAndQualityDesc": "زر Cast/AirPlay داخل المشغل واختيار تلقائي لأعلى دقة متاحة في المسارات المدبلجة.",
+      "companionsTitle": "مزامنة أسماء المرافقين وعباراتهم",
+      "companionsDesc": "يعرض كل مرافق الآن اسمه وعباراته الصحيحة داخل النوافذ المنبثقة."
     }
   }
 }

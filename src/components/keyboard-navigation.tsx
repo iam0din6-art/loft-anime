@@ -150,5 +150,142 @@ export function KeyboardNavigation() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pathname]);
 
+  // Gamepad API support (only polls while at least one controller is connected)
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+
+    let rafId: number | null = null;
+    let lastNavTs = 0;
+    const prevButtons = new Map<number, boolean[]>();
+
+    function hasConnectedPad(): boolean {
+      const pads = navigator.getGamepads();
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i]?.connected) return true;
+      }
+      return false;
+    }
+
+    function handlePadButton(btnIdx: number) {
+      const isWatch = pathname.startsWith('/watch');
+      if (btnIdx === 0) {
+        if (isWatch) {
+          const vid = document.querySelector('video');
+          if (vid) {
+            if (vid.paused) vid.play().catch(() => {});
+            else vid.pause();
+            return;
+          }
+        }
+        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if (active && active !== document.body && active !== document.documentElement) {
+          active.click();
+        } else {
+          const first = getVisibleCards()[0];
+          if (first) {
+            first.focus({ preventScroll: true });
+            first.click();
+          }
+        }
+        return;
+      }
+
+      if (btnIdx === 1) {
+        window.dispatchEvent(new CustomEvent('loft:escape'));
+        return;
+      }
+
+      if (btnIdx === 4 && isWatch) {
+        window.dispatchEvent(new CustomEvent('loft:gamepad-ep', { detail: -1 }));
+        return;
+      }
+
+      if (btnIdx === 5 && isWatch) {
+        window.dispatchEvent(new CustomEvent('loft:gamepad-ep', { detail: 1 }));
+        return;
+      }
+
+      if (btnIdx >= 12 && btnIdx <= 15) {
+        if (isWatch) {
+          if (btnIdx === 14) window.dispatchEvent(new CustomEvent('loft:hls-seek-delta', { detail: -15 }));
+          else if (btnIdx === 15) window.dispatchEvent(new CustomEvent('loft:hls-seek-delta', { detail: 15 }));
+          return;
+        }
+        const keyMap: Record<number, string> = {
+          12: 'ArrowUp',
+          13: 'ArrowDown',
+          14: 'ArrowLeft',
+          15: 'ArrowRight'
+        };
+        const dirKey = keyMap[btnIdx];
+        if (dirKey) moveFocusSpatially(dirKey);
+      }
+    }
+
+    function poll(now: number) {
+      const pads = navigator.getGamepads();
+      let anyConnected = false;
+
+      for (let i = 0; i < pads.length; i++) {
+        const pad = pads[i];
+        if (!pad || !pad.connected) continue;
+        anyConnected = true;
+
+        const prev = prevButtons.get(i) || [];
+        const next: boolean[] = [];
+
+        for (let b = 0; b < pad.buttons.length; b++) {
+          const pressed = Boolean(pad.buttons[b]?.pressed);
+          next[b] = pressed;
+          if (pressed && !prev[b]) {
+            handlePadButton(b);
+          }
+        }
+        prevButtons.set(i, next);
+
+        const axX = pad.axes[0] ?? 0;
+        const axY = pad.axes[1] ?? 0;
+        if (now - lastNavTs > 220 && (Math.abs(axX) > 0.65 || Math.abs(axY) > 0.65)) {
+          lastNavTs = now;
+          if (pathname.startsWith('/watch')) {
+            if (Math.abs(axX) > Math.abs(axY)) {
+              window.dispatchEvent(
+                new CustomEvent('loft:hls-seek-delta', { detail: axX > 0 ? 15 : -15 })
+              );
+            }
+          } else {
+            if (Math.abs(axX) >= Math.abs(axY)) {
+              moveFocusSpatially(axX > 0 ? 'ArrowRight' : 'ArrowLeft');
+            } else {
+              moveFocusSpatially(axY > 0 ? 'ArrowDown' : 'ArrowUp');
+            }
+          }
+        }
+      }
+
+      if (anyConnected) {
+        rafId = window.requestAnimationFrame(poll);
+      } else {
+        rafId = null;
+      }
+    }
+
+    function startPollingIfNeeded() {
+      if (rafId === null && hasConnectedPad()) {
+        rafId = window.requestAnimationFrame(poll);
+      }
+    }
+
+    startPollingIfNeeded();
+    window.addEventListener('gamepadconnected', startPollingIfNeeded);
+    window.addEventListener('gamepaddisconnected', startPollingIfNeeded);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('gamepadconnected', startPollingIfNeeded);
+      window.removeEventListener('gamepaddisconnected', startPollingIfNeeded);
+    };
+  }, [pathname]);
+
   return null;
 }

@@ -1,9 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Calendar, ExternalLink, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, ExternalLink, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { ADULT_STUDIOS, ADULT_TAGS } from '@/lib/studios';
+import { SurpriseButton } from './surprise-button';
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
 const FORMAT_OPTIONS = ['', 'TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'];
@@ -111,7 +112,8 @@ export function FilterBar({
               [
                 { id: '', label: t('audioAll') },
                 { id: 'sub', label: t('audioSub') },
-                { id: 'dub', label: t('audioDub') }
+                { id: 'dub', label: t('audioDub') },
+                { id: 'pt-dub', label: t('audioPtDub') }
               ] as const
             ).map((opt) => {
               const active = (value.audio || '') === opt.id;
@@ -146,6 +148,8 @@ export function FilterBar({
             <Calendar className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
             <span>{t('seasonChart')}</span>
           </button>
+
+          <SurpriseButton variant="button" />
 
           {adultEnabled && (
             <button
@@ -391,6 +395,66 @@ export function FilterBar({
               <option value="long">{t('lengthLong')}</option>
             </select>
           </label>
+        </div>
+
+        {/* Compact Seasonal Time-Machine Navigator */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/10 pt-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 pe-1 text-[11px] font-bold uppercase tracking-wider text-muted">
+              <Calendar className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+              <span>{t('timeMachine')}</span>
+            </span>
+            <div className="inline-flex items-center overflow-hidden rounded-lg border border-line/20 bg-card">
+              <button
+                type="button"
+                aria-label="Previous year"
+                onClick={() => {
+                  const baseY = Number(value.year) || Number(curSeason.year);
+                  update({ year: String(Math.max(1960, baseY - 1)) });
+                }}
+                className="grid h-8 w-8 place-items-center text-muted hover:bg-raised hover:text-text"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <span className="px-2 font-mono text-xs font-bold tabular-nums text-text">
+                {value.year || curSeason.year}
+              </span>
+              <button
+                type="button"
+                aria-label="Next year"
+                onClick={() => {
+                  const baseY = Number(value.year) || Number(curSeason.year);
+                  update({ year: String(Math.min(now, baseY + 1)) });
+                }}
+                className="grid h-8 w-8 place-items-center text-muted hover:bg-raised hover:text-text"
+              >
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              {SEASONS.map((s) => {
+                const active = value.season === s;
+                return (
+                  <button
+                    key={`tm-${s}`}
+                    type="button"
+                    onClick={() =>
+                      active
+                        ? update({ season: '' })
+                        : update({ season: s, year: value.year || curSeason.year })
+                    }
+                    className={`min-h-[32px] rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-accent-hi bg-accent text-white shadow-sm'
+                        : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
+                    }`}
+                  >
+                    {s.charAt(0) + s.slice(1).toLowerCase()}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Single Clean Quick-Genre Row + Reset */}

@@ -1,19 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverAdultEnabled } from '@/lib/anilist';
+import { APP_RELEASE_NOTE_KEYS, SITE_VERSION, SITE_VERSION_CODE } from '@/lib/site-status';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
   const adultEnabled = serverAdultEnabled();
+  const githubBase = (process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime').replace(/\/+$/, '');
+  const releaseBase = `${githubBase}/releases/latest/download`;
 
   return NextResponse.json(
     {
       name: 'Anime Loft Serverless API',
-      version: '2.8.0',
+      version: SITE_VERSION,
+      androidVersionCode: SITE_VERSION_CODE,
       serverless: true,
       description:
         'Open-source, zero-hosting serverless anime & manga metadata aggregator, WebVTT subtitles normalizer, AniSkip timestamps, Watch Party sync, and multi-tracker bridge.',
+      downloads: {
+        releasesUrl: `${githubBase}/releases`,
+        apk: `${releaseBase}/AnimeLoft-Universal-Mobile-TV.apk`,
+        winSetup: `${releaseBase}/AnimeLoft-Windows-Setup.exe`,
+        winPortable: `${releaseBase}/AnimeLoft-Windows-Portable.exe`,
+        linuxAppImage: `${releaseBase}/AnimeLoft-Linux.AppImage`,
+        linuxDeb: `${releaseBase}/AnimeLoft-Linux.deb`,
+        macDmg: `${releaseBase}/AnimeLoft-macOS.dmg`
+      },
+      releaseNotes: APP_RELEASE_NOTE_KEYS,
       sources: [
         'AniList GraphQL',
         'MangaDex',

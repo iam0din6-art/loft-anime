@@ -29,6 +29,7 @@ import {
   ZoomOut
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { logActivity } from '@/lib/activity-log';
 import {
   createOfflineMangaPageUrls,
   deleteOfflineMangaChapter,
@@ -160,6 +161,8 @@ export function MangaReader({
   const [pageIdx, setPageIdx] = useState(0);
   const [zoomPct, setZoomPct] = useState<number>(100);
   const [brightnessPct, setBrightnessPct] = useState<number>(100);
+  const [sepiaFilter, setSepiaFilter] = useState<boolean>(false);
+  const [autoScrollSpeed, setAutoScrollSpeed] = useState<0 | 1 | 2 | 3>(0);
   const [readerBg, setReaderBg] = useState<'obsidian' | 'oled' | 'warm'>('obsidian');
   const [scrollReadPct, setScrollReadPct] = useState<number>(0);
   const [failedPageIndexes, setFailedPageIndexes] = useState<Record<number, boolean>>({});
@@ -219,12 +222,14 @@ export function MangaReader({
           zoomPct?: number;
           highQuality?: boolean;
           brightnessPct?: number;
+          sepiaFilter?: boolean;
           readerMode?: 'webtoon' | 'single' | 'double';
           readDir?: 'rtl' | 'ltr';
           readerBg?: 'obsidian' | 'oled' | 'warm';
         };
         if (typeof p.zoomPct === 'number' && p.zoomPct >= 70 && p.zoomPct <= 145) setZoomPct(p.zoomPct);
         if (typeof p.highQuality === 'boolean') setHighQuality(p.highQuality);
+        if (typeof p.sepiaFilter === 'boolean') setSepiaFilter(p.sepiaFilter);
         if (p.readerMode === 'webtoon' || p.readerMode === 'single' || p.readerMode === 'double') {
           setReaderMode(p.readerMode);
         }
@@ -250,6 +255,7 @@ export function MangaReader({
         zoomPct: number;
         highQuality: boolean;
         brightnessPct: number;
+        sepiaFilter: boolean;
         readerMode: 'webtoon' | 'single' | 'double';
         readDir: 'rtl' | 'ltr';
         readerBg: 'obsidian' | 'oled' | 'warm';
@@ -595,6 +601,14 @@ export function MangaReader({
       readMap[String(mangaId)] = Array.from(list).slice(-400);
       localStorage.setItem('loft_manga_read_chs', JSON.stringify(readMap));
       setReadChapterIds(list);
+      logActivity({
+        mediaType: 'manga',
+        mediaId: mangaId,
+        title: mangaTitle,
+        cover: mangaCover,
+        unitNumber: activeChapter.chapter,
+        unitLabel: activeChapter.title || undefined
+      });
     } catch {
       /* ignore storage errors */
     }
@@ -776,6 +790,29 @@ export function MangaReader({
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [viewMode, readerMode, pageIdx, pages.length, activeChapter?.id]);
+
+  // Smooth requestAnimationFrame auto-scroll in Webtoon vertical mode
+  useEffect(() => {
+    if (viewMode !== 'reader' || readerMode !== 'webtoon' || autoScrollSpeed === 0) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+    const pxPerSec = autoScrollSpeed === 1 ? 55 : autoScrollSpeed === 2 ? 115 : 210;
+
+    function tick(now: number) {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+      lastTs = now;
+      window.scrollBy(0, pxPerSec * dt);
+      const doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+        setAutoScrollSpeed(0);
+        return;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [viewMode, readerMode, autoScrollSpeed]);
 
   // Silent prefetch for next chapter once reader passes 75% progress
   useEffect(() => {
@@ -1473,9 +1510,18 @@ export function MangaReader({
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
-                <span className="min-w-[38px] text-center text-[11px] font-bold tabular-nums text-text">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = zoomPct === 100 ? 120 : zoomPct === 120 ? 85 : 100;
+                    setZoomPct(next);
+                    saveReaderPref({ zoomPct: next });
+                  }}
+                  title={t('quickZoomHint')}
+                  className="min-w-[40px] rounded px-1 py-0.5 text-center text-[11px] font-bold tabular-nums text-text hover:bg-card"
+                >
                   {zoomPct}%
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1489,6 +1535,42 @@ export function MangaReader({
                   <ZoomIn className="h-3.5 w-3.5" />
                 </button>
               </div>
+
+              {readerMode === 'webtoon' && (
+                <button
+                  type="button"
+                  onClick={() => setAutoScrollSpeed((s) => ((s + 1) % 4) as 0 | 1 | 2 | 3)}
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold tabular-nums transition-colors ${
+                    autoScrollSpeed > 0
+                      ? 'border-accent-hi bg-accent text-white shadow-sm'
+                      : 'border-line/20 bg-raised text-muted hover:text-text'
+                  }`}
+                >
+                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                  <span>
+                    {autoScrollSpeed === 0
+                      ? t('autoScrollOff')
+                      : `${t('autoScroll')}: ${autoScrollSpeed}x`}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !sepiaFilter;
+                  setSepiaFilter(next);
+                  saveReaderPref({ sepiaFilter: next });
+                }}
+                aria-pressed={sepiaFilter}
+                className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                  sepiaFilter
+                    ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
+                    : 'border-line/20 bg-raised text-muted hover:text-text'
+                }`}
+              >
+                <span>{t('sepiaFilter')}</span>
+              </button>
 
               <label
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text"
@@ -1603,7 +1685,9 @@ export function MangaReader({
           {/* Pages Viewport */}
           <div
             ref={readerViewportRef}
-            style={{ filter: `brightness(${brightnessPct}%)` }}
+            style={{
+              filter: `brightness(${brightnessPct}%)${sepiaFilter ? ' sepia(0.38)' : ''}`
+            }}
             className={`overflow-hidden rounded-2xl border border-line/20 p-2 transition-[filter,background-color] duration-150 sm:p-4 ${
               readerBg === 'oled' ? 'bg-black' : readerBg === 'warm' ? 'bg-[#16120e]' : 'bg-[#06070d]'
             }`}

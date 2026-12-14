@@ -104,7 +104,8 @@
     "anyLength": "すべて",
     "lengthShort": "短期 (1–13話)",
     "lengthMedium": "2クール (14–26話)",
-    "lengthLong": "長期 (27話以上)"
+    "lengthLong": "長期 (27話以上)",
+    "audioPtDub": "PT-BR吹替"
   },
   "search": {
     "title": "検索",
@@ -131,7 +132,18 @@
     "statsHours": "視聴時間",
     "statsChapters": "読了チャプター",
     "filterPlaceholder": "リストを絞り込む…",
-    "myRating": "マイ評価"
+    "myRating": "マイ評価",
+    "collectionsTab": "コレクション",
+    "collectionsBtn": "コレクション・メモ",
+    "collectionsEmpty": "カスタムコレクションを作成して作品を整理できます。",
+    "collectionItemsEmpty": "このコレクションにはまだ作品がありません。",
+    "newCollectionPlaceholder": "新しいコレクション名…",
+    "createCollection": "作成",
+    "deleteCollection": "コレクション削除",
+    "personalNote": "個人メモ",
+    "notePlaceholder": "メモを入力…",
+    "saveNote": "メモを保存",
+    "noteSaved": "保存しました"
   },
   "settings": {
     "appearance": "外観",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "18+モード解除時のみ表示されます。内蔵API（/api/v1/hentai）を補完します。",
     "hentaiApiTitle": "内蔵 18+ / Hentai API (v1)",
     "hentaiApiSub": "18+モード解除時のみ有効：成人向けカタログと直接ストリーム再生。",
-    "allReleases": "すべてのリリース"
+    "allReleases": "すべてのリリース",
+    "subSignsSub": "会話字幕と画面内の看板やRPGスキル表示を分けて表示・非表示にできます。",
+    "checkUpdatesBtn": "アップデートを確認",
+    "whatsNewBtn": "v{v} の更新内容",
+    "nightModeSub": "小さなセリフと大きな効果音の音量差を抑えます"
   },
   "player": {
     "prev": "前の話",
@@ -467,7 +483,34 @@
     "castShare": "共有",
     "castBrowserBtn": "TV / AirPlay 選択を開く",
     "castTipChrome": "Chrome/Edgeでは、ブラウザメニューの「キャスト…」からテレビに送信できます。",
-    "castTipTvApp": "スマートTVやスマホでは、上の直接URLをWeb Video CasterやVLCで開いてください。"
+    "castTipTvApp": "スマートTVやスマホでは、上の直接URLをWeb Video CasterやVLCで開いてください。",
+    "subSignsToggle": "画面文字・RPGウィンドウ",
+    "subSync": "タイミング",
+    "subDual": "2言語字幕",
+    "subDualOff": "オフ",
+    "subFont": "フォント",
+    "subColor": "文字色",
+    "subBg": "背景透明度",
+    "downloadVtt": ".VTT保存",
+    "nightMode": "ナイトモード",
+    "audioBoost": "音量",
+    "picturePreset": "画質プリセット",
+    "pictureNormal": "標準",
+    "pictureVivid": "鮮やか",
+    "pictureWarm": "暖色",
+    "pictureBright": "明るめ",
+    "pictureSharp": "くっきり",
+    "postCredits": "Cパート",
+    "skipToPostCredits": "Cパートへスキップ",
+    "fitMode": "画面比率",
+    "fitContain": "標準",
+    "fitCover": "拡大",
+    "fitFill": "画面いっぱい",
+    "sleepTimer": "タイマー",
+    "sleepOff": "オフ",
+    "sleepEpEnd": "話数終了時",
+    "loopScene": "ループ",
+    "loopClear": "ループ解除"
   },
   "sorts": {
     "popular": "人気順",
@@ -548,10 +591,19 @@
     "nextUpEp": "次の話 EP {ep}",
     "filterEpisode": "話数・タイトル検索…",
     "canonOnly": "本編のみ ({canon}/{total})",
-    "fillerBadge": "オリジナル"
+    "fillerBadge": "オリジナル",
+    "themesTitle": "主題歌 (OP / ED)",
+    "openingsLabel": "オープニング",
+    "endingsLabel": "エンディング",
+    "copyTheme": "曲名をコピー",
+    "themeCopied": "コピーしました"
   },
   "actions": {
-    "surprise": "おまかせ再生"
+    "surprise": "おまかせ再生",
+    "pickerTitle": "今日なに観る？",
+    "pickerMovie": "映画",
+    "pickerRolling": "アニメを選んでいます…",
+    "pickerRoll": "もう一度選ぶ"
   },
   "mascot": {
     "minimize": "折りたたむ",
@@ -846,8 +898,8 @@
       "party": "Watch Party同期 (ルーム)"
     },
     "changelog": {
-      "playbackPolishTitle": "再生・+18対応＆ビルド v2.8.0",
-      "playbackPolishDesc": "VidNest +18の誤404回避、途切れない安定再生、コンパニオン表示同期、Windows/Linuxパッケージ生成を改善。",
+      "playbackPolishTitle": "再生安定化・RPG字幕整理・自動更新 v2.9.0",
+      "playbackPolishDesc": "再生飛びや停止の防止、RPGステータス字幕の分離、TVキャスト、アプリ内アップデータを搭載。",
       "fullscreenTitle": "全画面自動非表示＆タッチ改善",
       "fullscreenDesc": "全画面時にバーが自動で隠れ、1タップで表示切替、2タップで±15秒移動。",
       "tracksTitle": "VidNest式 音声＆12言語字幕",
@@ -904,6 +956,40 @@
       "childrens": "いつまでも冒険心と夢を大切に。",
       "halloween": "今夜はちょっと不思議なミステリー作品もおすすめ。",
       "lunar": "穏やかで実りある一年になりますように。"
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "新しいアップデートがあります",
+    "updateAvailableDesc": "再生の安定化と字幕の改善を含む新しい Anime Loft が利用可能です。",
+    "postUpdateTitle": "Anime Loft v{v} に更新されました",
+    "postUpdateDesc": "更新が完了しました！今回の修正と改善内容をご確認ください。",
+    "upToDateTitle": "最新バージョンです",
+    "upToDateDesc": "現在最新のバージョン（v{v}）をご利用中です。",
+    "whatsChangedHeading": "修正内容と変更点",
+    "updateNowBtn": "今すぐ更新",
+    "updatingBtn": "更新中…",
+    "laterBtn": "あとで",
+    "gotItBtn": "確認",
+    "openReleasesBtn": "手動ダウンロード",
+    "close": "閉じる",
+    "downloading": "アップデートをダウンロード中…",
+    "desktopDownloading": "PC版インストーラーをバックグラウンドでダウンロード中…",
+    "desktopInstallerLaunched": "ダウンロード完了！インストーラーを起動しました。",
+    "androidDownloading": "APKのダウンロードを開始しました。データを残したまま上書きインストールできます。",
+    "pwaUpdating": "新しいバージョンを適用しキャッシュを更新しています…",
+    "downloadFallbackNotice": "ブラウザで直接ダウンロードリンクを開きます。",
+    "androidDataSafeNote": "お気に入り・視聴履歴・設定は上書き更新後もそのまま引き継がれます。",
+    "notes": {
+      "streamStabilityTitle": "再生飛び・停止を抑えた安定した再生",
+      "streamStabilityDesc": "バッファ停滞の自動復旧と秒単位のミラー引き継ぎにより、会話の飛びを防ぎます。",
+      "rpgSubtitlesTitle": "会話とRPGスキル表示の字幕分離",
+      "rpgSubtitlesDesc": "ステータス画面などの文字と会話字幕を分け、画面の見やすさを改善しました。",
+      "appUpdaterTitle": "アプリ内アップデータと更新履歴表示",
+      "appUpdaterDesc": "APK・デスクトップ・PWAの新バージョンを通知し、更新後に修正点を表示します。",
+      "castAndQualityTitle": "TVキャスト対応と吹替ストリームの高画質化",
+      "castAndQualityDesc": "Cast/AirPlayボタン追加と、吹替音声での最高解像度自動選択に対応しました。",
+      "companionsTitle": "マスコットの名前とセリフの同期修正",
+      "companionsDesc": "切り替えたコンパニオンごとに正しい名前とセリフが表示されるようになりました。"
     }
   }
 }

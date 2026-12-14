@@ -6,25 +6,41 @@ import {
   ArrowDownToLine,
   ArrowUpToLine,
   AudioLines,
+  Bookmark,
   Captions,
   Cast,
+  Download,
   FastForward,
   Gauge,
+  Layers,
+  Lock,
+  LockOpen,
   Maximize,
   Minimize,
+  Moon,
   Palette,
   Pause,
   PictureInPicture2,
   Play,
+  Repeat,
   RotateCcw,
   RotateCw,
   SkipBack,
   SkipForward,
   SlidersHorizontal,
+  Sparkles,
+  Timer,
   Volume1,
   Volume2,
-  VolumeX
+  VolumeX,
+  X
 } from 'lucide-react';
+import {
+  cleanSubtitleTextBlock,
+  isAssVectorDrawing,
+  isRpgHudOrScreenSignText,
+  SPOKEN_DIALOGUE_START_RE
+} from '@/lib/vtt-clean';
 
 export interface HlsSubtitleTrack {
   url: string;
@@ -75,6 +91,13 @@ interface ParsedVttCue {
 
 type SubAppearance = 'outline' | 'soft' | 'opaque';
 export type SubSize = 'sm' | 'md' | 'lg' | 'xl';
+export type SubColor = 'white' | 'yellow' | 'cyan';
+export type SubFont = 'sans' | 'rounded' | 'serif' | 'mono';
+export type SubBgOpacity = 'auto' | '0' | '45' | '75' | '95';
+export type VideoFilterPreset = 'normal' | 'vivid' | 'warm' | 'bright' | 'sharp';
+export type AudioBoostLevel = 1 | 1.25 | 1.5;
+export type VideoFitMode = 'contain' | 'cover' | 'fill';
+export type SleepTimerMode = 'off' | '15' | '30' | '60' | 'epEnd';
 
 const SUB_SIZE_OPTIONS: { id: SubSize; label: string }[] = [
   { id: 'sm', label: 'S' },
@@ -89,6 +112,53 @@ const SUB_SIZE_CLASSES: Record<SubSize, string> = {
   lg: 'text-[19px] sm:text-2xl md:text-[28px]',
   xl: 'text-[22px] sm:text-[28px] md:text-[34px]'
 };
+
+const SUB_SECONDARY_SIZE_CLASSES: Record<SubSize, string> = {
+  sm: 'text-[11px] sm:text-xs md:text-sm',
+  md: 'text-xs sm:text-sm md:text-base',
+  lg: 'text-sm sm:text-base md:text-lg',
+  xl: 'text-base sm:text-lg md:text-xl'
+};
+
+export const SUB_COLOR_HEX: Record<SubColor, string> = {
+  white: '#ffffff',
+  yellow: '#fde047',
+  cyan: '#67e8f9'
+};
+
+export const SUB_FONT_FAMILY: Record<SubFont, string | undefined> = {
+  sans: undefined,
+  rounded: 'ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Nunito", sans-serif',
+  serif: 'ui-serif, Georgia, Cambria, "Times New Roman", serif',
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
+};
+
+export const VIDEO_FILTER_CSS: Record<VideoFilterPreset, string | undefined> = {
+  normal: undefined,
+  vivid: 'saturate(1.22) contrast(1.08) brightness(1.02)',
+  warm: 'sepia(0.11) saturate(1.14) contrast(1.04) brightness(1.02)',
+  bright: 'brightness(1.15) contrast(1.06) saturate(1.06)',
+  sharp: 'contrast(1.15) saturate(1.1) brightness(1.03)'
+};
+
+const VIDEO_AUDIO_GRAPH_CACHE = new WeakMap<
+  HTMLVideoElement,
+  {
+    ctx: AudioContext;
+    source: MediaElementAudioSourceNode;
+    comp: DynamicsCompressorNode;
+    gain: GainNode;
+  }
+>();
+
+function formatVttTimestamp(sec: number): string {
+  const clamped = Math.max(0, sec);
+  const h = Math.floor(clamped / 3600);
+  const m = Math.floor((clamped % 3600) / 60);
+  const s = Math.floor(clamped % 60);
+  const ms = Math.round((clamped - Math.floor(clamped)) * 1000) % 1000;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+}
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -192,34 +262,10 @@ function formatTime(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-const VTT_DRAWING_PATH_RE = /^m\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?(?:\s+[lbspc]\s+-?\d+(?:\.\d+)?){2,}/im;
 const VTT_SIGN_TAG_RE = /\{\\[^}]*(?:an[4-9]|pos\(|move\(|org\(|clip\(|iclip\()/i;
-const VTT_HUD_PREFIX_RE =
-  /^(?:\[[^\]]{1,56}\]|【[^】]{1,56}】|《[^》]{1,56}》|(?:item|skill|status|habilidade|sistema|miss[aã]o|quest|informa[cç][aã]o|informa[cç][oõ]es|objetivo|objective|goal|aviso|alerta|warning|alert|notifica[cç][aã]o|recompensa|reward|penalidade|penalty|dificuldade|atributo|efeito|dano|n[ií]vel|lv\.?|hp|mp|xp|exp|for[cç]a|agilidade|vitalidade|intelig[eê]ncia|mana)\b(?:\s+da\s+miss[aã]o)?\s*(?:[:+\-0-9]|$))/i;
-const VTT_STAT_ROW_RE = /^.{1,36}\s*(?:·|\t|:)\s*(?:\[\d+\s*\/\s*\d+\]|[+-]\d+%?|\d+\s*\/\s*\d+)$/m;
-const VTT_SPOKEN_DIALOGUE_RE = /^[-–—"“'‘¡¿]/;
 
 function cleanCueText(raw: string): string {
-  const noTags = raw
-    .replace(/\u200B/g, '')
-    .replace(/\[SIGN\]/gi, '')
-    .replace(/\{\*\}[^{}\n]*\{\*([^}\n]+)\}/g, '$1')
-    .replace(/\{\*([^}\n]*)\}/g, '$1')
-    .replace(/\{\\[^}]*\}/g, '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\r\n?/g, '\n')
-    .replace(/[ \t]{3,}/g, ' · ')
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-  if (!noTags || VTT_DRAWING_PATH_RE.test(noTags)) return '';
-  return noTags;
+  return cleanSubtitleTextBlock(raw);
 }
 
 function parseVttTimestamp(raw: string): number | null {
@@ -254,6 +300,7 @@ function parseWebVttCues(rawVtt: string): ParsedVttCue[] {
   if (!text.trim()) return [];
   const blocks = text.split(/\n{2,}/);
   const cues: ParsedVttCue[] = [];
+  const seen = new Set<string>();
 
   for (const block of blocks) {
     const lines = block.split('\n').map((l) => l.trimEnd());
@@ -286,15 +333,22 @@ function parseWebVttCues(rawVtt: string): ParsedVttCue[] {
     if (start === null || end === null || end <= start) continue;
 
     const rawBody = lines.slice(timeLineIdx + 1).join('\n');
+    if (isAssVectorDrawing(rawBody)) continue;
+
     const hasSignMarker =
       rawBody.includes('\u200B') ||
+      /\[SIGN\]/i.test(rawBody) ||
       VTT_SIGN_TAG_RE.test(rawBody) ||
       isTopPositionCueSetting(settingsTail);
 
     const cueText = cleanCueText(rawBody);
     if (!cueText) continue;
 
-    const isSign = hasSignMarker || VTT_HUD_PREFIX_RE.test(cueText) || VTT_STAT_ROW_RE.test(cueText);
+    const isSign = hasSignMarker || isRpgHudOrScreenSignText(cueText);
+    const dedup = `${start.toFixed(2)}|${end.toFixed(2)}|${cueText}`;
+    if (seen.has(dedup)) continue;
+    seen.add(dedup);
+
     cues.push({ start, end, text: cueText, isSign });
   }
 
@@ -318,25 +372,24 @@ function parseWebVttCues(rawVtt: string): ParsedVttCue[] {
     filteredCues.push(cues[i]);
   }
 
-  // Detect crowded multi-cue HUD/skill panels (e.g. Overgeared / Solo Leveling quest & skill windows)
+  // Detect crowded multi-cue HUD/skill panels regardless of length (Overgeared / RPG system windows)
   for (let i = 0; i < filteredCues.length; i++) {
     const c = filteredCues[i];
-    if (c.isSign || c.text.length > 115 || VTT_SPOKEN_DIALOGUE_RE.test(c.text) || /[?!]$/.test(c.text)) {
+    if (c.isSign || SPOKEN_DIALOGUE_START_RE.test(c.text) || /[?!]$/.test(c.text)) {
       continue;
     }
     let simultaneousCount = 0;
     let sameStartSignNeighbors = 0;
-    for (let j = Math.max(0, i - 10); j < Math.min(filteredCues.length, i + 11); j++) {
+    for (let j = Math.max(0, i - 12); j < Math.min(filteredCues.length, i + 13); j++) {
       const other = filteredCues[j];
       if (
         other.start <= c.end &&
         other.end >= c.start &&
-        Math.abs(other.start - c.start) <= 0.45 &&
-        other.text.length <= 115 &&
-        !VTT_SPOKEN_DIALOGUE_RE.test(other.text)
+        Math.abs(other.start - c.start) <= 0.5 &&
+        !SPOKEN_DIALOGUE_START_RE.test(other.text)
       ) {
         simultaneousCount += 1;
-        if (Math.abs(other.start - c.start) <= 0.2 && other.isSign) {
+        if (Math.abs(other.start - c.start) <= 0.3 && other.isSign) {
           sameStartSignNeighbors += 1;
         }
       }
@@ -380,6 +433,8 @@ export function HlsVideoPlayer({
   mp4QualityOptions = [],
   onSelectMp4Quality,
   onRequestCast,
+  sceneBookmarks = [],
+  onQuickBookmark,
   onProgress,
   onNearEnd,
   onEnded,
@@ -414,6 +469,8 @@ export function HlsVideoPlayer({
   mp4QualityOptions?: Array<{ label: string; url: string }>;
   onSelectMp4Quality?: (url: string) => void;
   onRequestCast?: (videoEl: HTMLVideoElement | null) => void;
+  sceneBookmarks?: Array<{ id: string; time: number; label: string }>;
+  onQuickBookmark?: (timeSec: number) => void;
   labels: {
     quality: string;
     speed: string;
@@ -421,6 +478,23 @@ export function HlsVideoPlayer({
     subtitles: string;
     subtitlesOff: string;
     subSize?: string;
+    subSigns?: string;
+    subSync?: string;
+    subDual?: string;
+    subDualOff?: string;
+    downloadSub?: string;
+    nightMode?: string;
+    audioBoost?: string;
+    picturePreset?: string;
+    fitMode?: string;
+    sleepTimer?: string;
+    loopScene?: string;
+    postCredits?: string;
+    skipToPostCredits?: string;
+    touchLock?: string;
+    touchUnlockHint?: string;
+    bookmarkScene?: string;
+    nextEpCountdown?: string;
     skipIntro: string;
     skipIntroFallback?: string;
     skipOutro: string;
@@ -459,7 +533,9 @@ export function HlsVideoPlayer({
   const parsedCuesCacheRef = useRef<Map<string, ParsedVttCue[]>>(new Map());
   const failedSubUrlsRef = useRef<Set<string>>(new Set());
   const activeCuesRef = useRef<ParsedVttCue[]>([]);
+  const secondaryCuesRef = useRef<ParsedVttCue[]>([]);
   const lastRenderedCaptionRef = useRef<string>('');
+  const lastRenderedSecondaryRef = useRef<string>('');
 
   const autoSkippedRef = useRef<Set<string>>(new Set());
   const nearEndFiredRef = useRef(false);
@@ -481,31 +557,55 @@ export function HlsVideoPlayer({
   const [bufferedPct, setBufferedPct] = useState(0);
   const [levels, setLevels] = useState<QualityLevel[]>([]);
   const [activeLevel, setActiveLevel] = useState<number>(-1);
+  const [measuredHeight, setMeasuredHeight] = useState<number>(0);
   const [audioTracks, setAudioTracks] = useState<AudioStreamTrack[]>([]);
   const [activeAudioTrack, setActiveAudioTrack] = useState<number>(-1);
   const [activeTrack, setActiveTrack] = useState<number>(-1);
+  const [secondaryTrack, setSecondaryTrack] = useState<number>(-1);
+  const [subOffset, setSubOffset] = useState<number>(0);
   const [subPos, setSubPos] = useState<'bottom' | 'top'>('bottom');
   const [subStyle, setSubStyle] = useState<SubAppearance>('outline');
   const [subSize, setSubSize] = useState<SubSize>('md');
+  const [subColor, setSubColor] = useState<SubColor>('white');
+  const [subFont, setSubFont] = useState<SubFont>('sans');
+  const [subBgOpacity, setSubBgOpacity] = useState<SubBgOpacity>('auto');
+  const [videoFilter, setVideoFilter] = useState<VideoFilterPreset>('normal');
+  const [videoFit, setVideoFit] = useState<VideoFitMode>('contain');
+  const [audioBoost, setAudioBoost] = useState<AudioBoostLevel>(1);
+  const [nightMode, setNightMode] = useState<boolean>(false);
+  const [sleepMode, setSleepMode] = useState<SleepTimerMode>('off');
+  const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number>(0);
+  const [loopA, setLoopA] = useState<number | null>(null);
+  const [loopB, setLoopB] = useState<number | null>(null);
+  const [showSigns, setShowSigns] = useState(false);
+  const [buffering, setBuffering] = useState(false);
   const [captionLines, setCaptionLines] = useState<string[]>([]);
+  const [secondaryLines, setSecondaryLines] = useState<string[]>([]);
   const [signLines, setSignLines] = useState<string[]>([]);
   const [speed, setSpeed] = useState<number>(defaultSpeed);
   const [isFs, setIsFs] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [showControls, setShowControls] = useState(true);
-  const [seekFeedback, setSeekFeedback] = useState<{ delta: number; key: number } | null>(null);
+  const [touchLocked, setTouchLocked] = useState(false);
+  const [unlockHintVisible, setUnlockHintVisible] = useState(false);
+  const lockTapRef = useRef<number>(0);
+  const lockHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [endCountdown, setEndCountdown] = useState<number | null>(null);
+  const [seekFeedback, setSeekFeedback] = useState<{ delta: number; label?: string; key: number } | null>(null);
   const [autoSkipToast, setAutoSkipToast] = useState<string | null>(null);
   const [upNextDismissed, setUpNextDismissed] = useState(false);
   const [hoverPreview, setHoverPreview] = useState<{
     pct: number;
     time: number;
-    chapter: 'op' | 'ed' | null;
+    chapter: 'op' | 'ed' | 'post' | null;
     frameUrl: string | null;
   } | null>(null);
 
   const initialTimeRef = useRef(initialTime);
   const speedRef = useRef(speed);
   speedRef.current = speed;
+  const subOffsetRef = useRef(subOffset);
+  subOffsetRef.current = subOffset;
   const onStreamErrorRef = useRef(onStreamError);
   onStreamErrorRef.current = onStreamError;
   const onPlaybackSyncRef = useRef(onPlaybackSync);
@@ -531,6 +631,9 @@ export function HlsVideoPlayer({
   const pendingQualitySeekRef = useRef(0);
   const nativeRetryCountRef = useRef(0);
   const mediaRecoveryCountRef = useRef(0);
+  const stalledSinceRef = useRef(0);
+  const stallRecoveryAttemptsRef = useRef(0);
+  const lastWatchPosRef = useRef<{ time: number; at: number }>({ time: 0, at: 0 });
   const lastRenderedSignRef = useRef<string>('');
   const lastSavedProgressTimeRef = useRef(-1);
   const lastUiTimeUpdateRef = useRef(-1);
@@ -618,13 +721,22 @@ export function HlsVideoPlayer({
     }
   }, [forcedAudioLang, audioTracks, pickTargetAudioTrackId]);
 
-  // Restore saved volume, mute state, subtitle position, size & explicit style on mount
+  // Restore saved volume, mute state, subtitle position, size, extended styles, audio enhancer & video filter on mount
   useEffect(() => {
     const savedVol = Number(localStorage.getItem('loft_hls_volume'));
     const savedMute = localStorage.getItem('loft_hls_muted') === '1';
     const savedSubPos = localStorage.getItem('loft_sub_pos');
     const savedSubStyle = localStorage.getItem('loft_sub_style');
     const savedSubSize = localStorage.getItem('loft_sub_size');
+    const savedSubColor = localStorage.getItem('loft_sub_color');
+    const savedSubFont = localStorage.getItem('loft_sub_font');
+    const savedSubBg = localStorage.getItem('loft_sub_bg');
+    const savedFilter = localStorage.getItem('loft_video_filter');
+    const savedFit = localStorage.getItem('loft_video_fit');
+    const savedBoost = Number(localStorage.getItem('loft_audio_boost'));
+    const savedNight = localStorage.getItem('loft_audio_night') === '1';
+    const savedSubSigns = localStorage.getItem('loft_sub_signs') === '1';
+    setShowSigns(savedSubSigns);
     if (savedSubPos === 'top' || savedSubPos === 'bottom') {
       setSubPos(savedSubPos);
     }
@@ -635,6 +747,31 @@ export function HlsVideoPlayer({
     if (savedSubSize === 'sm' || savedSubSize === 'md' || savedSubSize === 'lg' || savedSubSize === 'xl') {
       setSubSize(savedSubSize);
     }
+    if (savedSubColor === 'white' || savedSubColor === 'yellow' || savedSubColor === 'cyan') {
+      setSubColor(savedSubColor);
+    }
+    if (savedSubFont === 'sans' || savedSubFont === 'rounded' || savedSubFont === 'serif' || savedSubFont === 'mono') {
+      setSubFont(savedSubFont);
+    }
+    if (savedSubBg === 'auto' || savedSubBg === '0' || savedSubBg === '45' || savedSubBg === '75' || savedSubBg === '95') {
+      setSubBgOpacity(savedSubBg);
+    }
+    if (
+      savedFilter === 'normal' ||
+      savedFilter === 'vivid' ||
+      savedFilter === 'warm' ||
+      savedFilter === 'bright' ||
+      savedFilter === 'sharp'
+    ) {
+      setVideoFilter(savedFilter);
+    }
+    if (savedFit === 'contain' || savedFit === 'cover' || savedFit === 'fill') {
+      setVideoFit(savedFit);
+    }
+    if (savedBoost === 1 || savedBoost === 1.25 || savedBoost === 1.5) {
+      setAudioBoost(savedBoost);
+    }
+    setNightMode(savedNight);
     if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1 && localStorage.getItem('loft_hls_volume') !== null) {
       setVolume(savedVol);
       if (videoRef.current) videoRef.current.volume = savedVol;
@@ -649,9 +786,169 @@ export function HlsVideoPlayer({
         setSubSize(next);
       }
     }
+    function onSubSignsExternal(e: Event) {
+      const next = Boolean((e as CustomEvent<boolean>).detail);
+      setShowSigns(next);
+    }
+    function onSubStyleExtExternal(e: Event) {
+      const d = (e as CustomEvent<{ color?: SubColor; font?: SubFont; bgOpacity?: SubBgOpacity }>).detail;
+      if (!d) return;
+      if (d.color === 'white' || d.color === 'yellow' || d.color === 'cyan') setSubColor(d.color);
+      if (d.font === 'sans' || d.font === 'rounded' || d.font === 'serif' || d.font === 'mono') setSubFont(d.font);
+      if (d.bgOpacity === 'auto' || d.bgOpacity === '0' || d.bgOpacity === '45' || d.bgOpacity === '75' || d.bgOpacity === '95') {
+        setSubBgOpacity(d.bgOpacity);
+      }
+    }
+    function onVideoFilterExternal(e: Event) {
+      const next = (e as CustomEvent<VideoFilterPreset>).detail;
+      if (next === 'normal' || next === 'vivid' || next === 'warm' || next === 'bright' || next === 'sharp') {
+        setVideoFilter(next);
+      }
+    }
+    function onVideoFitExternal(e: Event) {
+      const next = (e as CustomEvent<VideoFitMode>).detail;
+      if (next === 'contain' || next === 'cover' || next === 'fill') {
+        setVideoFit(next);
+      }
+    }
+    function onAudioEnhanceExternal(e: Event) {
+      const d = (e as CustomEvent<{ boost?: AudioBoostLevel; nightMode?: boolean }>).detail;
+      if (!d) return;
+      if (d.boost === 1 || d.boost === 1.25 || d.boost === 1.5) setAudioBoost(d.boost);
+      if (typeof d.nightMode === 'boolean') setNightMode(d.nightMode);
+    }
+    function onSleepTimerExternal(e: Event) {
+      const mode = (e as CustomEvent<SleepTimerMode>).detail;
+      if (mode === 'off' || mode === 'epEnd') {
+        setSleepMode(mode);
+        setSleepSecondsLeft(0);
+      } else if (mode === '15' || mode === '30' || mode === '60') {
+        setSleepMode(mode);
+        setSleepSecondsLeft(Number(mode) * 60);
+      }
+    }
+    function onLoopExternal(e: Event) {
+      const d = (e as CustomEvent<{ action: 'setA' | 'setB' | 'clear' | 'toggle' }>).detail;
+      if (!d) return;
+      const now = videoRef.current?.currentTime ?? 0;
+      if (d.action === 'clear') {
+        setLoopA(null);
+        setLoopB(null);
+      } else if (d.action === 'setA') {
+        setLoopA(now);
+        setLoopB((prev) => (prev !== null && prev > now + 0.5 ? prev : null));
+      } else if (d.action === 'setB') {
+        setLoopA((prevA) => {
+          const a = prevA ?? Math.max(0, now - 10);
+          if (now > a + 0.5) {
+            setLoopB(now);
+            return a;
+          }
+          return prevA;
+        });
+      } else if (d.action === 'toggle') {
+        setLoopA((prevA) => {
+          if (prevA === null) {
+            setLoopB(null);
+            return now;
+          }
+          setLoopB((prevB) => {
+            if (prevB === null && now > prevA + 0.5) return now;
+            setLoopA(null);
+            return null;
+          });
+          return prevA;
+        });
+      }
+    }
     window.addEventListener('loft:sub-size', onSubSizeExternal);
-    return () => window.removeEventListener('loft:sub-size', onSubSizeExternal);
+    window.addEventListener('loft:sub-signs', onSubSignsExternal);
+    window.addEventListener('loft:sub-style-ext', onSubStyleExtExternal);
+    window.addEventListener('loft:hls-video-filter', onVideoFilterExternal);
+    window.addEventListener('loft:hls-video-fit', onVideoFitExternal);
+    window.addEventListener('loft:hls-audio-enhance', onAudioEnhanceExternal);
+    window.addEventListener('loft:hls-sleep-timer', onSleepTimerExternal);
+    window.addEventListener('loft:hls-loop', onLoopExternal);
+    return () => {
+      window.removeEventListener('loft:sub-size', onSubSizeExternal);
+      window.removeEventListener('loft:sub-signs', onSubSignsExternal);
+      window.removeEventListener('loft:sub-style-ext', onSubStyleExtExternal);
+      window.removeEventListener('loft:hls-video-filter', onVideoFilterExternal);
+      window.removeEventListener('loft:hls-video-fit', onVideoFitExternal);
+      window.removeEventListener('loft:hls-audio-enhance', onAudioEnhanceExternal);
+      window.removeEventListener('loft:hls-sleep-timer', onSleepTimerExternal);
+      window.removeEventListener('loft:hls-loop', onLoopExternal);
+    };
   }, []);
+
+  useEffect(() => {
+    setLoopA(null);
+    setLoopB(null);
+  }, [src]);
+
+  useEffect(() => {
+    if (sleepMode !== '15' && sleepMode !== '30' && sleepMode !== '60') return;
+    const id = window.setInterval(() => {
+      setSleepSecondsLeft((prev) => {
+        if (prev <= 1) {
+          videoRef.current?.pause();
+          setSleepMode('off');
+          window.dispatchEvent(new CustomEvent('loft:hls-sleep-sync', { detail: 'off' }));
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sleepMode]);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('loft:hls-loop-sync', { detail: { loopA, loopB } }));
+  }, [loopA, loopB]);
+
+  // Safely apply Web Audio DynamicsCompressor (Night Mode) + Gain (Volume Boost) when requested
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const existing = VIDEO_AUDIO_GRAPH_CACHE.get(v);
+    if (!existing && audioBoost === 1 && !nightMode) return;
+
+    try {
+      let graph = existing;
+      if (!graph) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaElementSource(v);
+        const comp = ctx.createDynamicsCompressor();
+        const gain = ctx.createGain();
+        source.connect(comp);
+        comp.connect(gain);
+        gain.connect(ctx.destination);
+        graph = { ctx, source, comp, gain };
+        VIDEO_AUDIO_GRAPH_CACHE.set(v, graph);
+      }
+      if (graph.ctx.state === 'suspended') {
+        graph.ctx.resume().catch(() => {});
+      }
+      if (nightMode) {
+        graph.comp.threshold.value = -24;
+        graph.comp.knee.value = 18;
+        graph.comp.ratio.value = 6;
+        graph.comp.attack.value = 0.005;
+        graph.comp.release.value = 0.22;
+      } else {
+        graph.comp.threshold.value = 0;
+        graph.comp.knee.value = 0;
+        graph.comp.ratio.value = 1;
+      }
+      graph.gain.gain.value = audioBoost;
+    } catch {
+      // Fall back to untouched native <video> audio on browsers/sources restricting Web Audio
+    }
+  }, [audioBoost, nightMode, src, playing]);
 
   useEffect(() => {
     onAudioTracksChangeRef.current?.(audioTracks, activeAudioTrack);
@@ -719,18 +1016,27 @@ export function HlsVideoPlayer({
     setErrorText(null);
     setLevels([]);
     setActiveLevel(-1);
+    setMeasuredHeight(0);
     setAudioTracks([]);
     setActiveAudioTrack(-1);
     activeCuesRef.current = [];
+    secondaryCuesRef.current = [];
     lastRenderedCaptionRef.current = '';
+    lastRenderedSecondaryRef.current = '';
     lastRenderedSignRef.current = '';
     setCaptionLines([]);
+    setSecondaryLines([]);
     setSignLines([]);
     setUpNextDismissed(false);
+    setEndCountdown(null);
+    setBuffering(false);
     nearEndFiredRef.current = false;
     networkRetryCountRef.current = 0;
     mediaRecoveryCountRef.current = 0;
     nativeRetryCountRef.current = 0;
+    stalledSinceRef.current = 0;
+    stallRecoveryAttemptsRef.current = 0;
+    lastWatchPosRef.current = { time: 0, at: Date.now() };
     appliedInitialSeekRef.current = false;
     lastUiTimeUpdateRef.current = -1;
     lastUiBufferedPctRef.current = 0;
@@ -750,18 +1056,22 @@ export function HlsVideoPlayer({
         backBufferLength: 60,
         maxBufferLength: 45,
         maxMaxBufferLength: 90,
-        maxBufferHole: 0.5,
-        highBufferWatchdogPeriod: 3,
-        nudgeOffset: 0.05,
-        nudgeMaxRetry: 2,
-        maxFragLookUpTolerance: 0.25,
-        manifestLoadingTimeOut: 15000,
-        manifestLoadingMaxRetry: 4,
-        levelLoadingTimeOut: 15000,
-        levelLoadingMaxRetry: 4,
-        fragLoadingTimeOut: 22000,
+        maxBufferHole: 2.5,
+        highBufferWatchdogPeriod: 6,
+        nudgeOffset: 0.02,
+        nudgeMaxRetry: 6,
+        maxFragLookUpTolerance: 0.5,
+        maxStarvationDelay: 4,
+        maxLoadingDelay: 4,
+        abrBandWidthFactor: 0.9,
+        abrBandWidthUpFactor: 0.7,
+        manifestLoadingTimeOut: 16000,
+        manifestLoadingMaxRetry: 5,
+        levelLoadingTimeOut: 16000,
+        levelLoadingMaxRetry: 5,
+        fragLoadingTimeOut: 24000,
         fragLoadingMaxRetry: 6,
-        fragLoadingRetryDelay: 500
+        fragLoadingRetryDelay: 600
       });
       hlsRef.current = hls;
       hls.loadSource(src);
@@ -794,6 +1104,12 @@ export function HlsVideoPlayer({
 
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncHlsAudioTracks);
 
+      hls.on(Hls.Events.LEVEL_SWITCHED, (_evt, data) => {
+        const lvl = hls.levels?.[data.level];
+        const h = lvl?.height || video.videoHeight || 0;
+        if (h > 0) setMeasuredHeight(h);
+      });
+
       hls.on(Hls.Events.MANIFEST_PARSED, (_evt, data) => {
         const parsedLevels: QualityLevel[] = (data.levels || [])
           .map((lv, index) => ({
@@ -803,6 +1119,7 @@ export function HlsVideoPlayer({
           }))
           .sort((a, b) => b.height - a.height || (data.levels[b.index]?.bitrate || 0) - (data.levels[a.index]?.bitrate || 0));
         setLevels(parsedLevels);
+        if (parsedLevels[0]?.height) setMeasuredHeight(parsedLevels[0].height);
         syncHlsAudioTracks();
 
         if (defaultQuality === 'highest' && parsedLevels.length > 0) {
@@ -811,6 +1128,7 @@ export function HlsVideoPlayer({
           hls.nextLevel = top.index;
           hls.currentLevel = top.index;
           setActiveLevel(top.index);
+          if (top.height > 0) setMeasuredHeight(top.height);
         } else if (defaultQuality !== 'auto') {
           const targetHeight = Number(defaultQuality.replace(/\D/g, ''));
           const match = parsedLevels.find((l) => l.height === targetHeight) || parsedLevels[0];
@@ -819,22 +1137,23 @@ export function HlsVideoPlayer({
             hls.nextLevel = match.index;
             hls.currentLevel = match.index;
             setActiveLevel(match.index);
+            if (match.height > 0) setMeasuredHeight(match.height);
           }
         }
 
         const qSeek = pendingQualitySeekRef.current;
         const resumeAt = qSeek > 1 ? qSeek : initialTimeRef.current;
         if (qSeek > 1) {
-          video.currentTime = qSeek;
-          appliedInitialSeekRef.current = true;
           pendingQualitySeekRef.current = 0;
           initialTimeRef.current = 0;
+          appliedInitialSeekRef.current = true;
+          video.currentTime = qSeek;
         } else if (!appliedInitialSeekRef.current) {
+          appliedInitialSeekRef.current = true;
+          initialTimeRef.current = 0;
           if (resumeAt > 5 && (!video.duration || resumeAt < video.duration - 15)) {
             video.currentTime = resumeAt;
           }
-          appliedInitialSeekRef.current = true;
-          initialTimeRef.current = 0;
         }
         video.playbackRate = speedRef.current;
         video.play().catch(() => {});
@@ -879,17 +1198,17 @@ export function HlsVideoPlayer({
       const qSeek = pendingQualitySeekRef.current;
       const resumeAt = qSeek > 1 ? qSeek : initialTimeRef.current;
       if (qSeek > 1 && (!video.duration || qSeek < video.duration - 2)) {
-        video.currentTime = qSeek;
         pendingQualitySeekRef.current = 0;
         appliedInitialSeekRef.current = true;
         initialTimeRef.current = 0;
+        video.currentTime = qSeek;
       } else if (!appliedInitialSeekRef.current) {
-        if (resumeAt > 5 && video.duration && resumeAt < video.duration - 15) {
-          video.currentTime = resumeAt;
-        }
         if (video.duration > 0) {
           appliedInitialSeekRef.current = true;
           initialTimeRef.current = 0;
+        }
+        if (resumeAt > 5 && video.duration && resumeAt < video.duration - 15) {
+          video.currentTime = resumeAt;
         }
       }
       video.play().catch(() => {});
@@ -927,6 +1246,70 @@ export function HlsVideoPlayer({
     };
   }, [src, isHlsSource, defaultQuality, pickTargetAudioTrackId]);
 
+  // Playback stall & buffering watchdog: recovers exact timestamp without jumping ahead
+  useEffect(() => {
+    if (!src || errorText) return;
+    const id = setInterval(() => {
+      const v = videoRef.current;
+      if (!v || v.paused || v.ended) {
+        stalledSinceRef.current = 0;
+        setBuffering(false);
+        return;
+      }
+
+      const now = Date.now();
+      const progressed = Math.abs(v.currentTime - lastWatchPosRef.current.time) >= 0.08;
+      if (progressed && v.readyState >= 3) {
+        lastWatchPosRef.current = { time: v.currentTime, at: now };
+        stalledSinceRef.current = 0;
+        stallRecoveryAttemptsRef.current = 0;
+        setBuffering(false);
+        return;
+      }
+
+      if (!stalledSinceRef.current) {
+        stalledSinceRef.current = now;
+        lastWatchPosRef.current = { time: v.currentTime, at: now };
+        return;
+      }
+
+      const stalledForMs = now - stalledSinceRef.current;
+      if (stalledForMs >= 650) {
+        setBuffering(true);
+      }
+
+      if (stalledForMs >= 6000) {
+        stalledSinceRef.current = now;
+        stallRecoveryAttemptsRef.current += 1;
+        const stuckAt = v.currentTime;
+
+        if (hlsRef.current) {
+          if (stallRecoveryAttemptsRef.current === 1) {
+            hlsRef.current.startLoad(stuckAt > 0 ? stuckAt : -1);
+          } else if (stallRecoveryAttemptsRef.current === 2) {
+            if (stuckAt > 1) pendingQualitySeekRef.current = stuckAt;
+            hlsRef.current.recoverMediaError();
+          } else {
+            onStreamErrorRef.current?.();
+          }
+        } else {
+          if (stallRecoveryAttemptsRef.current <= 2) {
+            if (stuckAt > 1) pendingQualitySeekRef.current = stuckAt;
+            const sep = src.includes('?') ? '&' : '?';
+            const cleanBase = src.replace(/([?&])_r=\d+/g, '').replace(/[?&]$/, '');
+            v.src = `${cleanBase}${cleanBase.includes('?') ? '&' : sep}_r=${Date.now()}`;
+            v.playbackRate = speedRef.current;
+            v.load();
+          } else {
+            onStreamErrorRef.current?.();
+          }
+        }
+      }
+    }, 1200);
+
+    return () => clearInterval(id);
+  }, [src, errorText]);
+
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.playbackRate = speed;
@@ -945,22 +1328,23 @@ export function HlsVideoPlayer({
     [scheduleHide]
   );
 
-  const updateCaptionsForTime = useCallback((timeSec: number) => {
-    const cues = activeCuesRef.current;
-    if (!cues.length) {
-      if (lastRenderedCaptionRef.current !== '') {
-        lastRenderedCaptionRef.current = '';
-        setCaptionLines([]);
-      }
-      if (lastRenderedSignRef.current !== '') {
-        lastRenderedSignRef.current = '';
-        setSignLines([]);
-      }
-      return;
-    }
+  const stepSingleFrame = useCallback(
+    (dir: -1 | 1) => {
+      const v = videoRef.current;
+      if (!v) return;
+      if (!v.paused) v.pause();
+      const stepSec = 1 / 24;
+      v.currentTime = Math.max(0, Math.min(v.duration || Infinity, v.currentTime + dir * stepSec));
+      setSeekFeedback({ delta: dir, label: dir < 0 ? '-1f' : '+1f', key: Date.now() });
+      setTimeout(() => setSeekFeedback((cur) => (cur && Date.now() - cur.key >= 600 ? null : cur)), 650);
+    },
+    []
+  );
 
-    const dialogueList: string[] = [];
-    const signList: string[] = [];
+  const updateCaptionsForTime = useCallback((timeSec: number) => {
+    const shiftedTime = Math.max(0, timeSec - subOffsetRef.current);
+    const cues = activeCuesRef.current;
+    const secCues = secondaryCuesRef.current;
 
     const addUniqueClean = (target: string[], text: string) => {
       const norm = text.replace(/\s+/g, ' ').trim();
@@ -977,42 +1361,103 @@ export function HlsVideoPlayer({
       target.push(text);
     };
 
-    for (let i = 0; i < cues.length; i++) {
-      const c = cues[i];
-      if (timeSec >= c.start && timeSec <= c.end) {
-        if (c.isSign) {
-          addUniqueClean(signList, c.text);
-        } else {
-          addUniqueClean(dialogueList, c.text);
+    if (!cues.length) {
+      if (lastRenderedCaptionRef.current !== '') {
+        lastRenderedCaptionRef.current = '';
+        setCaptionLines([]);
+      }
+      if (lastRenderedSignRef.current !== '') {
+        lastRenderedSignRef.current = '';
+        setSignLines([]);
+      }
+    } else {
+      const dialogueList: string[] = [];
+      const signList: string[] = [];
+
+      for (let i = 0; i < cues.length; i++) {
+        const c = cues[i];
+        if (shiftedTime >= c.start && shiftedTime <= c.end) {
+          if (c.isSign) {
+            addUniqueClean(signList, c.text);
+          } else {
+            addUniqueClean(dialogueList, c.text);
+          }
+        } else if (c.start > shiftedTime + 2) {
+          break;
         }
-      } else if (c.start > timeSec + 2) {
-        break;
+      }
+
+      // Keep dialogue crisp and readable (max 2 simultaneous spoken cues) and strip any duplicate HUD lines
+      const finalSigns = signList.filter((s) => s.length <= 72).slice(0, 2);
+      const signNormSet = new Set(finalSigns.map((s) => s.replace(/\s+/g, ' ').trim()));
+      const finalDialogue = dialogueList
+        .filter((d) => !signNormSet.has(d.replace(/\s+/g, ' ').trim()))
+        .slice(-2);
+
+      const joinedDialogue = finalDialogue.join('\n');
+      if (joinedDialogue !== lastRenderedCaptionRef.current) {
+        lastRenderedCaptionRef.current = joinedDialogue;
+        setCaptionLines(finalDialogue);
+      }
+
+      const joinedSigns = finalSigns.join('\n');
+      if (joinedSigns !== lastRenderedSignRef.current) {
+        lastRenderedSignRef.current = joinedSigns;
+        setSignLines(finalSigns);
       }
     }
 
-    // Keep dialogue crisp and readable (max 2 simultaneous spoken cues) and strip any duplicate HUD lines
-    const finalSigns = signList
-      .filter((s) => s.length <= 72)
-      .slice(0, 2);
-    const signNormSet = new Set(finalSigns.map((s) => s.replace(/\s+/g, ' ').trim()));
-    const finalDialogue = dialogueList
-      .filter((d) => !signNormSet.has(d.replace(/\s+/g, ' ').trim()))
-      .slice(-2);
-
-    const joinedDialogue = finalDialogue.join('\n');
-    if (joinedDialogue !== lastRenderedCaptionRef.current) {
-      lastRenderedCaptionRef.current = joinedDialogue;
-      setCaptionLines(finalDialogue);
-    }
-
-    const joinedSigns = finalSigns.join('\n');
-    if (joinedSigns !== lastRenderedSignRef.current) {
-      lastRenderedSignRef.current = joinedSigns;
-      setSignLines(finalSigns);
+    if (!secCues.length) {
+      if (lastRenderedSecondaryRef.current !== '') {
+        lastRenderedSecondaryRef.current = '';
+        setSecondaryLines([]);
+      }
+    } else {
+      const secDialogue: string[] = [];
+      for (let i = 0; i < secCues.length; i++) {
+        const c = secCues[i];
+        if (shiftedTime >= c.start && shiftedTime <= c.end) {
+          if (!c.isSign) addUniqueClean(secDialogue, c.text);
+        } else if (c.start > shiftedTime + 2) {
+          break;
+        }
+      }
+      const finalSec = secDialogue.slice(-2);
+      const joinedSec = finalSec.join('\n');
+      if (joinedSec !== lastRenderedSecondaryRef.current) {
+        lastRenderedSecondaryRef.current = joinedSec;
+        setSecondaryLines(finalSec);
+      }
     }
   }, []);
 
-  // External seek + keyboard delta seek + subtitle track switch listeners
+  const downloadActiveVtt = useCallback(() => {
+    const cues = activeCuesRef.current;
+    if (!cues.length) return;
+    const tr = activeTrack >= 0 && activeTrack < orderedTracks.length ? orderedTracks[activeTrack] : null;
+    const shift = subOffsetRef.current;
+    const body = cues
+      .filter((c) => !c.isSign)
+      .map((c, idx) => {
+        const s = Math.max(0, c.start + shift);
+        const e = Math.max(s + 0.4, c.end + shift);
+        return `${idx + 1}\n${formatVttTimestamp(s)} --> ${formatVttTimestamp(e)}\n${c.text}`;
+      })
+      .join('\n\n');
+    const vttContent = `WEBVTT\n\n${body}\n`;
+    const blob = new Blob([vttContent], { type: 'text/vtt;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const langTag = normalizeLangIso(tr?.lang) || 'sub';
+    a.href = url;
+    a.download = `subtitles-${langTag}.vtt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }, [activeTrack, orderedTracks]);
+
+  // External seek + keyboard delta seek + subtitle track/sync/download listeners
   useEffect(() => {
     function onExternalSeek(e: Event) {
       const target = (e as CustomEvent<number>).detail;
@@ -1046,6 +1491,48 @@ export function HlsVideoPlayer({
         );
         if (byLang >= 0) setActiveTrack(byLang);
       }
+    }
+    function onSelectSecondaryTrackEvent(e: Event) {
+      const detail = (e as CustomEvent<{ url?: string; lang?: string; off?: boolean }>).detail;
+      if (!detail) return;
+      if (detail.off) {
+        setSecondaryTrack(-1);
+        return;
+      }
+      if (!orderedTracks.length) return;
+      const byUrl = detail.url ? orderedTracks.findIndex((tr) => tr.url === detail.url) : -1;
+      if (byUrl >= 0) {
+        setSecondaryTrack(byUrl);
+        return;
+      }
+      if (detail.lang) {
+        const rx = getLangRegex(detail.lang);
+        const byLang = orderedTracks.findIndex(
+          (tr, idx) =>
+            idx !== activeTrack &&
+            !failedSubUrlsRef.current.has(tr.url) &&
+            (rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false))
+        );
+        setSecondaryTrack(byLang);
+      }
+    }
+    function onSubOffsetEvent(e: Event) {
+      const detail = (e as CustomEvent<{ delta?: number; reset?: boolean; value?: number }>).detail;
+      if (!detail) return;
+      setSubOffset((prev) => {
+        const next = detail.reset
+          ? 0
+          : typeof detail.value === 'number'
+            ? Math.max(-10, Math.min(10, Math.round(detail.value * 2) / 2))
+            : Math.max(-10, Math.min(10, Math.round((prev + (detail.delta || 0)) * 2) / 2));
+        subOffsetRef.current = next;
+        updateCaptionsForTime(videoRef.current?.currentTime || 0);
+        window.dispatchEvent(new CustomEvent('loft:sub-offset-sync', { detail: next }));
+        return next;
+      });
+    }
+    function onDownloadVttEvent() {
+      downloadActiveVtt();
     }
     function onSelectAudioEvent(e: Event) {
       const detail = (e as CustomEvent<{ trackId?: number; lang?: string }>).detail;
@@ -1087,20 +1574,29 @@ export function HlsVideoPlayer({
     window.addEventListener('loft:hls-seek', onExternalSeek);
     window.addEventListener('loft:hls-seek-delta', onExternalSeekDelta);
     window.addEventListener('loft:hls-select-track', onSelectTrackEvent);
+    window.addEventListener('loft:hls-select-secondary-track', onSelectSecondaryTrackEvent);
+    window.addEventListener('loft:hls-sub-offset', onSubOffsetEvent);
+    window.addEventListener('loft:hls-download-vtt', onDownloadVttEvent);
     window.addEventListener('loft:hls-select-audio', onSelectAudioEvent);
     window.addEventListener('loft:party-apply', onPartyApply);
     return () => {
       window.removeEventListener('loft:hls-seek', onExternalSeek);
       window.removeEventListener('loft:hls-seek-delta', onExternalSeekDelta);
       window.removeEventListener('loft:hls-select-track', onSelectTrackEvent);
+      window.removeEventListener('loft:hls-select-secondary-track', onSelectSecondaryTrackEvent);
+      window.removeEventListener('loft:hls-sub-offset', onSubOffsetEvent);
+      window.removeEventListener('loft:hls-download-vtt', onDownloadVttEvent);
       window.removeEventListener('loft:hls-select-audio', onSelectAudioEvent);
       window.removeEventListener('loft:party-apply', onPartyApply);
     };
-  }, [seekBy, orderedTracks, audioTracks, updateCaptionsForTime]);
+  }, [seekBy, orderedTracks, activeTrack, audioTracks, updateCaptionsForTime, downloadActiveVtt]);
 
-  // Reset failed track memory when episode tracks refresh
+  // Reset failed track memory & secondary track when episode tracks refresh
   useEffect(() => {
     failedSubUrlsRef.current.clear();
+    setSecondaryTrack(-1);
+    setSubOffset(0);
+    subOffsetRef.current = 0;
   }, [tracks]);
 
   // Select default subtitle track based on autoSyncSubs + strictPreferredLang + cleanRaw default styling
@@ -1214,6 +1710,51 @@ export function HlsVideoPlayer({
     };
   }, [activeTrack, orderedTracks, isCleanRawStream, updateCaptionsForTime]);
 
+  // Dual-Subtitle Secondary WebVTT Loader
+  useEffect(() => {
+    const track =
+      secondaryTrack >= 0 && secondaryTrack < orderedTracks.length && secondaryTrack !== activeTrack
+        ? orderedTracks[secondaryTrack]
+        : null;
+    if (!track) {
+      secondaryCuesRef.current = [];
+      lastRenderedSecondaryRef.current = '';
+      setSecondaryLines([]);
+      return;
+    }
+
+    const cached = parsedCuesCacheRef.current.get(track.url);
+    if (cached && cached.length > 0) {
+      secondaryCuesRef.current = cached;
+      updateCaptionsForTime(videoRef.current?.currentTime || 0);
+      return;
+    }
+
+    const controller = new AbortController();
+    let alive = true;
+    fetch(track.url, { signal: controller.signal })
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((text) => {
+        if (!alive || !text) return;
+        const parsed = parseWebVttCues(text);
+        if (!parsed.length) return;
+        parsedCuesCacheRef.current.set(track.url, parsed);
+        secondaryCuesRef.current = parsed;
+        updateCaptionsForTime(videoRef.current?.currentTime || 0);
+      })
+      .catch(() => {
+        if (!alive) return;
+        secondaryCuesRef.current = [];
+        lastRenderedSecondaryRef.current = '';
+        setSecondaryLines([]);
+      });
+
+    return () => {
+      alive = false;
+      controller.abort();
+    };
+  }, [secondaryTrack, activeTrack, orderedTracks, updateCaptionsForTime]);
+
   useEffect(() => {
     function onFsChange() {
       const doc = document as Document & { webkitFullscreenElement?: Element | null };
@@ -1247,6 +1788,14 @@ export function HlsVideoPlayer({
     return validSkipIntervals.find((iv) => currentTime >= iv.startTime && currentTime < iv.endTime - 1) || null;
   }, [aniSkipMode, validSkipIntervals, currentTime]);
 
+  const postCreditsInfo = useMemo(() => {
+    const ed = validSkipIntervals.find((iv) => iv.type === 'ed');
+    if (!ed || duration < 60) return null;
+    const extraSec = Math.round(duration - ed.endTime);
+    if (extraSec < 20) return null;
+    return { start: ed.endTime, extraSec };
+  }, [validSkipIntervals, duration]);
+
   const showFallbackSkipIntro =
     aniSkipMode !== 'off' &&
     !activeSkip &&
@@ -1270,10 +1819,65 @@ export function HlsVideoPlayer({
     hasNextEp &&
     autoNext &&
     !upNextDismissed &&
+    endCountdown === null &&
     !activeSkip &&
     duration >= 45 &&
     remainingSec <= 15 &&
     remainingSec > 0.15;
+
+  // 5s cancelable next-episode countdown after video ends
+  useEffect(() => {
+    if (endCountdown === null) return;
+    if (endCountdown <= 0) {
+      setEndCountdown(null);
+      onEndedRef.current?.();
+      return;
+    }
+    const id = setTimeout(() => {
+      setEndCountdown((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [endCountdown]);
+
+  // Global S (Skip Intro/Outro) & , / . (Frame-by-Frame step) hotkeys
+  useEffect(() => {
+    function onHlsGlobalKey(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+      const v = videoRef.current;
+      if (!v) return;
+
+      if (e.key === ',' || e.key === '<') {
+        e.preventDefault();
+        stepSingleFrame(-1);
+        return;
+      }
+      if (e.key === '.' || e.key === '>') {
+        e.preventDefault();
+        stepSingleFrame(1);
+        return;
+      }
+      if (e.key.toLowerCase() === 's') {
+        if (activeSkip) {
+          e.preventDefault();
+          e.stopPropagation();
+          v.currentTime = activeSkip.endTime;
+          setAutoSkipToast(activeSkip.type === 'op' ? labels.skipIntro : labels.skipOutro);
+          setTimeout(() => setAutoSkipToast(null), 2400);
+        } else if (v.currentTime < 180 && (duration === 0 || duration > 120)) {
+          e.preventDefault();
+          e.stopPropagation();
+          v.currentTime = duration > 10 ? Math.min(duration - 5, v.currentTime + 85) : v.currentTime + 85;
+          setAutoSkipToast(labels.skipIntroFallback || `${labels.skipIntro} (+85s)`);
+          setTimeout(() => setAutoSkipToast(null), 2400);
+        }
+      }
+    }
+    window.addEventListener('keydown', onHlsGlobalKey);
+    return () => window.removeEventListener('keydown', onHlsGlobalKey);
+  }, [activeSkip, duration, labels.skipIntro, labels.skipIntroFallback, labels.skipOutro, stepSingleFrame]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -1400,6 +2004,7 @@ export function HlsVideoPlayer({
   function changeSpeed(nextSpeed: number) {
     setSpeed(nextSpeed);
     localStorage.setItem('loft_hls_speed', String(nextSpeed));
+    window.dispatchEvent(new CustomEvent('loft:hls-speed-sync', { detail: nextSpeed }));
     if (videoRef.current) {
       videoRef.current.playbackRate = nextSpeed;
     }
@@ -1422,6 +2027,15 @@ export function HlsVideoPlayer({
         localStorage.setItem('loft_hls_muted', '1');
       }
     }
+  }
+
+  function toggleShowSigns() {
+    setShowSigns((prev) => {
+      const next = !prev;
+      localStorage.setItem('loft_sub_signs', next ? '1' : '0');
+      window.dispatchEvent(new CustomEvent('loft:sub-signs', { detail: next }));
+      return next;
+    });
   }
 
   function toggleSubPos() {
@@ -1453,6 +2067,64 @@ export function HlsVideoPlayer({
     changeSubSize(next);
   }
 
+  function shiftSubOffset(delta: number) {
+    setSubOffset((prev) => {
+      const next = Math.max(-10, Math.min(10, Math.round((prev + delta) * 2) / 2));
+      subOffsetRef.current = next;
+      updateCaptionsForTime(videoRef.current?.currentTime || 0);
+      window.dispatchEvent(new CustomEvent('loft:sub-offset-sync', { detail: next }));
+      return next;
+    });
+  }
+
+  function toggleNightMode() {
+    setNightMode((prev) => {
+      const next = !prev;
+      localStorage.setItem('loft_audio_night', next ? '1' : '0');
+      return next;
+    });
+  }
+
+  function cycleAudioBoost() {
+    setAudioBoost((prev) => {
+      const next: AudioBoostLevel = prev === 1 ? 1.25 : prev === 1.25 ? 1.5 : 1;
+      localStorage.setItem('loft_audio_boost', String(next));
+      return next;
+    });
+  }
+
+  function cycleVideoFilter() {
+    const order: VideoFilterPreset[] = ['normal', 'vivid', 'warm', 'bright', 'sharp'];
+    setVideoFilter((prev) => {
+      const next = order[(order.indexOf(prev) + 1) % order.length] || 'normal';
+      localStorage.setItem('loft_video_filter', next);
+      return next;
+    });
+  }
+
+  function cycleVideoFit() {
+    const order: VideoFitMode[] = ['contain', 'cover', 'fill'];
+    setVideoFit((prev) => {
+      const next = order[(order.indexOf(prev) + 1) % order.length] || 'contain';
+      localStorage.setItem('loft_video_fit', next);
+      window.dispatchEvent(new CustomEvent('loft:hls-video-fit-sync', { detail: next }));
+      return next;
+    });
+  }
+
+  function toggleLoopPoint() {
+    const now = videoRef.current?.currentTime ?? 0;
+    if (loopA === null) {
+      setLoopA(now);
+      setLoopB(null);
+    } else if (loopB === null && now > loopA + 0.5) {
+      setLoopB(now);
+    } else {
+      setLoopA(null);
+      setLoopB(null);
+    }
+  }
+
   const previewSafeSrc = useMemo(() => {
     if (!src) return '';
     if (src.startsWith('/') || src.startsWith('blob:')) return src;
@@ -1463,8 +2135,9 @@ export function HlsVideoPlayer({
   }, [src]);
 
   const initScrubberPreviewEngine = useCallback(() => {
-    // Never open a second competing download connection for single-stream direct MP4s (causes stalls on HD playback)
+    // Never open a second competing download connection for direct MP4s or while main stream is buffering
     if (!isHlsSource || previewInitStartedRef.current || !previewSafeSrc) return;
+    if (videoRef.current && videoRef.current.readyState < 3) return;
     const pv = previewVideoRef.current;
     if (!pv) return;
     previewInitStartedRef.current = true;
@@ -1552,6 +2225,7 @@ export function HlsVideoPlayer({
       const hoverTime = pct * duration;
       const bucket = Math.round(hoverTime / 3) * 3;
       const hitSkip = skipIntervals.find((iv) => hoverTime >= iv.startTime && hoverTime <= iv.endTime);
+      const hitPost = postCreditsInfo && hoverTime >= postCreditsInfo.start;
 
       let frameUrl: string | null = previewCacheRef.current.get(bucket) ?? findNearestCachedFrame(hoverTime);
 
@@ -1594,11 +2268,11 @@ export function HlsVideoPlayer({
       setHoverPreview({
         pct: pct * 100,
         time: hoverTime,
-        chapter: hitSkip ? hitSkip.type : null,
+        chapter: hitSkip ? hitSkip.type : hitPost ? 'post' : null,
         frameUrl: frameUrl || null
       });
     },
-    [duration, initScrubberPreviewEngine, skipIntervals, findNearestCachedFrame, currentTime, isHlsSource]
+    [duration, initScrubberPreviewEngine, skipIntervals, postCreditsInfo, findNearestCachedFrame, currentTime, isHlsSource]
   );
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -1655,6 +2329,18 @@ export function HlsVideoPlayer({
         }}
         onTouchStart={handleVideoTouchStart}
         onTouchEnd={handleTouchTap}
+        onWaiting={() => {
+          if (!stalledSinceRef.current) stalledSinceRef.current = Date.now();
+          setBuffering(true);
+        }}
+        onPlaying={() => {
+          stalledSinceRef.current = 0;
+          stallRecoveryAttemptsRef.current = 0;
+          setBuffering(false);
+        }}
+        onCanPlay={() => {
+          setBuffering(false);
+        }}
         onPlay={() => {
           setPlaying(true);
           const v = videoRef.current;
@@ -1664,6 +2350,7 @@ export function HlsVideoPlayer({
         }}
         onPause={() => {
           setPlaying(false);
+          setBuffering(false);
           const v = videoRef.current;
           if (v) {
             lastUiTimeUpdateRef.current = v.currentTime;
@@ -1680,6 +2367,8 @@ export function HlsVideoPlayer({
         onSeeked={() => {
           const v = videoRef.current;
           if (!v) return;
+          lastWatchPosRef.current = { time: v.currentTime, at: Date.now() };
+          stalledSinceRef.current = 0;
           lastUiTimeUpdateRef.current = v.currentTime;
           setCurrentTime(v.currentTime);
           updateCaptionsForTime(v.currentTime);
@@ -1694,6 +2383,13 @@ export function HlsVideoPlayer({
         onTimeUpdate={() => {
           const v = videoRef.current;
           if (!v) return;
+          if (v.readyState >= 3) {
+            stalledSinceRef.current = 0;
+            setBuffering(false);
+          }
+          if (loopA !== null && loopB !== null && loopB > loopA + 0.5 && v.currentTime >= loopB) {
+            v.currentTime = loopA;
+          }
           updateCaptionsForTime(v.currentTime);
           if (Math.abs(v.currentTime - lastUiTimeUpdateRef.current) >= 0.25) {
             lastUiTimeUpdateRef.current = v.currentTime;
@@ -1722,34 +2418,62 @@ export function HlsVideoPlayer({
           const v = videoRef.current;
           if (!v) return;
           setDuration(v.duration || 0);
+          if (v.videoHeight > 0) setMeasuredHeight(v.videoHeight);
           v.volume = volume;
           v.muted = muted;
           if (pendingQualitySeekRef.current > 1 && (!v.duration || pendingQualitySeekRef.current < v.duration - 2)) {
-            v.currentTime = pendingQualitySeekRef.current;
+            const target = pendingQualitySeekRef.current;
             pendingQualitySeekRef.current = 0;
             appliedInitialSeekRef.current = true;
             initialTimeRef.current = 0;
+            v.currentTime = target;
           } else if (!appliedInitialSeekRef.current) {
-            if (
-              initialTimeRef.current > 5 &&
-              v.duration &&
-              initialTimeRef.current < v.duration - 15
-            ) {
-              v.currentTime = initialTimeRef.current;
-            }
+            const target = initialTimeRef.current;
             if (v.duration > 0) {
               appliedInitialSeekRef.current = true;
               initialTimeRef.current = 0;
             }
+            if (target > 5 && v.duration && target < v.duration - 15) {
+              v.currentTime = target;
+            }
           }
           updateCaptionsForTime(v.currentTime);
         }}
+        onResize={() => {
+          const h = videoRef.current?.videoHeight || 0;
+          if (h > 0) setMeasuredHeight(h);
+        }}
         onEnded={() => {
           setPlaying(false);
-          if (autoNext && !upNextDismissed) onEndedRef.current?.();
+          setBuffering(false);
+          if (sleepMode === 'epEnd') {
+            setSleepMode('off');
+            window.dispatchEvent(new CustomEvent('loft:hls-sleep-sync', { detail: 'off' }));
+            return;
+          }
+          if (autoNext && !upNextDismissed) {
+            if (hasNextEp) {
+              setEndCountdown(5);
+            } else {
+              onEndedRef.current?.();
+            }
+          }
         }}
-        className="h-full w-full bg-black object-contain"
+        style={VIDEO_FILTER_CSS[videoFilter] ? { filter: VIDEO_FILTER_CSS[videoFilter] } : undefined}
+        className={`h-full w-full bg-black ${
+          videoFit === 'cover' ? 'object-cover' : videoFit === 'fill' ? 'object-fill' : 'object-contain'
+        }`}
       />
+
+      {/* Subtle Buffering Indicator when active stream stalls waiting for fragments */}
+      {!errorText && buffering && playing && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/55 p-3 backdrop-blur-sm"
+        >
+          <span className="block h-7 w-7 animate-spin rounded-full border-2 border-white/25 border-t-accent-hi" />
+        </div>
+      )}
 
       {/* Low-bitrate hidden scrubber video & canvas for true full-episode timeline thumbnails */}
       <canvas ref={previewCanvasRef} width={160} height={90} className="hidden" />
@@ -1763,8 +2487,8 @@ export function HlsVideoPlayer({
         className="pointer-events-none hidden"
       />
 
-      {/* Discreet Top HUD / Screen Sign Overlay (kept separate from bottom spoken dialogue so RPG panels never overlap speech) */}
-      {signLines.length > 0 && subPos !== 'top' && (
+      {/* Discreet Top HUD / Screen Sign Overlay (off by default to prevent Overgeared/RPG panel clutter over spoken speech) */}
+      {showSigns && signLines.length > 0 && subPos !== 'top' && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-4 top-12 z-10 flex justify-center text-center sm:top-4"
@@ -1775,11 +2499,11 @@ export function HlsVideoPlayer({
         </div>
       )}
 
-      {/* Cinema-Grade Spoken Dialogue Subtitle Overlay */}
-      {captionLines.length > 0 && (
+      {/* Cinema-Grade Primary + Optional Secondary Study-Mode Subtitle Overlay */}
+      {(captionLines.length > 0 || secondaryLines.length > 0) && (
         <div
           aria-live="polite"
-          className={`pointer-events-none absolute inset-x-2 z-20 flex flex-col items-center text-center transition-all duration-200 sm:inset-x-10 ${
+          className={`pointer-events-none absolute inset-x-2 z-20 flex flex-col items-center gap-1.5 text-center transition-all duration-200 sm:inset-x-10 ${
             subPos === 'top'
               ? 'top-2 sm:top-4'
               : showControls || !playing
@@ -1787,25 +2511,58 @@ export function HlsVideoPlayer({
                 : 'bottom-3 sm:bottom-6'
           }`}
         >
-          <p
-            style={
-              subStyle === 'outline'
-                ? {
-                    textShadow:
-                      '0 2px 6px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.92), 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 0 1.5px 0 #000, 0 -1.5px 0 #000'
-                  }
-                : undefined
-            }
-            className={`whitespace-pre-line font-sans font-bold tracking-[0.012em] leading-[1.35] text-white ${SUB_SIZE_CLASSES[subSize]} ${
-              subStyle === 'opaque'
-                ? 'w-full max-w-[94%] rounded-xl bg-black/95 px-5 py-2.5 shadow-[0_10px_32px_rgba(0,0,0,0.96)] sm:max-w-[82%]'
-                : subStyle === 'soft'
-                  ? 'max-w-[92%] rounded-md bg-black/65 px-4 py-1 backdrop-blur-[2px] sm:max-w-[82%]'
-                  : 'max-w-[92%] px-2 py-0.5 sm:max-w-[82%]'
-            }`}
-          >
-            {captionLines.join('\n')}
-          </p>
+          {secondaryLines.length > 0 && (
+            <p
+              style={{
+                color: '#e2e8f0',
+                fontFamily: SUB_FONT_FAMILY[subFont],
+                backgroundColor: subBgOpacity === '0' ? 'transparent' : 'rgba(0,0,0,0.6)',
+                textShadow:
+                  '0 2px 5px rgba(0,0,0,0.98), 1px 1px 0 #000, -1px -1px 0 #000'
+              }}
+              className={`max-w-[88%] whitespace-pre-line rounded-md px-3 py-0.5 font-semibold leading-snug opacity-90 sm:max-w-[78%] ${SUB_SECONDARY_SIZE_CLASSES[subSize]}`}
+            >
+              {secondaryLines.join('\n')}
+            </p>
+          )}
+          {captionLines.length > 0 && (
+            <p
+              style={{
+                color: SUB_COLOR_HEX[subColor],
+                fontFamily: SUB_FONT_FAMILY[subFont],
+                ...(subBgOpacity !== 'auto'
+                  ? {
+                      backgroundColor:
+                        subBgOpacity === '0'
+                          ? 'transparent'
+                          : `rgba(0,0,0,${Number(subBgOpacity) / 100})`,
+                      textShadow:
+                        subBgOpacity === '0' || subBgOpacity === '45'
+                          ? '0 2px 6px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.92), 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000'
+                          : undefined
+                    }
+                  : subStyle === 'outline'
+                    ? {
+                        textShadow:
+                          '0 2px 6px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.92), 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 0 1.5px 0 #000, 0 -1.5px 0 #000'
+                      }
+                    : undefined)
+              }}
+              className={`whitespace-pre-line font-bold tracking-[0.012em] leading-[1.35] ${SUB_SIZE_CLASSES[subSize]} ${
+                subBgOpacity !== 'auto'
+                  ? subBgOpacity === '0'
+                    ? 'max-w-[92%] px-2 py-0.5 sm:max-w-[82%]'
+                    : 'max-w-[92%] rounded-xl px-4 py-1.5 shadow-lg sm:max-w-[82%]'
+                  : subStyle === 'opaque'
+                    ? 'w-full max-w-[94%] rounded-xl bg-black/95 px-5 py-2.5 shadow-[0_10px_32px_rgba(0,0,0,0.96)] sm:max-w-[82%]'
+                    : subStyle === 'soft'
+                      ? 'max-w-[92%] rounded-md bg-black/65 px-4 py-1 backdrop-blur-[2px] sm:max-w-[82%]'
+                      : 'max-w-[92%] px-2 py-0.5 sm:max-w-[82%]'
+              }`}
+            >
+              {captionLines.join('\n')}
+            </p>
+          )}
         </div>
       )}
 
@@ -1867,6 +2624,50 @@ export function HlsVideoPlayer({
         </button>
       )}
 
+      {/* Active Sleep Timer / Scene Loop HUD Indicators */}
+      {(sleepMode !== 'off' || loopA !== null) && (
+        <div className="absolute start-3 top-3 z-20 flex flex-wrap items-center gap-1.5 sm:start-4 sm:top-4">
+          {sleepMode !== 'off' && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSleepMode('off');
+                setSleepSecondsLeft(0);
+                window.dispatchEvent(new CustomEvent('loft:hls-sleep-sync', { detail: 'off' }));
+              }}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-accent-hi/50 bg-surface/90 px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums text-text shadow-lg backdrop-blur-md hover:bg-red-500/80 hover:text-white"
+            >
+              <Timer className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+              <span>
+                {sleepMode === 'epEnd'
+                  ? labels.sleepTimer || 'Sleep'
+                  : `${Math.floor(sleepSecondsLeft / 60)}:${String(sleepSecondsLeft % 60).padStart(2, '0')}`}
+              </span>
+              <X className="h-3 w-3 opacity-75" aria-hidden="true" />
+            </button>
+          )}
+          {loopA !== null && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLoopA(null);
+                setLoopB(null);
+              }}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-sky-400/50 bg-surface/90 px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums text-sky-300 shadow-lg backdrop-blur-md hover:bg-red-500/80 hover:text-white"
+            >
+              <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {formatTime(loopA)}
+                {loopB !== null ? ` – ${formatTime(loopB)}` : ' → B?'}
+              </span>
+              <X className="h-3 w-3 opacity-75" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+
       {seekFeedback && (
         <div
           key={seekFeedback.key}
@@ -1874,7 +2675,7 @@ export function HlsVideoPlayer({
             seekFeedback.delta < 0 ? 'start-6' : 'end-6'
           }`}
         >
-          {seekFeedback.delta < 0 ? `${seekFeedback.delta}s` : `+${seekFeedback.delta}s`}
+          {seekFeedback.label || (seekFeedback.delta < 0 ? `${seekFeedback.delta}s` : `+${seekFeedback.delta}s`)}
         </div>
       )}
 
@@ -1891,18 +2692,31 @@ export function HlsVideoPlayer({
         </div>
       )}
 
-      {/* Prominent Floating Skip Intro / Skip Outro Button (AniSkip or Smart +85s Fallback) */}
+      {/* Prominent Floating Skip Intro / Skip Outro Button + Post-Credits Alert */}
       {activeSkip && aniSkipMode === 'button' && (
-        <button
-          type="button"
-          onClick={() => {
-            if (videoRef.current) videoRef.current.currentTime = activeSkip.endTime;
-          }}
-          className="animate-viewIn absolute bottom-24 end-4 z-20 inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-accent-hi bg-surface/95 px-4 py-2 text-xs font-bold text-text shadow-[0_12px_32px_rgba(0,0,0,0.75)] transition-transform hover:scale-105 hover:bg-accent hover:text-white"
-        >
-          <FastForward className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-          <span>{activeSkip.type === 'op' ? labels.skipIntro : labels.skipOutro}</span>
-        </button>
+        <div className="animate-viewIn absolute bottom-24 end-4 z-20 flex flex-col items-end gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (videoRef.current) videoRef.current.currentTime = activeSkip.endTime;
+            }}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-accent-hi bg-surface/95 px-4 py-2 text-xs font-bold text-text shadow-[0_12px_32px_rgba(0,0,0,0.75)] transition-transform hover:scale-105 hover:bg-accent hover:text-white"
+          >
+            <FastForward className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+            <span>
+              {activeSkip.type === 'op'
+                ? labels.skipIntro
+                : postCreditsInfo
+                  ? labels.skipToPostCredits || `${labels.skipOutro} · +${postCreditsInfo.extraSec}s`
+                  : labels.skipOutro}
+            </span>
+          </button>
+          {activeSkip.type === 'ed' && postCreditsInfo && (
+            <span className="text-[11px] font-semibold text-emerald-300 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+              {labels.postCredits || 'Post-credits'} (+{postCreditsInfo.extraSec}s)
+            </span>
+          )}
+        </div>
       )}
 
       {showFallbackSkipIntro && (
@@ -1956,6 +2770,101 @@ export function HlsVideoPlayer({
               {labels.cancel || 'Cancel'}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* 5s Post-Episode Cancelable Countdown Overlay */}
+      {endCountdown !== null && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="animate-viewIn absolute inset-0 z-30 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-xs space-y-3 rounded-2xl border border-accent-hi/40 bg-surface/95 p-4 text-text shadow-2xl">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-accent-hi">
+                {labels.nextEpCountdown || labels.upNext || 'Up Next'}
+                {typeof nextEpNumber === 'number' ? ` · EP ${nextEpNumber}` : ''}
+              </span>
+              <span className="font-mono text-sm font-extrabold tabular-nums text-white">{endCountdown}s</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
+              <div
+                className="h-full bg-accent-hi transition-all duration-700"
+                style={{ width: `${Math.min(100, Math.max(10, ((5 - endCountdown) / 5) * 100))}%` }}
+              />
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setEndCountdown(null);
+                  if (onNextEp) onNextEp();
+                  else onEndedRef.current?.();
+                }}
+                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+              >
+                <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{labels.watchNow || labels.nextEp || 'Next'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEndCountdown(null);
+                  setUpNextDismissed(true);
+                }}
+                className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-muted transition-colors hover:bg-card hover:text-text"
+              >
+                {labels.cancel || 'Cancel'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Touch Screen Lock Overlay (double-tap to unlock) */}
+      {touchLocked && (
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            const now = Date.now();
+            if (now - lockTapRef.current < 360) {
+              lockTapRef.current = 0;
+              setTouchLocked(false);
+              setUnlockHintVisible(false);
+              setShowControls(true);
+              scheduleHide();
+              return;
+            }
+            lockTapRef.current = now;
+            setUnlockHintVisible(true);
+            if (lockHintTimerRef.current) clearTimeout(lockHintTimerRef.current);
+            lockHintTimerRef.current = setTimeout(() => setUnlockHintVisible(false), 2600);
+          }}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => {
+            e.stopPropagation();
+            const now = Date.now();
+            if (now - lockTapRef.current < 360) {
+              lockTapRef.current = 0;
+              setTouchLocked(false);
+              setUnlockHintVisible(false);
+              setShowControls(true);
+              scheduleHide();
+              return;
+            }
+            lockTapRef.current = now;
+            setUnlockHintVisible(true);
+            if (lockHintTimerRef.current) clearTimeout(lockHintTimerRef.current);
+            lockHintTimerRef.current = setTimeout(() => setUnlockHintVisible(false), 2600);
+          }}
+          className="absolute inset-0 z-40 flex items-start justify-center pt-5"
+        >
+          {unlockHintVisible && (
+            <div className="animate-viewIn inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/80 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-md">
+              <Lock className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+              <span>{labels.touchUnlockHint || 'Tap twice to unlock'}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -2081,37 +2990,162 @@ export function HlsVideoPlayer({
             </div>
 
             {activeTrack >= 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line/15 pt-2">
-                <button
-                  type="button"
-                  onClick={cycleSubStyle}
-                  className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-card px-2 text-[11px] font-semibold text-text"
-                >
-                  <Palette className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-                  <span className="capitalize">{subStyle}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={cycleSubSize}
-                  className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-lg bg-card px-2.5 font-mono text-[11px] font-bold text-text"
-                >
-                  <span>{labels.subSize || 'Size'}:</span>
-                  <span className="text-accent-hi">{subSize.toUpperCase()}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleSubPos}
-                  className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-card px-2 text-[11px] font-semibold text-text"
-                >
-                  {subPos === 'bottom' ? (
-                    <ArrowUpToLine className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-                  ) : (
-                    <ArrowDownToLine className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-                  )}
-                  <span>{subPos === 'bottom' ? labels.subPosTop || 'Top' : labels.subPosBottom || 'Bottom'}</span>
-                </button>
+              <div className="mt-2 space-y-1.5 border-t border-line/15 pt-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={cycleSubStyle}
+                    className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-card px-2 text-[11px] font-semibold text-text"
+                  >
+                    <Palette className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    <span className="capitalize">{subStyle}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cycleSubSize}
+                    className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-card px-2.5 font-mono text-[11px] font-bold text-text"
+                  >
+                    <span>{labels.subSize || 'Size'}:</span>
+                    <span className="text-accent-hi">{subSize.toUpperCase()}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleSubPos}
+                    className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-card px-2 text-[11px] font-semibold text-text"
+                  >
+                    {subPos === 'bottom' ? (
+                      <ArrowUpToLine className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    ) : (
+                      <ArrowDownToLine className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    )}
+                    <span>{subPos === 'bottom' ? labels.subPosTop || 'Top' : labels.subPosBottom || 'Bottom'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleShowSigns}
+                    aria-pressed={showSigns}
+                    className={`inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold ${
+                      showSigns ? 'bg-accent text-white' : 'bg-card text-muted'
+                    }`}
+                  >
+                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{labels.subSigns || 'HUD'}</span>
+                  </button>
+                </div>
+
+                {/* Mobile Sync Offset + Download + Audio Boost + Picture Preset */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => shiftSubOffset(-0.5)}
+                    className="min-h-[34px] rounded-lg bg-card px-2 font-mono text-[11px] font-bold text-text"
+                  >
+                    -0.5s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shiftSubOffset(-subOffset)}
+                    className="min-h-[34px] rounded-lg bg-card px-2 font-mono text-[11px] font-bold text-accent-hi"
+                  >
+                    {subOffset === 0 ? '0s' : `${subOffset > 0 ? '+' : ''}${subOffset}s`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shiftSubOffset(0.5)}
+                    className="min-h-[34px] rounded-lg bg-card px-2 font-mono text-[11px] font-bold text-text"
+                  >
+                    +0.5s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadActiveVtt}
+                    aria-label={labels.downloadSub || 'Download .vtt'}
+                    className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-card px-2.5 text-[11px] font-semibold text-text"
+                  >
+                    <Download className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                    <span>.VTT</span>
+                  </button>
+                </div>
               </div>
             )}
+
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line/15 pt-2">
+              <button
+                type="button"
+                onClick={toggleNightMode}
+                aria-pressed={nightMode}
+                className={`inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold ${
+                  nightMode ? 'bg-accent text-white' : 'bg-card text-muted'
+                }`}
+              >
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{labels.nightMode || 'Night'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={cycleAudioBoost}
+                className={`inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg px-2.5 font-mono text-[11px] font-bold ${
+                  audioBoost > 1 ? 'bg-accent text-white' : 'bg-card text-text'
+                }`}
+              >
+                <span>{Math.round(audioBoost * 100)}%</span>
+              </button>
+              <button
+                type="button"
+                onClick={cycleVideoFilter}
+                className={`inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold capitalize ${
+                  videoFilter !== 'normal' ? 'bg-accent text-white' : 'bg-card text-text'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{videoFilter}</span>
+              </button>
+              <button
+                type="button"
+                onClick={cycleVideoFit}
+                className={`inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold capitalize ${
+                  videoFit !== 'contain' ? 'bg-accent text-white' : 'bg-card text-text'
+                }`}
+              >
+                <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{videoFit}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleLoopPoint}
+                className={`inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg px-2.5 font-mono text-[11px] font-bold ${
+                  loopA !== null ? 'bg-sky-600 text-white' : 'bg-card text-text'
+                }`}
+              >
+                <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{loopA === null ? 'A-B' : loopB === null ? 'B?' : 'CLR'}</span>
+              </button>
+              {onQuickBookmark && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onQuickBookmark(videoRef.current?.currentTime || 0);
+                    setShowMobileGear(false);
+                  }}
+                  className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-card px-2.5 text-[11px] font-semibold text-text"
+                >
+                  <Bookmark className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  <span>{labels.bookmarkScene || 'Bookmark'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setTouchLocked(true);
+                  setShowMobileGear(false);
+                  setShowControls(false);
+                }}
+                className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-card px-2.5 text-[11px] font-semibold text-text"
+              >
+                <LockOpen className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                <span>{labels.touchLock || 'Lock'}</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -2157,8 +3191,12 @@ export function HlsVideoPlayer({
                       {formatTime(hoverPreview.time)}
                     </span>
                     {hoverPreview.chapter && (
-                      <span className="rounded bg-accent px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white">
-                        {hoverPreview.chapter === 'op' ? 'OP' : 'ED'}
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white ${
+                          hoverPreview.chapter === 'post' ? 'bg-emerald-600' : 'bg-accent'
+                        }`}
+                      >
+                        {hoverPreview.chapter === 'op' ? 'OP' : hoverPreview.chapter === 'ed' ? 'ED' : 'POST'}
                       </span>
                     )}
                   </div>
@@ -2169,8 +3207,12 @@ export function HlsVideoPlayer({
                     {formatTime(hoverPreview.time)}
                   </span>
                   {hoverPreview.chapter && (
-                    <span className="rounded bg-accent px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white">
-                      {hoverPreview.chapter === 'op' ? 'OP' : 'ED'}
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white ${
+                        hoverPreview.chapter === 'post' ? 'bg-emerald-600' : 'bg-accent'
+                      }`}
+                    >
+                      {hoverPreview.chapter === 'op' ? 'OP' : hoverPreview.chapter === 'ed' ? 'ED' : 'POST'}
                     </span>
                   )}
                 </div>
@@ -2192,6 +3234,37 @@ export function HlsVideoPlayer({
                   />
                 );
               })}
+            {duration > 0 && postCreditsInfo && (
+              <div
+                className="absolute inset-y-0 bg-emerald-400/85"
+                style={{
+                  left: `${Math.max(0, Math.min(99, (postCreditsInfo.start / duration) * 100))}%`,
+                  width: `${Math.max(1, 100 - (postCreditsInfo.start / duration) * 100)}%`
+                }}
+              />
+            )}
+            {duration > 0 && loopA !== null && (
+              <div
+                className="absolute inset-y-0 bg-sky-400/85"
+                style={{
+                  left: `${Math.max(0, Math.min(99, (loopA / duration) * 100))}%`,
+                  width: `${
+                    loopB !== null && loopB > loopA
+                      ? Math.max(1.5, ((loopB - loopA) / duration) * 100)
+                      : 1.5
+                  }%`
+                }}
+              />
+            )}
+            {duration > 0 &&
+              sceneBookmarks.map((bm) => (
+                <div
+                  key={bm.id}
+                  title={`${bm.label} (${formatTime(bm.time)})`}
+                  className="absolute inset-y-0 w-1 rounded-full bg-amber-300 shadow-[0_0_6px_rgba(251,191,36,0.9)]"
+                  style={{ left: `${Math.max(0, Math.min(99.2, (bm.time / duration) * 100))}%` }}
+                />
+              ))}
             <div className="absolute inset-y-0 start-0 bg-accent-hi" style={{ width: `${progressPct}%` }} />
           </div>
           <input
@@ -2311,6 +3384,12 @@ export function HlsVideoPlayer({
 
             <span className="truncate px-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
               {formatTime(currentTime)} / {formatTime(duration)}
+              {measuredHeight > 0 && (
+                <span className="hidden text-white/60 md:inline">
+                  {' · '}
+                  {measuredHeight}p{measuredHeight >= 720 ? ' HD' : ''}
+                </span>
+              )}
             </span>
           </div>
 
@@ -2481,10 +3560,48 @@ export function HlsVideoPlayer({
                         <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </button>
+                    <button
+                      type="button"
+                      onClick={toggleShowSigns}
+                      aria-pressed={showSigns}
+                      title={labels.subSigns || 'Screen Signs / RPG HUD'}
+                      aria-label={labels.subSigns || 'Screen Signs / RPG HUD'}
+                      className={`grid h-[34px] w-[34px] place-items-center rounded-lg transition-colors ${
+                        showSigns ? 'bg-accent text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                      }`}
+                    >
+                      <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   </>
                 )}
               </div>
             )}
+
+            {onQuickBookmark && (
+              <button
+                type="button"
+                onClick={() => onQuickBookmark(videoRef.current?.currentTime || 0)}
+                aria-label={labels.bookmarkScene || 'Bookmark scene'}
+                title={labels.bookmarkScene || 'Bookmark scene'}
+                className="hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 sm:grid"
+              >
+                <Bookmark className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setTouchLocked(true);
+                setShowMobileGear(false);
+                setShowControls(false);
+              }}
+              aria-label={labels.touchLock || 'Lock touch'}
+              title={labels.touchLock || 'Lock touch'}
+              className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 hover:bg-white/20 sm:hidden"
+            >
+              <Lock className="h-4 w-4 text-white/90" aria-hidden="true" />
+            </button>
 
             {onRequestCast && (
               <button

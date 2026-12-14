@@ -104,7 +104,8 @@
     "anyLength": "Toute durée",
     "lengthShort": "Court (1–13 ép.)",
     "lengthMedium": "Moyen (14–26 ép.)",
-    "lengthLong": "Long (27+ ép.)"
+    "lengthLong": "Long (27+ ép.)",
+    "audioPtDub": "VF PT-BR"
   },
   "search": {
     "title": "Recherche",
@@ -131,7 +132,18 @@
     "statsHours": "Temps de visionnage",
     "statsChapters": "Chapitres lus",
     "filterPlaceholder": "Filtrer votre liste…",
-    "myRating": "Ma note"
+    "myRating": "Ma note",
+    "collectionsTab": "Collections",
+    "collectionsBtn": "Collection & Note",
+    "collectionsEmpty": "Créez une collection personnalisée pour classer vos titres.",
+    "collectionItemsEmpty": "Aucun titre dans cette collection pour le moment.",
+    "newCollectionPlaceholder": "Nom de la collection…",
+    "createCollection": "Créer",
+    "deleteCollection": "Supprimer la collection",
+    "personalNote": "Note personnelle",
+    "notePlaceholder": "Écrire une note rapide…",
+    "saveNote": "Enregistrer",
+    "noteSaved": "Enregistré !"
   },
   "settings": {
     "appearance": "Apparence",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "Visible uniquement lorsque le mode +18 est débloqué. Complète /api/v1/hentai.",
     "hentaiApiTitle": "API +18 / Hentai Hébergée (v1)",
     "hentaiApiSub": "Active uniquement avec le mode +18 débloqué : catalogue adulte et flux directs intégrés.",
-    "allReleases": "Toutes les Versions"
+    "allReleases": "Toutes les Versions",
+    "subSignsSub": "Affiche ou masque les panneaux à l’écran et fenêtres de compétences RPG séparément des dialogues.",
+    "checkUpdatesBtn": "Vérifier les mises à jour",
+    "whatsNewBtn": "Nouveautés v{v}",
+    "nightModeSub": "Équilibre les dialogues faibles et les scènes d’action intenses"
   },
   "player": {
     "prev": "Préc.",
@@ -467,7 +483,34 @@
     "castShare": "Partager",
     "castBrowserBtn": "Ouvrir le sélecteur TV / AirPlay",
     "castTipChrome": "Dans Chrome ou Edge : ouvrez le menu du navigateur et cliquez sur « Diffuser… ».",
-    "castTipTvApp": "Sur Smart TV ou mobile : copiez le lien direct ci-dessus dans Web Video Caster ou VLC."
+    "castTipTvApp": "Sur Smart TV ou mobile : copiez le lien direct ci-dessus dans Web Video Caster ou VLC.",
+    "subSignsToggle": "Panneaux / HUD RPG",
+    "subSync": "Synchro",
+    "subDual": "Double sous-titre",
+    "subDualOff": "Désactivé",
+    "subFont": "Police",
+    "subColor": "Couleur",
+    "subBg": "Opacité",
+    "downloadVtt": "Télécharger .VTT",
+    "nightMode": "Mode nuit",
+    "audioBoost": "Volume",
+    "picturePreset": "Image",
+    "pictureNormal": "Normal",
+    "pictureVivid": "Éclatant",
+    "pictureWarm": "Chaud",
+    "pictureBright": "Lumineux",
+    "pictureSharp": "Net",
+    "postCredits": "Post-générique",
+    "skipToPostCredits": "Aller au post-générique",
+    "fitMode": "Écran",
+    "fitContain": "Adapter",
+    "fitCover": "Zoom",
+    "fitFill": "Étirer",
+    "sleepTimer": "Minuteur",
+    "sleepOff": "Désactivé",
+    "sleepEpEnd": "Fin de l’EP",
+    "loopScene": "Boucle",
+    "loopClear": "Effacer la boucle"
   },
   "sorts": {
     "popular": "Populaires",
@@ -548,10 +591,19 @@
     "nextUpEp": "Suiv. ÉP {ep}",
     "filterEpisode": "ÉP # ou titre…",
     "canonOnly": "Canon uniquement ({canon}/{total})",
-    "fillerBadge": "FILLER"
+    "fillerBadge": "FILLER",
+    "themesTitle": "Génériques (OP / ED)",
+    "openingsLabel": "Openings",
+    "endingsLabel": "Endings",
+    "copyTheme": "Copier le titre",
+    "themeCopied": "Copié !"
   },
   "actions": {
-    "surprise": "Surprenez-moi"
+    "surprise": "Surprenez-moi",
+    "pickerTitle": "Que regarder aujourd’hui ?",
+    "pickerMovie": "Film",
+    "pickerRolling": "Sélection d’un anime…",
+    "pickerRoll": "Relancer"
   },
   "mascot": {
     "minimize": "Réduire",
@@ -846,8 +898,8 @@
       "party": "Watch Party Sync (Salles)"
     },
     "changelog": {
-      "playbackPolishTitle": "Lecture, +18 et Installateurs v2.8.0",
-      "playbackPolishDesc": "Repli VidNest +18 propre sans faux 404, lecture fluide sans coupure, compagnons synchronisés et paquets Desktop corrigés.",
+      "playbackPolishTitle": "Lecture fluide, sous-titres et mise à jour v2.9.0",
+      "playbackPolishDesc": "Tampon anti-saut sans coupure, séparation des menus RPG dans les sous-titres et mise à jour intégrée.",
       "fullscreenTitle": "Plein Écran & Gestes Tactiles",
       "fullscreenDesc": "Les barres disparaissent en plein écran ; 1 appui affiche/masque, 2 appuis ±15s.",
       "tracksTitle": "Audio & 12 Langues façon VidNest",
@@ -904,6 +956,40 @@
       "childrens": "Gardons intacte la magie de l’aventure.",
       "halloween": "Une soirée parfaite pour un animé fantastique ou mystère.",
       "lunar": "Paix et prospérité pour cette nouvelle année."
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "Nouvelle mise à jour disponible",
+    "updateAvailableDesc": "Une nouvelle version d’Anime Loft est prête avec des correctifs de lecture, de sous-titres et de stabilité.",
+    "postUpdateTitle": "Anime Loft mis à jour vers v{v}",
+    "postUpdateDesc": "Mise à jour terminée ! Voici ce qui a été corrigé et amélioré.",
+    "upToDateTitle": "Vous êtes à jour",
+    "upToDateDesc": "Vous utilisez déjà la dernière version (v{v}).",
+    "whatsChangedHeading": "Nouveautés et correctifs",
+    "updateNowBtn": "Mettre à jour",
+    "updatingBtn": "Mise à jour…",
+    "laterBtn": "Plus tard",
+    "gotItBtn": "Compris",
+    "openReleasesBtn": "Télécharger",
+    "close": "Fermer",
+    "downloading": "Téléchargement de la mise à jour…",
+    "desktopDownloading": "Téléchargement de l’installateur PC en arrière-plan…",
+    "desktopInstallerLaunched": "Téléchargement terminé ! L’installateur a été ouvert pour finaliser la mise à jour.",
+    "androidDownloading": "Téléchargement de l’APK lancé. Ouvrez le fichier pour mettre à jour sans perdre vos données.",
+    "pwaUpdating": "Application de la mise à jour et nettoyage du cache…",
+    "downloadFallbackNotice": "Ouverture du lien de téléchargement direct dans votre navigateur.",
+    "androidDataSafeNote": "Vos favoris, votre historique et vos réglages sont conservés lors de la mise à jour.",
+    "notes": {
+      "streamStabilityTitle": "Lecture fluide sans blocage ni saut de scène",
+      "streamStabilityDesc": "Reprise automatique du flux et changement de miroir à la seconde exacte sans coupure brutale.",
+      "rpgSubtitlesTitle": "Dialogues propres séparés des fenêtres RPG",
+      "rpgSubtitlesDesc": "Garde les répliques lisibles tandis que les fiches de compétences restent dans un bouton optionnel.",
+      "appUpdaterTitle": "Mise à jour intégrée avec journal des correctifs",
+      "appUpdaterDesc": "Vérifie les versions APK, PC et PWA et affiche les correctifs dès le redémarrage.",
+      "castAndQualityTitle": "Diffusion TV et haute qualité en doublage",
+      "castAndQualityDesc": "Bouton Cast/AirPlay dans le lecteur et sélection de la plus haute résolution en audio doublé.",
+      "companionsTitle": "Mascottes synchronisées avec leur vrai nom",
+      "companionsDesc": "Chaque compagnon affiche désormais son bon nom et ses propres répliques dans les bulles."
     }
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Calendar,
@@ -56,10 +56,20 @@ import { ShortcutsModal } from './shortcuts-modal';
 import { SubtitleDemoStage } from './subtitle-demo-stage';
 import { GuardianTrigger } from './loft-guardian';
 import { PersonalStudioCard } from './personal-studio-card';
+import { QrCodeBox } from './qr-code-box';
 import type { Theme } from './theme-toggle';
 import { SEASON_OPTIONS, type SeasonPref, applySeasonPref, getSavedSeasonPref, resolveSeason } from '@/lib/season';
 import { HOLIDAY_OPTIONS, type HolidayPref, applyHolidayPref, getSavedHolidayPref } from '@/lib/holidays';
 import { SITE_VERSION } from '@/lib/site-status';
+import { triggerCheckForUpdates, triggerShowWhatsNew } from './app-updater';
+import {
+  SUB_COLOR_HEX,
+  type AudioBoostLevel,
+  type SubBgOpacity,
+  type SubColor,
+  type SubFont,
+  type VideoFilterPreset
+} from './hls-player';
 
 type SettingsTab = 'appearance' | 'player' | 'accounts' | 'apps';
 
@@ -147,6 +157,12 @@ export function Settings() {
   const [defaultAudio, setDefaultAudio] = useState<'sub' | 'dub'>('sub');
   const [prefDubLang, setPrefDubLang] = useState('auto');
   const [subSize, setSubSize] = useState<'sm' | 'md' | 'lg' | 'xl'>('md');
+  const [subColor, setSubColor] = useState<SubColor>('white');
+  const [subFont, setSubFont] = useState<SubFont>('sans');
+  const [subBgOpacity, setSubBgOpacity] = useState<SubBgOpacity>('auto');
+  const [videoFilter, setVideoFilter] = useState<VideoFilterPreset>('normal');
+  const [audioBoost, setAudioBoost] = useState<AudioBoostLevel>(1);
+  const [nightMode, setNightMode] = useState(false);
   const [hlsQuality, setHlsQuality] = useState('highest');
   const [hlsSpeed, setHlsSpeed] = useState(1);
   const [aniSkipMode, setAniSkipMode] = useState<'off' | 'button' | 'auto'>('button');
@@ -155,7 +171,9 @@ export function Settings() {
   const [autoSwitch, setAutoSwitch] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
   const [autoSyncSubs, setAutoSyncSubs] = useState(true);
+  const [showSigns, setShowSigns] = useState(false);
   const [autoSyncDub, setAutoSyncDub] = useState(true);
+  const [spoilerShield, setSpoilerShield] = useState(false);
   const [watchPartyEnabled, setWatchPartyEnabled] = useState(true);
   const [notifyStatus, setNotifyStatus] = useState<'default' | 'granted' | 'denied' | 'unsupported'>('default');
 
@@ -211,6 +229,23 @@ export function Settings() {
     setPrefDubLang(localStorage.getItem('loft_pref_dub_lang') || 'auto');
     const savedSubSz = localStorage.getItem('loft_sub_size');
     setSubSize(savedSubSz === 'sm' || savedSubSz === 'lg' || savedSubSz === 'xl' ? savedSubSz : 'md');
+    const savedSubClr = localStorage.getItem('loft_sub_color');
+    if (savedSubClr === 'white' || savedSubClr === 'yellow' || savedSubClr === 'cyan') setSubColor(savedSubClr);
+    const savedSubFnt = localStorage.getItem('loft_sub_font');
+    if (savedSubFnt === 'sans' || savedSubFnt === 'rounded' || savedSubFnt === 'serif' || savedSubFnt === 'mono') {
+      setSubFont(savedSubFnt);
+    }
+    const savedSubBg = localStorage.getItem('loft_sub_bg');
+    if (savedSubBg === 'auto' || savedSubBg === '0' || savedSubBg === '45' || savedSubBg === '75' || savedSubBg === '95') {
+      setSubBgOpacity(savedSubBg);
+    }
+    const savedFlt = localStorage.getItem('loft_video_filter');
+    if (savedFlt === 'normal' || savedFlt === 'vivid' || savedFlt === 'warm' || savedFlt === 'bright' || savedFlt === 'sharp') {
+      setVideoFilter(savedFlt);
+    }
+    const savedBst = Number(localStorage.getItem('loft_audio_boost'));
+    if (savedBst === 1 || savedBst === 1.25 || savedBst === 1.5) setAudioBoost(savedBst);
+    setNightMode(localStorage.getItem('loft_audio_night') === '1');
     setHlsQuality(localStorage.getItem('loft_hls_quality') || 'highest');
     const spd = Number(localStorage.getItem('loft_hls_speed'));
     setHlsSpeed(spd >= 0.5 && spd <= 2 ? spd : 1);
@@ -221,7 +256,9 @@ export function Settings() {
     setAutoSwitch(localStorage.getItem('loft_auto_switch') !== '0');
     setAutoNext(localStorage.getItem('loft_autonext') !== '0');
     setAutoSyncSubs(localStorage.getItem('loft_auto_sync_subs') !== '0');
+    setShowSigns(localStorage.getItem('loft_sub_signs') === '1');
     setAutoSyncDub(localStorage.getItem('loft_auto_sync_dub') !== '0');
+    setSpoilerShield(localStorage.getItem('loft_spoiler_shield') === '1');
     setWatchPartyEnabled(localStorage.getItem('loft_watch_party_enabled') !== '0');
     try {
       const rawExt = localStorage.getItem('loft_external_trackers');
@@ -313,6 +350,21 @@ export function Settings() {
     };
     reader.readAsText(file);
   }
+
+  const syncCodeValue = useMemo(() => {
+    try {
+      const compactContinue: Record<string, unknown> = {};
+      const entries = Object.entries(continueMap || {}).slice(0, 40);
+      for (const [k, v] of entries) compactContinue[k] = v;
+      const payload = JSON.stringify({
+        favs: favs.slice(0, 30),
+        continueWatching: compactContinue
+      });
+      return btoa(unescape(encodeURIComponent(payload)));
+    } catch {
+      return '';
+    }
+  }, [favs, continueMap]);
 
   async function copySyncCode() {
     try {
@@ -1249,6 +1301,24 @@ setInterval(pollRelay, POLL_MS);
 
             <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
               <span className="text-sm">
+                {tp('subSignsToggle')}
+                <span className="block text-xs text-muted">{t('subSignsSub')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={showSigns}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setShowSigns(next);
+                  localStorage.setItem('loft_sub_signs', next ? '1' : '0');
+                  window.dispatchEvent(new CustomEvent('loft:sub-signs', { detail: next }));
+                }}
+                className={switchCls}
+              />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
+              <span className="text-sm">
                 {tp('autoSyncDub')}
                 <span className="block text-xs text-muted">{tp('autoSyncDubSub')}</span>
               </span>
@@ -1259,6 +1329,154 @@ setInterval(pollRelay, POLL_MS);
                   const next = e.target.checked;
                   setAutoSyncDub(next);
                   localStorage.setItem('loft_auto_sync_dub', next ? '1' : '0');
+                }}
+                className={switchCls}
+              />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
+              <span className="text-sm">
+                {t('spoilerShield')}
+                <span className="block text-xs text-muted">{t('spoilerShieldSub')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={spoilerShield}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setSpoilerShield(next);
+                  localStorage.setItem('loft_spoiler_shield', next ? '1' : '0');
+                  window.dispatchEvent(new CustomEvent('loft:spoiler-shield', { detail: next }));
+                }}
+                className={switchCls}
+              />
+            </label>
+
+            <div className="grid gap-3 pt-1 sm:grid-cols-3">
+              <div className="flex flex-col justify-between gap-1.5 text-sm">
+                <span>{tp('subColor')}</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['white', 'yellow', 'cyan'] as const).map((clr) => (
+                    <button
+                      key={clr}
+                      type="button"
+                      onClick={() => {
+                        setSubColor(clr);
+                        localStorage.setItem('loft_sub_color', clr);
+                        window.dispatchEvent(new CustomEvent('loft:sub-style-ext', { detail: { color: clr } }));
+                      }}
+                      className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold capitalize transition-colors ${
+                        subColor === clr
+                          ? 'border-accent-hi bg-accent/20 text-text'
+                          : 'border-line/20 bg-raised/60 text-muted hover:text-text'
+                      }`}
+                    >
+                      <span className="h-3 w-3 rounded-full border border-white/30" style={{ backgroundColor: SUB_COLOR_HEX[clr] }} />
+                      <span>{clr}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex flex-col gap-1 text-sm">
+                <span>{tp('subFont')}</span>
+                <select
+                  value={subFont}
+                  onChange={(e) => {
+                    const next = e.target.value as SubFont;
+                    setSubFont(next);
+                    localStorage.setItem('loft_sub_font', next);
+                    window.dispatchEvent(new CustomEvent('loft:sub-style-ext', { detail: { font: next } }));
+                  }}
+                  className={selectField}
+                >
+                  <option value="sans">Sans</option>
+                  <option value="rounded">Rounded</option>
+                  <option value="serif">Serif</option>
+                  <option value="mono">Mono</option>
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm">
+                <span>{tp('subBg')}</span>
+                <select
+                  value={subBgOpacity}
+                  onChange={(e) => {
+                    const next = e.target.value as SubBgOpacity;
+                    setSubBgOpacity(next);
+                    localStorage.setItem('loft_sub_bg', next);
+                    window.dispatchEvent(new CustomEvent('loft:sub-style-ext', { detail: { bgOpacity: next } }));
+                  }}
+                  className={selectField}
+                >
+                  <option value="auto">Auto</option>
+                  <option value="0">0%</option>
+                  <option value="45">45%</option>
+                  <option value="75">75%</option>
+                  <option value="95">95%</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="grid gap-3 pt-1 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                <span>{tp('picturePreset')}</span>
+                <select
+                  value={videoFilter}
+                  onChange={(e) => {
+                    const next = e.target.value as VideoFilterPreset;
+                    setVideoFilter(next);
+                    localStorage.setItem('loft_video_filter', next);
+                    window.dispatchEvent(new CustomEvent('loft:hls-video-filter', { detail: next }));
+                  }}
+                  className={selectField}
+                >
+                  <option value="normal">{tp('pictureNormal')}</option>
+                  <option value="vivid">{tp('pictureVivid')}</option>
+                  <option value="warm">{tp('pictureWarm')}</option>
+                  <option value="bright">{tp('pictureBright')}</option>
+                  <option value="sharp">{tp('pictureSharp')}</option>
+                </select>
+              </label>
+
+              <div className="flex flex-col justify-between gap-1.5 text-sm">
+                <span>{tp('audioBoost')}</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {([1, 1.25, 1.5] as const).map((bst) => (
+                    <button
+                      key={bst}
+                      type="button"
+                      onClick={() => {
+                        setAudioBoost(bst);
+                        localStorage.setItem('loft_audio_boost', String(bst));
+                        window.dispatchEvent(new CustomEvent('loft:hls-audio-enhance', { detail: { boost: bst } }));
+                      }}
+                      className={`min-h-[42px] rounded-xl border font-mono text-xs font-bold transition-colors ${
+                        audioBoost === bst
+                          ? 'border-accent-hi bg-accent text-white'
+                          : 'border-line/20 bg-raised/60 text-muted hover:text-text'
+                      }`}
+                    >
+                      {Math.round(bst * 100)}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-center justify-between gap-3 pt-1">
+              <span className="text-sm">
+                {tp('nightMode')}
+                <span className="block text-xs text-muted">{t('nightModeSub')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={nightMode}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setNightMode(next);
+                  localStorage.setItem('loft_audio_night', next ? '1' : '0');
+                  window.dispatchEvent(new CustomEvent('loft:hls-audio-enhance', { detail: { nightMode: next } }));
                 }}
                 className={switchCls}
               />
@@ -1603,6 +1821,11 @@ setInterval(pollRelay, POLL_MS);
                 {t('applySyncCode')}
               </button>
             </div>
+            {syncCodeValue && syncCodeValue.length <= 2200 && (
+              <div className="flex justify-start pt-1">
+                <QrCodeBox value={syncCodeValue} size={132} label={t('syncQrHint')} />
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-2.5 border-t border-line/15 pt-3">
               <button
@@ -1809,17 +2032,35 @@ setInterval(pollRelay, POLL_MS);
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-                    <span>{t('version', { v: version })}</span>
-                    <a
-                      href={`${githubBase}/actions/workflows/build-shells.yml`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[36px] items-center gap-1 font-semibold text-accent-hi hover:underline"
-                    >
-                      <span>GitHub Actions</span>
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line/15 bg-raised/35 p-3">
+                    <span className="text-xs text-muted">{t('version', { v: version })}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={triggerCheckForUpdates}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('checkUpdatesBtn')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={triggerShowWhatsNew}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/25 bg-surface px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                        <span>{t('whatsNewBtn', { v: version || SITE_VERSION })}</span>
+                      </button>
+                      <a
+                        href={`${githubBase}/actions/workflows/build-shells.yml`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[38px] items-center gap-1 px-2 text-xs font-semibold text-accent-hi hover:underline"
+                      >
+                        <span>GitHub Actions</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    </div>
                   </div>
                 </>
               );

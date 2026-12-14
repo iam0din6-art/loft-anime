@@ -104,7 +104,8 @@
     "anyLength": "যেকোনো দৈর্ঘ্য",
     "lengthShort": "ছোট (১–১৩ পর্ব)",
     "lengthMedium": "মাঝারি (১৪–২৬ পর্ব)",
-    "lengthLong": "দীর্ঘ (২৭+ পর্ব)"
+    "lengthLong": "দীর্ঘ (২৭+ পর্ব)",
+    "audioPtDub": "PT-BR ডাব"
   },
   "search": {
     "title": "অনুসন্ধান",
@@ -131,7 +132,18 @@
     "statsHours": "দেখার সময়",
     "statsChapters": "পড়া অধ্যায়",
     "filterPlaceholder": "তালিকা খুঁজুন…",
-    "myRating": "আমার রেটিং"
+    "myRating": "আমার রেটিং",
+    "collectionsTab": "কালেকশন",
+    "collectionsBtn": "কালেকশন ও নোট",
+    "collectionsEmpty": "আপনার শিরোনাম গুছিয়ে রাখতে কাস্টম কালেকশন তৈরি করুন।",
+    "collectionItemsEmpty": "এই কালেকশনে এখনও কোনো শিরোনাম নেই।",
+    "newCollectionPlaceholder": "নতুন কালেকশনের নাম…",
+    "createCollection": "তৈরি করুন",
+    "deleteCollection": "কালেকশন মুছুন",
+    "personalNote": "ব্যক্তিগত নোট",
+    "notePlaceholder": "সংক্ষিপ্ত নোট লিখুন…",
+    "saveNote": "নোট সংরক্ষণ",
+    "noteSaved": "সংরক্ষিত!"
   },
   "settings": {
     "appearance": "চেহারা",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "শুধুমাত্র 18+ মোড আনলক থাকলে দেখা যায়। বিল্ট-ইন 18+ API (/api/v1/hentai) এর সাথে কাজ করে।",
     "hentaiApiTitle": "হোস্টেড 18+ / Hentai API (v1)",
     "hentaiApiSub": "শুধুমাত্র 18+ আনলক থাকলে সক্রিয়: অ্যাডাল্ট ক্যাটালগ ও ডাইরেক্ট স্ট্রিম।",
-    "allReleases": "সব রিলিজ"
+    "allReleases": "সব রিলিজ",
+    "subSignsSub": "সংলাপের সাবটাইটেল থেকে আলাদাভাবে স্ক্রিন সাইন ও RPG স্কিল বক্স দেখান বা লুকান।",
+    "checkUpdatesBtn": "আপডেট খুঁজুন",
+    "whatsNewBtn": "v{v}-এ নতুন কী",
+    "nightModeSub": "নিচু সংলাপ ও উচ্চ শব্দের অ্যাকশন দৃশ্যের ভারসাম্য রাখে"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -467,7 +483,34 @@
     "castShare": "শেয়ার",
     "castBrowserBtn": "টিভি / AirPlay বাছাই করুন",
     "castTipChrome": "Chrome/Edge মেনু থেকে “Cast…” নির্বাচন করে সরাসরি টিভিতে দেখুন।",
-    "castTipTvApp": "স্মার্ট টিভি বা ফোনে: উপরের স্ট্রিম লিংকটি কপি করে Web Video Caster বা VLC-তে চালান।"
+    "castTipTvApp": "স্মার্ট টিভি বা ফোনে: উপরের স্ট্রিম লিংকটি কপি করে Web Video Caster বা VLC-তে চালান।",
+    "subSignsToggle": "স্ক্রিন সাইন / RPG মেনু",
+    "subSync": "সিঙ্ক",
+    "subDual": "দ্বৈত সাবটাইটেল",
+    "subDualOff": "বন্ধ",
+    "subFont": "ফন্ট",
+    "subColor": "রঙ",
+    "subBg": "স্বচ্ছতা",
+    "downloadVtt": ".VTT ডাউনলোড",
+    "nightMode": "নাইট মোড",
+    "audioBoost": "ভলিউম",
+    "picturePreset": "ছবি",
+    "pictureNormal": "সাধারণ",
+    "pictureVivid": "উজ্জ্বল ও রঙিন",
+    "pictureWarm": "উষ্ণ",
+    "pictureBright": "উজ্জ্বল",
+    "pictureSharp": "স্পষ্ট",
+    "postCredits": "পোস্ট-ক্রেডিটস",
+    "skipToPostCredits": "পোস্ট-ক্রেডিটসে যান",
+    "fitMode": "স্ক্রিন ফিট",
+    "fitContain": "ফিট",
+    "fitCover": "জুম",
+    "fitFill": "স্ট্রেচ",
+    "sleepTimer": "স্লিপ টাইমার",
+    "sleepOff": "বন্ধ",
+    "sleepEpEnd": "পর্বের শেষে",
+    "loopScene": "লুপ",
+    "loopClear": "লুপ মুছুন"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -548,10 +591,19 @@
     "nextUpEp": "পরবর্তী EP {ep}",
     "filterEpisode": "EP # বা শিরোনাম…",
     "canonOnly": "শুধু মূল গল্প ({canon}/{total})",
-    "fillerBadge": "ফিলার"
+    "fillerBadge": "ফিলার",
+    "themesTitle": "সাউন্ডট্র্যাক (OP / ED)",
+    "openingsLabel": "ওপেনিং",
+    "endingsLabel": "এন্ডিং",
+    "copyTheme": "গানের নাম কপি করুন",
+    "themeCopied": "কপি হয়েছে!"
   },
   "actions": {
-    "surprise": "আমাকে অবাক করো"
+    "surprise": "আমাকে অবাক করো",
+    "pickerTitle": "আজ কী দেখবেন?",
+    "pickerMovie": "মুভি",
+    "pickerRolling": "অ্যানিমে বাছাই করা হচ্ছে…",
+    "pickerRoll": "আরেকটি বাছুন"
   },
   "mascot": {
     "minimize": "ছোট করুন",
@@ -846,8 +898,8 @@
       "party": "ওয়াচ পার্টি সিঙ্ক (রুম)"
     },
     "changelog": {
-      "playbackPolishTitle": "প্লেব্যাক, +18 ও প্যাকেজ v2.8.0",
-      "playbackPolishDesc": "VidNest +18 ভুয়া 404 ত্রুটি ছাড়া পরিষ্কার ফলব্যাক, নির্বিঘ্ন স্ট্রিমিং, সঠিক সঙ্গী নাম ও ডেস্কটপ ইনস্টলার আপডেট।",
+      "playbackPolishTitle": "মসৃণ প্লেব্যাক, পরিষ্কার সাবটাইটেল ও আপডেটার v2.9.0",
+      "playbackPolishDesc": "সিন স্কিপ ও আটকে যাওয়া রোধ, RPG সাবটাইটেল পৃথকীকরণ, টিভি কাস্ট এবং ইন-অ্যাপ আপডেটার।",
       "fullscreenTitle": "ফুলস্ক্রিন অটো-হাইড ও টাচ জেসচার",
       "fullscreenDesc": "ফুলস্ক্রিনে বার নিজেই লুকিয়ে যায়; ১ ট্যাপে HUD এবং ২ ট্যাপে ±১৫ সেকেন্ড।",
       "tracksTitle": "VidNest স্টাইল অডিও ও ১২ ভাষা",
@@ -904,6 +956,40 @@
       "childrens": "কল্পনা আর রোমাঞ্চের গল্পগুলো বেঁচে থাকুক।",
       "halloween": "অক্টোবরের রাতে রহস্য ও অতিপ্রাকৃত অ্যানিমে উপভোগ করুন।",
       "lunar": "শান্তি ও সমৃদ্ধির নতুন বছর হোক আপনার।"
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "নতুন আপডেট উপলব্ধ",
+    "updateAvailableDesc": "প্লেব্যাক সমাধান, সাবটাইটেল উন্নতি এবং স্থায়িত্বসহ নতুন Anime Loft সংস্করণ প্রস্তুত।",
+    "postUpdateTitle": "Anime Loft v{v}-এ আপডেট হয়েছে",
+    "postUpdateDesc": "আপডেট সম্পন্ন! এই সংস্করণে কী কী ঠিক করা হয়েছে ও বদলেছে তা দেখুন।",
+    "upToDateTitle": "আপনার অ্যাপটি আপডেটেড",
+    "upToDateDesc": "আপনি ইতিমধ্যেই সর্বশেষ সংস্করণ (v{v}) ব্যবহার করছেন।",
+    "whatsChangedHeading": "কী পরিবর্তন ও সমাধান হয়েছে",
+    "updateNowBtn": "এখনই আপডেট করুন",
+    "updatingBtn": "আপডেট হচ্ছে…",
+    "laterBtn": "পরে",
+    "gotItBtn": "বুঝেছি",
+    "openReleasesBtn": "ম্যানুয়াল ডাউনলোড",
+    "close": "বন্ধ করুন",
+    "downloading": "আপডেট ডাউনলোড হচ্ছে…",
+    "desktopDownloading": "ব্যাকগ্রাউন্ডে ডেস্কটপ ইনস্টলার ডাউনলোড হচ্ছে…",
+    "desktopInstallerLaunched": "ডাউনলোড সম্পন্ন! আপডেট শেষ করতে ইনস্টলার চালু হয়েছে।",
+    "androidDownloading": "APK ডাউনলোড শুরু হয়েছে। আপনার ডেটা সুরক্ষিত রেখে আপডেট করতে ফাইলটি খুলুন।",
+    "pwaUpdating": "নতুন সংস্করণ প্রয়োগ ও ক্যাশ রিফ্রেশ করা হচ্ছে…",
+    "downloadFallbackNotice": "ইনস্টলেশন শেষ করতে ব্রাউজারে সরাসরি ডাউনলোড লিংক খোলা হচ্ছে।",
+    "androidDataSafeNote": "ইনস্টল থাকা অ্যাপের ওপর আপডেট করলে আপনার প্রিয় তালিকা, ইতিহাস ও সেটিংস অক্ষত থাকে।",
+    "notes": {
+      "streamStabilityTitle": "স্কিপ বা আটকে যাওয়া ছাড়া মসৃণ প্লেব্যাক",
+      "streamStabilityDesc": "অটো বাফার পুনরুদ্ধার এবং সঠিক সময়ে মিরর পরিবর্তনে দৃশ্য হঠাৎ এগিয়ে যায় না।",
+      "rpgSubtitlesTitle": "RPG স্কিল বক্স থেকে আলাদা পরিষ্কার সংলাপ",
+      "rpgSubtitlesDesc": "সংলাপ পড়তে সহজ থাকে এবং RPG স্ট্যাটাস বক্সগুলো আলাদা ঐচ্ছিক সুইচে থাকে।",
+      "appUpdaterTitle": "ইন-অ্যাপ আপডেটার ও আপডেট-পরবর্তী তালিকা",
+      "appUpdaterDesc": "APK, PC এবং PWA-তে নতুন আপডেট জানায় এবং আপডেটের পর সমাধান তালিকা দেখায়।",
+      "castAndQualityTitle": "টিভিতে কাস্ট ও ডাব স্ট্রিমে উচ্চ মান",
+      "castAndQualityDesc": "প্লেয়ারে Cast/AirPlay বোতাম এবং ডাব অডিওতে সর্বোচ্চ রেজোলিউশন নির্বাচন।",
+      "companionsTitle": "সঠিক নাম ও সংলাপসহ সঙ্গী চরিত্র",
+      "companionsDesc": "প্রতিটি সঙ্গী এখন পপআপে নিজের সঠিক নাম ও সংলাপ প্রদর্শন করে।"
     }
   }
 }

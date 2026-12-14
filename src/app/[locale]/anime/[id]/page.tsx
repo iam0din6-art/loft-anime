@@ -8,9 +8,11 @@ import { Link } from '@/i18n/navigation';
 import { getMedia, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
 import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
+import { getAnimeThemes } from '@/lib/themes';
 import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { FavoriteButton } from '@/components/favorite-button';
 import { AnimeStatusSelector } from '@/components/anime-status-selector';
+import { CollectionPickerButton } from '@/components/collection-picker-button';
 import { CoverImage } from '@/components/cover-image';
 import { TrailerButton } from '@/components/trailer-button';
 import { AnimeCard } from '@/components/anime-card';
@@ -18,6 +20,7 @@ import { RailScroller } from '@/components/rail-scroller';
 import { AnimeDetailTabs } from '@/components/anime-detail-tabs';
 import { AnimePeople } from '@/components/anime-people';
 import { AnimeReviews } from '@/components/anime-reviews';
+import { AnimeThemes } from '@/components/anime-themes';
 import { AnimePresenceBridge } from '@/components/discord-presence-tracker';
 import { AnimeDubBadges } from '@/components/anime-dub-badges';
 import { AiringCountdown } from '@/components/airing-countdown';
@@ -76,10 +79,11 @@ export default async function AnimePage({
   const altTitles = Array.from(
     new Set([m.title.romaji, m.title.english].filter((x): x is string => Boolean(x?.trim())))
   );
-  const [{ poster: hiCover, fanart: hiBanner }, episodeMetaMap, discoveredAdultCount] = await Promise.all([
+  const [{ poster: hiCover, fanart: hiBanner }, episodeMetaMap, discoveredAdultCount, themesData] = await Promise.all([
     resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult),
     getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title),
-    m.isAdult && !m.episodes ? discoverAdultEpisodeCount(title, altTitles) : Promise.resolve(0)
+    m.isAdult && !m.episodes ? discoverAdultEpisodeCount(title, altTitles) : Promise.resolve(0),
+    !m.isAdult ? getAnimeThemes(m.idMal) : Promise.resolve({ openings: [], endings: [] })
   ]);
   const resolvedTotalEpisodes = m.episodes || discoveredAdultCount || (m.isAdult && m.format !== 'MOVIE' ? 1 : null);
   const banner = hiBanner || m.bannerImage || baseCover;
@@ -293,6 +297,7 @@ export default async function AnimePage({
                 )}
                 <FavoriteButton id={m.id} title={title} cover={cover} />
                 <AnimeStatusSelector animeId={m.id} title={title} cover={cover} totalEpisodes={m.episodes} />
+                <CollectionPickerButton animeId={m.id} title={title} cover={cover} mediaType="anime" />
                 {hasFranchise && (
                   <a
                     href="#watch-order"
@@ -357,6 +362,8 @@ export default async function AnimePage({
             staff={m.staff?.edges || []}
             characters={m.characters?.edges || []}
           />
+
+          <AnimeThemes openings={themesData.openings} endings={themesData.endings} />
 
           {hasMoreLikeThis && (
             <section className="mt-10 space-y-3">

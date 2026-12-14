@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Clock, Heart, Play } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Clock, Heart, Play, Sparkles } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { downloadIcsReminder } from '@/lib/ics';
 import { CoverImage } from './cover-image';
 import { ANILIST_STATUSES, useAuth } from './auth-provider';
 
@@ -110,8 +111,79 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
     [locale]
   );
 
+  const topUpcoming = useMemo(() => {
+    return items
+      .filter((it) => it.airingAt * 1000 > nowMs && (!myListOnly || myAnimeIds.has(it.mediaId)))
+      .sort((a, b) => a.airingAt - b.airingAt)
+      .slice(0, 3);
+  }, [items, nowMs, myListOnly, myAnimeIds]);
+
   return (
     <div className="space-y-6">
+      {topUpcoming.length > 0 && (
+        <section className="space-y-2.5 rounded-2xl border border-accent-hi/25 bg-gradient-to-r from-accent/10 via-surface/85 to-surface/80 p-3.5 shadow-lg">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent-hi">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('nextAiringStrip')}</span>
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+            {topUpcoming.map((it) => (
+              <div
+                key={`top-${it.id}`}
+                className="flex items-center gap-3 rounded-xl border border-line/15 bg-card/75 p-2.5"
+              >
+                <Link
+                  href={`/anime/${it.mediaId}`}
+                  className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-lg bg-surface"
+                >
+                  <CoverImage
+                    src={it.cover}
+                    isAdult={it.isAdult}
+                    fallbackTitle={it.title}
+                    className="h-full w-full object-cover"
+                  />
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/anime/${it.mediaId}`}
+                    className="line-clamp-1 text-xs font-bold text-text hover:text-accent-hi"
+                  >
+                    {it.title}
+                  </Link>
+                  <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] font-semibold tabular-nums text-accent-hi">
+                    <span>{t('epLabel', { ep: it.episode })}</span>
+                    <span className="text-muted/60">·</span>
+                    <span>{formatCountdown(it.airingAt, nowMs, t('aired'))}</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadIcsReminder(
+                      {
+                        uid: `animeloft-sched-${it.mediaId}-${it.episode}-${it.airingAt}`,
+                        title: `${it.title} — EP ${it.episode}`,
+                        description: `${it.title} · ${t('epLabel', { ep: it.episode })}`,
+                        startMs: it.airingAt * 1000,
+                        durationMinutes: 25
+                      },
+                      `animeloft-${it.mediaId}-ep${it.episode}`
+                    )
+                  }
+                  title={t('addToCalendar')}
+                  aria-label={t('addToCalendar')}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line/20 bg-surface text-accent-hi transition-colors hover:border-accent-hi hover:bg-accent hover:text-white"
+                >
+                  <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* 7-Day Simulcast Tabs */}
         <div
@@ -246,13 +318,37 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
                       {it.format ? ` · ${it.format}` : ''}
                     </span>
 
-                    <Link
-                      href={`/watch/${it.mediaId}?ep=${it.episode}`}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-accent px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
-                    >
-                      <Play className="h-3 w-3 fill-current" aria-hidden="true" />
-                      <span>{t('watchEp')}</span>
-                    </Link>
+                    <div className="flex items-center gap-1.5">
+                      {!aired && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadIcsReminder(
+                              {
+                                uid: `animeloft-sched-${it.mediaId}-${it.episode}-${it.airingAt}`,
+                                title: `${it.title} — EP ${it.episode}`,
+                                description: `${it.title} · ${t('epLabel', { ep: it.episode })}`,
+                                startMs: it.airingAt * 1000,
+                                durationMinutes: 25
+                              },
+                              `animeloft-${it.mediaId}-ep${it.episode}`
+                            )
+                          }
+                          title={t('addToCalendar')}
+                          aria-label={t('addToCalendar')}
+                          className="grid h-[34px] w-[34px] place-items-center rounded-xl border border-line/20 bg-card text-muted transition-colors hover:border-accent-hi hover:text-accent-hi"
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                      <Link
+                        href={`/watch/${it.mediaId}?ep=${it.episode}`}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-accent px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                      >
+                        <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                        <span>{t('watchEp')}</span>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>

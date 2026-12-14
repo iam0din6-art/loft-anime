@@ -104,7 +104,8 @@
     "anyLength": "不限集数",
     "lengthShort": "短篇 (1–13集)",
     "lengthMedium": "中篇 (14–26集)",
-    "lengthLong": "长篇 (27集以上)"
+    "lengthLong": "长篇 (27集以上)",
+    "audioPtDub": "PT-BR 配音"
   },
   "search": {
     "title": "搜索",
@@ -131,7 +132,18 @@
     "statsHours": "观看时长",
     "statsChapters": "已读章节",
     "filterPlaceholder": "筛选列表…",
-    "myRating": "我的评分"
+    "myRating": "我的评分",
+    "collectionsTab": "收藏夹",
+    "collectionsBtn": "收藏夹与笔记",
+    "collectionsEmpty": "创建自定义收藏夹来整理您的作品。",
+    "collectionItemsEmpty": "此收藏夹中暂无作品。",
+    "newCollectionPlaceholder": "新收藏夹名称…",
+    "createCollection": "创建",
+    "deleteCollection": "删除收藏夹",
+    "personalNote": "个人笔记",
+    "notePlaceholder": "写点简短备注…",
+    "saveNote": "保存笔记",
+    "noteSaved": "已保存!"
   },
   "settings": {
     "appearance": "外观",
@@ -366,7 +378,11 @@
     "hentaiEndpointSub": "仅在解锁 18+ 模式后显示，用于扩展内置 18+ API（/api/v1/hentai）。",
     "hentaiApiTitle": "内置托管 18+ / Hentai API (v1)",
     "hentaiApiSub": "仅在解锁 18+ 模式后激活：成人目录与直连播放接口。",
-    "allReleases": "全部发布版本"
+    "allReleases": "全部发布版本",
+    "subSignsSub": "将屏幕看板与 RPG 技能/属性框和人物对话字幕分开控制显示或隐藏。",
+    "checkUpdatesBtn": "检查更新",
+    "whatsNewBtn": "v{v} 更新内容",
+    "nightModeSub": "平衡低声对话与高音量动作场景的响度"
   },
   "player": {
     "prev": "上一集",
@@ -467,7 +483,34 @@
     "castShare": "分享",
     "castBrowserBtn": "打开电视 / AirPlay 选择器",
     "castTipChrome": "在 Chrome 或 Edge 浏览器菜单中点击“投射…”即可投屏到电视。",
-    "castTipTvApp": "在智能电视或手机上：复制上方直连地址到 Web Video Caster 或 VLC 播放。"
+    "castTipTvApp": "在智能电视或手机上：复制上方直连地址到 Web Video Caster 或 VLC 播放。",
+    "subSignsToggle": "屏幕标注 / RPG 界面",
+    "subSync": "时间轴",
+    "subDual": "双语字幕",
+    "subDualOff": "关闭",
+    "subFont": "字体",
+    "subColor": "颜色",
+    "subBg": "背景透明度",
+    "downloadVtt": "下载 .VTT",
+    "nightMode": "夜间模式",
+    "audioBoost": "音量",
+    "picturePreset": "画质滤镜",
+    "pictureNormal": "标准",
+    "pictureVivid": "鲜艳",
+    "pictureWarm": "暖色",
+    "pictureBright": "明亮",
+    "pictureSharp": "锐利",
+    "postCredits": "片尾彩蛋",
+    "skipToPostCredits": "跳至片尾彩蛋",
+    "fitMode": "画面比例",
+    "fitContain": "适应",
+    "fitCover": "填充缩放",
+    "fitFill": "拉伸",
+    "sleepTimer": "定时停止",
+    "sleepOff": "关闭",
+    "sleepEpEnd": "本集结束",
+    "loopScene": "循环",
+    "loopClear": "清除循环"
   },
   "sorts": {
     "popular": "热门",
@@ -548,10 +591,19 @@
     "nextUpEp": "下一集 EP {ep}",
     "filterEpisode": "集数或标题…",
     "canonOnly": "仅主线 ({canon}/{total})",
-    "fillerBadge": "原创"
+    "fillerBadge": "原创",
+    "themesTitle": "主题曲 (OP / ED)",
+    "openingsLabel": "片头曲",
+    "endingsLabel": "片尾曲",
+    "copyTheme": "复制曲名",
+    "themeCopied": "已复制!"
   },
   "actions": {
-    "surprise": "随机推荐"
+    "surprise": "随机推荐",
+    "pickerTitle": "今天看什么？",
+    "pickerMovie": "剧场版",
+    "pickerRolling": "正在挑选番剧…",
+    "pickerRoll": "换一个"
   },
   "mascot": {
     "minimize": "最小化",
@@ -846,8 +898,8 @@
       "party": "同步放映室 (Watch Party)"
     },
     "changelog": {
-      "playbackPolishTitle": "播放、+18与安装包 v2.8.0",
-      "playbackPolishDesc": "优化 +18 VidNest 无效 404 回退提示、连续稳定播放不跳帧、伙伴弹窗名称同步与桌面端打包。",
+      "playbackPolishTitle": "流畅播放、字幕分离与更新器 v2.9.0",
+      "playbackPolishDesc": "防卡顿防跳帧缓冲、RPG 面板字幕分离、投屏支持以及应用内更新提示。",
       "fullscreenTitle": "全屏自动隐藏与触控优化",
       "fullscreenDesc": "全屏时控制栏自动隐藏；单击切换界面，双击快进/快退 ±15秒。",
       "tracksTitle": "VidNest 风格音轨与 12 语种字幕",
@@ -904,6 +956,40 @@
       "childrens": "愿你的好奇心与冒险精神永远闪耀。",
       "halloween": "十月月色下最适合看一场悬疑或奇幻佳作。",
       "lunar": "祝你新年万事顺意、平安喜乐。"
+    }
+  },
+  "updater": {
+    "updateAvailableTitle": "发现新版本",
+    "updateAvailableDesc": "Anime Loft 新版本已就绪，包含播放修复、字幕优化与稳定性提升。",
+    "postUpdateTitle": "已更新至 Anime Loft v{v}",
+    "postUpdateDesc": "更新完成！以下是本次更新修复和改进的内容。",
+    "upToDateTitle": "已是最新版本",
+    "upToDateDesc": "您当前使用的已经是最新版本（v{v}）。",
+    "whatsChangedHeading": "修复与更新内容",
+    "updateNowBtn": "立即更新",
+    "updatingBtn": "正在更新…",
+    "laterBtn": "稍后",
+    "gotItBtn": "知道了",
+    "openReleasesBtn": "手动下载",
+    "close": "关闭",
+    "downloading": "正在下载更新…",
+    "desktopDownloading": "正在后台下载桌面端安装程序…",
+    "desktopInstallerLaunched": "下载完成！已启动安装程序以完成更新。",
+    "androidDownloading": "已开始下载新版 APK，覆盖安装可保留您的本地数据。",
+    "pwaUpdating": "正在应用新版本并刷新缓存…",
+    "downloadFallbackNotice": "正在浏览器中打开直接下载链接以完成安装。",
+    "androidDataSafeNote": "覆盖更新安装不会清除您的收藏、观看历史或个人设置。",
+    "notes": {
+      "streamStabilityTitle": "流畅播放，防止卡顿与意外跳段",
+      "streamStabilityDesc": "自动恢复网络缓冲卡滞并按精确时间点无缝切换镜像，避免剧情突然跳过。",
+      "rpgSubtitlesTitle": "对话字幕与 RPG 技能面板分离",
+      "rpgSubtitlesDesc": "保持人物台词清晰易读，将属性窗口和屏幕标牌放入独立可选开关。",
+      "appUpdaterTitle": "应用内更新提醒与修复日志",
+      "appUpdaterDesc": "在 APK、桌面端与 PWA 中提醒更新，并在升级完成后展示修复详情。",
+      "castAndQualityTitle": "支持投屏到电视与高画质配音流",
+      "castAndQualityDesc": "播放器内新增 Cast/AirPlay 投屏按钮，配音流自动优先最高可用画质。",
+      "companionsTitle": "看板娘名称与台词同步修复",
+      "companionsDesc": "切换不同看板娘时，弹窗中会正确显示对应的角色名与台词。"
     }
   }
 }

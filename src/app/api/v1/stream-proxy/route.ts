@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { isSafeExternalHttpsUrl } from '@/lib/anime-api';
+import { normalizeSubtitleToWebVtt } from '@/lib/vtt-clean';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -84,6 +85,24 @@ function findMpegTsSyncOffset(buf: Uint8Array): number {
 
 const DIRECT_VIDEO_CHUNK_BYTES = 6 * 1024 * 1024; // 6 MB bounded range window bypasses Googlevideo open-range throttling (~340 KB/s -> ~20+ MB/s)
 
+const STREAM_READ_IDLE_MS = 24000;
+
+async function readChunkWithIdleTimeout(
+  reader: ReadableStreamDefaultReader<Uint8Array>
+): Promise<ReadableStreamReadResult<Uint8Array>> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      reader.read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Upstream stream read stalled')), STREAM_READ_IDLE_MS);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function streamWithPrependedChunk(
   firstChunk: Uint8Array,
   reader: ReadableStreamDefaultReader<Uint8Array> | null
@@ -103,15 +122,16 @@ function streamWithPrependedChunk(
           controller.close();
           return;
         }
-        const { value, done } = await reader.read();
+        const { value, done } = await readChunkWithIdleTimeout(reader);
         if (done) {
           controller.close();
           return;
         }
         if (value) controller.enqueue(value);
-      } catch {
+      } catch (err) {
+        reader?.cancel().catch(() => {});
         try {
-          controller.close();
+          controller.error(err instanceof Error ? err : new Error('Upstream stream aborted'));
         } catch {
           // ignore already-closed controller
         }
@@ -189,7 +209,8 @@ export async function GET(req: NextRequest) {
   try {
     const reqHeaders: Record<string, string> = {
       'User-Agent': PROXY_UA,
-      Accept: '*/*'
+      Accept: '*/*',
+      'Accept-Encoding': 'identity'
     };
     if (safeRef) {
       reqHeaders.Referer = `${safeRef.origin}/`;
@@ -326,7 +347,7 @@ export async function GET(req: NextRequest) {
         });
       }
       if (text.trimStart().startsWith('WEBVTT')) {
-        return new Response(text, {
+        return new Response(normalizeSubtitleToWebVtt(text), {
           status: 200,
           headers: {
             'Content-Type': 'text/vtt; charset=utf-8',
@@ -356,7 +377,7 @@ export async function GET(req: NextRequest) {
         return Response.json({ error: 'Subtitle exceeds cap' }, { status: 413 });
       }
       const text = Buffer.from(fullBuf).toString('utf8');
-      return new Response(text.trimStart().startsWith('WEBVTT') ? text : `WEBVTT\n\n${text}`, {
+      return new Response(normalizeSubtitleToWebVtt(text), {
         status: 200,
         headers: {
           'Content-Type': 'text/vtt; charset=utf-8',
@@ -408,11 +429,12 @@ export async function GET(req: NextRequest) {
     });
     const acceptRanges = upstream.headers.get('accept-ranges');
     const contentRange = upstream.headers.get('content-range');
+    const upstreamEncoded = Boolean(upstream.headers.get('content-encoding'));
     if (unwrappedDelta === 0 && (acceptRanges || upstream.status === 206 || isDirectMediaStream)) {
       outHeaders.set('Accept-Ranges', acceptRanges || 'bytes');
     }
     if (contentRange && unwrappedDelta === 0) outHeaders.set('Content-Range', contentRange);
-    if (cl > unwrappedDelta && unwrappedDelta === 0) {
+    if (!upstreamEncoded && cl > unwrappedDelta && unwrappedDelta === 0) {
       outHeaders.set('Content-Length', String(cl));
     }
 
