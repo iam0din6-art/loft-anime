@@ -5,7 +5,8 @@ import { getEpisodeMetadataMap } from '@/lib/episodes';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0 || id > 10_000_000) {
     return NextResponse.json({ error: 'Invalid anime ID' }, { status: 400 });
