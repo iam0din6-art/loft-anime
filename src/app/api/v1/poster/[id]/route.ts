@@ -177,14 +177,15 @@ async function resolveMangaPosterBundle(anilistId: number, allowAdult: boolean):
   };
 }
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const anilistId = Number(params.id);
   if (!Number.isInteger(anilistId) || anilistId <= 0) {
     return Response.json({ error: 'Invalid media ID' }, { status: 400 });
   }
 
   const mediaType = req.nextUrl.searchParams.get('type') === 'manga' ? 'manga' : 'anime';
-  const allowAdult = serverAdultEnabled();
+  const allowAdult = (await serverAdultEnabled());
   const cacheKey = `poster-v2:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
 
   const cached = posterCache.get(cacheKey);
