@@ -1349,20 +1349,61 @@ export interface StaffPerson {
   staffMedia?: { edges?: (StaffMediaEdge | null)[] | null } | null;
 }
 
+type FilteredCharacterEdge = Omit<StaffCharacterEdge, 'media'> & {
+
+media: (Media | null)[];
+
+};
+
+
+
 function filterStaffAdult(staff: StaffPerson, allowAdult: boolean): StaffPerson {
-  if (allowAdult) return staff;
-  return {
-    ...staff,
-    characters: staff.characters?.edges
-      ? {
-          edges: staff.characters.edges
-            .map((edge) => {
-              if (!edge) return null;
-              const safeMedia = (edge.media || []).filter((m) => m && !m.isAdult);
-              if ((edge.media?.length || 0) > 0 && safeMedia.length === 0) return null;
-              return { ...edge, media: safeMedia };
-            })
-            .filter((e): e is StaffCharacterEdge => Boolean(e))
+
+if (allowAdult) return staff;
+
+return {
+
+...staff,
+
+characters: staff.characters?.edges
+
+? {
+
+edges: staff.characters.edges
+
+.map((edge): FilteredCharacterEdge | null => {
+
+if (!edge) return null;
+
+const safeMedia = (edge.media || []).filter((m) => m && !m.isAdult);
+
+if ((edge.media?.length || 0) > 0 && safeMedia.length === 0) return null;
+
+return { ...edge, media: safeMedia };
+
+})
+
+.filter((e): e is FilteredCharacterEdge => e !== null)
+
+}
+
+: staff.characters,
+
+staffMedia: staff.staffMedia?.edges
+
+? {
+
+edges: staff.staffMedia.edges.filter((edge) => edge?.node && !edge.node.isAdult)
+
+}
+
+: staff.staffMedia
+
+};
+
+}
+
+
         }
       : staff.characters,
     staffMedia: staff.staffMedia?.edges
