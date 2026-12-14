@@ -11,7 +11,8 @@ const AS_CH_RE = /^as:([a-z0-9-]+):(\d+(?:\.\d+)?)$/i;
 const MK_CH_RE = /^mk:([a-z0-9-]+\.\d+\/[a-z0-9._-]+)$/i;
 const MKG_CH_RE = /^mkg:([a-z0-9-]+\/[a-z0-9._-]+)$/i;
 
-export async function GET(_req: NextRequest, { params }: { params: { chapterId: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ chapterId: string }> }) {
+  const params = await props.params;
   const chapterId = (params.chapterId || '').trim();
   const wcMatch = WC_CH_RE.exec(chapterId);
   const mpMatch = MP_CH_RE.exec(chapterId);
