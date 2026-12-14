@@ -1,9 +1,12 @@
 export interface IcsEventInput {
-  id: string;
+  id?: string;
+  uid?: string;
   title: string;
   description?: string;
-  startSec: number;
+  startSec?: number;
+  startMs?: number;
   durationMin?: number;
+  durationMinutes?: number;
   url?: string;
 }
 
@@ -22,10 +25,22 @@ function escapeIcsText(raw: string): string {
 }
 
 export function buildIcsContent(ev: IcsEventInput): string {
-  const startMs = ev.startSec * 1000;
-  const endMs = startMs + Math.max(5, ev.durationMin ?? 25) * 60_000;
+  const startMs =
+    typeof ev.startMs === 'number'
+      ? ev.startMs
+      : typeof ev.startSec === 'number'
+        ? ev.startSec * 1000
+        : Date.now();
+  const rawDuration =
+    typeof ev.durationMinutes === 'number'
+      ? ev.durationMinutes
+      : typeof ev.durationMin === 'number'
+        ? ev.durationMin
+        : 25;
+  const endMs = startMs + Math.max(5, rawDuration) * 60_000;
   const nowStr = toIcsUtc(Date.now());
-  const uid = `${ev.id.replace(/[^a-zA-Z0-9_-]/g, '')}@animeloft.app`;
+  const rawId = ev.uid || ev.id || `${startMs}`;
+  const uid = `${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}@animeloft.app`;
 
   const lines = [
     'BEGIN:VCALENDAR',
