@@ -23,6 +23,7 @@ export default function GlobalError({
               >
                 Try again
               </button>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- global-error renders outside the layout; a full reload is intended */}
               <a
                 href="/pt"
                 className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0f172a] px-5 text-sm font-semibold text-[#eef2ff] hover:bg-[#1e293b]"
