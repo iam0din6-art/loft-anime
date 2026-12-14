@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
-  const adultEnabled = serverAdultEnabled();
+  const adultEnabled = (await serverAdultEnabled());
   const githubBase = (process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime').replace(/\/+$/, '');
   const releaseBase = `${githubBase}/releases/latest/download`;
 
