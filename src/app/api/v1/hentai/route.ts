@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
 export async function GET(req: NextRequest) {
-  if (!serverAdultEnabled()) {
+  if (!(await serverAdultEnabled())) {
     return NextResponse.json(
       { error: 'Adult (+18) Hentai API is hidden while +18 filter is locked' },
       { status: 403 }
