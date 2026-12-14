@@ -56,6 +56,21 @@ export async function generateMetadata({
   };
 }
 
+type FranchiseEdge = {
+  relationType: string;
+  node: Media & { type?: string | null };
+};
+
+const RELATION_ORDER: Record<string, number> = {
+  PREQUEL: 1,
+  PARENT: 2,
+  SEQUEL: 3,
+  SIDE_STORY: 4,
+  ALTERNATIVE: 5,
+  SPIN_OFF: 6,
+  SUMMARY: 7
+};
+
 export default async function AnimePage({
   params: { locale, id }
 }: {
@@ -100,27 +115,18 @@ export default async function AnimePage({
     .map((n) => n.mediaRecommendation)
     .filter((item): item is Media => Boolean(item && (canShowAdultRelated || !item.isAdult)));
 
-  const RELATION_ORDER: Record<string, number> = {
-    PREQUEL: 1,
-    PARENT: 2,
-    SEQUEL: 3,
-    SIDE_STORY: 4,
-    ALTERNATIVE: 5,
-    SPIN_OFF: 6,
-    SUMMARY: 7
-  };
-
-  const franchiseRelations = (m.relations?.edges ?? [])
-    .filter(
-      (edge): edge is { relationType: string; node: Media & { type?: string | null } } =>
-        Boolean(
-          edge.relationType &&
-            edge.node &&
-            edge.node.type === 'ANIME' &&
-            (canShowAdultRelated || !edge.node.isAdult) &&
-            RELATION_ORDER[edge.relationType] !== undefined
-        )
-    )
+  const franchiseRelations: FranchiseEdge[] = (m.relations?.edges ?? [])
+    .filter((edge): edge is FranchiseEdge => {
+      const relType = edge?.relationType;
+      const relNode = edge?.node;
+      return Boolean(
+        relType &&
+          relNode &&
+          relNode.type === 'ANIME' &&
+          (canShowAdultRelated || !relNode.isAdult) &&
+          RELATION_ORDER[relType] !== undefined
+      );
+    })
     .sort((a, b) => {
       const rankDiff = (RELATION_ORDER[a.relationType] || 99) - (RELATION_ORDER[b.relationType] || 99);
       if (rankDiff !== 0) return rankDiff;
@@ -223,7 +229,6 @@ export default async function AnimePage({
       <AnimePresenceBridge animeId={m.id} title={title} cover={cover} genres={m.genres} />
       <Header />
       <main id="main" className="min-h-screen">
-        {/* Full-bleed Crunchyroll-style hero banner melting into page background */}
         <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[380px]">
           <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} isAdult={m.isAdult} fallbackTitle={title} loading="eager" preferHighRes={false} className="h-full w-full object-cover" />
           {m.coverImage.color && (
