@@ -1151,9 +1151,9 @@ export function Player({
         unitNumber: ep,
         unitLabel: activeEpTitle || undefined
       });
-      if (anime.genres?.length) {
-        recordMediaGenres(anime.genres);
-      }
+     if (anime.genres?.length) {
+  recordMediaGenres(anime.id, anime.genres);
+}
     }
   }, [anime.id, anime.title, anime.cover, anime.genres, ep, activeEpTitle, saveContinue]);
 
