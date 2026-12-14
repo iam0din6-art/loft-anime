@@ -1350,14 +1350,6 @@ export interface StaffPerson {
 }
 
 type FilteredCharacterEdge = Omit<StaffCharacterEdge, 'media'> & {
-
-media: (Media | null)[];
-
-};
-
-
-
-type FilteredCharacterEdge = Omit<StaffCharacterEdge, 'media'> & {
   media: (Media | null)[];
 };
 
@@ -1383,59 +1375,4 @@ function filterStaffAdult(staff: StaffPerson, allowAdult: boolean): StaffPerson 
         }
       : staff.staffMedia
   };
-}
-
-export async function getStaffPerson(id: number): Promise<StaffPerson | null> {
-  if (!Number.isInteger(id) || id <= 0) return null;
-  const allowAdult = serverAdultEnabled();
-  const cacheKey = `staff-v1:${id}`;
-  const { hit, fresh } = getCached<StaffPerson | null>(cacheKey);
-  if (hit && fresh) return filterStaffAdult(hit, allowAdult);
-
-  try {
-    const d = await queryAniList<{ Staff: StaffPerson | null }>(
-      `query($id: Int) {
-        Staff(id: $id) {
-          id
-          name { full native alternative }
-          image { large medium }
-          description(asHtml: false)
-          primaryOccupations
-          gender
-          age
-          homeTown
-          favourites
-          yearsActive
-          characters(sort: [FAVOURITES_DESC, ROLE], perPage: 24) {
-            edges {
-              role
-              node {
-                id
-                name { full native }
-                image { large medium }
-              }
-              media {
-                ${MEDIA_FIELDS}
-              }
-            }
-          }
-          staffMedia(sort: [POPULARITY_DESC], perPage: 24) {
-            edges {
-              staffRole
-              node {
-                ${MEDIA_FIELDS}
-                type
-              }
-            }
-          }
-        }
-      }`,
-      { id }
-    );
-    const s = d.Staff ?? null;
-    if (s) setCached(cacheKey, s, 15 * 60 * 1000);
-    return s ? filterStaffAdult(s, allowAdult) : null;
-  } catch {
-    return hit ? filterStaffAdult(hit, allowAdult) : null;
-  }
 }
