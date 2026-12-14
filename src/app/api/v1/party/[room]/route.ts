@@ -104,7 +104,8 @@ function buildPublicSnapshot(code: string, state: PartyState, now: number) {
   };
 }
 
-export async function GET(req: NextRequest, { params }: { params: { room: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ room: string }> }) {
+  const params = await props.params;
   const code = normalizeRoom(params.room);
   if (!code) {
     return NextResponse.json({ error: 'Invalid room code' }, { status: 400 });
@@ -144,7 +145,8 @@ export async function GET(req: NextRequest, { params }: { params: { room: string
   });
 }
 
-export async function POST(req: NextRequest, { params }: { params: { room: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ room: string }> }) {
+  const params = await props.params;
   const code = normalizeRoom(params.room);
   if (!code) {
     return NextResponse.json({ error: 'Invalid room code' }, { status: 400 });
