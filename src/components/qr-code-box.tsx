@@ -32,7 +32,7 @@ export function QrCodeBox({
         light: '#ffffff'
       }
     })
-      .then((out) => {
+      .then((out: string) => {
         if (alive) setSvg(out);
       })
       .catch(() => {
