@@ -9,17 +9,19 @@ import { Link } from '@/i18n/navigation';
 export const dynamic = 'force-dynamic';
 
 export default async function SearchPage({
-  params: { locale },
+  params,
   searchParams
 }: {
-  params: { locale: string };
-  searchParams: Record<string, string | undefined>;
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const { locale } = await params;
+  const sp = (await searchParams) || {};
   unstable_setRequestLocale(locale);
   const t = await getTranslations('search');
   const tb = await getTranslations('browse');
-  const q = (searchParams.q || '').trim();
-  const adultEnabled = serverAdultEnabled();
+  const q = (sp.q || '').trim();
+  const adultEnabled = await serverAdultEnabled();
 
   let animeList: Media[] = [];
   let mangaList: MangaMedia[] = [];

@@ -105,7 +105,8 @@
     "lengthShort": "Короткие (1–13)",
     "lengthMedium": "Средние (14–26)",
     "lengthLong": "Длинные (27+)",
-    "audioPtDub": "Озвучка PT-BR"
+    "audioPtDub": "Озвучка PT-BR",
+    "timeMachine": "Машина времени"
   },
   "search": {
     "title": "Поиск",
@@ -143,7 +144,54 @@
     "personalNote": "Личная заметка",
     "notePlaceholder": "Напишите короткую заметку…",
     "saveNote": "Сохранить",
-    "noteSaved": "Сохранено!"
+    "noteSaved": "Сохранено!",
+    "diaryTab": "Дневник",
+    "diaryHeading": "Дневник просмотров и чтения",
+    "diaryClear": "Очистить дневник",
+    "diaryEmpty": "Ваши недавние сеансы просмотра и чтения появятся здесь автоматически.",
+    "diaryPeriods": {
+      "today": "Сегодня",
+      "yesterday": "Вчера",
+      "week": "На этой неделе",
+      "older": "Ранее"
+    },
+    "milestonesTitle": "Достижения",
+    "badgeFirstSteps": "Первые шаги",
+    "badgeMarathoner": "50+ серий",
+    "badgeCenturion": "100+ серий",
+    "badgeReader": "30+ глав",
+    "badgeCurator": "Куратор",
+    "topGenresLabel": "Любимые жанры",
+    "openCollage": "Коллаж 3×3",
+    "openCompare": "Сравнить",
+    "shareCollection": "Поделиться",
+    "shareCollectionCopied": "Ссылка скопирована!",
+    "importColTitle": "Импортировать коллекцию «{name}»?",
+    "importColDesc": "Содержит {count} сохранённых тайтлов.",
+    "importColConfirm": "Импортировать",
+    "importColDismiss": "Скрыть",
+    "closeModal": "Закрыть",
+    "collageTitle": "Конструктор коллажа 3×3",
+    "collageDesc": "Выберите 9 любимых обложек и скачайте PNG 1080×1080.",
+    "collageCaptionLabel": "Заголовок коллажа",
+    "collageShowTitles": "Показывать названия",
+    "collageShuffle": "Перемешать",
+    "collageClear": "Очистить",
+    "collageExport": "Скачать PNG 1080×1080",
+    "collageExporting": "Создание PNG…",
+    "collageExportError": "Не удалось создать PNG.",
+    "collagePickSlot": "Выберите обложку для ячейки #{n}",
+    "collageSearchPlaceholder": "Поиск любого аниме…",
+    "collagePickerEmpty": "Тайтлы не найдены.",
+    "compareTitle": "Сравнение аниме",
+    "compareDesc": "Сравните оценки, серии, общую длительность, студию и озвучку.",
+    "compareAddSlot": "Добавить 3-е аниме",
+    "compareSearchPlaceholder": "Найти аниме для сравнения…",
+    "compareSelectHint": "Выберите аниме выше.",
+    "compareScore": "Оценка",
+    "compareEpisodes": "Серии",
+    "compareRuntime": "Длительность",
+    "compareDubPt": "Озвучка PT-BR"
   },
   "settings": {
     "appearance": "Оформление",
@@ -382,7 +430,10 @@
     "subSignsSub": "Отдельное включение или скрытие экранных надписей и окон навыков RPG от реплик персонажей.",
     "checkUpdatesBtn": "Проверить обновления",
     "whatsNewBtn": "Новое в v{v}",
-    "nightModeSub": "Выравнивает тихие диалоги и громкие сцены действия"
+    "nightModeSub": "Выравнивает тихие диалоги и громкие сцены действия",
+    "spoilerShield": "Щит от спойлеров",
+    "spoilerShieldSub": "Размывает миниатюры и скрывает названия/описания непросмотренных серий.",
+    "syncQrHint": "Отсканируйте телефоном или ТВ, чтобы скопировать код"
   },
   "player": {
     "prev": "Пред.",
@@ -510,7 +561,14 @@
     "sleepOff": "Выкл.",
     "sleepEpEnd": "Конец серии",
     "loopScene": "Петля",
-    "loopClear": "Сбросить петлю"
+    "loopClear": "Сбросить петлю",
+    "sceneTag": "Сцена",
+    "bookmarkScene": "Закладка сцены",
+    "removeBookmark": "Удалить закладку",
+    "touchLock": "Блокировка экрана",
+    "touchUnlockHint": "Нажмите дважды для разблокировки",
+    "nextEpCountdown": "Далее",
+    "castQrHint": "Отсканируйте камерой телефона, чтобы открыть на ТВ или мобильном"
   },
   "sorts": {
     "popular": "Популярные",
@@ -596,7 +654,16 @@
     "openingsLabel": "Опенинги",
     "endingsLabel": "Эндинги",
     "copyTheme": "Копировать название",
-    "themeCopied": "Скопировано!"
+    "themeCopied": "Скопировано!",
+    "whereToStart": "С чего начать",
+    "whereToStartDesc": "Рекомендуемая точка входа во франшизу",
+    "startHereBtn": "Начать здесь",
+    "addToCalendar": "Напоминание (.ics)",
+    "marathonTotal": "Марафон: {total}",
+    "marathonRemaining": "Марафон: {total} · осталось {remaining}",
+    "spoilerShieldToggle": "Антиспойлер",
+    "spoilerHiddenTitle": "Название скрыто (Антиспойлер)",
+    "spoilerHiddenDesc": "Описание скрыто во избежание спойлеров к будущим сериям."
   },
   "actions": {
     "surprise": "Удиви меня",
@@ -646,7 +713,9 @@
     "epLabel": "Серия {ep}",
     "watchEp": "Смотреть",
     "myListOnly": "Только мой список",
-    "myListEmpty": "В этот день нет аниме из вашего списка."
+    "myListEmpty": "В этот день нет аниме из вашего списка.",
+    "nextAiringStrip": "Скоро выйдут",
+    "addToCalendar": "Напоминание (.ics)"
   },
   "anilistSync": {
     "connect": "Войти через AniList",
@@ -863,7 +932,11 @@
     "readerBgLabel": "Фон читалки",
     "modeDouble": "Разворот (2 стр.)",
     "dirRtl": "П→Л",
-    "dirLtr": "Л→П"
+    "dirLtr": "Л→П",
+    "autoScroll": "Автопрокрутка",
+    "autoScrollOff": "Автопрокрутка: Выкл",
+    "sepiaFilter": "Сепия",
+    "quickZoomHint": "Нажмите для смены масштаба (100% / 120% / 85%)"
   },
   "footerLegal": "Некоммерческий open-source интерфейс (MIT). Видео и манга не хранятся на сервере — все данные поступают из публичных API и внешних источников.",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "В этой вкладке ведутся работы ({sections}).",
     "changelogTitle": "Что работает и Новинки v{v}",
     "maintenanceTitle": "Уведомления по вкладкам (Превью)",
-    "maintenanceDesc": "Тестируйте баннеры локально или скопируйте переменную для Vercel.",
+    "maintenanceDesc": "Предпросмотр баннеров техработ локально или копирование переменной окружения для Cloudflare.",
     "repairTitle": "Восстановление в 1 клик",
     "clearCaches": "Очистить кэш и SW",
     "resetPlayer": "Сбросить Плеер/HLS",
@@ -991,5 +1064,10 @@
       "companionsTitle": "Синхронизация имён и фраз маскотов",
       "companionsDesc": "Каждый компаньон теперь корректно отображает своё имя и реплики во всплывающем окне."
     }
+  },
+  "people": {
+    "voicedCharacters": "Озвученные персонажи",
+    "productionRoles": "Роли в производстве",
+    "noCredits": "Публичные титры не найдены."
   }
 }

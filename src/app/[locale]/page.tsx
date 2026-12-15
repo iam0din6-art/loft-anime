@@ -24,7 +24,8 @@ function pickMidSpotlight(data: HomeData, heroIds: Set<number>): Media | null {
   return withBanner || pool.find((m) => !heroIds.has(m.id)) || pool[0] || null;
 }
 
-export default async function HomePage({ params: { locale } }: { params: { locale: string } }) {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   unstable_setRequestLocale(locale);
   const t = await getTranslations('rows');
   const tt = await getTranslations();

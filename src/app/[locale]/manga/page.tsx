@@ -10,31 +10,33 @@ import { Link } from '@/i18n/navigation';
 export const dynamic = 'force-dynamic';
 
 export default async function MangaBrowsePage({
-  params: { locale },
+  params,
   searchParams
 }: {
-  params: { locale: string };
-  searchParams: Record<string, string | undefined>;
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const { locale } = await params;
+  const sp = (await searchParams) || {};
   unstable_setRequestLocale(locale);
   const t = await getTranslations('manga');
   const tb = await getTranslations('browse');
-  const adultEnabled = serverAdultEnabled();
-  const isAdultOn = adultEnabled && searchParams.adult === '1';
+  const adultEnabled = await serverAdultEnabled();
+  const isAdultOn = adultEnabled && sp.adult === '1';
 
   const value: MangaFilterState = {
-    country: searchParams.country || '',
-    format: searchParams.format || '',
-    genre: searchParams.genre || '',
-    tag: isAdultOn ? sanitizeAdultTag(searchParams.tag) || '' : '',
-    lang: searchParams.lang || '',
-    year: searchParams.year || '',
-    status: searchParams.status || '',
-    sort: searchParams.sort || 'POPULARITY_DESC',
-    q: searchParams.q || '',
+    country: sp.country || '',
+    format: sp.format || '',
+    genre: sp.genre || '',
+    tag: isAdultOn ? sanitizeAdultTag(sp.tag) || '' : '',
+    lang: sp.lang || '',
+    year: sp.year || '',
+    status: sp.status || '',
+    sort: sp.sort || 'POPULARITY_DESC',
+    q: sp.q || '',
     adult: isAdultOn ? '1' : ''
   };
-  const page = Math.max(1, Number(searchParams.page) || 1);
+  const page = Math.max(1, Number(sp.page) || 1);
 
   let genres: string[] = [];
   let result = { media: [], hasNext: false, total: 0 } as Awaited<ReturnType<typeof getMangaBrowse>>;

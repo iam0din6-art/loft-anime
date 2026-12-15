@@ -310,7 +310,10 @@ jobs:
       - name: Publish or update GitHub Release
         if: steps.rel.outputs.has_files == 'true'
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN != '' && secrets.RELEASES_TOKEN || github.token }}
         with:
+          repository: ${{ vars.RELEASES_REPO != '' && vars.RELEASES_REPO || github.repository }}
           tag_name: ${{ steps.rel.outputs.tag }}
           name: Anime Loft ${{ steps.rel.outputs.tag }}
           make_latest: true

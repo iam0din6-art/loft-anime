@@ -666,6 +666,7 @@ export function MangaReader({
     viewMode,
     activeChapter?.id,
     activeChapter?.chapter,
+    activeChapter?.title,
     mangaId,
     mangaTitle,
     mangaCover,

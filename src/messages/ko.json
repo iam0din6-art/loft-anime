@@ -105,7 +105,8 @@
     "lengthShort": "단편 (1–13화)",
     "lengthMedium": "중편 (14–26화)",
     "lengthLong": "장편 (27화 이상)",
-    "audioPtDub": "PT-BR 더빙"
+    "audioPtDub": "PT-BR 더빙",
+    "timeMachine": "타임머신"
   },
   "search": {
     "title": "검색",
@@ -143,7 +144,54 @@
     "personalNote": "개인 메모",
     "notePlaceholder": "간단한 메모 입력…",
     "saveNote": "메모 저장",
-    "noteSaved": "저장됨!"
+    "noteSaved": "저장됨!",
+    "diaryTab": "활동 일지",
+    "diaryHeading": "시청 및 감상 일지",
+    "diaryClear": "일지 비우기",
+    "diaryEmpty": "최근 감상 기록이 여기에 자동으로 기록됩니다.",
+    "diaryPeriods": {
+      "today": "오늘",
+      "yesterday": "어제",
+      "week": "이번 주",
+      "older": "이전"
+    },
+    "milestonesTitle": "업적",
+    "badgeFirstSteps": "첫 걸음",
+    "badgeMarathoner": "50+ 에피소드",
+    "badgeCenturion": "100+ 에피소드",
+    "badgeReader": "30+ 챕터",
+    "badgeCurator": "컬렉터",
+    "topGenresLabel": "선호 장르",
+    "openCollage": "3×3 콜라주",
+    "openCompare": "비교하기",
+    "shareCollection": "링크 공유",
+    "shareCollectionCopied": "복사됨!",
+    "importColTitle": "“{name}” 컬렉션을 가져올까요?",
+    "importColDesc": "{count}개의 작품이 포함되어 있습니다.",
+    "importColConfirm": "가져오기",
+    "importColDismiss": "닫기",
+    "closeModal": "닫기",
+    "collageTitle": "3×3 콜라주 만들기",
+    "collageDesc": "좋아하는 표지 9개를 골라 1080×1080 PNG로 저장하세요.",
+    "collageCaptionLabel": "콜라주 제목",
+    "collageShowTitles": "제목 표시",
+    "collageShuffle": "섞기",
+    "collageClear": "비우기",
+    "collageExport": "1080×1080 PNG 저장",
+    "collageExporting": "PNG 생성 중…",
+    "collageExportError": "PNG를 생성할 수 없습니다.",
+    "collagePickSlot": "#{n}번 칸 표지 선택",
+    "collageSearchPlaceholder": "애니메이션 검색…",
+    "collagePickerEmpty": "검색 결과가 없습니다.",
+    "compareTitle": "애니메이션 비교",
+    "compareDesc": "평점, 화수, 총 재생 시간, 제작사 등을 비교합니다.",
+    "compareAddSlot": "3번째 작품 추가",
+    "compareSearchPlaceholder": "비교할 애니메이션 검색…",
+    "compareSelectHint": "위에서 작품을 선택하세요.",
+    "compareScore": "평점",
+    "compareEpisodes": "화수",
+    "compareRuntime": "총 재생 시간",
+    "compareDubPt": "PT-BR 더빙"
   },
   "settings": {
     "appearance": "화면 스타일",
@@ -382,7 +430,10 @@
     "subSignsSub": "대사 자막과 화면 속 안내문·RPG 스킬 창을 분리하여 표시하거나 숨깁니다.",
     "checkUpdatesBtn": "업데이트 확인",
     "whatsNewBtn": "v{v} 변경 사항",
-    "nightModeSub": "작은 대사와 큰 액션 사운드의 볼륨 차이를 완화합니다"
+    "nightModeSub": "작은 대사와 큰 액션 사운드의 볼륨 차이를 완화합니다",
+    "spoilerShield": "스포일러 방지",
+    "spoilerShieldSub": "아직 보지 않은 에피소드의 썸네일을 흐리게 하고 제목/줄거리를 숨깁니다.",
+    "syncQrHint": "휴대폰이나 TV로 스캔하여 동기화 코드 복사"
   },
   "player": {
     "prev": "이전화",
@@ -510,7 +561,14 @@
     "sleepOff": "끔",
     "sleepEpEnd": "에피소드 끝",
     "loopScene": "반복",
-    "loopClear": "반복 해제"
+    "loopClear": "반복 해제",
+    "sceneTag": "장면",
+    "bookmarkScene": "장면 북마크",
+    "removeBookmark": "북마크 삭제",
+    "touchLock": "터치 잠금",
+    "touchUnlockHint": "두 번 탭하여 잠금 해제",
+    "nextEpCountdown": "다음 에피소드",
+    "castQrHint": "휴대폰 카메라로 스캔해 열기"
   },
   "sorts": {
     "popular": "인기순",
@@ -596,7 +654,16 @@
     "openingsLabel": "오프닝",
     "endingsLabel": "엔딩",
     "copyTheme": "곡명 복사",
-    "themeCopied": "복사됨!"
+    "themeCopied": "복사됨!",
+    "whereToStart": "어디서부터 볼까?",
+    "whereToStartDesc": "이 시리즈의 추천 입문 작품",
+    "startHereBtn": "여기서 시작",
+    "addToCalendar": "캘린더 알림 (.ics)",
+    "marathonTotal": "정주행 시간: {total}",
+    "marathonRemaining": "전체: {total} · {remaining} 남음",
+    "spoilerShieldToggle": "스포일러 방지",
+    "spoilerHiddenTitle": "제목 숨김 (스포일러 방지)",
+    "spoilerHiddenDesc": "아직 보지 않은 에피소드의 줄거리를 가렸습니다."
   },
   "actions": {
     "surprise": "랜덤 추천",
@@ -646,7 +713,9 @@
     "epLabel": "{ep}화",
     "watchEp": "보기",
     "myListOnly": "내 목록만",
-    "myListEmpty": "이 날 방영하는 내 목록의 애니가 없습니다."
+    "myListEmpty": "이 날 방영하는 내 목록의 애니가 없습니다.",
+    "nextAiringStrip": "곧 방영",
+    "addToCalendar": "캘린더 알림 (.ics)"
   },
   "anilistSync": {
     "connect": "AniList 로그인",
@@ -863,7 +932,11 @@
     "readerBgLabel": "리더 배경색",
     "modeDouble": "양면 보기",
     "dirRtl": "오른쪽→왼쪽",
-    "dirLtr": "왼쪽→오른쪽"
+    "dirLtr": "왼쪽→오른쪽",
+    "autoScroll": "자동 스크롤",
+    "autoScrollOff": "자동 스크롤: 끔",
+    "sepiaFilter": "세피아",
+    "quickZoomHint": "클릭하여 확대 배율 변경 (100% / 120% / 85%)"
   },
   "footerLegal": "비영리 오픈소스 인터페이스(MIT). 서버에 영상이나 만화 파일을 저장하지 않으며 공개 API와 외부 소스를 연결합니다.",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "현재 탭 점검 안내 ({sections}).",
     "changelogTitle": "작동 상태 & 업데이트 v{v}",
     "maintenanceTitle": "탭별 점검 알림 (미리보기)",
-    "maintenanceDesc": "로컬에서 탭별 배너를 테스트하거나 Vercel 환경변수를 복사하세요.",
+    "maintenanceDesc": "탭별 점검 안내를 로컬에서 미리보거나 Cloudflare용 환경 변수를 복사하세요.",
     "repairTitle": "원클릭 자가 복구",
     "clearCaches": "캐시 & SW 초기화",
     "resetPlayer": "플레이어/HLS 초기화",
@@ -991,5 +1064,10 @@
       "companionsTitle": "마스코트 이름 및 대사 동기화",
       "companionsDesc": "마스코트를 변경할 때마다 팝업에 올바른 이름과 대사가 표시됩니다."
     }
+  },
+  "people": {
+    "voicedCharacters": "담당 캐릭터",
+    "productionRoles": "제작 참여 작품",
+    "noCredits": "등록된 크레딧 정보가 없습니다."
   }
 }

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
+import { getReleasesConfig } from '@/lib/releases';
 import { APP_RELEASE_NOTE_KEYS, SITE_VERSION, compareSemver } from '@/lib/site-status';
 
 interface DesktopProgressPayload {
@@ -132,18 +133,17 @@ function detectClientRuntime(): {
 }
 
 function resolveDownloadUrl(runtime: { kind: RuntimeKind; platform: string }, downloads?: ApiReleaseInfo['downloads']): string {
-  const githubBase = (process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime').replace(/\/+$/, '');
-  const fallbackBase = `${githubBase}/releases/latest/download`;
+  const { downloads: defaults } = getReleasesConfig();
 
   if (runtime.kind === 'android') {
-    return downloads?.apk || `${fallbackBase}/AnimeLoft-Universal-Mobile-TV.apk`;
+    return downloads?.apk || defaults.apk;
   }
   if (runtime.kind === 'desktop') {
-    if (runtime.platform === 'win32') return downloads?.winSetup || `${fallbackBase}/AnimeLoft-Windows-Setup.exe`;
-    if (runtime.platform === 'darwin') return downloads?.macDmg || `${fallbackBase}/AnimeLoft-macOS.dmg`;
-    return downloads?.linuxAppImage || `${fallbackBase}/AnimeLoft-Linux.AppImage`;
+    if (runtime.platform === 'win32') return downloads?.winSetup || defaults.winSetup;
+    if (runtime.platform === 'darwin') return downloads?.macDmg || defaults.macDmg;
+    return downloads?.linuxAppImage || defaults.linuxAppImage;
   }
-  return downloads?.releasesUrl || `${githubBase}/releases`;
+  return downloads?.releasesUrl || defaults.releasesUrl;
 }
 
 export function triggerCheckForUpdates() {

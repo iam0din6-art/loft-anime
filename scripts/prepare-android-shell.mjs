@@ -125,6 +125,8 @@ function prepareConfig() {
     'loft-anime.vercel.app',
     'animeloft.vercel.app',
     '*.vercel.app',
+    '*.pages.dev',
+    '*.workers.dev',
     'graphql.anilist.co',
     'anilist.co',
     'discord.com',

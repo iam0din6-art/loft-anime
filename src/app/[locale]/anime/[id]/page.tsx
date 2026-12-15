@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AlertTriangle, ExternalLink, GitBranch, Play } from 'lucide-react';
+import { AlertTriangle, Compass, ExternalLink, GitBranch, Play } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
@@ -37,10 +37,11 @@ function strip(html: string | null): string {
 }
 
 export async function generateMetadata({
-  params: { locale, id }
+  params
 }: {
-  params: { locale: string; id: string };
+  params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
+  const { locale, id } = await params;
   const m = await getMedia(Number(id));
   if (!m) return { title: 'Anime not found — Anime Loft' };
   const title = titleOf(m, locale);
@@ -72,15 +73,16 @@ const RELATION_ORDER: Record<string, number> = {
 };
 
 export default async function AnimePage({
-  params: { locale, id }
+  params
 }: {
-  params: { locale: string; id: string };
+  params: Promise<{ locale: string; id: string }>;
 }) {
+  const { locale, id } = await params;
   unstable_setRequestLocale(locale);
   const t = await getTranslations('hero');
   const tt = await getTranslations();
-  const m = await getMedia(Number(id));
-  if (!m || (m.isAdult && !serverAdultEnabled())) notFound();
+  const [m, allowAdult] = await Promise.all([getMedia(Number(id)), serverAdultEnabled()]);
+  if (!m || (m.isAdult && !allowAdult)) notFound();
 
   const title = titleOf(m, locale);
   const altTitle = m.title.romaji !== title ? m.title.romaji : m.title.native;
@@ -89,7 +91,6 @@ export default async function AnimePage({
   const studio = studioNode?.name;
   const studioId = studioNode?.id;
   const score = m.averageScore ? (m.averageScore / 10).toFixed(1) : null;
-  const allowAdult = serverAdultEnabled();
   const baseCover = coverOf(m);
   const altTitles = Array.from(
     new Set([m.title.romaji, m.title.english].filter((x): x is string => Boolean(x?.trim())))
@@ -145,6 +146,13 @@ export default async function AnimePage({
   const hasOverview = Boolean(desc || m.genres?.length || studio || m.seasonYear);
   const hasFranchise = franchiseRelations.length > 0;
   const hasMoreLikeThis = recommendations.length > 0;
+  const startCandidates = franchiseRelations.filter(
+    (edge) => edge.relationType === 'PREQUEL' || edge.relationType === 'PARENT'
+  );
+  const startEntry =
+    startCandidates.length > 0
+      ? [...startCandidates].sort((a, b) => (a.node.seasonYear || 9999) - (b.node.seasonYear || 9999))[0].node
+      : null;
 
   const overviewSection = (
     <div className="space-y-4 rounded-2xl border border-line/15 bg-surface/75 p-4 backdrop-blur-md md:p-5">
@@ -280,7 +288,14 @@ export default async function AnimePage({
                     <span>{studio}</span>
                   ))}
                 {m.nextAiringEpisode && nextEpLabel && (
-                  <AiringCountdown airingAt={m.nextAiringEpisode.airingAt} baseLabel={nextEpLabel} />
+                  <AiringCountdown
+                    airingAt={m.nextAiringEpisode.airingAt}
+                    baseLabel={nextEpLabel}
+                    animeId={m.id}
+                    animeTitle={title}
+                    episode={m.nextAiringEpisode.episode}
+                    reminderLabel={tt('detail.addToCalendar')}
+                  />
                 )}
               </div>
               <AnimeDubBadges
@@ -344,10 +359,47 @@ export default async function AnimePage({
             </div>
           )}
 
+          {startEntry && (
+            <Link
+              href={`/anime/${startEntry.id}`}
+              className="group mt-6 flex items-center justify-between gap-4 rounded-2xl border border-accent-hi/35 bg-gradient-to-r from-accent/12 via-surface/90 to-surface/80 p-3.5 transition-colors hover:border-accent-hi"
+            >
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="h-16 w-12 shrink-0 overflow-hidden rounded-xl border border-line/20 bg-card">
+                  <CoverImage
+                    src={coverOf(startEntry)}
+                    animeId={startEntry.id}
+                    isAdult={startEntry.isAdult}
+                    alt={titleOf(startEntry, locale)}
+                    fallbackTitle={titleOf(startEntry, locale)}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-accent-hi">
+                    <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{tt('detail.whereToStart')}</span>
+                  </p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-text group-hover:text-accent-hi">
+                    {titleOf(startEntry, locale)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {tt('detail.whereToStartDesc')}
+                    {startEntry.seasonYear ? ` · ${startEntry.seasonYear}` : ''}
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-white transition-colors group-hover:bg-accent-hi">
+                {tt('detail.startHereBtn')}
+              </span>
+            </Link>
+          )}
+
           <AnimeDetailTabs
             animeId={m.id}
             animeTitle={title}
             totalEpisodes={resolvedTotalEpisodes}
+            durationMin={m.duration}
             animeCover={cover}
             animeBanner={banner}
             nextEpLabel={nextEpLabel}

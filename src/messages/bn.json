@@ -105,7 +105,8 @@
     "lengthShort": "ছোট (১–১৩ পর্ব)",
     "lengthMedium": "মাঝারি (১৪–২৬ পর্ব)",
     "lengthLong": "দীর্ঘ (২৭+ পর্ব)",
-    "audioPtDub": "PT-BR ডাব"
+    "audioPtDub": "PT-BR ডাব",
+    "timeMachine": "টাইম মেশিন"
   },
   "search": {
     "title": "অনুসন্ধান",
@@ -143,7 +144,54 @@
     "personalNote": "ব্যক্তিগত নোট",
     "notePlaceholder": "সংক্ষিপ্ত নোট লিখুন…",
     "saveNote": "নোট সংরক্ষণ",
-    "noteSaved": "সংরক্ষিত!"
+    "noteSaved": "সংরক্ষিত!",
+    "diaryTab": "ডায়েরি",
+    "diaryHeading": "দেখা ও পড়ার ডায়েরি",
+    "diaryClear": "ডায়েরি মুছুন",
+    "diaryEmpty": "আপনার সাম্প্রতিক দেখা ও পড়ার তথ্য এখানে স্বয়ংক্রিয়ভাবে জমা হবে।",
+    "diaryPeriods": {
+      "today": "আজ",
+      "yesterday": "গতকাল",
+      "week": "এই সপ্তাহ",
+      "older": "আগে"
+    },
+    "milestonesTitle": "অর্জন",
+    "badgeFirstSteps": "প্রথম ধাপ",
+    "badgeMarathoner": "50+ পর্ব",
+    "badgeCenturion": "100+ পর্ব",
+    "badgeReader": "30+ অধ্যায়",
+    "badgeCurator": "সংগ্রাহক",
+    "topGenresLabel": "প্রিয় ঘরানা",
+    "openCollage": "3×3 কোলাজ",
+    "openCompare": "তুলনা",
+    "shareCollection": "লিংক শেয়ার",
+    "shareCollectionCopied": "কপি হয়েছে!",
+    "importColTitle": "“{name}” সংগ্রহ ইম্পোর্ট করবেন?",
+    "importColDesc": "{count}টি সংরক্ষিত শিরোনাম রয়েছে।",
+    "importColConfirm": "ইম্পোর্ট করুন",
+    "importColDismiss": "বাতিল",
+    "closeModal": "বন্ধ করুন",
+    "collageTitle": "3×3 কোলাজ নির্মাতা",
+    "collageDesc": "৯টি প্রিয় কভার বেছে 1080×1080 PNG ডাউনলোড করুন।",
+    "collageCaptionLabel": "কোলাজের শিরোনাম",
+    "collageShowTitles": "শিরোনাম দেখান",
+    "collageShuffle": "শাফল",
+    "collageClear": "মুছুন",
+    "collageExport": "1080×1080 PNG ডাউনলোড",
+    "collageExporting": "PNG তৈরি হচ্ছে…",
+    "collageExportError": "PNG তৈরি করা যায়নি।",
+    "collagePickSlot": "#{n} নং ঘরের কভার বেছে নিন",
+    "collageSearchPlaceholder": "যেকোনো অ্যানিমে খুঁজুন…",
+    "collagePickerEmpty": "কিছু পাওয়া যায়নি।",
+    "compareTitle": "অ্যানিমে তুলনা",
+    "compareDesc": "স্কোর, পর্ব, মোট সময় ও স্টুডিও পাশাপাশি তুলনা করুন।",
+    "compareAddSlot": "৩য় অ্যানিমে যোগ",
+    "compareSearchPlaceholder": "তুলনার জন্য খুঁজুন…",
+    "compareSelectHint": "উপর থেকে একটি অ্যানিমে বেছে নিন।",
+    "compareScore": "স্কোর",
+    "compareEpisodes": "পর্ব",
+    "compareRuntime": "মোট সময়",
+    "compareDubPt": "PT-BR ডাব"
   },
   "settings": {
     "appearance": "চেহারা",
@@ -382,7 +430,10 @@
     "subSignsSub": "সংলাপের সাবটাইটেল থেকে আলাদাভাবে স্ক্রিন সাইন ও RPG স্কিল বক্স দেখান বা লুকান।",
     "checkUpdatesBtn": "আপডেট খুঁজুন",
     "whatsNewBtn": "v{v}-এ নতুন কী",
-    "nightModeSub": "নিচু সংলাপ ও উচ্চ শব্দের অ্যাকশন দৃশ্যের ভারসাম্য রাখে"
+    "nightModeSub": "নিচু সংলাপ ও উচ্চ শব্দের অ্যাকশন দৃশ্যের ভারসাম্য রাখে",
+    "spoilerShield": "স্পয়লার শিল্ড",
+    "spoilerShieldSub": "না দেখা পর্বের থাম্বনেল ঝাপসা করে এবং শিরোনাম ও সারসংক্ষেপ লুকিয়ে রাখে।",
+    "syncQrHint": "সিঙ্ক কোড কপি করতে ফোন বা টিভিতে স্ক্যান করুন"
   },
   "player": {
     "prev": "পূর্ববর্তী",
@@ -510,7 +561,14 @@
     "sleepOff": "বন্ধ",
     "sleepEpEnd": "পর্বের শেষে",
     "loopScene": "লুপ",
-    "loopClear": "লুপ মুছুন"
+    "loopClear": "লুপ মুছুন",
+    "sceneTag": "দৃশ্য",
+    "bookmarkScene": "দৃশ্য বুকমার্ক",
+    "removeBookmark": "বুকমার্ক সরান",
+    "touchLock": "টাচ লক",
+    "touchUnlockHint": "আনলক করতে দুইবার ট্যাপ করুন",
+    "nextEpCountdown": "পরবর্তী পর্ব",
+    "castQrHint": "মোবাইল বা টিভিতে খুলতে ফোনের ক্যামেরায় স্ক্যান করুন"
   },
   "sorts": {
     "popular": "জনপ্রিয়",
@@ -596,7 +654,16 @@
     "openingsLabel": "ওপেনিং",
     "endingsLabel": "এন্ডিং",
     "copyTheme": "গানের নাম কপি করুন",
-    "themeCopied": "কপি হয়েছে!"
+    "themeCopied": "কপি হয়েছে!",
+    "whereToStart": "কোথা থেকে শুরু করবেন",
+    "whereToStartDesc": "এই সিরিজ দেখার প্রস্তাবিত শুরুর পয়েন্ট",
+    "startHereBtn": "এখান থেকে শুরু",
+    "addToCalendar": "রিমাইন্ডার যোগ করুন (.ics)",
+    "marathonTotal": "ম্যারাথন: {total}",
+    "marathonRemaining": "ম্যারাথন: {total} · বাকি {remaining}",
+    "spoilerShieldToggle": "স্পয়লার শিল্ড",
+    "spoilerHiddenTitle": "শিরোনাম লুকানো (স্পয়লার শিল্ড)",
+    "spoilerHiddenDesc": "ভবিষ্যতের পর্বের স্পয়লার এড়াতে সারসংক্ষেপ লুকানো হয়েছে।"
   },
   "actions": {
     "surprise": "আমাকে অবাক করো",
@@ -646,7 +713,9 @@
     "epLabel": "EP {ep}",
     "watchEp": "দেখুন",
     "myListOnly": "শুধু আমার তালিকা",
-    "myListEmpty": "এই দিনে আপনার তালিকার কোনো অ্যানিমে সম্প্রচার হচ্ছে না।"
+    "myListEmpty": "এই দিনে আপনার তালিকার কোনো অ্যানিমে সম্প্রচার হচ্ছে না।",
+    "nextAiringStrip": "পরবর্তী সম্প্রচার",
+    "addToCalendar": "রিমাইন্ডার যোগ করুন (.ics)"
   },
   "anilistSync": {
     "connect": "AniList দিয়ে সাইন ইন",
@@ -863,7 +932,11 @@
     "readerBgLabel": "রিডার ব্যাকড্রপ",
     "modeDouble": "ডাবল পেজ",
     "dirRtl": "ডান→বাম",
-    "dirLtr": "বাম→ডান"
+    "dirLtr": "বাম→ডান",
+    "autoScroll": "অটো-স্ক্রল",
+    "autoScrollOff": "অটো-স্ক্রল: বন্ধ",
+    "sepiaFilter": "সেপিয়া",
+    "quickZoomHint": "জুম পরিবর্তন করতে ট্যাপ করুন (100% / 120% / 85%)"
   },
   "footerLegal": "অলাভজনক ওপেন-সোর্স ইন্টারফেস (MIT)। আমাদের সার্ভারে কোনো ভিডিও বা মাঙ্গা ফাইল হোস্ট করা হয় না — সব ডেটা পাবলিক API থেকে আসে।",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "এই ট্যাবে রক্ষণাবেক্ষণ নোটিশ ({sections})।",
     "changelogTitle": "কী চালু আছে ও নতুন কী v{v}",
     "maintenanceTitle": "ট্যাব অনুযায়ী মেইনটেন্যান্স নোটিশ (প্রিভিউ)",
-    "maintenanceDesc": "লোকাল ব্যানার প্রিভিউ করুন অথবা Vercel-এর ভ্যারিয়েবল কপি করুন।",
+    "maintenanceDesc": "স্থানীয়ভাবে প্রতি ট্যাবের রক্ষণাবেক্ষণ ব্যানার দেখুন অথবা Cloudflare-এর জন্য env ভ্যারিয়েবল কপি করুন।",
     "repairTitle": "১-ক্লিক অটো-রিপেয়ার টুলস",
     "clearCaches": "ক্যাশ ও SW মুছুন",
     "resetPlayer": "প্লেয়ার/HLS রিসেট",
@@ -991,5 +1064,10 @@
       "companionsTitle": "সঠিক নাম ও সংলাপসহ সঙ্গী চরিত্র",
       "companionsDesc": "প্রতিটি সঙ্গী এখন পপআপে নিজের সঠিক নাম ও সংলাপ প্রদর্শন করে।"
     }
+  },
+  "people": {
+    "voicedCharacters": "ভয়েস দেওয়া চরিত্র",
+    "productionRoles": "প্রোডাকশন ভূমিকা",
+    "noCredits": "কোনো ক্রেডিট পাওয়া যায়নি।"
   }
 }

@@ -7,7 +7,8 @@ import { coverOf, getWeeklySchedule, titleOf } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
-export default async function SchedulePage({ params: { locale } }: { params: { locale: string } }) {
+export default async function SchedulePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   unstable_setRequestLocale(locale);
   const t = await getTranslations('schedule');
   const entries = await getWeeklySchedule();

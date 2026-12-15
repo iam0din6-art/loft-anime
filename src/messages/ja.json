@@ -105,7 +105,8 @@
     "lengthShort": "短期 (1–13話)",
     "lengthMedium": "2クール (14–26話)",
     "lengthLong": "長期 (27話以上)",
-    "audioPtDub": "PT-BR吹替"
+    "audioPtDub": "PT-BR吹替",
+    "timeMachine": "タイムマシン"
   },
   "search": {
     "title": "検索",
@@ -143,7 +144,54 @@
     "personalNote": "個人メモ",
     "notePlaceholder": "メモを入力…",
     "saveNote": "メモを保存",
-    "noteSaved": "保存しました"
+    "noteSaved": "保存しました",
+    "diaryTab": "視聴日記",
+    "diaryHeading": "視聴・読書日記",
+    "diaryClear": "日記をクリア",
+    "diaryEmpty": "最近の視聴・読書履歴が自動的にここに記録されます。",
+    "diaryPeriods": {
+      "today": "今日",
+      "yesterday": "昨日",
+      "week": "今週",
+      "older": "それ以前"
+    },
+    "milestonesTitle": "実績",
+    "badgeFirstSteps": "はじめの一歩",
+    "badgeMarathoner": "50話達成",
+    "badgeCenturion": "100話達成",
+    "badgeReader": "30話読破",
+    "badgeCurator": "コレクター",
+    "topGenresLabel": "よく観るジャンル",
+    "openCollage": "3×3コラージュ",
+    "openCompare": "作品比較",
+    "shareCollection": "リンクを共有",
+    "shareCollectionCopied": "コピーしました！",
+    "importColTitle": "コレクション「{name}」をインポートしますか？",
+    "importColDesc": "{count}件のタイトルが含まれています。",
+    "importColConfirm": "インポート",
+    "importColDismiss": "閉じる",
+    "closeModal": "閉じる",
+    "collageTitle": "3×3 アニメ・マンガコラージュ",
+    "collageDesc": "お気に入りの9作品を選んで1080×1080のPNG画像を作成します。",
+    "collageCaptionLabel": "タイトル",
+    "collageShowTitles": "作品名を表示",
+    "collageShuffle": "シャッフル",
+    "collageClear": "クリア",
+    "collageExport": "1080×1080 PNG保存",
+    "collageExporting": "PNG生成中…",
+    "collageExportError": "PNGを作成できませんでした。",
+    "collagePickSlot": "枠 #{n} の作品を選択",
+    "collageSearchPlaceholder": "作品を検索…",
+    "collagePickerEmpty": "作品が見つかりませんでした。",
+    "compareTitle": "アニメ比較ツール",
+    "compareDesc": "スコア・話数・合計時間・制作会社を比較します。",
+    "compareAddSlot": "3作品目を追加",
+    "compareSearchPlaceholder": "比較する作品を検索…",
+    "compareSelectHint": "上から作品を選択してください。",
+    "compareScore": "スコア",
+    "compareEpisodes": "話数",
+    "compareRuntime": "合計時間",
+    "compareDubPt": "PT-BR吹替"
   },
   "settings": {
     "appearance": "外観",
@@ -382,7 +430,10 @@
     "subSignsSub": "会話字幕と画面内の看板やRPGスキル表示を分けて表示・非表示にできます。",
     "checkUpdatesBtn": "アップデートを確認",
     "whatsNewBtn": "v{v} の更新内容",
-    "nightModeSub": "小さなセリフと大きな効果音の音量差を抑えます"
+    "nightModeSub": "小さなセリフと大きな効果音の音量差を抑えます",
+    "spoilerShield": "ネタバレ防止シールド",
+    "spoilerShieldSub": "未視聴エピソードのサムネイルをぼかし、タイトル・あらすじを隠します。",
+    "syncQrHint": "スマホやTVで読み取って同期コードをコピー"
   },
   "player": {
     "prev": "前の話",
@@ -510,7 +561,14 @@
     "sleepOff": "オフ",
     "sleepEpEnd": "話数終了時",
     "loopScene": "ループ",
-    "loopClear": "ループ解除"
+    "loopClear": "ループ解除",
+    "sceneTag": "シーン",
+    "bookmarkScene": "シーンをブックマーク",
+    "removeBookmark": "ブックマーク削除",
+    "touchLock": "画面ロック",
+    "touchUnlockHint": "2回タップしてロック解除",
+    "nextEpCountdown": "次のエピソード",
+    "castQrHint": "スマホカメラでスキャンして開く"
   },
   "sorts": {
     "popular": "人気順",
@@ -596,7 +654,16 @@
     "openingsLabel": "オープニング",
     "endingsLabel": "エンディング",
     "copyTheme": "曲名をコピー",
-    "themeCopied": "コピーしました"
+    "themeCopied": "コピーしました",
+    "whereToStart": "どこから観る？",
+    "whereToStartDesc": "このシリーズのおすすめ視聴開始作品",
+    "startHereBtn": "ここから観る",
+    "addToCalendar": "カレンダーに追加 (.ics)",
+    "marathonTotal": "合計視聴時間: {total}",
+    "marathonRemaining": "合計: {total} · 残り {remaining}",
+    "spoilerShieldToggle": "ネタバレ防止",
+    "spoilerHiddenTitle": "タイトル非表示（ネタバレ防止）",
+    "spoilerHiddenDesc": "未視聴エピソードのあらすじを非表示にしています。"
   },
   "actions": {
     "surprise": "おまかせ再生",
@@ -646,7 +713,9 @@
     "epLabel": "第{ep}話",
     "watchEp": "観る",
     "myListOnly": "マイリストのみ",
-    "myListEmpty": "この日に放送されるマイリストのアニメはありません。"
+    "myListEmpty": "この日に放送されるマイリストのアニメはありません。",
+    "nextAiringStrip": "まもなく放送",
+    "addToCalendar": "カレンダーに追加 (.ics)"
   },
   "anilistSync": {
     "connect": "AniList でログイン",
@@ -863,7 +932,11 @@
     "readerBgLabel": "リーダー背景",
     "modeDouble": "見開き表示",
     "dirRtl": "右→左",
-    "dirLtr": "左→右"
+    "dirLtr": "左→右",
+    "autoScroll": "自動スクロール",
+    "autoScrollOff": "自動スクロール: オフ",
+    "sepiaFilter": "セピア",
+    "quickZoomHint": "クリックでズーム切替 (100% / 120% / 85%)"
   },
   "footerLegal": "非営利オープンソースUI（MITライセンス）。動画や漫画ファイルは一切サーバーに保存せず、公開APIと外部プロバイダーを参照しています。",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "このタブはメンテナンス中です（{sections}）。",
     "changelogTitle": "稼働状況＆アップデート v{v}",
     "maintenanceTitle": "タブ別メンテナンス通知（プレビュー）",
-    "maintenanceDesc": "タブごとの通知をプレビュー、または環境変数をコピーします。",
+    "maintenanceDesc": "タブごとのメンテナンス表示をローカルでプレビュー、またはCloudflare用の環境変数をコピーできます。",
     "repairTitle": "ワンクリック修復ツール",
     "clearCaches": "キャッシュ＆SW削除",
     "resetPlayer": "プレイヤー初期化",
@@ -991,5 +1064,10 @@
       "companionsTitle": "マスコットの名前とセリフの同期修正",
       "companionsDesc": "切り替えたコンパニオンごとに正しい名前とセリフが表示されるようになりました。"
     }
+  },
+  "people": {
+    "voicedCharacters": "担当キャラクター",
+    "productionRoles": "制作・スタッフ参加作品",
+    "noCredits": "クレジット情報が見つかりませんでした。"
   }
 }

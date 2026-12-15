@@ -10,35 +10,37 @@ import { Link } from '@/i18n/navigation';
 export const dynamic = 'force-dynamic';
 
 export default async function BrowsePage({
-  params: { locale },
+  params,
   searchParams
 }: {
-  params: { locale: string };
-  searchParams: Record<string, string | undefined>;
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const { locale } = await params;
+  const sp = (await searchParams) || {};
   unstable_setRequestLocale(locale);
   const t = await getTranslations('browse');
-  const adultEnabled = serverAdultEnabled();
-  const isAdultOn = adultEnabled && searchParams.adult === '1';
+  const adultEnabled = await serverAdultEnabled();
+  const isAdultOn = adultEnabled && sp.adult === '1';
 
   const value: FilterState = {
-    year: searchParams.year || '',
-    season: searchParams.season || '',
-    format: searchParams.format || '',
-    genre: searchParams.genre || '',
-    tag: isAdultOn ? sanitizeAdultTag(searchParams.tag) || '' : '',
-    studio: searchParams.studio || '',
+    year: sp.year || '',
+    season: sp.season || '',
+    format: sp.format || '',
+    genre: sp.genre || '',
+    tag: isAdultOn ? sanitizeAdultTag(sp.tag) || '' : '',
+    studio: sp.studio || '',
     audio:
-      searchParams.audio === 'pt-dub' || searchParams.audio === 'dub' || searchParams.audio === 'sub'
-        ? searchParams.audio
+      sp.audio === 'pt-dub' || sp.audio === 'dub' || sp.audio === 'sub'
+        ? sp.audio
         : '',
-    status: searchParams.status || '',
-    minScore: searchParams.minScore || '',
-    length: searchParams.length || '',
-    sort: searchParams.sort || 'POPULARITY_DESC',
+    status: sp.status || '',
+    minScore: sp.minScore || '',
+    length: sp.length || '',
+    sort: sp.sort || 'POPULARITY_DESC',
     adult: isAdultOn ? '1' : ''
   };
-  const page = Math.max(1, Number(searchParams.page) || 1);
+  const page = Math.max(1, Number(sp.page) || 1);
 
   let genres: string[] = [];
   let result = { media: [], hasNext: false, total: 0 } as Awaited<ReturnType<typeof getBrowse>>;

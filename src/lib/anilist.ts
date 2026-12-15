@@ -187,7 +187,8 @@ function currentUtcDayKey(): string {
 
 export async function getHomeData(): Promise<HomeData> {
   const { season, year } = currentSeason();
-  const nsfw = (await adultVar()) === null ? 'nsfw' : 'sfw';
+  const clause = await adultClause();
+  const nsfw = clause === '' ? 'nsfw' : 'sfw';
   const dayKey = currentUtcDayKey();
   const cacheKey = `home:${dayKey}:${nsfw}:${season}:${year}`;
   const { hit, fresh } = getCached<HomeData>(cacheKey);
@@ -202,7 +203,7 @@ export async function getHomeData(): Promise<HomeData> {
       movies?: { media?: Media[] };
       upcoming?: { media?: Media[] };
       classics?: { media?: Media[] };
-    }>(HOME_QUERY.replace(/__ADULT__/g, (await adultClause())), { season, year });
+    }>(HOME_QUERY.replace(/__ADULT__/g, clause), { season, year });
 
     const data: HomeData = {
       trending: d.trending?.media ?? [],
@@ -439,7 +440,7 @@ function matchesLength(episodes: number | null, length: string | null): boolean 
 }
 
 export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
-  const clause = (await adultClause());
+  const clause = await adultClause();
   const allowAdult = clause === '';
   const cleanFormat = vars.format && ALLOWED_ANIME_FORMATS.has(vars.format) ? vars.format : null;
   const cleanSeason = vars.season && ALLOWED_SEASONS.has(vars.season) ? vars.season : null;
@@ -759,7 +760,7 @@ const SEARCH_QUERY = `query($q: String) {
 export async function getSearch(q: string): Promise<Media[]> {
   const trimmed = q.trim();
   if (!trimmed) return [];
-  const clause = (await adultClause());
+  const clause = await adultClause();
   const nsfw = clause ? 'sfw' : 'nsfw';
   const cacheKey = `search:${nsfw}:${trimmed.toLowerCase()}`;
   const { hit, fresh } = getCached<Media[]>(cacheKey);
@@ -1038,7 +1039,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   hasNext: boolean;
   total: number;
 }> {
-  const clause = (await adultClause());
+  const clause = await adultClause();
   const allowAdult = clause === '';
   if (!allowAdult && (vars.adultOnly || vars.genre === 'Hentai' || vars.tag)) {
     return { media: [], hasNext: false, total: 0 };
@@ -1230,7 +1231,7 @@ export interface MangaDetail extends MangaMedia {
 
 export async function getMangaDetail(id: number): Promise<MangaDetail | null> {
   if (!Number.isInteger(id) || id <= 0) return null;
-  const allowAdult = (await serverAdultEnabled());
+  const allowAdult = await serverAdultEnabled();
   const cacheKey = `manga-detail-v2:${id}`;
   const { hit, fresh } = getCached<MangaDetail | null>(cacheKey);
   if (hit && fresh) {
@@ -1379,7 +1380,7 @@ function filterStaffAdult(staff: StaffPerson, allowAdult: boolean): StaffPerson 
 }
 export async function getStaffPerson(id: number): Promise<StaffPerson | null> {
   if (!Number.isInteger(id) || id <= 0) return null;
-  const allowAdult = (await serverAdultEnabled());
+  const allowAdult = await serverAdultEnabled();
   const cacheKey = `staff-v1:${id}`;
   const { hit, fresh } = getCached<StaffPerson | null>(cacheKey);
   if (hit && fresh) return filterStaffAdult(hit, allowAdult);

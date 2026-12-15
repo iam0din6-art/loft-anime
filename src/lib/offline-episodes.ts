@@ -318,7 +318,7 @@ function resolveUri(baseUrl: string, relOrAbs: string): string {
     const origin =
       typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
-        : 'https://loft-anime.vercel.app';
+        : 'https://animeloft.pages.dev';
     const fullBase = baseUrl.startsWith('/') ? `${origin}${baseUrl}` : baseUrl;
     const resolved = new URL(cleanRel, fullBase);
     if (baseUrl.startsWith('/') && resolved.origin === origin) {

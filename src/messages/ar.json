@@ -105,7 +105,8 @@
     "lengthShort": "قصير (1–13)",
     "lengthMedium": "متوسط (14–26)",
     "lengthLong": "طويل (27+)",
-    "audioPtDub": "دبلجة PT-BR"
+    "audioPtDub": "دبلجة PT-BR",
+    "timeMachine": "آلة الزمن"
   },
   "search": {
     "title": "بحث",
@@ -143,7 +144,54 @@
     "personalNote": "ملاحظة شخصية",
     "notePlaceholder": "اكتب ملاحظة سريعة…",
     "saveNote": "حفظ الملاحظة",
-    "noteSaved": "تم الحفظ!"
+    "noteSaved": "تم الحفظ!",
+    "diaryTab": "السجل اليومي",
+    "diaryHeading": "سجل المشاهدة والقراءة",
+    "diaryClear": "مسح السجل",
+    "diaryEmpty": "ستظهر جلسات المشاهدة والقراءة الأخيرة هنا تلقائياً.",
+    "diaryPeriods": {
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "week": "هذا الأسبوع",
+      "older": "سابقاً"
+    },
+    "milestonesTitle": "الإنجازات",
+    "badgeFirstSteps": "البداية",
+    "badgeMarathoner": "50+ حلقة",
+    "badgeCenturion": "100+ حلقة",
+    "badgeReader": "30+ فصلاً",
+    "badgeCurator": "منسّق",
+    "topGenresLabel": "الأنواع المفضلة",
+    "openCollage": "ملصق 3×3",
+    "openCompare": "مقارنة",
+    "shareCollection": "مشاركة الرابط",
+    "shareCollectionCopied": "تم نسخ الرابط!",
+    "importColTitle": "استيراد مجموعة «{name}»؟",
+    "importColDesc": "تحتوي على {count} عمل محفوظ.",
+    "importColConfirm": "استيراد",
+    "importColDismiss": "تجاهل",
+    "closeModal": "إغلاق",
+    "collageTitle": "صانع ملصقات 3×3",
+    "collageDesc": "اختر 9 أغلفة مفضلة وقم بتنزيل صورة PNG بدقة 1080×1080.",
+    "collageCaptionLabel": "عنوان الملصق",
+    "collageShowTitles": "إظهار العناوين",
+    "collageShuffle": "عشوائي",
+    "collageClear": "مسح",
+    "collageExport": "تنزيل PNG 1080×1080",
+    "collageExporting": "جارٍ الإنشاء…",
+    "collageExportError": "تعذر إنشاء صورة PNG.",
+    "collagePickSlot": "اختر غلافاً للخانة #{n}",
+    "collageSearchPlaceholder": "ابحث عن أي أنمي…",
+    "collagePickerEmpty": "لم يتم العثور على نتائج.",
+    "compareTitle": "مقارنة الأنمي",
+    "compareDesc": "قارن التقييم وعدد الحلقات والمدة والاستوديو والدبلجة.",
+    "compareAddSlot": "إضافة أنمي ثالث",
+    "compareSearchPlaceholder": "ابحث عن أنمي للمقارنة…",
+    "compareSelectHint": "اختر أنمي من الأعلى.",
+    "compareScore": "التقييم",
+    "compareEpisodes": "الحلقات",
+    "compareRuntime": "المدة الكلية",
+    "compareDubPt": "دبلجة PT-BR"
   },
   "settings": {
     "appearance": "المظهر",
@@ -382,7 +430,10 @@
     "subSignsSub": "إظهار أو إخفاء نصوص الشاشة ونوافذ مهارات RPG بشكل منفصل عن الحوار المنطوق.",
     "checkUpdatesBtn": "التحقق من التحديثات",
     "whatsNewBtn": "الجديد في v{v}",
-    "nightModeSub": "يوازن بين الحوارات الهادئة ومشاهد الحركة الصاخبة ليلاً"
+    "nightModeSub": "يوازن بين الحوارات الهادئة ومشاهد الحركة الصاخبة ليلاً",
+    "spoilerShield": "درع الحرق",
+    "spoilerShieldSub": "تمويه الصور المصغرة وإخفاء عناوين وملخصات الحلقات غير المشاهدة.",
+    "syncQrHint": "امسح الرمز بالهاتف أو التلفاز لنسخ كود المزامنة"
   },
   "player": {
     "prev": "السابق",
@@ -510,7 +561,14 @@
     "sleepOff": "إيقاف",
     "sleepEpEnd": "نهاية الحلقة",
     "loopScene": "تكرار",
-    "loopClear": "إلغاء التكرار"
+    "loopClear": "إلغاء التكرار",
+    "sceneTag": "مشهد",
+    "bookmarkScene": "حفظ المشهد",
+    "removeBookmark": "إزالة الإشارة",
+    "touchLock": "قفل اللمس",
+    "touchUnlockHint": "انقر مرتين لفتح القفل",
+    "nextEpCountdown": "التالي",
+    "castQrHint": "امسح بكاميرا الهاتف للفتح على الجوال أو التلفاز"
   },
   "sorts": {
     "popular": "شائع",
@@ -596,7 +654,16 @@
     "openingsLabel": "البدايات",
     "endingsLabel": "النهايات",
     "copyTheme": "نسخ اسم الأغنية",
-    "themeCopied": "تم النسخ!"
+    "themeCopied": "تم النسخ!",
+    "whereToStart": "من أين تبدأ",
+    "whereToStartDesc": "نقطة البداية الموصى بها لهذه السلسلة",
+    "startHereBtn": "ابدأ هنا",
+    "addToCalendar": "إضافة تذكير (.ics)",
+    "marathonTotal": "المدة الكلية: {total}",
+    "marathonRemaining": "الكلية: {total} · المتبقي {remaining}",
+    "spoilerShieldToggle": "درع الحرق",
+    "spoilerHiddenTitle": "العنوان مخفي (درع الحرق)",
+    "spoilerHiddenDesc": "تم إخفاء الملخص لتجنب حرق الأحداث القادمة."
   },
   "actions": {
     "surprise": "فاجئني",
@@ -646,7 +713,9 @@
     "epLabel": "الحلقة {ep}",
     "watchEp": "مشاهدة",
     "myListOnly": "قائمتي فقط",
-    "myListEmpty": "لا توجد أنميات من قائمتك تُعرض هذا اليوم."
+    "myListEmpty": "لا توجد أنميات من قائمتك تُعرض هذا اليوم.",
+    "nextAiringStrip": "يعرض قريباً",
+    "addToCalendar": "إضافة تذكير (.ics)"
   },
   "anilistSync": {
     "connect": "تسجيل الدخول عبر AniList",
@@ -863,7 +932,11 @@
     "readerBgLabel": "خلفية القارئ",
     "modeDouble": "صفحتان معاً",
     "dirRtl": "ي←ش",
-    "dirLtr": "ش←ي"
+    "dirLtr": "ش←ي",
+    "autoScroll": "تمرير تلقائي",
+    "autoScrollOff": "التمرير: متوقف",
+    "sepiaFilter": "فلتر دافئ",
+    "quickZoomHint": "اضغط لتبديل التكبير (100% / 120% / 85%)"
   },
   "footerLegal": "واجهة مفتوحة المصدر غير ربحية (MIT). لا نستضيف أي ملفات فيديو أو مانجا على خوادمنا — جميع البيانات من واجهات عامة ومصادر خارجية.",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "إشعار صيانة في هذا القسم ({sections}).",
     "changelogTitle": "ما يعمل حاليًا والجديد في v{v}",
     "maintenanceTitle": "إشعارات الصيانة حسب القسم (معاينة)",
-    "maintenanceDesc": "معاينة شريط الصيانة محليًا أو نسخ متغير البيئة لـ Vercel.",
+    "maintenanceDesc": "اعرض تنبيهات الصيانة لكل تبويب محلياً أو انسخ متغير البيئة لـ Cloudflare.",
     "repairTitle": "أدوات الإصلاح التلقائي بنقرة واحدة",
     "clearCaches": "مسح الكاش و SW",
     "resetPlayer": "إعادة ضبط المشغل/HLS",
@@ -991,5 +1064,10 @@
       "companionsTitle": "مزامنة أسماء المرافقين وعباراتهم",
       "companionsDesc": "يعرض كل مرافق الآن اسمه وعباراته الصحيحة داخل النوافذ المنبثقة."
     }
+  },
+  "people": {
+    "voicedCharacters": "الشخصيات المؤداة",
+    "productionRoles": "أدوار الإنتاج",
+    "noCredits": "لم يتم العثور على أعمال مسجلة."
   }
 }

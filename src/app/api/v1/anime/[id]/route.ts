@@ -4,9 +4,9 @@ import { extractCrossIds, fetchAniZipRaw } from '@/lib/anime-api';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
-  const id = Number(params.id);
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: rawId } = await params;
+  const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0 || id > 10_000_000) {
     return NextResponse.json({ error: 'Invalid anime ID' }, { status: 400 });
   }

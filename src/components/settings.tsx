@@ -60,6 +60,7 @@ import { QrCodeBox } from './qr-code-box';
 import type { Theme } from './theme-toggle';
 import { SEASON_OPTIONS, type SeasonPref, applySeasonPref, getSavedSeasonPref, resolveSeason } from '@/lib/season';
 import { HOLIDAY_OPTIONS, type HolidayPref, applyHolidayPref, getSavedHolidayPref } from '@/lib/holidays';
+import { getReleasesConfig } from '@/lib/releases';
 import { SITE_VERSION } from '@/lib/site-status';
 import { triggerCheckForUpdates, triggerShowWhatsNew } from './app-updater';
 import {
@@ -1130,7 +1131,7 @@ setInterval(pollRelay, POLL_MS);
                   setHlsEndpoint(val);
                   localStorage.setItem('loft_hls_api', val.trim());
                 }}
-                placeholder="https://your-aniwatch-api.vercel.app"
+                placeholder="https://your-aniwatch-api.workers.dev"
                 className={field}
               />
               <span className="text-xs text-muted">{t('hlsEndpointSub')}</span>
@@ -1149,7 +1150,7 @@ setInterval(pollRelay, POLL_MS);
                     setHentaiEndpoint(val);
                     localStorage.setItem('loft_hentai_api', val.trim());
                   }}
-                  placeholder="https://your-hentai-api.vercel.app"
+                  placeholder="https://your-hentai-api.workers.dev"
                   className={field}
                 />
                 <span className="text-xs text-muted">{t('hentaiEndpointSub')}</span>
@@ -1939,8 +1940,7 @@ setInterval(pollRelay, POLL_MS);
             )}
 
             {(() => {
-              const githubBase = (process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime').replace(/\/+$/, '');
-              const releaseBase = `${githubBase}/releases/latest/download`;
+              const { githubBase, downloadBase: releaseBase, releasesUrl } = getReleasesConfig();
               const desktopInstallers = [
                 { label: 'Windows Setup (.exe)', file: 'AnimeLoft-Windows-Setup.exe', primary: true },
                 { label: 'Windows Portable (.exe)', file: 'AnimeLoft-Windows-Portable.exe', primary: false },
@@ -1975,7 +1975,7 @@ setInterval(pollRelay, POLL_MS);
                         <span>{t('apkBtn')}</span>
                       </a>
                       <a
-                        href={`${githubBase}/releases`}
+                        href={releasesUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-line/25 bg-surface px-3 py-2 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
@@ -2001,7 +2001,7 @@ setInterval(pollRelay, POLL_MS);
                         </div>
                       </div>
                       <a
-                        href={`${githubBase}/releases`}
+                        href={releasesUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-line/25 bg-surface px-3.5 py-1.5 text-xs font-bold text-text transition-colors hover:border-accent-hi/50 hover:bg-card"

@@ -105,7 +105,8 @@
     "lengthShort": "छोटा (1–13 एपिसोड)",
     "lengthMedium": "मध्यम (14–26 एपिसोड)",
     "lengthLong": "लंबा (27+ एपिसोड)",
-    "audioPtDub": "PT-BR डब"
+    "audioPtDub": "PT-BR डब",
+    "timeMachine": "टाइम मशीन"
   },
   "search": {
     "title": "खोजें",
@@ -143,7 +144,54 @@
     "personalNote": "निजी नोट",
     "notePlaceholder": "संक्षिप्त नोट लिखें…",
     "saveNote": "नोट सहेजें",
-    "noteSaved": "सहेजा गया!"
+    "noteSaved": "सहेजा गया!",
+    "diaryTab": "डायरी",
+    "diaryHeading": "देखने और पढ़ने की डायरी",
+    "diaryClear": "डायरी साफ़ करें",
+    "diaryEmpty": "आपकी हाल की गतिविधियाँ यहाँ अपने आप दिखाई देंगी।",
+    "diaryPeriods": {
+      "today": "आज",
+      "yesterday": "कल",
+      "week": "इस सप्ताह",
+      "older": "पहले"
+    },
+    "milestonesTitle": "उपलब्धियाँ",
+    "badgeFirstSteps": "पहला कदम",
+    "badgeMarathoner": "50+ एपिसोड",
+    "badgeCenturion": "100+ एपिसोड",
+    "badgeReader": "30+ अध्याय",
+    "badgeCurator": "संग्रहकर्ता",
+    "topGenresLabel": "पसंदीदा शैलियाँ",
+    "openCollage": "3×3 कोलाज",
+    "openCompare": "तुलना करें",
+    "shareCollection": "लिंक साझा करें",
+    "shareCollectionCopied": "लिंक कॉपी हुआ!",
+    "importColTitle": "“{name}” संग्रह आयात करें?",
+    "importColDesc": "इसमें {count} सहेजे गए शीर्षक हैं।",
+    "importColConfirm": "आयात करें",
+    "importColDismiss": "ख़ारिज करें",
+    "closeModal": "बंद करें",
+    "collageTitle": "3×3 कोलाज निर्माता",
+    "collageDesc": "9 पसंदीदा कवर चुनें और 1080×1080 PNG डाउनलोड करें।",
+    "collageCaptionLabel": "कोलाज शीर्षक",
+    "collageShowTitles": "शीर्षक दिखाएँ",
+    "collageShuffle": "शफ़ल",
+    "collageClear": "साफ़ करें",
+    "collageExport": "1080×1080 PNG डाउनलोड",
+    "collageExporting": "PNG बन रहा है…",
+    "collageExportError": "PNG नहीं बन सका।",
+    "collagePickSlot": "स्लॉट #{n} के लिए कवर चुनें",
+    "collageSearchPlaceholder": "कोई भी एनीमे खोजें…",
+    "collagePickerEmpty": "कोई शीर्षक नहीं मिला।",
+    "compareTitle": "एनीमे तुलना",
+    "compareDesc": "स्कोर, एपिसोड, कुल समय, स्टूडियो और डब की तुलना करें।",
+    "compareAddSlot": "तीसरा एनीमे जोड़ें",
+    "compareSearchPlaceholder": "तुलना के लिए एनीमे खोजें…",
+    "compareSelectHint": "ऊपर से कोई एनीमे चुनें।",
+    "compareScore": "स्कोर",
+    "compareEpisodes": "एपिसोड",
+    "compareRuntime": "कुल समय",
+    "compareDubPt": "PT-BR डब"
   },
   "settings": {
     "appearance": "दिखावाट",
@@ -382,7 +430,10 @@
     "subSignsSub": "संवाद उपशीर्षक से अलग ऑन-स्क्रीन साइन और RPG स्किल बॉक्स दिखाएं या छिपाएं।",
     "checkUpdatesBtn": "अपडेट जांचें",
     "whatsNewBtn": "v{v} में नया क्या है",
-    "nightModeSub": "धीमे संवाद और तेज़ एक्शन दृश्यों की आवाज़ को संतुलित करता है"
+    "nightModeSub": "धीमे संवाद और तेज़ एक्शन दृश्यों की आवाज़ को संतुलित करता है",
+    "spoilerShield": "स्पॉइलर शील्ड",
+    "spoilerShieldSub": "अभी तक न देखे गए एपिसोड के थंबनेल धुंधले करता है और शीर्षक छिपाता है।",
+    "syncQrHint": "सिंक कोड कॉपी करने के लिए फ़ोन या टीवी से स्कैन करें"
   },
   "player": {
     "prev": "पिछला",
@@ -510,7 +561,14 @@
     "sleepOff": "बंद",
     "sleepEpEnd": "एपिसोड के अंत में",
     "loopScene": "लूप",
-    "loopClear": "लूप हटाएँ"
+    "loopClear": "लूप हटाएँ",
+    "sceneTag": "दृश्य",
+    "bookmarkScene": "दृश्य बुकमार्क करें",
+    "removeBookmark": "बुकमार्क हटाएँ",
+    "touchLock": "टच लॉक",
+    "touchUnlockHint": "अनलॉक करने के लिए दो बार टैप करें",
+    "nextEpCountdown": "अगला एपिसोड",
+    "castQrHint": "मोबाइल या टीवी पर खोलने के लिए स्कैन करें"
   },
   "sorts": {
     "popular": "लोकप्रिय",
@@ -596,7 +654,16 @@
     "openingsLabel": "ओपनिंग्स",
     "endingsLabel": "एंडिंग्स",
     "copyTheme": "गाने का नाम कॉपी करें",
-    "themeCopied": "कॉपी हो गया!"
+    "themeCopied": "कॉपी हो गया!",
+    "whereToStart": "कहाँ से शुरू करें",
+    "whereToStartDesc": "इस फ्रैंचाइज़ी को देखने की अनुशंसित शुरुआत",
+    "startHereBtn": "यहाँ से शुरू करें",
+    "addToCalendar": "रिमाइंडर जोड़ें (.ics)",
+    "marathonTotal": "मैराथन: {total}",
+    "marathonRemaining": "मैराथन: {total} · {remaining} शेष",
+    "spoilerShieldToggle": "स्पॉइलर शील्ड",
+    "spoilerHiddenTitle": "शीर्षक छिपा है (स्पॉइलर शील्ड)",
+    "spoilerHiddenDesc": "आने वाले एपिसोड के स्पॉइलर से बचाने के लिए सारांश छिपाया गया है।"
   },
   "actions": {
     "surprise": "मुझे चौंकाओ",
@@ -646,7 +713,9 @@
     "epLabel": "EP {ep}",
     "watchEp": "देखें",
     "myListOnly": "केवल मेरी सूची",
-    "myListEmpty": "इस दिन आपकी सूची का कोई एनीमे प्रसारित नहीं होता।"
+    "myListEmpty": "इस दिन आपकी सूची का कोई एनीमे प्रसारित नहीं होता।",
+    "nextAiringStrip": "अगला प्रसारण",
+    "addToCalendar": "रिमाइंडर जोड़ें (.ics)"
   },
   "anilistSync": {
     "connect": "AniList से साइन इन करें",
@@ -863,7 +932,11 @@
     "readerBgLabel": "रीडर बैकड्रॉप",
     "modeDouble": "डबल पेज",
     "dirRtl": "दाएं→बाएं",
-    "dirLtr": "बाएं→दाएं"
+    "dirLtr": "बाएं→दाएं",
+    "autoScroll": "ऑटो-स्क्रॉल",
+    "autoScrollOff": "ऑटो-स्क्रॉल: बंद",
+    "sepiaFilter": "सेपिया",
+    "quickZoomHint": "ज़ूम बदलने के लिए टैप करें (100% / 120% / 85%)"
   },
   "footerLegal": "गैर-लाभकारी ओपन-सोर्स इंटरफ़ेस (MIT)। हमारे सर्वर पर कोई वीडियो या मंगा फ़ाइल होस्ट नहीं की जाती — सभी डेटा पब्लिक API से आता है।",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "इस टैब पर मेंटेनेंस सूचना ({sections})।",
     "changelogTitle": "क्या काम कर रहा है और नया क्या है v{v}",
     "maintenanceTitle": "प्रति-टैब मेंटेनेंस (प्रीव्यू)",
-    "maintenanceDesc": "लोकल बैनर टेस्ट करें या Vercel के लिए एनव वेरिएबल कॉपी करें।",
+    "maintenanceDesc": "स्थानीय रूप से प्रति टैब रखरखाव बैनर देखें या Cloudflare के लिए env वेरिएबल कॉपी करें।",
     "repairTitle": "1-क्लिक सेल्फ़-रिपेयर टूल्स",
     "clearCaches": "कैश और SW साफ़ करें",
     "resetPlayer": "प्लेयर/HLS रीसेट करें",
@@ -991,5 +1064,10 @@
       "companionsTitle": "सही नाम और संवादों के साथ मैस्कॉट",
       "companionsDesc": "प्रत्येक साथी अब पॉपअप में अपना सही नाम और संवाद दिखाता है।"
     }
+  },
+  "people": {
+    "voicedCharacters": "आवाज़ दिए गए किरदार",
+    "productionRoles": "प्रोडक्शन भूमिकाएँ",
+    "noCredits": "कोई क्रेडिट नहीं मिला।"
   }
 }

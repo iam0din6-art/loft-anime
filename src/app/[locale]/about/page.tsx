@@ -9,7 +9,8 @@ import { FEATURED_LOCALES } from '@/i18n/config';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AboutPage({ params: { locale } }: { params: { locale: string } }) {
+export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   unstable_setRequestLocale(locale);
   const t = await getTranslations('about');
   const tp = await getTranslations('player');

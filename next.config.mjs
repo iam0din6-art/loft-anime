@@ -7,6 +7,7 @@ const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   images: {
+    unoptimized: true,
     remotePatterns: [
       { protocol: 'https', hostname: 's4.anilist.co' },
       { protocol: 'https', hostname: 'img1.ak.crunchyroll.com' }

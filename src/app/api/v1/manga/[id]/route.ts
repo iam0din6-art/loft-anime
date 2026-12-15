@@ -891,16 +891,16 @@ const gManga = globalThis as typeof globalThis & {
 const mangaRouteCache = gManga.__loftMangaRouteCache ?? (gManga.__loftMangaRouteCache = new Map());
 const mangaRouteInflight = gManga.__loftMangaRouteInflight ?? (gManga.__loftMangaRouteInflight = new Map());
 
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
-  const anilistId = Number(params.id);
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: rawId } = await params;
+  const anilistId = Number(rawId);
   if (!Number.isInteger(anilistId) || anilistId <= 0) {
     return NextResponse.json({ error: 'Invalid manga ID' }, { status: 400 });
   }
 
   const sp = req.nextUrl.searchParams;
   const userLocale = mapLocaleToMangaDexLang(sp.get('lang') || 'en');
-  const allowAdult = (await serverAdultEnabled());
+  const allowAdult = await serverAdultEnabled();
   const fresh = sp.get('fresh') === '1';
   const cacheKey = `${anilistId}:${userLocale}:${allowAdult ? '1' : '0'}`;
 

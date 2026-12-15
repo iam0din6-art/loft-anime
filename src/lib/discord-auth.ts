@@ -49,9 +49,9 @@ export function getDiscordAppBaseUrl(req?: NextRequest): string {
       return req.nextUrl.origin.replace(/\/+$/, '');
     }
   }
-  const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  if (vercelUrl?.trim()) {
-    const clean = vercelUrl.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  const cfUrl = process.env.CF_PAGES_URL || process.env.WORKERS_CI_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (cfUrl?.trim()) {
+    const clean = cfUrl.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
     return `https://${clean}`;
   }
   return 'http://localhost:3000';

@@ -22,10 +22,11 @@ function originKind(country: string | null): string {
 }
 
 export async function generateMetadata({
-  params: { locale, id }
+  params
 }: {
-  params: { locale: string; id: string };
+  params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
+  const { locale, id } = await params;
   const manga = await getMangaDetail(Number(id));
   if (!manga) return { title: 'Manga not found — Anime Loft' };
   const title = titleOf(manga, locale);
@@ -43,18 +44,20 @@ export async function generateMetadata({
 }
 
 export default async function MangaDetailPage({
-  params: { locale, id },
+  params,
   searchParams
 }: {
-  params: { locale: string; id: string };
-  searchParams?: Record<string, string | undefined>;
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const { locale, id } = await params;
+  const sp = (await searchParams) || {};
   unstable_setRequestLocale(locale);
   const t = await getTranslations('manga');
   const numId = Number(id);
   const manga = await getMangaDetail(numId);
-  const preferredLang = searchParams?.lang || '';
-  const initialChapterId = searchParams?.ch || '';
+  const preferredLang = sp.lang || '';
+  const initialChapterId = sp.ch || '';
 
   if (!manga) {
     return (
@@ -81,7 +84,7 @@ export default async function MangaDetailPage({
 
   const title = titleOf(manga, locale);
   const cover = coverOf(manga);
-  const adultEnabled = serverAdultEnabled();
+  const adultEnabled = await serverAdultEnabled();
   const hasBanner = Boolean(manga.bannerImage);
   const backdropArt = manga.bannerImage || cover;
   const score = manga.averageScore ? (manga.averageScore / 10).toFixed(1) : null;

@@ -57,10 +57,10 @@ function sortLangCodes(codes: Iterable<string>): string[] {
   });
 }
 
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string; ep: string }> }) {
-  const params = await props.params;
-  const anilistId = Number(params.id);
-  const ep = Number(params.ep);
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string; ep: string }> }) {
+  const { id: rawId, ep: rawEp } = await params;
+  const anilistId = Number(rawId);
+  const ep = Number(rawEp);
 
   if (!Number.isInteger(anilistId) || anilistId <= 0 || anilistId > 10_000_000) {
     return NextResponse.json({ error: 'Invalid anime ID' }, { status: 400 });
@@ -77,7 +77,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   const titleParam = (sp.get('title') || '').trim().slice(0, 160);
   const customEndpoint = (sp.get('endpoint') || '').trim();
   const customHentaiEndpoint = (sp.get('hentaiEndpoint') || '').trim();
-  const allowAdult = (await serverAdultEnabled());
+  const allowAdult = await serverAdultEnabled();
   const skipProbes = sp.get('mode') === 'hls';
   const fresh = sp.get('fresh') === '1';
 

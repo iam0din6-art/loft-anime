@@ -105,7 +105,8 @@
     "lengthShort": "Curto (1–13 eps)",
     "lengthMedium": "Médio (14–26 eps)",
     "lengthLong": "Longo (27+ eps)",
-    "audioPtDub": "Dub PT-BR"
+    "audioPtDub": "Dub PT-BR",
+    "timeMachine": "Máquina do Tempo"
   },
   "search": {
     "title": "Buscar",
@@ -143,7 +144,54 @@
     "personalNote": "Anotação pessoal",
     "notePlaceholder": "Escreva uma nota rápida…",
     "saveNote": "Salvar nota",
-    "noteSaved": "Salvo!"
+    "noteSaved": "Salvo!",
+    "diaryTab": "Diário",
+    "diaryHeading": "Diário de Episódios & Capítulos",
+    "diaryClear": "Limpar diário",
+    "diaryEmpty": "Suas sessões recentes de anime e mangá aparecerão aqui automaticamente.",
+    "diaryPeriods": {
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "week": "Esta semana",
+      "older": "Anteriores"
+    },
+    "milestonesTitle": "Conquistas",
+    "badgeFirstSteps": "Primeiros Passos",
+    "badgeMarathoner": "50+ Episódios",
+    "badgeCenturion": "100+ Episódios",
+    "badgeReader": "30+ Capítulos",
+    "badgeCurator": "Curador",
+    "topGenresLabel": "Gêneros favoritos",
+    "openCollage": "Colagem 3×3",
+    "openCompare": "Comparar",
+    "shareCollection": "Compartilhar",
+    "shareCollectionCopied": "Link copiado!",
+    "importColTitle": "Importar coleção “{name}”?",
+    "importColDesc": "Contém {count} títulos salvos de anime e mangá.",
+    "importColConfirm": "Importar coleção",
+    "importColDismiss": "Ignorar",
+    "closeModal": "Fechar",
+    "collageTitle": "Criador de Colagem 3×3",
+    "collageDesc": "Escolha 9 capas favoritas e baixe em PNG HD 1080×1080.",
+    "collageCaptionLabel": "Título da colagem",
+    "collageShowTitles": "Mostrar títulos",
+    "collageShuffle": "Sortear",
+    "collageClear": "Limpar",
+    "collageExport": "Baixar PNG 1080×1080",
+    "collageExporting": "Gerando PNG…",
+    "collageExportError": "Não foi possível gerar o PNG. Tente outras capas.",
+    "collagePickSlot": "Escolha a capa para o espaço #{n}",
+    "collageSearchPlaceholder": "Buscar qualquer anime…",
+    "collagePickerEmpty": "Nenhum título encontrado. Busque acima ou favorite alguns animes.",
+    "compareTitle": "Comparador de Animes",
+    "compareDesc": "Compare nota, episódios, tempo total de maratona, estúdio e dublagem PT-BR.",
+    "compareAddSlot": "Adicionar 3º anime",
+    "compareSearchPlaceholder": "Buscar anime para comparar…",
+    "compareSelectHint": "Escolha um anime acima para este espaço.",
+    "compareScore": "Nota",
+    "compareEpisodes": "Episódios",
+    "compareRuntime": "Tempo total",
+    "compareDubPt": "Dublagem PT-BR"
   },
   "settings": {
     "appearance": "Aparência",
@@ -382,7 +430,10 @@
     "subSignsSub": "Exibe ou oculta placas de tela e menus de habilidades (como em Overgeared) separados das falas.",
     "checkUpdatesBtn": "Procurar atualizações",
     "whatsNewBtn": "Novidades da v{v}",
-    "nightModeSub": "Equilibra diálogos baixos e cenas de ação altas à noite"
+    "nightModeSub": "Equilibra diálogos baixos e cenas de ação altas à noite",
+    "spoilerShield": "Escudo Anti-Spoiler",
+    "spoilerShieldSub": "Desfoca miniaturas e oculta títulos/sinopses de episódios ainda não assistidos.",
+    "syncQrHint": "Escaneie no celular ou TV para copiar o código"
   },
   "player": {
     "prev": "Anterior",
@@ -510,7 +561,14 @@
     "sleepOff": "Desligado",
     "sleepEpEnd": "Fim do EP",
     "loopScene": "Loop",
-    "loopClear": "Limpar loop"
+    "loopClear": "Limpar loop",
+    "sceneTag": "Cena",
+    "bookmarkScene": "Marcar cena",
+    "removeBookmark": "Remover marcação",
+    "touchLock": "Bloquear toque",
+    "touchUnlockHint": "Toque duas vezes na tela para desbloquear",
+    "nextEpCountdown": "A seguir",
+    "castQrHint": "Escaneie com a câmera do celular para abrir na TV ou mobile"
   },
   "sorts": {
     "popular": "Popular",
@@ -596,7 +654,16 @@
     "openingsLabel": "Aberturas",
     "endingsLabel": "Encerramentos",
     "copyTheme": "Copiar música",
-    "themeCopied": "Copiada!"
+    "themeCopied": "Copiada!",
+    "whereToStart": "Por onde começar",
+    "whereToStartDesc": "Ponto de partida recomendado para esta franquia",
+    "startHereBtn": "Começar aqui",
+    "addToCalendar": "Adicionar lembrete (.ics)",
+    "marathonTotal": "Maratona: {total}",
+    "marathonRemaining": "Maratona: {total} · faltam {remaining}",
+    "spoilerShieldToggle": "Escudo Anti-Spoiler",
+    "spoilerHiddenTitle": "Título oculto (Escudo Anti-Spoiler)",
+    "spoilerHiddenDesc": "Sinopse protegida para evitar spoilers. Marque como assistido ou desative o Escudo para revelar."
   },
   "actions": {
     "surprise": "Me surpreenda",
@@ -646,7 +713,9 @@
     "epLabel": "EP {ep}",
     "watchEp": "Assistir",
     "myListOnly": "Só minha lista",
-    "myListEmpty": "Nenhum anime da sua lista passa neste dia."
+    "myListEmpty": "Nenhum anime da sua lista passa neste dia.",
+    "nextAiringStrip": "Próximos a ir ao ar",
+    "addToCalendar": "Adicionar lembrete (.ics)"
   },
   "anilistSync": {
     "connect": "Entrar com AniList",
@@ -863,7 +932,11 @@
     "readerBgLabel": "Fundo do leitor",
     "modeDouble": "Página dupla",
     "dirRtl": "D→E",
-    "dirLtr": "E→D"
+    "dirLtr": "E→D",
+    "autoScroll": "Rolagem Auto",
+    "autoScrollOff": "Rolagem: Off",
+    "sepiaFilter": "Sépia",
+    "quickZoomHint": "Clique para alternar o zoom (100% / 120% / 85%)"
   },
   "footerLegal": "Interface open-source sem fins lucrativos (MIT). Zero arquivos de vídeo ou mangá hospedados no servidor — todo conteúdo vem de APIs públicas e provedores externos.",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "Aviso de manutenção nesta aba ({sections}). Algumas funções podem oscilar.",
     "changelogTitle": "O que está funcionando & Novidades v{v}",
     "maintenanceTitle": "Manutenção por Aba (Preview Local)",
-    "maintenanceDesc": "Simule avisos por aba localmente ou copie a variável de ambiente para o Vercel.",
+    "maintenanceDesc": "Pré-visualize avisos de manutenção por aba localmente ou copie a variável de ambiente para a Cloudflare.",
     "repairTitle": "Auto-Reparo em 1 Clique",
     "clearCaches": "Limpar Cache & SW",
     "resetPlayer": "Resetar Player/HLS",
@@ -991,5 +1064,10 @@
       "companionsTitle": "Mascotes com identidade e falas sincronizadas",
       "companionsDesc": "Cada companheiro agora exibe corretamente seu próprio nome, visual e falas nos popups."
     }
+  },
+  "people": {
+    "voicedCharacters": "Personagens dublados",
+    "productionRoles": "Cargos na produção",
+    "noCredits": "Nenhum crédito encontrado para esta pessoa."
   }
 }

@@ -105,7 +105,8 @@
     "lengthShort": "Short (1–13 eps)",
     "lengthMedium": "Medium (14–26 eps)",
     "lengthLong": "Long (27+ eps)",
-    "audioPtDub": "PT-BR Dub"
+    "audioPtDub": "PT-BR Dub",
+    "timeMachine": "Time Machine"
   },
   "search": {
     "title": "Search",
@@ -143,7 +144,54 @@
     "personalNote": "Personal note",
     "notePlaceholder": "Write a quick note…",
     "saveNote": "Save note",
-    "noteSaved": "Saved!"
+    "noteSaved": "Saved!",
+    "diaryTab": "Activity Diary",
+    "diaryHeading": "Watch & Read Activity Diary",
+    "diaryClear": "Clear diary",
+    "diaryEmpty": "Your recent watch and reading sessions will appear here automatically.",
+    "diaryPeriods": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "This Week",
+      "older": "Earlier"
+    },
+    "milestonesTitle": "Milestones",
+    "badgeFirstSteps": "First Steps",
+    "badgeMarathoner": "50+ Episodes",
+    "badgeCenturion": "100+ Episodes",
+    "badgeReader": "30+ Chapters",
+    "badgeCurator": "Curator",
+    "topGenresLabel": "Top Genres",
+    "openCollage": "3×3 Collage",
+    "openCompare": "Compare",
+    "shareCollection": "Share link",
+    "shareCollectionCopied": "Link copied!",
+    "importColTitle": "Import shared collection “{name}”?",
+    "importColDesc": "Contains {count} saved anime & manga titles.",
+    "importColConfirm": "Import collection",
+    "importColDismiss": "Dismiss",
+    "closeModal": "Close",
+    "collageTitle": "3×3 Anime & Manga Collage Maker",
+    "collageDesc": "Pick 9 favorite covers and export a crisp 1080×1080 PNG poster.",
+    "collageCaptionLabel": "Collage title",
+    "collageShowTitles": "Show titles",
+    "collageShuffle": "Shuffle",
+    "collageClear": "Clear",
+    "collageExport": "Download 1080×1080 PNG",
+    "collageExporting": "Rendering PNG…",
+    "collageExportError": "Could not render PNG. Try different covers.",
+    "collagePickSlot": "Select cover for slot #{n}",
+    "collageSearchPlaceholder": "Search any anime…",
+    "collagePickerEmpty": "No titles found. Search above or favorite some anime first.",
+    "compareTitle": "Anime Side-by-Side Comparator",
+    "compareDesc": "Compare score, episode count, total runtime, studio & PT-BR dub availability.",
+    "compareAddSlot": "Add 3rd anime",
+    "compareSearchPlaceholder": "Search anime to compare…",
+    "compareSelectHint": "Pick an anime above for this slot.",
+    "compareScore": "Score",
+    "compareEpisodes": "Episodes",
+    "compareRuntime": "Total runtime",
+    "compareDubPt": "PT-BR Dub"
   },
   "settings": {
     "appearance": "Appearance",
@@ -382,7 +430,10 @@
     "subSignsSub": "Show or hide on-screen signs and RPG skill/status boxes separately from spoken dialogue.",
     "checkUpdatesBtn": "Check for updates",
     "whatsNewBtn": "What’s new in v{v}",
-    "nightModeSub": "Evens out quiet dialogue and loud action scenes"
+    "nightModeSub": "Evens out quiet dialogue and loud action scenes",
+    "spoilerShield": "Spoiler Shield",
+    "spoilerShieldSub": "Blurs thumbnails and hides titles/summaries of episodes you haven’t watched yet.",
+    "syncQrHint": "Scan on phone or TV to copy Sync Code"
   },
   "player": {
     "prev": "Prev",
@@ -510,7 +561,14 @@
     "sleepOff": "Off",
     "sleepEpEnd": "End of EP",
     "loopScene": "Loop",
-    "loopClear": "Clear loop"
+    "loopClear": "Clear loop",
+    "sceneTag": "Scene",
+    "bookmarkScene": "Bookmark scene",
+    "removeBookmark": "Remove bookmark",
+    "touchLock": "Touch Lock",
+    "touchUnlockHint": "Tap twice anywhere to unlock",
+    "nextEpCountdown": "Up next",
+    "castQrHint": "Scan with phone camera to open on mobile or TV"
   },
   "sorts": {
     "popular": "Popular",
@@ -596,7 +654,16 @@
     "openingsLabel": "Openings",
     "endingsLabel": "Endings",
     "copyTheme": "Copy song title",
-    "themeCopied": "Copied!"
+    "themeCopied": "Copied!",
+    "whereToStart": "Where to Start",
+    "whereToStartDesc": "Recommended entry point for this franchise",
+    "startHereBtn": "Start here",
+    "addToCalendar": "Add reminder (.ics)",
+    "marathonTotal": "Marathon: {total}",
+    "marathonRemaining": "Marathon: {total} · {remaining} left",
+    "spoilerShieldToggle": "Spoiler Shield",
+    "spoilerHiddenTitle": "Episode title hidden (Spoiler Shield)",
+    "spoilerHiddenDesc": "Summary masked to protect future episodes. Mark watched or toggle Spoiler Shield to reveal."
   },
   "actions": {
     "surprise": "Surprise me",
@@ -646,7 +713,9 @@
     "epLabel": "EP {ep}",
     "watchEp": "Watch",
     "myListOnly": "My list only",
-    "myListEmpty": "No anime from your list airs on this day."
+    "myListEmpty": "No anime from your list airs on this day.",
+    "nextAiringStrip": "Airing Next",
+    "addToCalendar": "Add reminder (.ics)"
   },
   "anilistSync": {
     "connect": "Sign in with AniList",
@@ -863,7 +932,11 @@
     "readerBgLabel": "Reader backdrop",
     "modeDouble": "Double Spread",
     "dirRtl": "R→L",
-    "dirLtr": "L→R"
+    "dirLtr": "L→R",
+    "autoScroll": "Auto-Scroll",
+    "autoScrollOff": "Auto-Scroll: Off",
+    "sepiaFilter": "Sepia",
+    "quickZoomHint": "Tap to cycle zoom (100% / 120% / 85%)"
   },
   "footerLegal": "Non-profit open-source metadata interface (MIT). Zero video or manga files hosted on our servers — all media originates from public third-party APIs and external hosts.",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "Maintenance notice on this tab ({sections}). Some tools may be limited.",
     "changelogTitle": "What Is Working & New in v{v}",
     "maintenanceTitle": "Per-Tab Maintenance Notices (Preview)",
-    "maintenanceDesc": "Preview maintenance banners per tab locally or copy the env variable for Vercel.",
+    "maintenanceDesc": "Preview maintenance banners per tab locally or copy the env variable for Cloudflare.",
     "repairTitle": "1-Click Self-Repair Tools",
     "clearCaches": "Clear Cache & SW",
     "resetPlayer": "Reset Player/HLS",
@@ -991,5 +1064,10 @@
       "companionsTitle": "Synced mascot names & custom reactions",
       "companionsDesc": "Every companion now shows its matching name, portrait, and lines inside popup dialogs."
     }
+  },
+  "people": {
+    "voicedCharacters": "Voiced Characters",
+    "productionRoles": "Production & Staff Roles",
+    "noCredits": "No public credits found for this person."
   }
 }

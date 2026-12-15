@@ -9,12 +9,13 @@ import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
-  params: { locale, id }
+  params
 }: {
-  params: { locale: string; id: string };
+  params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
-  const m = await getMedia(Number(id));
-  if (!m || (m.isAdult && !serverAdultEnabled())) {
+  const { locale, id } = await params;
+  const [m, allowAdult] = await Promise.all([getMedia(Number(id)), serverAdultEnabled()]);
+  if (!m || (m.isAdult && !allowAdult)) {
     return { title: 'Anime Loft', robots: { index: false, follow: false } };
   }
   const title = titleOf(m, locale);
@@ -25,17 +26,19 @@ export async function generateMetadata({
 }
 
 export default async function WatchPage({
-  params: { locale, id },
+  params,
   searchParams
 }: {
-  params: { locale: string; id: string };
-  searchParams: Record<string, string | undefined>;
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const { locale, id } = await params;
+  const sp = (await searchParams) || {};
   unstable_setRequestLocale(locale);
-  const m = await getMedia(Number(id));
-  if (!m || (m.isAdult && !serverAdultEnabled())) notFound();
+  const [m, allowAdult] = await Promise.all([getMedia(Number(id)), serverAdultEnabled()]);
+  if (!m || (m.isAdult && !allowAdult)) notFound();
 
-  const initialEp = Number(searchParams.ep) || 1;
+  const initialEp = Number(sp.ep) || 1;
   const altTitles = Array.from(
     new Set([m.title.romaji, m.title.english].filter((x): x is string => Boolean(x?.trim())))
   );
@@ -69,6 +72,7 @@ export default async function WatchPage({
         title: titleOf(m, locale),
         cover: artwork.poster || coverOf(m),
         format: m.format,
+        genres: m.genres,
         isAdult: m.isAdult
       }}
       episodes={resolvedEpisodes}

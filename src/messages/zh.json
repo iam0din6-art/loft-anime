@@ -105,7 +105,8 @@
     "lengthShort": "短篇 (1–13集)",
     "lengthMedium": "中篇 (14–26集)",
     "lengthLong": "长篇 (27集以上)",
-    "audioPtDub": "PT-BR 配音"
+    "audioPtDub": "PT-BR 配音",
+    "timeMachine": "时光机"
   },
   "search": {
     "title": "搜索",
@@ -143,7 +144,54 @@
     "personalNote": "个人笔记",
     "notePlaceholder": "写点简短备注…",
     "saveNote": "保存笔记",
-    "noteSaved": "已保存!"
+    "noteSaved": "已保存!",
+    "diaryTab": "观看日记",
+    "diaryHeading": "观看与阅读日记",
+    "diaryClear": "清空日记",
+    "diaryEmpty": "你最近的观看和阅读记录会自动显示在这里。",
+    "diaryPeriods": {
+      "today": "今天",
+      "yesterday": "昨天",
+      "week": "本周",
+      "older": "更早"
+    },
+    "milestonesTitle": "成就",
+    "badgeFirstSteps": "初入坑",
+    "badgeMarathoner": "50+ 集",
+    "badgeCenturion": "100+ 集",
+    "badgeReader": "30+ 话",
+    "badgeCurator": "收藏家",
+    "topGenresLabel": "常看类型",
+    "openCollage": "3×3 拼图",
+    "openCompare": "作品对比",
+    "shareCollection": "分享链接",
+    "shareCollectionCopied": "已复制链接！",
+    "importColTitle": "导入分享的收藏夹“{name}”？",
+    "importColDesc": "包含 {count} 部作品。",
+    "importColConfirm": "导入收藏夹",
+    "importColDismiss": "忽略",
+    "closeModal": "关闭",
+    "collageTitle": "3×3 动漫封面拼图",
+    "collageDesc": "选择 9 张最爱封面并导出 1080×1080 高清 PNG。",
+    "collageCaptionLabel": "拼图标题",
+    "collageShowTitles": "显示作品名",
+    "collageShuffle": "随机填充",
+    "collageClear": "清空",
+    "collageExport": "下载 1080×1080 PNG",
+    "collageExporting": "正在生成 PNG…",
+    "collageExportError": "无法生成 PNG，请换其他封面重试。",
+    "collagePickSlot": "为第 #{n} 格选择封面",
+    "collageSearchPlaceholder": "搜索任意动漫…",
+    "collagePickerEmpty": "未找到作品。",
+    "compareTitle": "动漫对比工具",
+    "compareDesc": "并排对比评分、集数、总时长与制作公司。",
+    "compareAddSlot": "添加第 3 部",
+    "compareSearchPlaceholder": "搜索要对比的动漫…",
+    "compareSelectHint": "请在上方选择一部动漫。",
+    "compareScore": "评分",
+    "compareEpisodes": "集数",
+    "compareRuntime": "总时长",
+    "compareDubPt": "PT-BR 配音"
   },
   "settings": {
     "appearance": "外观",
@@ -382,7 +430,10 @@
     "subSignsSub": "将屏幕看板与 RPG 技能/属性框和人物对话字幕分开控制显示或隐藏。",
     "checkUpdatesBtn": "检查更新",
     "whatsNewBtn": "v{v} 更新内容",
-    "nightModeSub": "平衡低声对话与高音量动作场景的响度"
+    "nightModeSub": "平衡低声对话与高音量动作场景的响度",
+    "spoilerShield": "防剧透护盾",
+    "spoilerShieldSub": "模糊未观看剧集的缩略图并隐藏标题与简介。",
+    "syncQrHint": "用手机或电视扫码复制同步码"
   },
   "player": {
     "prev": "上一集",
@@ -510,7 +561,14 @@
     "sleepOff": "关闭",
     "sleepEpEnd": "本集结束",
     "loopScene": "循环",
-    "loopClear": "清除循环"
+    "loopClear": "清除循环",
+    "sceneTag": "片段",
+    "bookmarkScene": "收藏当前片段",
+    "removeBookmark": "移除书签",
+    "touchLock": "锁屏防误触",
+    "touchUnlockHint": "双击屏幕任意位置解锁",
+    "nextEpCountdown": "即将播放",
+    "castQrHint": "使用手机相机扫码即可在手机或电视上打开"
   },
   "sorts": {
     "popular": "热门",
@@ -596,7 +654,16 @@
     "openingsLabel": "片头曲",
     "endingsLabel": "片尾曲",
     "copyTheme": "复制曲名",
-    "themeCopied": "已复制!"
+    "themeCopied": "已复制!",
+    "whereToStart": "从哪里开始看",
+    "whereToStartDesc": "该系列推荐的入门观看顺序起点",
+    "startHereBtn": "从这里开始",
+    "addToCalendar": "添加日历提醒 (.ics)",
+    "marathonTotal": "总时长: {total}",
+    "marathonRemaining": "总时长: {total} · 剩余 {remaining}",
+    "spoilerShieldToggle": "防剧透护盾",
+    "spoilerHiddenTitle": "标题已隐藏（防剧透）",
+    "spoilerHiddenDesc": "已隐藏未观看剧集的简介，标记已看或关闭护盾即可查看。"
   },
   "actions": {
     "surprise": "随机推荐",
@@ -646,7 +713,9 @@
     "epLabel": "第 {ep} 集",
     "watchEp": "观看",
     "myListOnly": "仅我的列表",
-    "myListEmpty": "这一天没有你列表中的番剧更新。"
+    "myListEmpty": "这一天没有你列表中的番剧更新。",
+    "nextAiringStrip": "即将播出",
+    "addToCalendar": "添加日历提醒 (.ics)"
   },
   "anilistSync": {
     "connect": "使用 AniList 登录",
@@ -863,7 +932,11 @@
     "readerBgLabel": "阅读器背景",
     "modeDouble": "双页阅读",
     "dirRtl": "右→左",
-    "dirLtr": "左→右"
+    "dirLtr": "左→右",
+    "autoScroll": "自动滚动",
+    "autoScrollOff": "自动滚动: 关",
+    "sepiaFilter": "护眼泛黄",
+    "quickZoomHint": "点击切换缩放 (100% / 120% / 85%)"
   },
   "footerLegal": "非营利开源前端项目（MIT）。服务器不托管任何视频或漫画文件，所有数据均来自公共 API 与第三方源。",
   "guardian": {
@@ -880,7 +953,7 @@
     "maintenanceActiveTab": "当前页面处于维护公告状态（{sections}）。",
     "changelogTitle": "当前状态与 v{v} 新特性",
     "maintenanceTitle": "分标签维护公告（预览）",
-    "maintenanceDesc": "本地预览维护横幅，或复制 Vercel 环境变量配置。",
+    "maintenanceDesc": "在本地按标签预览维护公告，或复制用于 Cloudflare 的环境变量。",
     "repairTitle": "一键自修复工具",
     "clearCaches": "清理缓存与 SW",
     "resetPlayer": "重置播放器/HLS",
@@ -991,5 +1064,10 @@
       "companionsTitle": "看板娘名称与台词同步修复",
       "companionsDesc": "切换不同看板娘时，弹窗中会正确显示对应的角色名与台词。"
     }
+  },
+  "people": {
+    "voicedCharacters": "配音角色",
+    "productionRoles": "制作参与作品",
+    "noCredits": "暂无公开演职员记录。"
   }
 }
