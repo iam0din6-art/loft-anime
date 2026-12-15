@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Baixar última versão / Download latest release
+    url: https://github.com/iam0din6-art/loft-anime-releases/releases/latest
+    about: Confira se o problema já foi corrigido na versão mais recente antes de abrir um relato.
+  - name: Comunidade no Discord
+    url: https://discord.gg/3qeKkseWSs
+    about: Dúvidas rápidas, avisos de atualização e suporte da comunidade.

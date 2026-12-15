@@ -10,11 +10,10 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "check:i18n": "node scripts/verify-i18n.mjs",
-    "cf:build": "npx @opennextjs/cloudflare build",
-    "cf:deploy": "npx @opennextjs/cloudflare deploy"
+    "cf:build": "npm install --no-save @opennextjs/cloudflare wrangler && npx @opennextjs/cloudflare build",
+    "cf:deploy": "npx --yes @opennextjs/cloudflare deploy"
   },
   "dependencies": {
-    "@opennextjs/cloudflare": "^1.21.0",
     "clsx": "2.1.1",
     "hls.js": "^1.7.4",
     "lucide-react": "0.454.0",
@@ -24,8 +23,7 @@
     "qrcode": "^1.5.4",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "tailwind-merge": "2.5.4",
-    "wrangler": "^4.173.1"
+    "tailwind-merge": "2.5.4"
   },
   "devDependencies": {
     "@types/node": "20.16.11",

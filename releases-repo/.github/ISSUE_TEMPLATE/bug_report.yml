@@ -1,0 +1,34 @@
+name: Reportar problema no app ou instalador / Bug Report
+description: Relate um erro de instalação, atualização ou funcionamento no Android, TV ou Desktop.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Plataforma / Platform
+      options:
+        - Android (Celular / Tablet)
+        - Android TV / Google TV / Fire TV
+        - Windows (Setup .exe)
+        - Windows (Portátil .exe)
+        - Linux (AppImage)
+        - Linux (.deb)
+        - macOS (.dmg)
+        - Web (Navegador)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do app / App version
+      placeholder: "Ex.: v2.9.0"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: O que aconteceu? / What happened?
+      description: Descreva o problema e os passos para reproduzir.
+    validations:
+      required: true

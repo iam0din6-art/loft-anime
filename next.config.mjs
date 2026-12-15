@@ -16,4 +16,9 @@ const nextConfig = {
 };
 
 export default withNextIntl(nextConfig);
-import('@opennextjs/cloudflare').then(m => m.initOpenNextCloudflareForDev());
+
+if (process.env.NODE_ENV === 'development' && process.env.CF_OPENNEXT_DEV === '1') {
+  import('@opennextjs/cloudflare')
+    .then((m) => m.initOpenNextCloudflareForDev())
+    .catch(() => {});
+}

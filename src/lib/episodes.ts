@@ -1,5 +1,5 @@
 import type { StreamingEpisodeInfo } from './anilist';
-import { fetchKitsuEpisodesFallback } from './anime-api';
+import { fetchAniZipRaw, fetchKitsuEpisodesFallback } from './anime-api';
 
 export interface EpisodeMetaItem {
   episode: number;
@@ -7,23 +7,6 @@ export interface EpisodeMetaItem {
   thumbnail: string | null;
   overview: string | null;
   length: number | null;
-}
-
-interface AniZipEpisode {
-  episode?: string | number;
-  episodeNumber?: number;
-  title?: Record<string, string>;
-  image?: string;
-  overview?: string;
-  summary?: string;
-  length?: number;
-}
-
-interface AniZipResponse {
-  mappings?: {
-    kitsu_id?: number | null;
-  };
-  episodes?: Record<string, AniZipEpisode>;
 }
 
 const g = globalThis as typeof globalThis & {
@@ -71,13 +54,8 @@ export async function getEpisodeMetadataMap(
 
   let kitsuId: number | null = null;
   try {
-    const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${anilistId}`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000)
-    });
-    if (res.ok) {
-      const json = (await res.json()) as AniZipResponse;
+    const json = await fetchAniZipRaw(anilistId);
+    if (json) {
       kitsuId = typeof json.mappings?.kitsu_id === 'number' ? json.mappings.kitsu_id : null;
       if (json?.episodes && typeof json.episodes === 'object') {
         for (const [k, raw] of Object.entries(json.episodes)) {

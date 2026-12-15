@@ -78,7 +78,7 @@ export interface AniZipCrossIds {
   type: string | null;
 }
 
-interface AniZipFullResponse {
+export interface AniZipFullResponse {
   mappings?: {
     anilist_id?: number;
     mal_id?: number | null;
@@ -88,6 +88,7 @@ interface AniZipFullResponse {
     anidb_id?: number | null;
     type?: string | null;
   };
+  images?: Array<{ coverType?: string; url?: string }>;
   episodes?: Record<
     string,
     {
@@ -111,6 +112,7 @@ export interface AudioAvailability {
 
 const g = globalThis as typeof globalThis & {
   __loftV1ZipCache?: Map<number, { data: AniZipFullResponse | null; expiresAt: number }>;
+  __loftV1ZipInflight?: Map<number, Promise<AniZipFullResponse | null>>;
   __loftV1SubCache?: Map<string, { imdbId: string | null; tracks: ResolvedSubtitleTrack[]; expiresAt: number }>;
   __loftV1SubInflight?: Map<string, Promise<{ imdbId: string | null; tracks: ResolvedSubtitleTrack[] }>>;
   __loftV1SkipCache?: Map<string, { intervals: SkipInterval[]; expiresAt: number }>;
@@ -132,6 +134,7 @@ export interface ResolvedHlsPayload {
 }
 
 const zipCache = g.__loftV1ZipCache ?? (g.__loftV1ZipCache = new Map());
+const zipInflight = g.__loftV1ZipInflight ?? (g.__loftV1ZipInflight = new Map());
 const subCache = g.__loftV1SubCache ?? (g.__loftV1SubCache = new Map());
 const subInflight = g.__loftV1SubInflight ?? (g.__loftV1SubInflight = new Map());
 const skipCache = g.__loftV1SkipCache ?? (g.__loftV1SkipCache = new Map());
@@ -222,19 +225,38 @@ export async function fetchAniZipRaw(anilistId: number): Promise<AniZipFullRespo
   const hit = zipCache.get(anilistId);
   if (hit && Date.now() < hit.expiresAt) return hit.data;
 
-  try {
-    const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${anilistId}`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(4500)
-    });
-    const data = res.ok ? ((await res.json()) as AniZipFullResponse) : null;
-    capMap(zipCache);
-    zipCache.set(anilistId, { data, expiresAt: Date.now() + 30 * 60 * 1000 });
-    return data;
-  } catch {
-    return null;
-  }
+  const inflight = zipInflight.get(anilistId);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<AniZipFullResponse | null> => {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 7500);
+    try {
+      const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${anilistId}`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: ac.signal
+      });
+      const text = res.ok ? await res.text() : '';
+      const data = text ? (JSON.parse(text) as AniZipFullResponse) : null;
+      capMap(zipCache);
+      zipCache.set(anilistId, {
+        data,
+        expiresAt: Date.now() + (data ? 30 * 60 * 1000 : 2 * 60 * 1000)
+      });
+      return data;
+    } catch {
+      capMap(zipCache);
+      zipCache.set(anilistId, { data: null, expiresAt: Date.now() + 2 * 60 * 1000 });
+      return null;
+    } finally {
+      clearTimeout(timer);
+      zipInflight.delete(anilistId);
+    }
+  })();
+
+  zipInflight.set(anilistId, task);
+  return task;
 }
 
 export function extractCrossIds(anilistId: number, raw: AniZipFullResponse | null): AniZipCrossIds {

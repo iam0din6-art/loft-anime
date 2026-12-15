@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { fetchAniZipRaw } from './anime-api';
 
 export const ANILIST_API = 'https://graphql.anilist.co';
 
@@ -337,16 +338,8 @@ export async function resolveHighResArtwork(
     Boolean(u && u.startsWith('https://') && !u.includes('/banners/blank/') && !u.endsWith('/default.jpg'));
 
   try {
-    const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${anilistId}`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(2500)
-    });
-    if (res.ok) {
-      const json = (await res.json()) as {
-        mappings?: { kitsu_id?: number };
-        images?: Array<{ coverType?: string; url?: string }>;
-      };
+    const json = await fetchAniZipRaw(anilistId);
+    if (json) {
       kitsuId = typeof json.mappings?.kitsu_id === 'number' ? json.mappings.kitsu_id : null;
       const imgs = Array.isArray(json.images) ? json.images : [];
       poster = imgs.find((i) => i.coverType === 'Poster' && good(i.url))?.url || null;
@@ -369,7 +362,7 @@ export async function resolveHighResArtwork(
       const kr = await fetch(kitsuUrl, {
         headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/1.0' },
         cache: 'no-store',
-        signal: AbortSignal.timeout(2500)
+        signal: AbortSignal.timeout(4500)
       });
       if (kr.ok) {
         type KitsuAttr = {

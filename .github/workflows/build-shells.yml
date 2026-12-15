@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       site_url:
-        description: 'Production origin URL for Android Mobile/TV APK & TWA (e.g. https://loft-anime.vercel.app)'
+        description: 'Production origin URL for Android Mobile/TV APK & TWA (e.g. https://loft-anime.pages.dev)'
         required: false
         default: ''
 
@@ -99,7 +99,7 @@ jobs:
       - name: Configure Capacitor & TWA manifests
         run: node scripts/prepare-android-shell.mjs --prepare-config
         env:
-          SITE_URL: ${{ github.event.inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://loft-anime.vercel.app' }}
+          SITE_URL: ${{ github.event.inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://loft-anime.pages.dev' }}
 
       - name: Generate and patch Android Mobile + Android TV project
         run: |
@@ -176,7 +176,7 @@ jobs:
             echo "- **Artifacts:** \`AnimeLoft-Universal-Mobile-TV.apk\`, \`AnimeLoft-v${{ steps.stage.outputs.version }}-Mobile-TV.apk\`"
             if [ -z "${{ vars.ANIMELOFT_SITE_URL }}" ]; then
               echo ""
-              echo "> **Tip:** Using default \`https://loft-anime.vercel.app\`. Set repository variable \`ANIMELOFT_SITE_URL\` (Settings -> Secrets and variables -> Actions -> Variables) if you move to a custom domain."
+              echo "> **Tip:** Using default \`https://loft-anime.pages.dev\`. Set repository variable \`ANIMELOFT_SITE_URL\` (Settings -> Secrets and variables -> Actions -> Variables) if you move to a custom domain."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -219,7 +219,7 @@ jobs:
         shell: bash
         run: node scripts/prepare-desktop-shell.mjs
         env:
-          SITE_URL: ${{ github.event.inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://loft-anime.vercel.app' }}
+          SITE_URL: ${{ github.event.inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://loft-anime.pages.dev' }}
 
       - name: Install Electron & electron-builder inside .desktop-shell
         working-directory: .desktop-shell
@@ -297,6 +297,7 @@ jobs:
           if [ -z "$(ls -A release-files)" ]; then
             echo "has_files=false" >> "$GITHUB_OUTPUT"
           else
+            (cd release-files && sha256sum * > SHA256SUMS.txt)
             echo "has_files=true" >> "$GITHUB_OUTPUT"
           fi
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
