@@ -1,6 +1,6 @@
 import { Play } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { Media, coverOf, titleOf } from '@/lib/anilist';
+import { Media, coverOf, titleOf } from '@/lib/anilist-helpers';
 import { hasConfirmedPtBrDub } from '@/lib/dubs';
 import { CardFav } from './card-fav';
 import { CardMenu } from './card-menu';

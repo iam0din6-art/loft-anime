@@ -1,7 +1,30 @@
 import { cookies } from 'next/headers';
 import { fetchAniZipRaw } from './anime-api';
+import {
+  ALL_ANILIST_GENRES,
+  ANILIST_API,
+  HOME_QUERY,
+  MANGA_FIELDS,
+  MEDIA_FIELDS,
+  coverOf,
+  currentSeason,
+  currentUtcDayKey,
+  getDailySpotlight,
+  titleOf,
+  type HomeData,
+  type MangaMedia,
+  type Media
+} from './anilist-helpers';
 
-export const ANILIST_API = 'https://graphql.anilist.co';
+export {
+  ANILIST_API,
+  coverOf,
+  getDailySpotlight,
+  titleOf,
+  type HomeData,
+  type MangaMedia,
+  type Media
+};
 
 async function adultVar(): Promise<boolean | null> {
   try {
@@ -14,40 +37,6 @@ async function adultVar(): Promise<boolean | null> {
 
 export async function serverAdultEnabled(): Promise<boolean> {
   return (await adultVar()) === null;
-}
-
-export interface Media {
-  id: number;
-  idMal: number | null;
-  title: { romaji: string; english: string | null; native: string | null };
-  coverImage: { extraLarge: string; large: string; color: string | null };
-  bannerImage: string | null;
-  format: string | null;
-  status: string | null;
-  episodes: number | null;
-  averageScore: number | null;
-  seasonYear: number | null;
-  genres: string[];
-  isAdult: boolean;
-  description?: string | null;
-  trailer?: { id: string; site: string } | null;
-}
-
-const MEDIA_FIELDS = `
-  id idMal
-  title { romaji english native }
-  coverImage { extraLarge large color }
-  bannerImage format status episodes averageScore seasonYear genres isAdult
-`;
-
-export interface HomeData {
-  trending: Media[];
-  season: Media[];
-  airing: Media[];
-  top: Media[];
-  movies: Media[];
-  upcoming: Media[];
-  classics: Media[];
 }
 
 export {
@@ -74,17 +63,7 @@ const ALLOWED_SORTS = new Set([
   'FAVOURITES_DESC'
 ]);
 
-const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
-  trending: Page(perPage: 20) { media(type: ANIME, sort: TRENDING_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) trailer { id site } } }
-  season: Page(perPage: 20) { media(type: ANIME, season: $season, seasonYear: $year, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) trailer { id site } } }
-  airing: Page(perPage: 20) { media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC], __ADULT__) { ${MEDIA_FIELDS} description(asHtml: false) trailer { id site } } }
-  top: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC __ADULT__) { ${MEDIA_FIELDS} } }
-  movies: Page(perPage: 20) { media(type: ANIME, format: MOVIE, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
-  upcoming: Page(perPage: 20) { media(type: ANIME, status: NOT_YET_RELEASED, sort: POPULARITY_DESC __ADULT__) { ${MEDIA_FIELDS} } }
-  classics: Page(perPage: 20) { media(type: ANIME, startDate_lesser: 20160101, format_in: [TV, MOVIE], sort: SCORE_DESC __ADULT__) { ${MEDIA_FIELDS} } }
-}`;
-
-/* --------------------- Fast Resilient In-Memory TTL Cache --------------------- */
+/* --------------------- Fast Resilient In-Memory + Edge TTL Cache --------------------- */
 interface CacheBox<T> {
   data: T;
   expiresAt: number;
@@ -97,6 +76,45 @@ const g = globalThis as typeof globalThis & {
 };
 const memCache = g.__loftAniCache ?? (g.__loftAniCache = new Map<string, CacheBox<unknown>>());
 const inflightQueries = g.__loftAniInflight ?? (g.__loftAniInflight = new Map<string, Promise<unknown>>());
+
+function getEdgeCacheStorage(): Cache | null {
+  try {
+    const cfCaches = (globalThis as unknown as { caches?: { default?: Cache } }).caches;
+    return cfCaches?.default ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function edgeCacheGet<T>(key: string): Promise<T | null> {
+  const cache = getEdgeCacheStorage();
+  if (!cache) return null;
+  try {
+    const req = new Request(`https://cache.animeloft.internal/${encodeURIComponent(key)}`, { method: 'GET' });
+    const matched = await cache.match(req);
+    if (!matched) return null;
+    return (await matched.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function edgeCachePut<T>(key: string, data: T, ttlSeconds: number): Promise<void> {
+  const cache = getEdgeCacheStorage();
+  if (!cache || ttlSeconds <= 0) return;
+  try {
+    const req = new Request(`https://cache.animeloft.internal/${encodeURIComponent(key)}`, { method: 'GET' });
+    const res = new Response(JSON.stringify(data), {
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': `public, max-age=${Math.max(30, Math.floor(ttlSeconds))}`
+      }
+    });
+    await cache.put(req, res);
+  } catch {
+    // Ignore edge cache write errors in non-Worker environments
+  }
+}
 
 function getCached<T>(key: string): { hit: T | null; fresh: boolean } {
   const box = memCache.get(key) as CacheBox<T> | undefined;
@@ -112,6 +130,16 @@ function setCached<T>(key: string, data: T, ttlMs: number) {
   memCache.set(key, { data, expiresAt: Date.now() + ttlMs });
 }
 
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function queryAniList<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
   const reqKey = JSON.stringify({ query, variables: variables ?? null });
   const pending = inflightQueries.get(reqKey) as Promise<T> | undefined;
@@ -120,24 +148,32 @@ export async function queryAniList<T>(query: string, variables?: Record<string, 
   const task = (async (): Promise<T> => {
     let lastError = 'AniList unavailable';
 
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const waitWindow = (g.__loftAniCooldownUntil ?? 0) - Date.now();
       if (waitWindow > 50) {
-        await new Promise((r) => setTimeout(r, Math.min(2500, waitWindow)));
+        await new Promise((r) => setTimeout(r, Math.min(1500, waitWindow)));
       }
 
       let res: Response;
       try {
-        res = await fetch(ANILIST_API, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ query, variables }),
-          cache: 'no-store',
-          signal: AbortSignal.timeout(8000)
-        });
+        res = await fetchWithTimeout(
+          ANILIST_API,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              'User-Agent': 'AnimeLoft/2.9.0 (+https://github.com/iam0din6-art/loft-anime)'
+            },
+            body: JSON.stringify({ query, variables })
+          },
+          7500
+        );
       } catch {
         lastError = 'network';
-        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+        }
         continue;
       }
 
@@ -146,10 +182,12 @@ export async function queryAniList<T>(query: string, variables?: Record<string, 
         const retryHdr = Number(res.headers.get('retry-after') || '0');
         const waitMs =
           Number.isFinite(retryHdr) && retryHdr > 0
-            ? Math.min(4500, Math.max(1000, retryHdr * 1000))
-            : Math.min(4000, 1000 * (attempt + 1) + Math.floor(Math.random() * 300));
+            ? Math.min(2000, Math.max(500, retryHdr * 1000))
+            : Math.min(1800, 650 * (attempt + 1) + Math.floor(Math.random() * 250));
         g.__loftAniCooldownUntil = Date.now() + waitMs;
-        await new Promise((r) => setTimeout(r, waitMs));
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, waitMs));
+        }
         continue;
       }
       if (!res.ok) throw new Error(`AniList ${res.status}`);
@@ -176,16 +214,6 @@ async function adultClause(): Promise<string> {
   return (await adultVar()) === false ? 'isAdult: false' : '';
 }
 
-function currentSeason() {
-  const d = new Date();
-  const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const;
-  return { season: seasons[Math.floor(d.getMonth() / 3)], year: d.getFullYear() };
-}
-
-function currentUtcDayKey(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export async function getHomeData(): Promise<HomeData> {
   const { season, year } = currentSeason();
   const clause = await adultClause();
@@ -194,6 +222,12 @@ export async function getHomeData(): Promise<HomeData> {
   const cacheKey = `home:${dayKey}:${nsfw}:${season}:${year}`;
   const { hit, fresh } = getCached<HomeData>(cacheKey);
   if (hit && fresh) return hit;
+
+  const edgeHit = await edgeCacheGet<HomeData>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 15 * 60 * 1000);
+    return edgeHit;
+  }
 
   try {
     const d = await queryAniList<{
@@ -216,61 +250,12 @@ export async function getHomeData(): Promise<HomeData> {
       classics: d.classics?.media ?? []
     };
     setCached(cacheKey, data, 15 * 60 * 1000);
+    await edgeCachePut(cacheKey, data, 15 * 60);
     return data;
   } catch (err) {
     if (hit) return hit;
     throw err;
   }
-}
-
-export function getDailySpotlight(data: HomeData, count = 6): Media[] {
-  const poolMap = new Map<number, Media>();
-  for (const list of [data.airing, data.trending, data.season]) {
-    for (const m of list) {
-      if (!poolMap.has(m.id)) poolMap.set(m.id, m);
-    }
-  }
-  const all = Array.from(poolMap.values());
-  if (!all.length) return [];
-
-  const rich = all.filter((m) => Boolean(m.bannerImage) && (m.averageScore ?? 0) >= 65);
-  const candidates = rich.length >= count ? rich : all.filter((m) => Boolean(m.bannerImage));
-  const list = candidates.length >= 3 ? candidates : all;
-
-  const dayIndex = Math.floor(Date.now() / 86_400_000);
-  const picked: Media[] = [];
-  const used = new Set<number>();
-  const step = Math.max(1, Math.floor(list.length / count));
-
-  for (let i = 0; i < count && picked.length < list.length; i++) {
-    let idx = (dayIndex * 3 + i * step) % list.length;
-    let guard = 0;
-    while (used.has(list[idx].id) && guard < list.length) {
-      idx = (idx + 1) % list.length;
-      guard++;
-    }
-    const item = list[idx];
-    if (!used.has(item.id)) {
-      used.add(item.id);
-      picked.push(item);
-    }
-  }
-  return picked;
-}
-
-export function titleOf(m: Pick<Media, 'title'>, locale: string): string {
-  void locale;
-  return m.title.english || m.title.romaji || m.title.native || 'Untitled';
-}
-
-export function coverOf(m: Pick<Media, 'coverImage' | 'bannerImage'>): string {
-  const candidates = [m.coverImage?.extraLarge, m.coverImage?.large, m.bannerImage];
-  for (const c of candidates) {
-    if (!c) continue;
-    const cleaned = c.trim();
-    if (cleaned && !cleaned.endsWith('/default.jpg')) return cleaned;
-  }
-  return '';
 }
 
 function normArtTitle(t?: string | null): string {
@@ -330,6 +315,15 @@ export async function resolveHighResArtwork(
     };
   }
 
+  const edgeArt = await edgeCacheGet<{ poster: string | null; fanart: string | null }>(cacheKey);
+  if (edgeArt) {
+    setCached(cacheKey, edgeArt, 12 * 60 * 60 * 1000);
+    return {
+      poster: edgeArt.poster || baseCover,
+      fanart: edgeArt.fanart || baseBanner
+    };
+  }
+
   let poster: string | null = null;
   let fanart: string | null = null;
   let kitsuId: number | null = null;
@@ -359,11 +353,13 @@ export async function resolveHighResArtwork(
         : `https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(
             (searchTitle || '').slice(0, 72)
           )}&page[limit]=3`;
-      const kr = await fetch(kitsuUrl, {
-        headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/1.0' },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(4500)
-      });
+      const kr = await fetchWithTimeout(
+        kitsuUrl,
+        {
+          headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/2.9.0' }
+        },
+        4000
+      );
       if (kr.ok) {
         type KitsuAttr = {
           canonicalTitle?: string;
@@ -392,6 +388,7 @@ export async function resolveHighResArtwork(
   }
 
   setCached(cacheKey, { poster, fanart }, 12 * 60 * 60 * 1000);
+  await edgeCachePut(cacheKey, { poster, fanart }, 12 * 60 * 60);
   return {
     poster: poster || baseCover,
     fanart: fanart || baseBanner
@@ -467,6 +464,12 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   const cacheKey = `browse:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<BrowseResult>(cacheKey);
   if (hit && fresh) return hit;
+
+  const edgeHit = await edgeCacheGet<BrowseResult>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 10 * 60 * 1000);
+    return edgeHit;
+  }
 
   // Enforce strict +18 safety: never expose adultOnly, Hentai, or adult tags unless +18 is active
   if (!allowAdult && (normalizedVars.adultOnly || normalizedVars.genre === 'Hentai' || vars.tag)) {
@@ -708,34 +711,13 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
       total: d.Page.pageInfo.total
     };
     setCached(cacheKey, result, 10 * 60 * 1000);
+    await edgeCachePut(cacheKey, result, 10 * 60);
     return result;
   } catch (err) {
     if (hit) return hit;
     throw err;
   }
 }
-
-const ALL_ANILIST_GENRES = [
-  'Action',
-  'Adventure',
-  'Comedy',
-  'Drama',
-  'Ecchi',
-  'Fantasy',
-  'Hentai',
-  'Horror',
-  'Mahou Shoujo',
-  'Mecha',
-  'Music',
-  'Mystery',
-  'Psychological',
-  'Romance',
-  'Sci-Fi',
-  'Slice of Life',
-  'Sports',
-  'Supernatural',
-  'Thriller'
-];
 
 export async function getGenres(): Promise<string[]> {
   const allowAdult = (await adultVar()) !== false;
@@ -922,12 +904,19 @@ export async function getMedia(id: number): Promise<MediaDetail | null> {
   const { hit, fresh } = getCached<MediaDetail | null>(cacheKey);
   if (hit && fresh) return hit;
 
+  const edgeHit = await edgeCacheGet<MediaDetail | null>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 15 * 60 * 1000);
+    return edgeHit;
+  }
+
   try {
     const d = await queryAniList<{ Media: MediaDetail | null }>(DETAIL_QUERY, { id });
     const media = d.Media ?? null;
     if (media) {
       media.officialDubLangs = extractOfficialDubLangs(media.characters);
       setCached(cacheKey, media, 15 * 60 * 1000);
+      await edgeCachePut(cacheKey, media, 15 * 60);
     }
     return media;
   } catch {
@@ -967,6 +956,12 @@ export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
   const { hit, fresh } = getCached<ScheduleEntry[]>(cacheKey);
   if (hit && fresh) return hit;
 
+  const edgeHit = await edgeCacheGet<ScheduleEntry[]>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 10 * 60 * 1000);
+    return edgeHit;
+  }
+
   try {
     const [p1, p2] = await Promise.all([
       queryAniList<{ Page: { airingSchedules: (ScheduleEntry | null)[] } }>(SCHEDULE_QUERY, { start, end, page: 1 }),
@@ -977,6 +972,7 @@ export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
         Boolean(item && item.media && (allowAdult || !item.media.isAdult))
     );
     setCached(cacheKey, combined, 10 * 60 * 1000);
+    await edgeCachePut(cacheKey, combined, 10 * 60);
     return combined;
   } catch {
     return hit ?? [];
@@ -984,34 +980,6 @@ export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
 }
 
 /* ----------------------------- Manga & Manhwa ----------------------------- */
-
-export interface MangaMedia {
-  id: number;
-  idMal?: number | null;
-  title: { romaji: string; english: string | null; native: string | null };
-  synonyms?: string[];
-  coverImage: { extraLarge: string; large: string; color: string | null };
-  bannerImage: string | null;
-  format: string | null;
-  status: string | null;
-  chapters: number | null;
-  volumes: number | null;
-  averageScore: number | null;
-  countryOfOrigin: string | null;
-  genres: string[];
-  isAdult: boolean;
-  description?: string | null;
-  startDate?: { year: number | null } | null;
-}
-
-const MANGA_FIELDS = `
-  id idMal
-  title { romaji english native }
-  synonyms
-  coverImage { extraLarge large color }
-  bannerImage format status chapters volumes averageScore countryOfOrigin genres isAdult
-  startDate { year }
-`;
 
 export interface MangaBrowseVars {
   page?: number;
@@ -1062,6 +1030,12 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   const cacheKey = `manga:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
   if (hit && fresh) return hit;
+
+  const edgeHit = await edgeCacheGet<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 10 * 60 * 1000);
+    return edgeHit;
+  }
 
   // When a specific translated reading language is chosen, query MangaDex for titles with real translated chapters in that language
   if (cleanLang && /^[a-z]{2}(-[a-z]{2,4})?$/.test(cleanLang)) {
@@ -1194,6 +1168,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
       total: d.Page.pageInfo.total
     };
     setCached(cacheKey, res, 10 * 60 * 1000);
+    await edgeCachePut(cacheKey, res, 10 * 60);
     return res;
   } catch (err) {
     if (hit) return hit;

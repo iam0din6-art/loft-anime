@@ -25,13 +25,19 @@ export async function HomeSpotlightStrip({
   if (!item) return null;
 
   const baseCover = coverOf(item);
-  const art = await resolveHighResArtwork(
-    item.id,
-    baseCover,
-    item.bannerImage || null,
-    item.title.romaji || item.title.english,
-    item.isAdult
-  );
+  const fallbackArt = { poster: baseCover, fanart: item.bannerImage || baseCover };
+  const art = await Promise.race([
+    resolveHighResArtwork(
+      item.id,
+      baseCover,
+      item.bannerImage || null,
+      item.title.romaji || item.title.english,
+      item.isAdult
+    ).catch(() => fallbackArt),
+    new Promise<{ poster: string; fanart: string }>((resolve) =>
+      setTimeout(() => resolve(fallbackArt), 2500)
+    )
+  ]);
   const backdrop = (art.fanart && art.fanart !== baseCover ? art.fanart : null) || item.bannerImage || art.poster || baseCover;
   const title = titleOf(item, locale);
   const score = item.averageScore ? (item.averageScore / 10).toFixed(1) : null;

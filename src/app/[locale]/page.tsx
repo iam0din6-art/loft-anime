@@ -1,5 +1,4 @@
 import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
-import { Link } from '@/i18n/navigation';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Hero } from '@/components/hero';
@@ -10,6 +9,7 @@ import { HomeTabs } from '@/components/home-tabs';
 import { MangaRow } from '@/components/manga-row';
 import { StudiosRow } from '@/components/studios-row';
 import { HomeSpotlightStrip } from '@/components/home-spotlight-strip';
+import { HomeClientFallback } from '@/components/home-client-fallback';
 import { getDailySpotlight, getHomeData, getMangaBrowse, HomeData, MangaMedia, Media } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
@@ -80,12 +80,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             />
           </>
         ) : (
-          <div className="wrap py-20 text-center text-muted">
-            <p className="mb-4">{tt('browse.failed')}</p>
-            <Link href="/" className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white">
-              {tt('browse.retry')}
-            </Link>
-          </div>
+          <HomeClientFallback locale={locale} />
         )}
 
         <section className="wrap py-20">

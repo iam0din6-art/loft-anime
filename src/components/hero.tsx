@@ -21,13 +21,19 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
   const slides: HeroSlide[] = await Promise.all(
     items.slice(0, 6).map(async (m) => {
       const baseCover = coverOf(m);
-      const art = await resolveHighResArtwork(
-        m.id,
-        baseCover,
-        m.bannerImage || null,
-        m.title.romaji || m.title.english,
-        m.isAdult
-      );
+      const fallbackArt = { poster: baseCover, fanart: m.bannerImage || baseCover };
+      const art = await Promise.race([
+        resolveHighResArtwork(
+          m.id,
+          baseCover,
+          m.bannerImage || null,
+          m.title.romaji || m.title.english,
+          m.isAdult
+        ).catch(() => fallbackArt),
+        new Promise<{ poster: string; fanart: string }>((resolve) =>
+          setTimeout(() => resolve(fallbackArt), 2500)
+        )
+      ]);
       const wideArt = art.fanart && art.fanart !== baseCover ? art.fanart : m.bannerImage || null;
       return {
         id: m.id,
