@@ -5,6 +5,7 @@
     "APP_URL": "https://loft-anime.iam0din6.workers.dev/",
     "DISCORD_CLIENT_ID": "1323306226251206759",
     "NEXT_PUBLIC_ANILIST_CLIENT_ID": "58532",
+    "NEXT_PUBLIC_RELEASES_URL": "https://github.com/iam0din6-art/AnimeLoft-Release",
     "NEXT_PUBLIC_SITE_URL": "https://loft-anime.iam0din6.workers.dev/"
   },
   // ...
