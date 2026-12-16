@@ -1,22 +1,11 @@
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"main": ".open-next/worker.js",
-	"name": "loft-anime",
-	"compatibility_date": "2026-12-11",
-	"compatibility_flags": [
-		"nodejs_compat",
-		"global_fetch_strictly_public"
-	],
-	"assets": {
-		"directory": ".open-next/assets",
-		"binding": "ASSETS"
-	},
-	"services": [
-		{
-			// Self-reference service binding, the service name must match the worker name
-			// see https://opennext.js.org/cloudflare/caching
-			"binding": "WORKER_SELF_REFERENCE",
-			"service": "loft-anime"
-		}
-	]
+  // ...
+  "vars": {
+    "ANILIST_CLIENT_ID": "58532",
+    "APP_URL": "https://loft-anime.iam0din6.workers.dev/",
+    "DISCORD_CLIENT_ID": "1323306226251206759",
+    "NEXT_PUBLIC_ANILIST_CLIENT_ID": "58532",
+    "NEXT_PUBLIC_SITE_URL": "https://loft-anime.iam0din6.workers.dev/"
+  },
+  // ...
 }
