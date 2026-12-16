@@ -2,9 +2,9 @@ import { unstable_setRequestLocale, getTranslations } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { AnimeCard } from '@/components/anime-card';
+import { SearchClientFallback } from '@/components/search-client-fallback';
 import { SearchResults } from '@/components/search-results';
 import { getMangaBrowse, getSearch, serverAdultEnabled, type MangaMedia, type Media } from '@/lib/anilist';
-import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,12 +56,7 @@ export default async function SearchPage({
           {!q ? (
             <div className="py-20 text-center text-muted">{t('empty')}</div>
           ) : failed ? (
-            <div className="py-20 text-center text-muted">
-              <p className="mb-4">{t('failed')}</p>
-              <Link href="/search" className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white">
-                {t('retry')}
-              </Link>
-            </div>
+            <SearchClientFallback query={q} locale={locale} adultEnabled={adultEnabled} />
           ) : totalCount > 0 ? (
             <SearchResults
               animeCount={animeList.length}

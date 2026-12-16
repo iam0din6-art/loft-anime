@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchWithTimeout } from '@/lib/edge-cache';
 import { normalizeSubtitleToWebVtt } from '@/lib/vtt-clean';
 
 export const dynamic = 'force-dynamic';
@@ -29,14 +30,16 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const upstream = await fetch(target.toString(), {
-      cache: 'no-store',
-      headers: {
-        Accept: 'text/vtt, text/plain, */*',
-        'User-Agent': 'Mozilla/5.0'
+    const upstream = await fetchWithTimeout(
+      target.toString(),
+      {
+        headers: {
+          Accept: 'text/vtt, text/plain, */*',
+          'User-Agent': 'Mozilla/5.0'
+        }
       },
-      signal: AbortSignal.timeout(6500)
-    });
+      6500
+    );
 
     if (!upstream.ok) {
       return new NextResponse('WEBVTT\n\n', {

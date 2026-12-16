@@ -4,7 +4,9 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { FilterBar, FilterState } from '@/components/filter-bar';
 import { AnimeCard } from '@/components/anime-card';
+import { BrowseClientFallback } from '@/components/browse-client-fallback';
 import { ADULT_STUDIOS, getBrowse, getGenres, POPULAR_STUDIOS, sanitizeAdultTag, serverAdultEnabled } from '@/lib/anilist';
+import { ALL_ANILIST_GENRES } from '@/lib/anilist-helpers';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -128,20 +130,21 @@ export default async function BrowsePage({
             )}
           </div>
 
-          <FilterBar genres={genres} studios={POPULAR_STUDIOS} value={value} adultEnabled={adultEnabled} />
+          <FilterBar
+            genres={genres.length ? genres : adultEnabled ? ALL_ANILIST_GENRES : ALL_ANILIST_GENRES.filter((g) => g !== 'Hentai')}
+            studios={POPULAR_STUDIOS}
+            value={value}
+            adultEnabled={adultEnabled}
+          />
 
           {failed ? (
-            <div className="py-20 text-center text-muted">
-              <p className="mb-4">{t('failed')}</p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link href={pageHref(page)} className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white transition-colors hover:bg-accent-hi">
-                  {t('retry')}
-                </Link>
-                <Link href="/browse" className="inline-flex min-h-[44px] items-center rounded-xl border border-line/20 bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card">
-                  {t('reset')}
-                </Link>
-              </div>
-            </div>
+            <BrowseClientFallback
+              locale={locale}
+              page={page}
+              filter={value}
+              adultEnabled={adultEnabled}
+              retryHref={pageHref(page)}
+            />
           ) : result.media.length ? (
             <>
               <div className="card-grid mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">

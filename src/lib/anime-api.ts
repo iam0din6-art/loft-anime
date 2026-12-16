@@ -1,4 +1,5 @@
 import { DEFAULT_SERVERS, buildEmbedUrl } from './servers';
+import { edgeCacheGet, edgeCachePut, fetchWithTimeout } from './edge-cache';
 
 export interface ResolvedSubtitleTrack {
   id: string;
@@ -229,14 +230,19 @@ export async function fetchAniZipRaw(anilistId: number): Promise<AniZipFullRespo
   if (inflight) return inflight;
 
   const task = (async (): Promise<AniZipFullResponse | null> => {
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 7500);
+    const edgeHit = await edgeCacheGet<AniZipFullResponse>(`anizip-v1:${anilistId}`);
+    if (edgeHit) {
+      capMap(zipCache);
+      zipCache.set(anilistId, { data: edgeHit, expiresAt: Date.now() + 30 * 60 * 1000 });
+      zipInflight.delete(anilistId);
+      return edgeHit;
+    }
     try {
-      const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${anilistId}`, {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal: ac.signal
-      });
+      const res = await fetchWithTimeout(
+        `https://api.ani.zip/mappings?anilist_id=${anilistId}`,
+        { headers: { Accept: 'application/json' } },
+        6500
+      );
       const text = res.ok ? await res.text() : '';
       const data = text ? (JSON.parse(text) as AniZipFullResponse) : null;
       capMap(zipCache);
@@ -244,13 +250,15 @@ export async function fetchAniZipRaw(anilistId: number): Promise<AniZipFullRespo
         data,
         expiresAt: Date.now() + (data ? 30 * 60 * 1000 : 2 * 60 * 1000)
       });
+      if (data) {
+        await edgeCachePut(`anizip-v1:${anilistId}`, data, 30 * 60);
+      }
       return data;
     } catch {
       capMap(zipCache);
       zipCache.set(anilistId, { data: null, expiresAt: Date.now() + 2 * 60 * 1000 });
       return null;
     } finally {
-      clearTimeout(timer);
       zipInflight.delete(anilistId);
     }
   })();
@@ -288,9 +296,10 @@ async function resolveImdbViaCinemeta(title: string, isMovie: boolean): Promise<
 
   const catalogType = isMovie ? 'movie' : 'series';
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://v3-cinemeta.strem.io/catalog/${catalogType}/top/search=${encodeURIComponent(cleanTitle)}.json`,
-      { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(4000) }
+      { headers: { Accept: 'application/json' } },
+      4000
     );
     let imdbId: string | null = null;
     if (res.ok) {
@@ -326,9 +335,10 @@ export async function fetchKitsuEpisodesFallback(kitsuId: number | null, titleQu
   try {
     let resolvedKitsuId = kitsuId;
     if (!resolvedKitsuId && titleQuery) {
-      const searchRes = await fetch(
+      const searchRes = await fetchWithTimeout(
         `https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(titleQuery)}&page[limit]=1`,
-        { headers: { Accept: 'application/vnd.api+json' }, signal: AbortSignal.timeout(4000) }
+        { headers: { Accept: 'application/vnd.api+json' } },
+        4000
       );
       if (searchRes.ok) {
         const sj = (await searchRes.json()) as { data?: Array<{ id?: string }> };
@@ -339,9 +349,10 @@ export async function fetchKitsuEpisodesFallback(kitsuId: number | null, titleQu
 
     if (!resolvedKitsuId) return [];
 
-    const epRes = await fetch(
+    const epRes = await fetchWithTimeout(
       `https://kitsu.io/api/edge/anime/${resolvedKitsuId}/episodes?page[limit]=20&sort=number`,
-      { headers: { Accept: 'application/vnd.api+json' }, signal: AbortSignal.timeout(4500) }
+      { headers: { Accept: 'application/vnd.api+json' } },
+      4500
     );
     if (!epRes.ok) return [];
 
@@ -401,6 +412,13 @@ export async function resolveSubtitlesForEpisode(
 
   const task = (async () => {
     try {
+    const edgeSubs = await edgeCacheGet<{ imdbId: string | null; tracks: ResolvedSubtitleTrack[] }>(`sub-v2:${cacheKey}`);
+    if (edgeSubs) {
+      capMap(subCache);
+      subCache.set(cacheKey, { ...edgeSubs, expiresAt: Date.now() + 30 * 60 * 1000 });
+      return edgeSubs;
+    }
+
     const mapData = await fetchAniZipRaw(anilistId);
     const isMovie = cleanFormat === 'MOVIE' || mapData?.mappings?.type?.toUpperCase() === 'MOVIE';
     let imdbId = mapData?.mappings?.imdb_id?.trim() || null;
@@ -430,11 +448,11 @@ export async function resolveSubtitlesForEpisode(
     let rawSubs: Array<{ id?: string; url?: string; lang?: string; subtitleFileName?: string }> = [];
     for (const stremioUrl of queryUrls) {
       try {
-        const subRes = await fetch(stremioUrl, {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-          signal: AbortSignal.timeout(4800)
-        });
+        const subRes = await fetchWithTimeout(
+          stremioUrl,
+          { headers: { Accept: 'application/json' } },
+          4800
+        );
         if (!subRes.ok) continue;
         const subJson = (await subRes.json()) as {
           subtitles?: Array<{ id?: string; url?: string; lang?: string; subtitleFileName?: string }>;
@@ -513,6 +531,9 @@ export async function resolveSubtitlesForEpisode(
 
     capMap(subCache);
     subCache.set(cacheKey, { imdbId, tracks, expiresAt: Date.now() + 30 * 60 * 1000 });
+    if (tracks.length > 0) {
+      await edgeCachePut(`sub-v2:${cacheKey}`, { imdbId, tracks }, 30 * 60);
+    }
     return { imdbId, tracks };
     } catch {
       return { imdbId: null, tracks: [] };
@@ -531,14 +552,18 @@ export async function resolveSkipIntervals(malId: number | null, ep: number): Pr
   const hit = skipCache.get(key);
   if (hit && Date.now() < hit.expiresAt) return hit.intervals;
 
+  const edgeHit = await edgeCacheGet<SkipInterval[]>(`skip-v2:${key}`);
+  if (edgeHit) {
+    capMap(skipCache);
+    skipCache.set(key, { intervals: edgeHit, expiresAt: Date.now() + 60 * 60 * 1000 });
+    return edgeHit;
+  }
+
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://api.aniskip.com/v2/skip-times/${malId}/${ep}?types=op&types=ed&episodeLength=0`,
-      {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(3000)
-      }
+      { headers: { Accept: 'application/json' } },
+      3000
     );
 
     const intervals: SkipInterval[] = [];
@@ -572,6 +597,7 @@ export async function resolveSkipIntervals(malId: number | null, ep: number): Pr
 
     capMap(skipCache);
     skipCache.set(key, { intervals, expiresAt: Date.now() + 60 * 60 * 1000 });
+    await edgeCachePut(`skip-v2:${key}`, intervals, 60 * 60);
     return intervals;
   } catch {
     return [];
@@ -586,14 +612,17 @@ async function probeSingleEmbed(url: string): Promise<boolean> {
   }
 
   try {
-    const res = await fetch(url, {
-      method: 'GET',
-      redirect: 'follow',
-      signal: AbortSignal.timeout(2200),
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-      }
-    });
+    const res = await fetchWithTimeout(
+      url,
+      {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+      },
+      2200
+    );
 
     if (!res.ok || res.url.includes('suspendedpage') || res.url.includes('cgi-sys')) {
       capMap(healthCache, 300);
@@ -706,19 +735,22 @@ async function resolveFromAllAnime(opts: {
         edges { _id name englishName aniListId availableEpisodesDetail }
       }
     }`;
-    const sRes = await fetch(endpoint, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        query: searchQuery,
-        variables: {
-          search: { allowAdult: Boolean(opts.allowAdult), allowUnknown: false, query: opts.title },
-          limit: 12,
-          translationType: opts.audio
-        }
-      }),
-      signal: AbortSignal.timeout(4000)
-    });
+    const sRes = await fetchWithTimeout(
+      endpoint,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          query: searchQuery,
+          variables: {
+            search: { allowAdult: Boolean(opts.allowAdult), allowUnknown: false, query: opts.title },
+            limit: 12,
+            translationType: opts.audio
+          }
+        })
+      },
+      4000
+    );
     if (!sRes.ok) return { sources: [], tracks: [] };
     const sJson = (await sRes.json()) as {
       data?: {
@@ -757,19 +789,22 @@ async function resolveFromAllAnime(opts: {
         sourceUrls
       }
     }`;
-    const epRes = await fetch(endpoint, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        query: epQuery,
-        variables: {
-          showId: show._id,
-          translationType: opts.audio,
-          episodeString: String(opts.ep)
-        }
-      }),
-      signal: AbortSignal.timeout(4500)
-    });
+    const epRes = await fetchWithTimeout(
+      endpoint,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          query: epQuery,
+          variables: {
+            showId: show._id,
+            translationType: opts.audio,
+            episodeString: String(opts.ep)
+          }
+        })
+      },
+      4500
+    );
     if (!epRes.ok) return { sources: [], tracks: [] };
 
     const epJson = (await epRes.json()) as {
@@ -786,7 +821,7 @@ async function resolveFromAllAnime(opts: {
 
     const collected: Array<{ url: string; isM3U8: boolean; qualityScore: number }> = [];
 
-    for (const item of rawSources.slice(0, 4)) {
+    for (const item of rawSources.slice(0, 2)) {
       if (item.decoded.startsWith('/apivtwo/clock')) {
         const clockPath = item.decoded
           .replace('/apivtwo/clock?', '/apivtwo/clock.json?')
@@ -794,10 +829,13 @@ async function resolveFromAllAnime(opts: {
         const clockUrl = `https://allanime.day${clockPath.startsWith('/') ? '' : '/'}${clockPath}`;
         if (!isSafeExternalHttpsUrl(clockUrl)) continue;
         try {
-          const cRes = await fetch(clockUrl, {
-            headers: { Accept: 'application/json', Referer: 'https://allanime.to', 'User-Agent': headers['User-Agent'] },
-            signal: AbortSignal.timeout(3500)
-          });
+          const cRes = await fetchWithTimeout(
+            clockUrl,
+            {
+              headers: { Accept: 'application/json', Referer: 'https://allanime.to', 'User-Agent': headers['User-Agent'] }
+            },
+            3500
+          );
           if (!cRes.ok) continue;
           const cJson = (await cRes.json()) as {
             links?: Array<{ link?: string; hls?: boolean; resolutionStr?: string }>;
@@ -1014,11 +1052,8 @@ async function resolveAnimesDigitalStreams(opts: {
 
   try {
     let bestShow: { url: string; score: number } | null = null;
-    for (const q of targetList.slice(0, 4)) {
-      const res = await fetch(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, {
-        headers: ua,
-        signal: AbortSignal.timeout(4500)
-      });
+    for (const q of targetList.slice(0, 2)) {
+      const res = await fetchWithTimeout(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, { headers: ua }, 4500);
       if (!res.ok) continue;
       const html = await res.text();
       const matches = Array.from(
@@ -1040,7 +1075,7 @@ async function resolveAnimesDigitalStreams(opts: {
 
     if (!bestShow || !isSafeExternalHttpsUrl(bestShow.url)) return [];
 
-    const showRes = await fetch(bestShow.url, { headers: ua, signal: AbortSignal.timeout(4500) });
+    const showRes = await fetchWithTimeout(bestShow.url, { headers: ua }, 4500);
     if (!showRes.ok) return [];
     const showHtml = await showRes.text();
 
@@ -1071,7 +1106,7 @@ async function resolveAnimesDigitalStreams(opts: {
     }
     if (!targetEpUrl || !isSafeExternalHttpsUrl(targetEpUrl)) return [];
 
-    const epRes = await fetch(targetEpUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+    const epRes = await fetchWithTimeout(targetEpUrl, { headers: ua }, 4500);
     if (!epRes.ok) return [];
     const epHtml = await epRes.text();
 
@@ -1094,10 +1129,7 @@ async function resolveAnimesDigitalStreams(opts: {
 
     const extractFromBloggerPlayer = async (bloggerUrl: string, referer: string) => {
       if (!isSafeExternalHttpsUrl(bloggerUrl)) return;
-      const vidRes = await fetch(bloggerUrl, {
-        headers: { ...ua, Referer: referer },
-        signal: AbortSignal.timeout(4500)
-      });
+      const vidRes = await fetchWithTimeout(bloggerUrl, { headers: { ...ua, Referer: referer } }, 4500);
       if (!vidRes.ok) return;
       const vidHtml = decodeBasicHtmlEntities(await vidRes.text())
         .replace(/\\u0026/g, '&')
@@ -1133,7 +1165,7 @@ async function resolveAnimesDigitalStreams(opts: {
       }
       const tokenIdx = Number(bgMatch[2] || 0);
       if (blogUrl && isSafeExternalHttpsUrl(blogUrl)) {
-        const blogRes = await fetch(blogUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+        const blogRes = await fetchWithTimeout(blogUrl, { headers: ua }, 4500);
         if (blogRes.ok) {
           const blogHtml = await blogRes.text();
           const bloggerLinks = Array.from(
@@ -1209,11 +1241,8 @@ export async function resolveHentaiMamaStreams(opts: {
     let bestUrl: string | null = null;
     let bestScore = 0;
 
-    for (const q of searchQueries.slice(0, 4)) {
-      const sRes = await fetch(`https://hentaimama.io/?s=${encodeURIComponent(q)}`, {
-        headers: ua,
-        signal: AbortSignal.timeout(4500)
-      });
+    for (const q of searchQueries.slice(0, 2)) {
+      const sRes = await fetchWithTimeout(`https://hentaimama.io/?s=${encodeURIComponent(q)}`, { headers: ua }, 4500);
       if (!sRes.ok) continue;
       const html = await sRes.text();
       const cards = Array.from(
@@ -1243,7 +1272,7 @@ export async function resolveHentaiMamaStreams(opts: {
 
     let epPageUrl = bestUrl;
     if (bestUrl.includes('/tvshows/')) {
-      const showRes = await fetch(bestUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+      const showRes = await fetchWithTimeout(bestUrl, { headers: ua }, 4500);
       if (!showRes.ok) return [];
       const showHtml = await showRes.text();
       const epLinks = Array.from(
@@ -1275,22 +1304,25 @@ export async function resolveHentaiMamaStreams(opts: {
       }
     }
 
-    const epRes = await fetch(epPageUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+    const epRes = await fetchWithTimeout(epPageUrl, { headers: ua }, 4500);
     if (!epRes.ok) return [];
     const epHtml = await epRes.text();
     const postMatch = epHtml.match(/data-post=["'](\d+)["']/i) || epHtml.match(/a:\s*['"](\d+)['"]/);
     if (!postMatch?.[1]) return [];
 
-    const ajaxRes = await fetch('https://hentaimama.io/wp-admin/admin-ajax.php', {
-      method: 'POST',
-      headers: {
-        ...ua,
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Referer: epPageUrl
+    const ajaxRes = await fetchWithTimeout(
+      'https://hentaimama.io/wp-admin/admin-ajax.php',
+      {
+        method: 'POST',
+        headers: {
+          ...ua,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Referer: epPageUrl
+        },
+        body: `action=get_player_contents&a=${encodeURIComponent(postMatch[1])}`
       },
-      body: `action=get_player_contents&a=${encodeURIComponent(postMatch[1])}`,
-      signal: AbortSignal.timeout(4500)
-    });
+      4500
+    );
     if (!ajaxRes.ok) return [];
 
     const ajaxJson = (await ajaxRes.json().catch(() => null)) as string[] | null;
@@ -1315,12 +1347,9 @@ export async function resolveHentaiMamaStreams(opts: {
     if (!playerUrls.length) return [];
 
     const resolvedStreams = await Promise.all(
-      playerUrls.slice(0, 4).map(async (pUrl): Promise<HlsSourceItem[]> => {
+      playerUrls.slice(0, 3).map(async (pUrl): Promise<HlsSourceItem[]> => {
         try {
-          const pRes = await fetch(pUrl, {
-            headers: { ...ua, Referer: 'https://hentaimama.io/' },
-            signal: AbortSignal.timeout(4500)
-          });
+          const pRes = await fetchWithTimeout(pUrl, { headers: { ...ua, Referer: 'https://hentaimama.io/' } }, 4500);
           if (!pRes.ok) return [];
           const pHtml = decodeBasicHtmlEntities(await pRes.text())
             .replace(/\\u0026/g, '&')
@@ -1381,11 +1410,8 @@ async function resolveWatchHentaiStreams(opts: {
     let bestUrl: string | null = null;
     let bestScore = 0;
 
-    for (const q of searchQueries.slice(0, 4)) {
-      const sRes = await fetch(`https://watchhentai.net/?s=${encodeURIComponent(q)}`, {
-        headers: ua,
-        signal: AbortSignal.timeout(4500)
-      });
+    for (const q of searchQueries.slice(0, 2)) {
+      const sRes = await fetchWithTimeout(`https://watchhentai.net/?s=${encodeURIComponent(q)}`, { headers: ua }, 4500);
       if (!sRes.ok) continue;
       const html = await sRes.text();
       const articles = Array.from(html.matchAll(/<article\b[\s\S]{0,1800}?<\/article>/gi), (m) => m[0]);
@@ -1420,7 +1446,7 @@ async function resolveWatchHentaiStreams(opts: {
 
     let videoPageUrl = bestUrl;
     if (bestUrl.includes('/series/')) {
-      const showRes = await fetch(bestUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+      const showRes = await fetchWithTimeout(bestUrl, { headers: ua }, 4500);
       if (!showRes.ok) return [];
       const showHtml = await showRes.text();
       const epLinks = Array.from(
@@ -1443,7 +1469,7 @@ async function resolveWatchHentaiStreams(opts: {
       }
     }
 
-    const vRes = await fetch(videoPageUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+    const vRes = await fetchWithTimeout(videoPageUrl, { headers: ua }, 4500);
     if (!vRes.ok) return [];
     const vHtml = await vRes.text();
 
@@ -1453,7 +1479,7 @@ async function resolveWatchHentaiStreams(opts: {
     const fallbackPost = vHtml.match(/data-post=["'](\d+)["']/i)?.[1];
     const players =
       optMatches.length > 0
-        ? optMatches.slice(0, 3).map((m) => ({ type: m[1], post: m[2], nume: m[3] }))
+        ? optMatches.slice(0, 2).map((m) => ({ type: m[1], post: m[2], nume: m[3] }))
         : fallbackPost
           ? [{ type: 'tv', post: fallbackPost, nume: '1' }]
           : [];
@@ -1465,16 +1491,19 @@ async function resolveWatchHentaiStreams(opts: {
 
     for (const p of players) {
       try {
-        const dpRes = await fetch('https://watchhentai.net/wp-admin/admin-ajax.php', {
-          method: 'POST',
-          headers: {
-            ...ua,
-            'Content-Type': 'application/x-www-form-urlencoded',
-            Referer: videoPageUrl
+        const dpRes = await fetchWithTimeout(
+          'https://watchhentai.net/wp-admin/admin-ajax.php',
+          {
+            method: 'POST',
+            headers: {
+              ...ua,
+              'Content-Type': 'application/x-www-form-urlencoded',
+              Referer: videoPageUrl
+            },
+            body: `action=doo_player_ajax&post=${encodeURIComponent(p.post)}&nume=${encodeURIComponent(p.nume)}&type=${encodeURIComponent(p.type)}`
           },
-          body: `action=doo_player_ajax&post=${encodeURIComponent(p.post)}&nume=${encodeURIComponent(p.nume)}&type=${encodeURIComponent(p.type)}`,
-          signal: AbortSignal.timeout(4500)
-        });
+          4500
+        );
         if (!dpRes.ok) continue;
         const dpJson = (await dpRes.json().catch(() => null)) as { embed_url?: string } | null;
         let embedUrl = (dpJson?.embed_url || '').replace(/\\\//g, '/').trim();
@@ -1498,10 +1527,11 @@ async function resolveWatchHentaiStreams(opts: {
             });
           }
         } else {
-          const embRes = await fetch(embedUrl, {
-            headers: { ...ua, Referer: 'https://watchhentai.net/' },
-            signal: AbortSignal.timeout(4500)
-          });
+          const embRes = await fetchWithTimeout(
+            embedUrl,
+            { headers: { ...ua, Referer: 'https://watchhentai.net/' } },
+            4500
+          );
           if (!embRes.ok) continue;
           const embHtml = decodeBasicHtmlEntities(await embRes.text()).replace(/\\\//g, '/');
           const rawVids = Array.from(
@@ -1558,11 +1588,8 @@ async function resolveHentaiGasmStreams(opts: {
     let bestEpUrl: string | null = null;
     let bestScore = 0;
 
-    for (const q of searchQueries.slice(0, 3)) {
-      const sRes = await fetch(`https://hentaigasm.com/?s=${encodeURIComponent(q)}`, {
-        headers: ua,
-        signal: AbortSignal.timeout(4500)
-      });
+    for (const q of searchQueries.slice(0, 2)) {
+      const sRes = await fetchWithTimeout(`https://hentaigasm.com/?s=${encodeURIComponent(q)}`, { headers: ua }, 4500);
       if (!sRes.ok) continue;
       const html = await sRes.text();
       const cards = Array.from(
@@ -1592,7 +1619,7 @@ async function resolveHentaiGasmStreams(opts: {
 
     if (!bestEpUrl || !isSafeExternalHttpsUrl(bestEpUrl)) return [];
 
-    const epRes = await fetch(bestEpUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+    const epRes = await fetchWithTimeout(bestEpUrl, { headers: ua }, 4500);
     if (!epRes.ok) return [];
     const epHtml = decodeBasicHtmlEntities(await epRes.text()).replace(/\\\//g, '/');
 
@@ -1650,10 +1677,7 @@ export async function discoverAdultEpisodeCount(
   try {
     // 1. Check HentaiMama TV show episodes
     for (const q of searchQueries.slice(0, 2)) {
-      const sRes = await fetch(`https://hentaimama.io/?s=${encodeURIComponent(q)}`, {
-        headers: ua,
-        signal: AbortSignal.timeout(3500)
-      });
+      const sRes = await fetchWithTimeout(`https://hentaimama.io/?s=${encodeURIComponent(q)}`, { headers: ua }, 3500);
       if (!sRes.ok) continue;
       const html = await sRes.text();
       const cards = Array.from(
@@ -1675,7 +1699,7 @@ export async function discoverAdultEpisodeCount(
         }
       }
       if (bestShow && isSafeExternalHttpsUrl(bestShow)) {
-        const showRes = await fetch(bestShow, { headers: ua, signal: AbortSignal.timeout(3500) });
+        const showRes = await fetchWithTimeout(bestShow, { headers: ua }, 3500);
         if (showRes.ok) {
           const showHtml = await showRes.text();
           const epLinks = new Set(
@@ -1700,10 +1724,7 @@ export async function discoverAdultEpisodeCount(
     // 2. Fallback to WatchHentai series page
     if (foundCount === 0) {
       for (const q of searchQueries.slice(0, 2)) {
-        const sRes = await fetch(`https://watchhentai.net/?s=${encodeURIComponent(q)}`, {
-          headers: ua,
-          signal: AbortSignal.timeout(3500)
-        });
+        const sRes = await fetchWithTimeout(`https://watchhentai.net/?s=${encodeURIComponent(q)}`, { headers: ua }, 3500);
         if (!sRes.ok) continue;
         const html = await sRes.text();
         const articles = Array.from(html.matchAll(/<article\b[\s\S]{0,1800}?<\/article>/gi), (m) => m[0]);
@@ -1730,7 +1751,7 @@ export async function discoverAdultEpisodeCount(
           }
         }
         if (bestShow && isSafeExternalHttpsUrl(bestShow)) {
-          const showRes = await fetch(bestShow, { headers: ua, signal: AbortSignal.timeout(3500) });
+          const showRes = await fetchWithTimeout(bestShow, { headers: ua }, 3500);
           if (showRes.ok) {
             const showHtml = await showRes.text();
             const epLinks = new Set(
@@ -1780,10 +1801,7 @@ async function resolveHentaiPlayStreams(opts: {
     let bestScore = 0;
 
     for (const q of searchQueries.slice(0, 2)) {
-      const res = await fetch(`https://hentaiplay.net/?s=${encodeURIComponent(q)}`, {
-        headers: ua,
-        signal: AbortSignal.timeout(4500)
-      });
+      const res = await fetchWithTimeout(`https://hentaiplay.net/?s=${encodeURIComponent(q)}`, { headers: ua }, 4500);
       if (!res.ok) continue;
       const html = await res.text();
       const anchors = Array.from(
@@ -1812,7 +1830,7 @@ async function resolveHentaiPlayStreams(opts: {
 
     if (!bestEpUrl || !isSafeExternalHttpsUrl(bestEpUrl)) return [];
 
-    const epRes = await fetch(bestEpUrl, { headers: ua, signal: AbortSignal.timeout(4500) });
+    const epRes = await fetchWithTimeout(bestEpUrl, { headers: ua }, 4500);
     if (!epRes.ok) return [];
     const epHtml = decodeBasicHtmlEntities(await epRes.text()).replace(/\\\//g, '/');
 
@@ -1858,11 +1876,8 @@ async function resolveAnimeWorldItDub(opts: {
 
   try {
     let bestShow: { path: string; score: number } | null = null;
-    for (const q of targetList.slice(0, 4)) {
-      const sRes = await fetch(`https://www.animeworld.so/search?keyword=${encodeURIComponent(q)}`, {
-        headers: ua,
-        signal: AbortSignal.timeout(4000)
-      });
+    for (const q of targetList.slice(0, 2)) {
+      const sRes = await fetchWithTimeout(`https://www.animeworld.so/search?keyword=${encodeURIComponent(q)}`, { headers: ua }, 4000);
       if (!sRes.ok) continue;
       const html = await sRes.text();
       const items = Array.from(
@@ -1884,7 +1899,7 @@ async function resolveAnimeWorldItDub(opts: {
     const showUrl = `https://www.animeworld.so${bestShow.path}`;
     if (!isSafeExternalHttpsUrl(showUrl)) return [];
 
-    const pageRes = await fetch(showUrl, { headers: ua, signal: AbortSignal.timeout(3500) });
+    const pageRes = await fetchWithTimeout(showUrl, { headers: ua }, 3500);
     if (!pageRes.ok) return [];
     const pageHtml = await pageRes.text();
 
@@ -1894,12 +1909,12 @@ async function resolveAnimeWorldItDub(opts: {
     const epHash = epTokenMatch?.[1] || epTokenMatch?.[2];
     if (!epHash) return [];
 
-    const playerRes = await fetch(
+    const playerRes = await fetchWithTimeout(
       `https://www.animeworld.so/api/episode/serverPlayerAnimeWorld?id=${encodeURIComponent(epHash)}`,
       {
-        headers: { ...ua, 'X-Requested-With': 'XMLHttpRequest', Referer: showUrl },
-        signal: AbortSignal.timeout(3800)
-      }
+        headers: { ...ua, 'X-Requested-With': 'XMLHttpRequest', Referer: showUrl }
+      },
+      3800
     );
     if (!playerRes.ok) return [];
     const playerHtml = await playerRes.text();
@@ -1957,9 +1972,15 @@ async function resolveExtraLangDubs(opts: {
 const gVidnest = globalThis as typeof globalThis & {
   __loftVidnestKey?: { value: string; expiresAt: number };
   __loftVidnestKeyPromise?: Promise<string | null>;
+  __loftVidnestEndpointCache?: Map<string, { data: Record<string, unknown> | null; explicitEmpty: boolean; expiresAt: number }>;
+  __loftVidnestEndpointInflight?: Map<string, Promise<{ data: Record<string, unknown> | null; explicitEmpty: boolean }>>;
 };
+const vidnestEndpointCache =
+  gVidnest.__loftVidnestEndpointCache ?? (gVidnest.__loftVidnestEndpointCache = new Map());
+const vidnestEndpointInflight =
+  gVidnest.__loftVidnestEndpointInflight ?? (gVidnest.__loftVidnestEndpointInflight = new Map());
 
-async function getVidnestTransportKey(): Promise<string | null> {
+export async function getVidnestTransportKey(): Promise<string | null> {
   if (process.env.VIDNEST_CIPHER_KEY) return process.env.VIDNEST_CIPHER_KEY.trim();
   const cached = gVidnest.__loftVidnestKey;
   if (cached && Date.now() < cached.expiresAt && cached.value) return cached.value;
@@ -1967,39 +1988,58 @@ async function getVidnestTransportKey(): Promise<string | null> {
 
   const task = (async () => {
     try {
-      const res = await fetch('https://vidnest.fun/anime/154587/1/sub', {
-        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-        signal: AbortSignal.timeout(3500)
-      });
+      const edgeKey = await edgeCacheGet<string>('vidnest-key-v2');
+      if (edgeKey) {
+        gVidnest.__loftVidnestKey = { value: edgeKey, expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
+        return edgeKey;
+      }
+
+      const res = await fetchWithTimeout(
+        'https://vidnest.fun/anime/154587/1/sub',
+        { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } },
+        3500
+      );
       if (!res.ok) return null;
       const html = await res.text();
-      const chunks = Array.from(
+      const rawChunks = Array.from(
         html.matchAll(/src=["']([^"']*\/_next\/static\/chunks\/[^"']+\.js)["']/g),
         (m) => (m[1].startsWith('http') ? m[1] : `https://vidnest.fun${m[1]}`)
       ).filter((u) => isSafeExternalHttpsUrl(u) !== null);
 
-      const candidates = chunks.slice(0, 14);
+      // Prioritize compact page/app chunks over large framework/webpack bundles to save Worker subrequests
+      const orderedChunks = [...rawChunks].sort((a, b) => {
+        const rank = (u: string) => {
+          if (/\/app\//i.test(u)) return 0;
+          if (/webpack|framework|main-|polyfills/i.test(u)) return 2;
+          return 1;
+        };
+        return rank(a) - rank(b);
+      });
+      const candidates = orderedChunks.slice(0, 14);
       if (!candidates.length) return null;
 
-      const controller = new AbortController();
-      const found = await Promise.any(
-        candidates.map(async (chunkUrl) => {
-          const cr = await fetch(chunkUrl, {
-            signal: AbortSignal.any([AbortSignal.timeout(3000), controller.signal])
-          });
-          if (!cr.ok) throw new Error('chunk HTTP error');
-          const ct = await cr.text();
-          const match = ct.match(/([A-Za-z0-9_-]{24,64})["'],i=["']https:\/\/promox\.vidnest\.fun["']/);
-          if (match?.[1]) {
-            controller.abort();
-            return match[1];
-          }
-          throw new Error('no match');
-        })
-      ).catch(() => null);
+      let found: string | null = null;
+      for (let i = 0; i < candidates.length && !found; i += 4) {
+        const batch = candidates.slice(i, i + 4);
+        const controller = new AbortController();
+        found = await Promise.any(
+          batch.map(async (chunkUrl) => {
+            const cr = await fetchWithTimeout(chunkUrl, {}, 3000, controller.signal);
+            if (!cr.ok) throw new Error('chunk HTTP error');
+            const ct = await cr.text();
+            const match = ct.match(/([A-Za-z0-9_-]{24,64})["'],i=["']https:\/\/promox\.vidnest\.fun["']/);
+            if (match?.[1]) {
+              controller.abort();
+              return match[1];
+            }
+            throw new Error('no match');
+          })
+        ).catch(() => null);
+      }
 
       if (found) {
         gVidnest.__loftVidnestKey = { value: found, expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
+        await edgeCachePut('vidnest-key-v2', found, 6 * 60 * 60);
       }
       return found;
     } catch {
@@ -2021,16 +2061,19 @@ async function decryptVidnestPayload(
     return payload as Record<string, unknown>;
   }
   try {
-    const crypto = await import('crypto');
-    const aesKey = crypto.createHash('sha256').update(`${payload.n}|${transportKey}`).digest();
-    const raw = Buffer.from(payload.d.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    const enc = new TextEncoder();
+    const hashBuf = await crypto.subtle.digest('SHA-256', enc.encode(`${payload.n}|${transportKey}`));
+    const aesKey = await crypto.subtle.importKey('raw', hashBuf, { name: 'AES-GCM' }, false, ['decrypt']);
+    const b64 = payload.d.replace(/-/g, '+').replace(/_/g, '/');
+    const padLen = (4 - (b64.length % 4)) % 4;
+    const binStr = atob(b64 + '='.repeat(padLen));
+    const raw = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) raw[i] = binStr.charCodeAt(i);
     if (raw.length < 28) return null;
     const iv = raw.subarray(0, 12);
-    const authTag = raw.subarray(raw.length - 16);
-    const cipherText = raw.subarray(12, raw.length - 16);
-    const decipher = crypto.createDecipheriv('aes-256-gcm', aesKey, iv);
-    decipher.setAuthTag(authTag);
-    const decrypted = Buffer.concat([decipher.update(cipherText), decipher.final()]).toString('utf8');
+    const body = raw.subarray(12); // Web Crypto expects ciphertext + 16-byte GCM auth tag concatenated
+    const decBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, body);
+    const decrypted = new TextDecoder().decode(decBuf);
     return JSON.parse(decrypted) as Record<string, unknown>;
   } catch {
     return null;
@@ -2064,13 +2107,16 @@ async function inspectM3u8MultiAudio(
   referer?: string
 ): Promise<{ audioLangs: string[]; hasEnAudio: boolean; hasJaAudio: boolean }> {
   try {
-    const res = await fetch(rawM3u8Url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        ...(referer ? { Referer: referer } : {})
+    const res = await fetchWithTimeout(
+      rawM3u8Url,
+      {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          ...(referer ? { Referer: referer } : {})
+        }
       },
-      signal: AbortSignal.timeout(2400)
-    });
+      2400
+    );
     if (!res.ok) return { audioLangs: [], hasEnAudio: false, hasJaAudio: false };
     const text = (await res.text()).slice(0, 8192);
     const lines = text.split(/\r?\n/);
@@ -2095,25 +2141,55 @@ async function fetchVidnestEndpoint(
   url: string,
   transportKey: string
 ): Promise<{ data: Record<string, unknown> | null; explicitEmpty: boolean }> {
-  try {
-    const crypto = await import('crypto');
-    const nonce = crypto.randomBytes(16).toString('base64url');
-    const res = await fetch(`${url}?_n=${encodeURIComponent(nonce)}`, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        Referer: 'https://vidnest.fun/',
-        Origin: 'https://vidnest.fun'
-      },
-      signal: AbortSignal.timeout(4500)
-    });
-    if (res.status === 404) return { data: null, explicitEmpty: true };
-    if (!res.ok) return { data: null, explicitEmpty: false };
-    const json = (await res.json()) as { v?: number; d?: string; n?: string };
-    const dec = await decryptVidnestPayload(json, transportKey);
-    return { data: dec, explicitEmpty: dec !== null };
-  } catch {
-    return { data: null, explicitEmpty: false };
+  const hit = vidnestEndpointCache.get(url);
+  if (hit && Date.now() < hit.expiresAt) {
+    return { data: hit.data, explicitEmpty: hit.explicitEmpty };
   }
+  const inflight = vidnestEndpointInflight.get(url);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<{ data: Record<string, unknown> | null; explicitEmpty: boolean }> => {
+    try {
+      const rand = new Uint8Array(16);
+      crypto.getRandomValues(rand);
+      let bin = '';
+      for (let i = 0; i < rand.length; i++) bin += String.fromCharCode(rand[i]);
+      const nonce = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const res = await fetchWithTimeout(
+        `${url}?_n=${encodeURIComponent(nonce)}`,
+        {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            Referer: 'https://vidnest.fun/',
+            Origin: 'https://vidnest.fun'
+          }
+        },
+        4500
+      );
+      if (res.status === 404) {
+        const out = { data: null, explicitEmpty: true };
+        capMap(vidnestEndpointCache, 120);
+        vidnestEndpointCache.set(url, { ...out, expiresAt: Date.now() + 90 * 1000 });
+        return out;
+      }
+      if (!res.ok) return { data: null, explicitEmpty: false };
+      const json = (await res.json()) as { v?: number; d?: string; n?: string };
+      const dec = await decryptVidnestPayload(json, transportKey);
+      const out = { data: dec, explicitEmpty: dec !== null };
+      if (dec !== null) {
+        capMap(vidnestEndpointCache, 120);
+        vidnestEndpointCache.set(url, { ...out, expiresAt: Date.now() + 90 * 1000 });
+      }
+      return out;
+    } catch {
+      return { data: null, explicitEmpty: false };
+    } finally {
+      vidnestEndpointInflight.delete(url);
+    }
+  })();
+
+  vidnestEndpointInflight.set(url, task);
+  return task;
 }
 
 async function resolveVidnestHls(opts: {
@@ -2146,11 +2222,6 @@ async function resolveVidnestHls(opts: {
       defaultRef: 'https://megaplay.buzz/'
     },
     {
-      provider: 'hianime',
-      url: `https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/${opts.audio}/hd-1`,
-      defaultRef: 'https://megaplay.buzz/'
-    },
-    {
       provider: 'animehub',
       url: `https://promox.vidnest.fun/animehub/${opts.anilistId}/${opts.ep}/${opts.audio}`,
       defaultRef: 'https://play2.echovideo.ru/',
@@ -2161,7 +2232,16 @@ async function resolveVidnestHls(opts: {
       url: `https://promox.vidnest.fun/aniwave_hls/${opts.anilistId}/${opts.ep}/${opts.audio}`,
       defaultRef: 'https://play.vhscdn.to/',
       subCompareUrl: `https://promox.vidnest.fun/aniwave_hls/${opts.anilistId}/${opts.ep}/sub`
-    }
+    },
+    ...(opts.audio === 'dub'
+      ? [
+          {
+            provider: 'hianime' as const,
+            url: `https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/${opts.audio}/hd-1`,
+            defaultRef: 'https://megaplay.buzz/'
+          }
+        ]
+      : [])
   ];
 
   const collectedSources: HlsSourceItem[] = [];
@@ -2267,7 +2347,7 @@ async function resolveVidnestHls(opts: {
             let hasMultiAudio = false;
             let detectedLangs: string[] = hintedIso && hintedIso !== 'ja' ? [hintedIso] : ['en'];
 
-            if (epDef.provider === 'hianime') {
+            if (epDef.provider === 'hianime' && idx === 0) {
               const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
               const dubOnlyLangs = meta.audioLangs.filter((l) => l !== 'ja');
               if (hianimeSubUrls && hianimeSubUrls.has(s.rawUrl)) {
@@ -2282,18 +2362,14 @@ async function resolveVidnestHls(opts: {
                   hasMultiAudio = meta.audioLangs.length > 1;
                 }
               }
+            } else if (epDef.provider === 'hianime') {
+              if (hianimeSubUrls && hianimeSubUrls.has(s.rawUrl)) return;
+              hasDubAudio = true;
             } else if (epDef.provider === 'animehub') {
               if (animehubSubUrls && animehubSubUrls.has(s.rawUrl)) {
                 return;
               }
               hasDubAudio = true;
-              if (idx === 0) {
-                const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
-                if (meta.audioLangs.length > 0) {
-                  detectedLangs = meta.audioLangs;
-                  hasMultiAudio = meta.audioLangs.length > 1;
-                }
-              }
             } else {
               hasDubAudio = !s.rawUrl.includes('shiora');
             }
@@ -2315,7 +2391,7 @@ async function resolveVidnestHls(opts: {
             const isCleanRaw = epDef.provider === 'hianime' || nonThumbTracks.length > 0;
             let detectedLangs: string[] = ['ja'];
             let hasMultiAudio = false;
-            if (epDef.provider === 'hianime' && idx < 3) {
+            if (epDef.provider === 'hianime' && idx === 0) {
               const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
               if (meta.audioLangs.length > 0) {
                 detectedLangs = meta.audioLangs;
@@ -2395,10 +2471,20 @@ export async function resolveHlsFromEndpoints(opts: {
   const inflight = hlsInflight.get(cacheKey);
   if (inflight) return inflight;
 
+  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v2:${cacheKey}`);
+  if (edgeHit && edgeHit.sources.length > 0) {
+    capMap(hlsCache, 220);
+    hlsCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 4 * 60 * 1000 });
+    return edgeHit;
+  }
+
   const task = resolveHlsFromEndpointsUncached(opts)
-    .then((result) => {
+    .then(async (result) => {
       capMap(hlsCache, 220);
-      hlsCache.set(cacheKey, { data: result, expiresAt: Date.now() + 4 * 60 * 1000 });
+      hlsCache.set(cacheKey, { data: result, expiresAt: Date.now() + (result.sources.length > 0 ? 4 : 1) * 60 * 1000 });
+      if (result.sources.length > 0) {
+        await edgeCachePut(`hls-v2:${cacheKey}`, result, 4 * 60);
+      }
       return result;
     })
     .finally(() => {
@@ -2437,10 +2523,11 @@ async function resolveHlsFromEndpointsUncached(opts: {
     const base = safeBase.origin + safeBase.pathname.replace(/\/+$/, '');
 
     try {
-      const searchRes = await fetch(`${base}/api/v2/hianime/search?q=${encodeURIComponent(opts.title)}`, {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(4500)
-      });
+      const searchRes = await fetchWithTimeout(
+        `${base}/api/v2/hianime/search?q=${encodeURIComponent(opts.title)}`,
+        { headers: { Accept: 'application/json' } },
+        4500
+      );
       if (!searchRes.ok) continue;
 
       const searchJson = (await searchRes.json()) as {
@@ -2449,10 +2536,11 @@ async function resolveHlsFromEndpointsUncached(opts: {
       const firstAnimeId = searchJson?.data?.animes?.[0]?.id;
       if (!firstAnimeId) continue;
 
-      const epsRes = await fetch(`${base}/api/v2/hianime/anime/${encodeURIComponent(firstAnimeId)}/episodes`, {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(4500)
-      });
+      const epsRes = await fetchWithTimeout(
+        `${base}/api/v2/hianime/anime/${encodeURIComponent(firstAnimeId)}/episodes`,
+        { headers: { Accept: 'application/json' } },
+        4500
+      );
       if (!epsRes.ok) continue;
 
       const epsJson = (await epsRes.json()) as {
@@ -2463,9 +2551,10 @@ async function resolveHlsFromEndpointsUncached(opts: {
         epsJson?.data?.episodes?.[opts.ep - 1];
       if (!matchedEp?.episodeId) continue;
 
-      const srcRes = await fetch(
+      const srcRes = await fetchWithTimeout(
         `${base}/api/v2/hianime/episode/sources?animeEpisodeId=${encodeURIComponent(matchedEp.episodeId)}&category=${opts.audio}`,
-        { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(5000) }
+        { headers: { Accept: 'application/json' } },
+        5000
       );
       if (!srcRes.ok) continue;
 
@@ -2683,28 +2772,31 @@ export async function probeAudioAvailability(opts: {
 
   if (!hasDub && opts.title?.trim()) {
     try {
-      const sRes = await fetch('https://api.allanime.day/api', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Referer: 'https://allanime.to',
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        },
-        body: JSON.stringify({
-          query: `query($search: SearchInput, $limit: Int, $translationType: VaildTranslationTypeEnumType) {
-            shows(search: $search, limit: $limit, page: 1, translationType: $translationType, countryOrigin: ALL) {
-              edges { _id name englishName availableEpisodesDetail }
+      const sRes = await fetchWithTimeout(
+        'https://api.allanime.day/api',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Referer: 'https://allanime.to',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          },
+          body: JSON.stringify({
+            query: `query($search: SearchInput, $limit: Int, $translationType: VaildTranslationTypeEnumType) {
+              shows(search: $search, limit: $limit, page: 1, translationType: $translationType, countryOrigin: ALL) {
+                edges { _id name englishName availableEpisodesDetail }
+              }
+            }`,
+            variables: {
+              search: { allowAdult: false, allowUnknown: false, query: opts.title.trim() },
+              limit: 10,
+              translationType: 'dub'
             }
-          }`,
-          variables: {
-            search: { allowAdult: false, allowUnknown: false, query: opts.title.trim() },
-            limit: 10,
-            translationType: 'dub'
-          }
-        }),
-        signal: AbortSignal.timeout(3000)
-      });
+          })
+        },
+        3000
+      );
       if (sRes.ok) {
         const sJson = (await sRes.json()) as {
           data?: {

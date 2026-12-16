@@ -4,8 +4,9 @@ import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CoverImage } from '@/components/cover-image';
+import { MangaDetailClientFallback } from '@/components/manga-detail-client-fallback';
 import { MangaReader } from '@/components/manga-reader';
-import { type MangaMedia, coverOf, getMangaDetail, serverAdultEnabled, titleOf } from '@/lib/anilist';
+import { type MangaMedia, coverOf, getMangaDetailStatus, serverAdultEnabled, titleOf } from '@/lib/anilist';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +28,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
   const { locale, id } = await params;
-  const manga = await getMangaDetail(Number(id));
+  const { manga } = await getMangaDetailStatus(Number(id));
   if (!manga) return { title: 'Manga not found — Anime Loft' };
   const title = titleOf(manga, locale);
   const desc = cleanDescription(manga.description).slice(0, 160);
@@ -55,11 +56,30 @@ export default async function MangaDetailPage({
   unstable_setRequestLocale(locale);
   const t = await getTranslations('manga');
   const numId = Number(id);
-  const manga = await getMangaDetail(numId);
+  const { manga, unavailable } = await getMangaDetailStatus(numId);
   const preferredLang = sp.lang || '';
   const initialChapterId = sp.ch || '';
+  const adultEnabled = await serverAdultEnabled();
 
   if (!manga) {
+    if (unavailable) {
+      return (
+        <>
+          <Header />
+          <main id="main" className="min-h-screen">
+            <MangaDetailClientFallback
+              mangaId={numId}
+              locale={locale}
+              adultEnabled={adultEnabled}
+              preferredLang={preferredLang}
+              initialChapterId={initialChapterId}
+            />
+          </main>
+          <Footer />
+        </>
+      );
+    }
+
     return (
       <>
         <Header />
@@ -84,7 +104,6 @@ export default async function MangaDetailPage({
 
   const title = titleOf(manga, locale);
   const cover = coverOf(manga);
-  const adultEnabled = await serverAdultEnabled();
   const hasBanner = Boolean(manga.bannerImage);
   const backdropArt = manga.bannerImage || cover;
   const score = manga.averageScore ? (manga.averageScore / 10).toFixed(1) : null;

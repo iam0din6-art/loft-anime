@@ -5,8 +5,9 @@ import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CoverImage } from '@/components/cover-image';
+import { PersonClientFallback } from '@/components/person-client-fallback';
 import { Link } from '@/i18n/navigation';
-import { coverOf, getStaffPerson, titleOf } from '@/lib/anilist';
+import { coverOf, getStaffPersonStatus, serverAdultEnabled, titleOf } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const person = await getStaffPerson(Number(id));
+  const { person } = await getStaffPersonStatus(Number(id));
   if (!person?.name?.full) return { title: 'Anime Loft' };
   return {
     title: `${person.name.full} — Anime Loft`,
@@ -44,8 +45,25 @@ export default async function PersonPage({
   const { locale, id } = await params;
   unstable_setRequestLocale(locale);
   const t = await getTranslations('people');
-  const person = await getStaffPerson(Number(id));
-  if (!person) notFound();
+  const numId = Number(id);
+  const [{ person, unavailable }, adultEnabled] = await Promise.all([
+    getStaffPersonStatus(numId),
+    serverAdultEnabled()
+  ]);
+  if (!person) {
+    if (unavailable) {
+      return (
+        <>
+          <Header />
+          <main id="main" className="min-h-screen">
+            <PersonClientFallback personId={numId} locale={locale} adultEnabled={adultEnabled} />
+          </main>
+          <Footer />
+        </>
+      );
+    }
+    notFound();
+  }
 
   const fullName = person.name?.full || `#${person.id}`;
   const nativeName = person.name?.native || null;

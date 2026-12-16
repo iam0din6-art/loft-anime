@@ -1,9 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CalendarPlus, Clock, Heart, Play, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CalendarDays, CalendarPlus, Clock, Heart, Play, RefreshCw, Sparkles } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import {
+  ANILIST_API,
+  SCHEDULE_QUERY,
+  coverOf,
+  titleOf,
+  type ScheduleEntry
+} from '@/lib/anilist-helpers';
 import { downloadIcsReminder } from '@/lib/ics';
 import { CoverImage } from './cover-image';
 import { ANILIST_STATUSES, useAuth } from './auth-provider';
@@ -38,14 +45,88 @@ function formatCountdown(targetSec: number, nowMs: number, airedLabel: string): 
   return h > 0 ? `${h}h ${m}m` : `${Math.max(1, m)}m`;
 }
 
-export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
+export function ScheduleView({
+  items: initialItems,
+  initialFailed = false
+}: {
+  items: SerializedScheduleItem[];
+  initialFailed?: boolean;
+}) {
   const locale = useLocale();
   const t = useTranslations('schedule');
   const tTabs = useTranslations('tabs');
+  const tb = useTranslations('browse');
   const { favs, continueMap, anilistLists, localStatuses } = useAuth();
+  const [items, setItems] = useState<SerializedScheduleItem[]>(initialItems);
+  const [loadingFallback, setLoadingFallback] = useState<boolean>(Boolean(initialFailed && initialItems.length === 0));
+  const [fallbackError, setFallbackError] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'aired'>('all');
   const [myListOnly, setMyListOnly] = useState(false);
+
+  const loadScheduleFallback = useCallback(async () => {
+    setLoadingFallback(true);
+    setFallbackError(false);
+    const allowAdult =
+      typeof document !== 'undefined' && document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
+    const nowSec = Math.floor(Date.now() / 1000);
+    const start = Math.floor(nowSec / 600) * 600 - 12 * 3600;
+    const end = start + 7 * 24 * 3600 + 12 * 3600;
+
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch(ANILIST_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ query: SCHEDULE_QUERY, variables: { start, end, page: 1 } })
+        }),
+        fetch(ANILIST_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ query: SCHEDULE_QUERY, variables: { start, end, page: 2 } })
+        })
+      ]);
+      if (!r1.ok && !r2.ok) {
+        setFallbackError(true);
+        setLoadingFallback(false);
+        return;
+      }
+      const j1 = r1.ok
+        ? ((await r1.json()) as { data?: { Page?: { airingSchedules?: (ScheduleEntry | null)[] } } })
+        : null;
+      const j2 = r2.ok
+        ? ((await r2.json()) as { data?: { Page?: { airingSchedules?: (ScheduleEntry | null)[] } } })
+        : null;
+      const combined = [
+        ...(j1?.data?.Page?.airingSchedules ?? []),
+        ...(j2?.data?.Page?.airingSchedules ?? [])
+      ].filter((item): item is ScheduleEntry => Boolean(item && item.media && (allowAdult || !item.media.isAdult)));
+
+      setItems(
+        combined.map((e) => ({
+          id: e.id,
+          mediaId: e.media.id,
+          title: titleOf(e.media, locale),
+          cover: coverOf(e.media),
+          episode: e.episode,
+          airingAt: e.airingAt,
+          format: e.media.format,
+          score: e.media.averageScore ? (e.media.averageScore / 10).toFixed(1) : null,
+          isAdult: e.media.isAdult
+        }))
+      );
+      setLoadingFallback(false);
+    } catch {
+      setFallbackError(true);
+      setLoadingFallback(false);
+    }
+  }, [locale]);
+
+  useEffect(() => {
+    if (initialFailed && initialItems.length === 0) {
+      void loadScheduleFallback();
+    }
+  }, [initialFailed, initialItems.length, loadScheduleFallback]);
 
   const myAnimeIds = useMemo(() => {
     const ids = new Set<number>();
@@ -252,7 +333,25 @@ export function ScheduleView({ items }: { items: SerializedScheduleItem[] }) {
         </div>
       </div>
 
-      {!activeItems.length ? (
+      {loadingFallback ? (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-32 animate-pulse rounded-2xl border border-line/15 bg-surface/60" />
+          ))}
+        </div>
+      ) : fallbackError && items.length === 0 ? (
+        <div className="rounded-2xl border border-line/15 bg-surface/60 py-16 text-center text-muted">
+          <p className="mb-4">{tb('failed')}</p>
+          <button
+            type="button"
+            onClick={() => void loadScheduleFallback()}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 font-semibold text-white"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            <span>{tb('retry')}</span>
+          </button>
+        </div>
+      ) : !activeItems.length ? (
         <div className="rounded-2xl border border-line/15 bg-surface/60 py-16 text-center text-muted">
           <CalendarDays className="mx-auto mb-3 h-8 w-8 text-accent-hi" aria-hidden="true" />
           <p>{myListOnly ? t('myListEmpty') : t('empty')}</p>

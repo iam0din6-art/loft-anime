@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clearAnimeApiCaches, resolveHlsFromEndpoints } from '@/lib/anime-api';
+import { fetchWithTimeout } from '@/lib/edge-cache';
 import { SITE_VERSION, getEnvMaintenanceSections } from '@/lib/site-status';
 
 export const dynamic = 'force-dynamic';
@@ -40,13 +41,15 @@ async function runTimed<T>(fn: () => Promise<T>): Promise<{ value?: T; latencyMs
 
 async function probeAniList(): Promise<ServiceProbe> {
   const res = await runTimed(async () => {
-    const r = await fetch('https://graphql.anilist.co', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query: 'query { Page(perPage: 1) { media(type: ANIME) { id } } }' }),
-      signal: AbortSignal.timeout(4000),
-      cache: 'no-store'
-    });
+    const r = await fetchWithTimeout(
+      'https://graphql.anilist.co',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query: 'query { Page(perPage: 1) { media(type: ANIME) { id } } }' })
+      },
+      4000
+    );
     if (!r.ok) return { ok: false, code: r.status };
     const j = (await r.json()) as { data?: { Page?: { media?: unknown[] } } };
     return { ok: Array.isArray(j.data?.Page?.media), code: r.status };
@@ -85,11 +88,11 @@ async function probeHls(): Promise<ServiceProbe> {
 
 async function probeSubtitles(): Promise<ServiceProbe> {
   const res = await runTimed(async () => {
-    const r = await fetch('https://opensubtitles-v3.strem.io/subtitles/series/tt21209876:1:1.json', {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(4000),
-      cache: 'no-store'
-    });
+    const r = await fetchWithTimeout(
+      'https://opensubtitles-v3.strem.io/subtitles/series/tt21209876:1:1.json',
+      { headers: { Accept: 'application/json' } },
+      4000
+    );
     if (!r.ok) return { ok: false, count: 0, code: r.status };
     const j = (await r.json()) as { subtitles?: unknown[] };
     const count = Array.isArray(j.subtitles) ? j.subtitles.length : 0;
@@ -108,11 +111,11 @@ async function probeSubtitles(): Promise<ServiceProbe> {
 
 async function probeManga(): Promise<ServiceProbe> {
   const res = await runTimed(async () => {
-    const r = await fetch('https://api.mangadex.org/manga?limit=1', {
-      headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft-Guardian/2.7' },
-      signal: AbortSignal.timeout(4000),
-      cache: 'no-store'
-    });
+    const r = await fetchWithTimeout(
+      'https://api.mangadex.org/manga?limit=1',
+      { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft-Guardian/2.7' } },
+      4000
+    );
     if (!r.ok) return { ok: false, code: r.status };
     const j = (await r.json()) as { data?: unknown[] };
     return { ok: Array.isArray(j.data), code: r.status };
@@ -130,11 +133,11 @@ async function probeManga(): Promise<ServiceProbe> {
 
 async function probeAniSkip(): Promise<ServiceProbe> {
   const res = await runTimed(async () => {
-    const r = await fetch('https://api.aniskip.com/v2/skip-times/52991/1?types=op&episodeLength=0', {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(4000),
-      cache: 'no-store'
-    });
+    const r = await fetchWithTimeout(
+      'https://api.aniskip.com/v2/skip-times/52991/1?types=op&episodeLength=0',
+      { headers: { Accept: 'application/json' } },
+      4000
+    );
     return { ok: r.ok || r.status === 404, code: r.status };
   });
   if (res.error || !res.value) {

@@ -3,8 +3,10 @@ import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { MangaCard } from '@/components/manga-card';
+import { MangaClientFallback } from '@/components/manga-client-fallback';
 import { MangaFilters, type MangaFilterState } from '@/components/manga-filters';
 import { getGenres, getMangaBrowse, sanitizeAdultTag, serverAdultEnabled } from '@/lib/anilist';
+import { ALL_ANILIST_GENRES } from '@/lib/anilist-helpers';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -108,20 +110,14 @@ export default async function MangaBrowsePage({
             )}
           </div>
 
-          <MangaFilters genres={genres} value={value} adultEnabled={adultEnabled} />
+          <MangaFilters
+            genres={genres.length ? genres : adultEnabled ? ALL_ANILIST_GENRES : ALL_ANILIST_GENRES.filter((g) => g !== 'Hentai')}
+            value={value}
+            adultEnabled={adultEnabled}
+          />
 
           {failed ? (
-            <div className="py-20 text-center text-muted">
-              <p className="mb-4">{tb('failed')}</p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link href={pageHref(page)} className="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-5 py-2.5 font-semibold text-white transition-colors hover:bg-accent-hi">
-                  {tb('retry')}
-                </Link>
-                <Link href="/manga" className="inline-flex min-h-[44px] items-center rounded-xl border border-line/20 bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card">
-                  {tb('reset')}
-                </Link>
-              </div>
-            </div>
+            <MangaClientFallback page={page} filter={value} adultEnabled={adultEnabled} />
           ) : result.media.length ? (
             <>
               <div className="card-grid mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">

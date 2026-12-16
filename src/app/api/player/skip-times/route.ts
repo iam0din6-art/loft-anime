@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { edgeCacheGet, edgeCachePut, fetchWithTimeout } from '@/lib/edge-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,14 +28,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ intervals: hit.intervals });
   }
 
+  const edgeHit = await edgeCacheGet<SkipInterval[]>(`skip-v2:${key}`);
+  if (edgeHit) {
+    skipCache.set(key, { intervals: edgeHit, expiresAt: Date.now() + 60 * 60 * 1000 });
+    return NextResponse.json({ intervals: edgeHit });
+  }
+
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://api.aniskip.com/v2/skip-times/${malId}/${ep}?types=op&types=ed&episodeLength=0`,
-      {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(3000)
-      }
+      { headers: { Accept: 'application/json' } },
+      3000
     );
 
     const intervals: SkipInterval[] = [];
@@ -65,6 +69,7 @@ export async function GET(req: NextRequest) {
       if (first) skipCache.delete(first);
     }
     skipCache.set(key, { intervals, expiresAt: Date.now() + 60 * 60 * 1000 });
+    await edgeCachePut(`skip-v2:${key}`, intervals, 60 * 60);
     return NextResponse.json({ intervals });
   } catch {
     return NextResponse.json({ intervals: [] });

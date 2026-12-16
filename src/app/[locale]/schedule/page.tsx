@@ -3,7 +3,7 @@ import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { ScheduleView, SerializedScheduleItem } from '@/components/schedule-view';
-import { coverOf, getWeeklySchedule, titleOf } from '@/lib/anilist';
+import { coverOf, getWeeklyScheduleWithStatus, titleOf } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ local
   const { locale } = await params;
   unstable_setRequestLocale(locale);
   const t = await getTranslations('schedule');
-  const entries = await getWeeklySchedule();
+  const { entries, unavailable } = await getWeeklyScheduleWithStatus();
 
   const items: SerializedScheduleItem[] = entries.map((e) => ({
     id: e.id,
@@ -37,7 +37,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ local
             </h1>
             <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
           </div>
-          <ScheduleView items={items} />
+          <ScheduleView items={items} initialFailed={unavailable} />
         </div>
       </main>
       <Footer />

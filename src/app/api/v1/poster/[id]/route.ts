@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { queryAniList, serverAdultEnabled } from '@/lib/anilist';
 import { fetchAniZipRaw, isSafeExternalHttpsUrl } from '@/lib/anime-api';
+import { fetchWithTimeout } from '@/lib/edge-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -117,19 +118,15 @@ async function resolveMangaPosterBundle(anilistId: number, allowAdult: boolean):
     const [kitsuResult, mdResult] = await Promise.allSettled([
       isAdult
         ? Promise.resolve(null)
-        : fetch(
+        : fetchWithTimeout(
             `https://kitsu.io/api/edge/manga?filter[text]=${encodeURIComponent(searchTitle.slice(0, 72))}&page[limit]=3`,
-            {
-              headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/1.0' },
-              signal: AbortSignal.timeout(3500)
-            }
+            { headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/1.0' } },
+            3500
           ).then((r) => (r.ok ? r.json() : null)),
-      fetch(
+      fetchWithTimeout(
         `https://api.mangadex.org/manga?title=${encodeURIComponent(searchTitle.slice(0, 80))}&includes[]=cover_art&limit=5`,
-        {
-          headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/1.0' },
-          signal: AbortSignal.timeout(3500)
-        }
+        { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/1.0' } },
+        3500
       ).then((r) => (r.ok ? r.json() : null))
     ]);
 
@@ -282,10 +279,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               : `https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(
                   (searchTitle || '').slice(0, 72)
                 )}&page[limit]=3`;
-          const kr = await fetch(kitsuUrl, {
-            headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/1.0' },
-            signal: AbortSignal.timeout(3500)
-          });
+          const kr = await fetchWithTimeout(
+            kitsuUrl,
+            { headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/1.0' } },
+            3500
+          );
           if (kr.ok) {
             const kj = (await kr.json()) as {
               data?: { attributes?: KitsuAttr } | Array<{ attributes?: KitsuAttr }>;

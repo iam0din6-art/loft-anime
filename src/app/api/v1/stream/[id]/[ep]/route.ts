@@ -9,6 +9,7 @@ import {
   resolveSkipIntervals,
   resolveSubtitlesForEpisode
 } from '@/lib/anime-api';
+import { edgeCacheGet, edgeCachePut } from '@/lib/edge-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,6 +89,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const cached = routeCache.get(cacheKey);
     if (cached && Date.now() < cached.expiresAt) {
       return NextResponse.json(cached.data, {
+        headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' }
+      });
+    }
+    const edgeHit = await edgeCacheGet<StreamResponsePayload>(`stream-v2:${cacheKey}`);
+    if (edgeHit && (edgeHit.hls.rawSources.length > 0 || edgeHit.hls.dubSources.length > 0)) {
+      routeCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 90 * 1000 });
+      return NextResponse.json(edgeHit, {
         headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' }
       });
     }
@@ -246,7 +254,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         const first = routeCache.keys().next().value;
         if (first) routeCache.delete(first);
       }
-      routeCache.set(cacheKey, { data: payload, expiresAt: Date.now() + 90 * 1000 });
+      if (payload.hls.rawSources.length > 0 || payload.hls.dubSources.length > 0) {
+        routeCache.set(cacheKey, { data: payload, expiresAt: Date.now() + 90 * 1000 });
+        await edgeCachePut(`stream-v2:${cacheKey}`, payload, 90);
+      }
       return payload;
     })().finally(() => {
       routeInflight.delete(cacheKey);

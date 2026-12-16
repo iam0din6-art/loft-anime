@@ -177,7 +177,6 @@ async function fetchUpstreamWithRetry(targetUrl: string, headers: Record<string,
       const res = await fetch(targetUrl, {
         headers,
         redirect: 'follow',
-        cache: 'no-store',
         signal: connectCtrl.signal
       });
       if (res.status >= 500 && attempt === 0) {

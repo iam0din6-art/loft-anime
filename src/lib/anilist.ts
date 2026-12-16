@@ -1,25 +1,39 @@
 import { cookies } from 'next/headers';
 import { fetchAniZipRaw } from './anime-api';
+import { edgeCacheGet, edgeCachePut, fetchWithTimeout } from './edge-cache';
 import {
   ALL_ANILIST_GENRES,
   ANILIST_API,
   DETAIL_QUERY,
   HOME_QUERY,
+  MANGA_DETAIL_QUERY,
   MANGA_FIELDS,
   MEDIA_FIELDS,
+  SCHEDULE_QUERY,
+  SEARCH_ANIME_QUERY,
+  STAFF_PERSON_QUERY,
   coverOf,
   currentSeason,
   currentUtcDayKey,
   extractOfficialDubLangs,
+  filterMangaDetailAdult,
+  filterStaffAdult,
   getDailySpotlight,
   titleOf,
   type CharacterEdge,
   type HomeData,
+  type MangaDetail,
   type MangaMedia,
+  type MangaRelationEdge,
+  type MangaStaffEdge,
   type Media,
   type MediaDetail,
   type MediaRelationEdge,
+  type ScheduleEntry,
+  type StaffCharacterEdge,
   type StaffEdge,
+  type StaffMediaEdge,
+  type StaffPerson,
   type StreamingEpisodeInfo,
   type VoiceActorPerson
 } from './anilist-helpers';
@@ -32,11 +46,18 @@ export {
   titleOf,
   type CharacterEdge,
   type HomeData,
+  type MangaDetail,
   type MangaMedia,
+  type MangaRelationEdge,
+  type MangaStaffEdge,
   type Media,
   type MediaDetail,
   type MediaRelationEdge,
+  type ScheduleEntry,
+  type StaffCharacterEdge,
   type StaffEdge,
+  type StaffMediaEdge,
+  type StaffPerson,
   type StreamingEpisodeInfo,
   type VoiceActorPerson
 };
@@ -92,45 +113,6 @@ const g = globalThis as typeof globalThis & {
 const memCache = g.__loftAniCache ?? (g.__loftAniCache = new Map<string, CacheBox<unknown>>());
 const inflightQueries = g.__loftAniInflight ?? (g.__loftAniInflight = new Map<string, Promise<unknown>>());
 
-function getEdgeCacheStorage(): Cache | null {
-  try {
-    const cfCaches = (globalThis as unknown as { caches?: { default?: Cache } }).caches;
-    return cfCaches?.default ?? null;
-  } catch {
-    return null;
-  }
-}
-
-async function edgeCacheGet<T>(key: string): Promise<T | null> {
-  const cache = getEdgeCacheStorage();
-  if (!cache) return null;
-  try {
-    const req = new Request(`https://cache.animeloft.internal/${encodeURIComponent(key)}`, { method: 'GET' });
-    const matched = await cache.match(req);
-    if (!matched) return null;
-    return (await matched.json()) as T;
-  } catch {
-    return null;
-  }
-}
-
-async function edgeCachePut<T>(key: string, data: T, ttlSeconds: number): Promise<void> {
-  const cache = getEdgeCacheStorage();
-  if (!cache || ttlSeconds <= 0) return;
-  try {
-    const req = new Request(`https://cache.animeloft.internal/${encodeURIComponent(key)}`, { method: 'GET' });
-    const res = new Response(JSON.stringify(data), {
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': `public, max-age=${Math.max(30, Math.floor(ttlSeconds))}`
-      }
-    });
-    await cache.put(req, res);
-  } catch {
-    // Ignore edge cache write errors in non-Worker environments
-  }
-}
-
 function getCached<T>(key: string): { hit: T | null; fresh: boolean } {
   const box = memCache.get(key) as CacheBox<T> | undefined;
   if (!box) return { hit: null, fresh: false };
@@ -143,16 +125,6 @@ function setCached<T>(key: string, data: T, ttlMs: number) {
     if (firstKey) memCache.delete(firstKey);
   }
   memCache.set(key, { data, expiresAt: Date.now() + ttlMs });
-}
-
-async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: ctrl.signal });
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 export async function queryAniList<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
@@ -535,6 +507,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         total: d.Studio?.media?.pageInfo?.total ?? filtered.length
       };
       setCached(cacheKey, result, 10 * 60 * 1000);
+      await edgeCachePut(cacheKey, result, 10 * 60);
       return result;
     } catch (err) {
       if (hit) return hit;
@@ -573,6 +546,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         total: filtered.length
       };
       setCached(cacheKey, result, 10 * 60 * 1000);
+      await edgeCachePut(cacheKey, result, 10 * 60);
       return result;
     } catch (err) {
       if (hit) return hit;
@@ -586,36 +560,38 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
       const aaPage = Math.max(1, vars.page ?? 1);
       const aaSort =
         vars.sort === 'SCORE_DESC' || vars.sort === 'TRENDING_DESC' ? 'Top' : 'Popular';
-      const aaRes = await fetch('https://api.allanime.day/api', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Referer: 'https://allanime.to',
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        },
-        body: JSON.stringify({
-          query: `query($search: SearchInput, $limit: Int, $page: Int, $translationType: VaildTranslationTypeEnumType) {
-            shows(search: $search, limit: $limit, page: $page, translationType: $translationType, countryOrigin: ALL) {
-              edges { aniListId availableEpisodes }
+      const aaRes = await fetchWithTimeout(
+        'https://api.allanime.day/api',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Referer: 'https://allanime.to',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          },
+          body: JSON.stringify({
+            query: `query($search: SearchInput, $limit: Int, $page: Int, $translationType: VaildTranslationTypeEnumType) {
+              shows(search: $search, limit: $limit, page: $page, translationType: $translationType, countryOrigin: ALL) {
+                edges { aniListId availableEpisodes }
+              }
+            }`,
+            variables: {
+              search: {
+                allowAdult: allowAdult && Boolean(vars.adultOnly),
+                allowUnknown: false,
+                sortBy: aaSort,
+                ...(vars.year ? { year: vars.year } : {}),
+                ...(vars.genre ? { genres: [vars.genre] } : {})
+              },
+              limit: 42,
+              page: aaPage,
+              translationType: vars.audio
             }
-          }`,
-          variables: {
-            search: {
-              allowAdult: allowAdult && Boolean(vars.adultOnly),
-              allowUnknown: false,
-              sortBy: aaSort,
-              ...(vars.year ? { year: vars.year } : {}),
-              ...(vars.genre ? { genres: [vars.genre] } : {})
-            },
-            limit: 42,
-            page: aaPage,
-            translationType: vars.audio
-          }
-        }),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(4500)
-      });
+          })
+        },
+        4500
+      );
 
       if (aaRes.ok) {
         const aaJson = (await aaRes.json()) as {
@@ -741,12 +717,6 @@ export async function getGenres(): Promise<string[]> {
 
 /* --------------------------------- Search --------------------------------- */
 
-const SEARCH_QUERY = `query($q: String) {
-  Page(perPage: 40) {
-    media(type: ANIME, search: $q, sort: SEARCH_MATCH, __ADULT__) { ${MEDIA_FIELDS} }
-  }
-}`;
-
 export async function getSearch(q: string): Promise<Media[]> {
   const trimmed = q.trim();
   if (!trimmed) return [];
@@ -756,13 +726,20 @@ export async function getSearch(q: string): Promise<Media[]> {
   const { hit, fresh } = getCached<Media[]>(cacheKey);
   if (hit && fresh) return hit;
 
+  const edgeHit = await edgeCacheGet<Media[]>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 3 * 60 * 1000);
+    return edgeHit;
+  }
+
   try {
     const d = await queryAniList<{ Page: { media: Media[] } }>(
-      SEARCH_QUERY.replace(/__ADULT__/g, clause),
+      SEARCH_ANIME_QUERY.replace(/__ADULT__/g, clause),
       { q: trimmed }
     );
     const list = d.Page.media ?? [];
-    setCached(cacheKey, list, 60 * 1000);
+    setCached(cacheKey, list, 3 * 60 * 1000);
+    await edgeCachePut(cacheKey, list, 3 * 60);
     return list;
   } catch (err) {
     if (hit) return hit;
@@ -806,27 +783,7 @@ export async function getMedia(id: number): Promise<MediaDetail | null> {
 
 /* ----------------------------- Weekly Schedule ----------------------------- */
 
-export interface ScheduleEntry {
-  id: number;
-  episode: number;
-  airingAt: number;
-  media: Media;
-}
-
-const SCHEDULE_QUERY = `query($start: Int, $end: Int, $page: Int) {
-  Page(page: $page, perPage: 50) {
-    airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
-      id
-      episode
-      airingAt
-      media {
-        ${MEDIA_FIELDS}
-      }
-    }
-  }
-}`;
-
-export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
+export async function getWeeklyScheduleWithStatus(): Promise<{ entries: ScheduleEntry[]; unavailable: boolean }> {
   const allowAdult = (await adultVar()) !== false;
   const nowSec = Math.floor(Date.now() / 1000);
   // Align window to 10-minute bucket so cache hits consistently
@@ -834,12 +791,12 @@ export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
   const end = start + 7 * 24 * 3600 + 12 * 3600;
   const cacheKey = `schedule:${allowAdult ? 'nsfw' : 'sfw'}:${Math.floor(nowSec / 600)}`;
   const { hit, fresh } = getCached<ScheduleEntry[]>(cacheKey);
-  if (hit && fresh) return hit;
+  if (hit && fresh) return { entries: hit, unavailable: false };
 
   const edgeHit = await edgeCacheGet<ScheduleEntry[]>(cacheKey);
   if (edgeHit) {
     setCached(cacheKey, edgeHit, 10 * 60 * 1000);
-    return edgeHit;
+    return { entries: edgeHit, unavailable: false };
   }
 
   try {
@@ -853,10 +810,16 @@ export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
     );
     setCached(cacheKey, combined, 10 * 60 * 1000);
     await edgeCachePut(cacheKey, combined, 10 * 60);
-    return combined;
+    return { entries: combined, unavailable: false };
   } catch {
-    return hit ?? [];
+    if (hit) return { entries: hit, unavailable: false };
+    return { entries: [], unavailable: true };
   }
+}
+
+export async function getWeeklySchedule(): Promise<ScheduleEntry[]> {
+  const res = await getWeeklyScheduleWithStatus();
+  return res.entries;
 }
 
 /* ----------------------------- Manga & Manhwa ----------------------------- */
@@ -950,11 +913,11 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
       else if (cleanSort === 'START_DATE_DESC') mdParams.set('order[year]', 'desc');
       else mdParams.set('order[followedCount]', 'desc');
 
-      const mdRes = await fetch(`https://api.mangadex.org/manga?${mdParams.toString()}`, {
-        headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/1.0' },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(5500)
-      });
+      const mdRes = await fetchWithTimeout(
+        `https://api.mangadex.org/manga?${mdParams.toString()}`,
+        { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/1.0' } },
+        5500
+      );
 
       if (mdRes.ok) {
         const mdJson = (await mdRes.json()) as {
@@ -1056,227 +1019,74 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   }
 }
 
-export interface MangaStaffEdge {
-  role: string | null;
-  node: {
-    id: number;
-    name: { full: string | null } | null;
-    image?: { large?: string | null; medium?: string | null } | null;
-    staffMedia?: { nodes?: (MangaMedia | null)[] | null } | null;
-  } | null;
-}
-
-export interface MangaRelationEdge {
-  relationType: string | null;
-  node: (MangaMedia & { type?: 'ANIME' | 'MANGA' | null }) | null;
-}
-
-export interface MangaDetail extends MangaMedia {
-  staff?: { edges?: (MangaStaffEdge | null)[] | null } | null;
-  relations?: { edges?: (MangaRelationEdge | null)[] | null } | null;
-  recommendations?: { nodes: { mediaRecommendation: MangaMedia | null }[] } | null;
-}
-
-export async function getMangaDetail(id: number): Promise<MangaDetail | null> {
-  if (!Number.isInteger(id) || id <= 0) return null;
+export async function getMangaDetailStatus(id: number): Promise<{ manga: MangaDetail | null; unavailable: boolean }> {
+  if (!Number.isInteger(id) || id <= 0) return { manga: null, unavailable: false };
   const allowAdult = await serverAdultEnabled();
   const cacheKey = `manga-detail-v2:${id}`;
   const { hit, fresh } = getCached<MangaDetail | null>(cacheKey);
   if (hit && fresh) {
-    if (hit.isAdult && !allowAdult) return null;
-    return filterMangaDetailAdult(hit, allowAdult);
+    if (hit.isAdult && !allowAdult) return { manga: null, unavailable: false };
+    return { manga: filterMangaDetailAdult(hit, allowAdult), unavailable: false };
+  }
+
+  const edgeHit = await edgeCacheGet<MangaDetail | null>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 15 * 60 * 1000);
+    if (edgeHit.isAdult && !allowAdult) return { manga: null, unavailable: false };
+    return { manga: filterMangaDetailAdult(edgeHit, allowAdult), unavailable: false };
   }
 
   try {
-    const d = await queryAniList<{ Media: MangaDetail | null }>(
-      `query($id: Int) {
-        Media(id: $id, type: MANGA) {
-          ${MANGA_FIELDS}
-          description(asHtml: false)
-          staff(sort: [RELEVANCE, ID], perPage: 6) {
-            edges {
-              role
-              node {
-                id
-                name { full }
-                image { large medium }
-                staffMedia(type: MANGA, sort: [POPULARITY_DESC], perPage: 10) {
-                  nodes { ${MANGA_FIELDS} }
-                }
-              }
-            }
-          }
-          relations {
-            edges {
-              relationType(version: 2)
-              node {
-                ${MANGA_FIELDS}
-                type
-              }
-            }
-          }
-          recommendations(perPage: 10, sort: RATING_DESC) {
-            nodes {
-              mediaRecommendation { ${MANGA_FIELDS} }
-            }
-          }
-        }
-      }`,
-      { id }
-    );
+    const d = await queryAniList<{ Media: MangaDetail | null }>(MANGA_DETAIL_QUERY, { id });
     const m = d.Media ?? null;
-    if (m) setCached(cacheKey, m, 15 * 60 * 1000);
-    if (m?.isAdult && !allowAdult) return null;
-    return m ? filterMangaDetailAdult(m, allowAdult) : null;
+    if (m) {
+      setCached(cacheKey, m, 15 * 60 * 1000);
+      await edgeCachePut(cacheKey, m, 15 * 60);
+    }
+    if (m?.isAdult && !allowAdult) return { manga: null, unavailable: false };
+    return { manga: m ? filterMangaDetailAdult(m, allowAdult) : null, unavailable: false };
   } catch {
-    return hit && (allowAdult || !hit.isAdult) ? filterMangaDetailAdult(hit, allowAdult) : null;
+    if (hit) {
+      if (hit.isAdult && !allowAdult) return { manga: null, unavailable: false };
+      return { manga: filterMangaDetailAdult(hit, allowAdult), unavailable: false };
+    }
+    return { manga: null, unavailable: true };
   }
 }
 
-function filterMangaDetailAdult(detail: MangaDetail, allowAdult: boolean): MangaDetail {
-  if (allowAdult) return detail;
-  return {
-    ...detail,
-    staff: detail.staff?.edges
-      ? {
-          edges: detail.staff.edges.map((edge) =>
-            edge?.node?.staffMedia?.nodes
-              ? {
-                  ...edge,
-                  node: {
-                    ...edge.node,
-                    staffMedia: {
-                      nodes: edge.node.staffMedia.nodes.filter((w) => w && !w.isAdult)
-                    }
-                  }
-                }
-              : edge
-          )
-        }
-      : detail.staff,
-    relations: detail.relations?.edges
-      ? {
-          edges: detail.relations.edges.filter((edge) => edge?.node && !edge.node.isAdult)
-        }
-      : detail.relations,
-    recommendations: detail.recommendations?.nodes
-      ? {
-          nodes: detail.recommendations.nodes.filter(
-            (n) => n?.mediaRecommendation && !n.mediaRecommendation.isAdult
-          )
-        }
-      : detail.recommendations
-  };
+export async function getMangaDetail(id: number): Promise<MangaDetail | null> {
+  const res = await getMangaDetailStatus(id);
+  return res.manga;
 }
 
-export interface StaffCharacterEdge {
-  role: string | null;
-  node: {
-    id: number;
-    name: { full: string | null; native?: string | null } | null;
-    image?: { large?: string | null; medium?: string | null } | null;
-  } | null;
-  media?: (Media | null)[] | null;
-}
-
-export interface StaffMediaEdge {
-  staffRole: string | null;
-  node: (Media & { type?: 'ANIME' | 'MANGA' | null }) | null;
-}
-
-export interface StaffPerson {
-  id: number;
-  name: { full: string | null; native?: string | null; alternative?: (string | null)[] | null } | null;
-  image?: { large?: string | null; medium?: string | null } | null;
-  description?: string | null;
-  primaryOccupations?: (string | null)[] | null;
-  gender?: string | null;
-  age?: number | null;
-  homeTown?: string | null;
-  favourites?: number | null;
-  yearsActive?: (number | null)[] | null;
-  characters?: { edges?: (StaffCharacterEdge | null)[] | null } | null;
-  staffMedia?: { edges?: (StaffMediaEdge | null)[] | null } | null;
-}
-
-type FilteredCharacterEdge = Omit<StaffCharacterEdge, 'media'> & {
-  media: (Media | null)[];
-};
-
-function filterStaffAdult(staff: StaffPerson, allowAdult: boolean): StaffPerson {
-  if (allowAdult) return staff;
-  return {
-    ...staff,
-    characters: staff.characters?.edges
-      ? {
-          edges: staff.characters.edges
-            .map((edge): FilteredCharacterEdge | null => {
-              if (!edge) return null;
-              const safeMedia = (edge.media || []).filter((m) => m && !m.isAdult);
-              if ((edge.media?.length || 0) > 0 && safeMedia.length === 0) return null;
-              return { ...edge, media: safeMedia };
-            })
-            .filter((e): e is FilteredCharacterEdge => e !== null)
-        }
-      : staff.characters,
-    staffMedia: staff.staffMedia?.edges
-      ? {
-          edges: staff.staffMedia.edges.filter((edge) => edge?.node && !edge.node.isAdult)
-        }
-      : staff.staffMedia
-  };
-}
-export async function getStaffPerson(id: number): Promise<StaffPerson | null> {
-  if (!Number.isInteger(id) || id <= 0) return null;
+export async function getStaffPersonStatus(id: number): Promise<{ person: StaffPerson | null; unavailable: boolean }> {
+  if (!Number.isInteger(id) || id <= 0) return { person: null, unavailable: false };
   const allowAdult = await serverAdultEnabled();
   const cacheKey = `staff-v1:${id}`;
   const { hit, fresh } = getCached<StaffPerson | null>(cacheKey);
-  if (hit && fresh) return filterStaffAdult(hit, allowAdult);
+  if (hit && fresh) return { person: filterStaffAdult(hit, allowAdult), unavailable: false };
+
+  const edgeHit = await edgeCacheGet<StaffPerson | null>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 15 * 60 * 1000);
+    return { person: filterStaffAdult(edgeHit, allowAdult), unavailable: false };
+  }
 
   try {
-    const d = await queryAniList<{ Staff: StaffPerson | null }>(
-      `query($id: Int) {
-        Staff(id: $id) {
-          id
-          name { full native alternative }
-          image { large medium }
-          description(asHtml: false)
-          primaryOccupations
-          gender
-          age
-          homeTown
-          favourites
-          yearsActive
-          characters(sort: [FAVOURITES_DESC, ROLE], perPage: 24) {
-            edges {
-              role
-              node {
-                id
-                name { full native }
-                image { large medium }
-              }
-              media {
-                ${MEDIA_FIELDS}
-              }
-            }
-          }
-          staffMedia(sort: [POPULARITY_DESC], perPage: 24) {
-            edges {
-              staffRole
-              node {
-                ${MEDIA_FIELDS}
-                type
-              }
-            }
-          }
-        }
-      }`,
-      { id }
-    );
+    const d = await queryAniList<{ Staff: StaffPerson | null }>(STAFF_PERSON_QUERY, { id });
     const s = d.Staff ?? null;
-    if (s) setCached(cacheKey, s, 15 * 60 * 1000);
-    return s ? filterStaffAdult(s, allowAdult) : null;
+    if (s) {
+      setCached(cacheKey, s, 15 * 60 * 1000);
+      await edgeCachePut(cacheKey, s, 15 * 60);
+    }
+    return { person: s ? filterStaffAdult(s, allowAdult) : null, unavailable: false };
   } catch {
-    return hit ? filterStaffAdult(hit, allowAdult) : null;
+    if (hit) return { person: filterStaffAdult(hit, allowAdult), unavailable: false };
+    return { person: null, unavailable: true };
   }
+}
+
+export async function getStaffPerson(id: number): Promise<StaffPerson | null> {
+  const res = await getStaffPersonStatus(id);
+  return res.person;
 }

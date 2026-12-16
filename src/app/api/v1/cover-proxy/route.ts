@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isSafeExternalHttpsUrl } from '@/lib/anime-api';
+import { fetchWithTimeout } from '@/lib/edge-cache';
 
 export const dynamic = 'force-dynamic';
-export const fetchCache = 'force-no-store';
 
 const MAX_BYTES = 12 * 1024 * 1024;
 
@@ -58,15 +58,17 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const upstream = await fetch(parsed.toString(), {
-      method: 'GET',
-      cache: 'force-cache',
-      redirect: 'follow',
-      signal: AbortSignal.timeout(10000),
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; AnimeLoft/2.0)'
-      }
-    });
+    const upstream = await fetchWithTimeout(
+      parsed.toString(),
+      {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; AnimeLoft/2.0)'
+        }
+      },
+      10000
+    );
 
     if (!upstream.ok) {
       return NextResponse.json({ error: `Upstream ${upstream.status}` }, { status: 502 });

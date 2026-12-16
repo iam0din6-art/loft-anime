@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchWithTimeout } from '@/lib/edge-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,10 +49,11 @@ export async function GET(req: NextRequest) {
 
   try {
     // Support standard aniwatch-api v2 endpoints
-    const searchRes = await fetch(`${base}/api/v2/hianime/search?q=${encodeURIComponent(title)}`, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(4500)
-    });
+    const searchRes = await fetchWithTimeout(
+      `${base}/api/v2/hianime/search?q=${encodeURIComponent(title)}`,
+      { headers: { Accept: 'application/json' } },
+      4500
+    );
     if (!searchRes.ok) {
       return NextResponse.json({ configured: true, sources: [], tracks: [] });
     }
@@ -64,10 +66,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ configured: true, sources: [], tracks: [] });
     }
 
-    const epsRes = await fetch(`${base}/api/v2/hianime/anime/${encodeURIComponent(firstAnimeId)}/episodes`, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(4500)
-    });
+    const epsRes = await fetchWithTimeout(
+      `${base}/api/v2/hianime/anime/${encodeURIComponent(firstAnimeId)}/episodes`,
+      { headers: { Accept: 'application/json' } },
+      4500
+    );
     if (!epsRes.ok) {
       return NextResponse.json({ configured: true, sources: [], tracks: [] });
     }
@@ -82,12 +85,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ configured: true, sources: [], tracks: [] });
     }
 
-    const srcRes = await fetch(
+    const srcRes = await fetchWithTimeout(
       `${base}/api/v2/hianime/episode/sources?animeEpisodeId=${encodeURIComponent(matchedEp.episodeId)}&category=${audio}`,
-      {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(5000)
-      }
+      { headers: { Accept: 'application/json' } },
+      5000
     );
     if (!srcRes.ok) {
       return NextResponse.json({ configured: true, sources: [], tracks: [] });

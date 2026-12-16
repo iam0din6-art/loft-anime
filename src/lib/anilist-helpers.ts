@@ -308,3 +308,216 @@ export function extractOfficialDubLangs(characters?: { edges?: CharacterEdge[] |
   return langs;
 }
 
+export interface ScheduleEntry {
+  id: number;
+  episode: number;
+  airingAt: number;
+  media: Media;
+}
+
+export const SCHEDULE_QUERY = `query($start: Int, $end: Int, $page: Int) {
+  Page(page: $page, perPage: 50) {
+    airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
+      id
+      episode
+      airingAt
+      media {
+        ${MEDIA_FIELDS}
+      }
+    }
+  }
+}`;
+
+export const SEARCH_ANIME_QUERY = `query($q: String) {
+  Page(perPage: 40) {
+    media(type: ANIME, search: $q, sort: SEARCH_MATCH, __ADULT__) { ${MEDIA_FIELDS} }
+  }
+}`;
+
+export interface MangaStaffEdge {
+  role: string | null;
+  node: {
+    id: number;
+    name: { full: string | null } | null;
+    image?: { large?: string | null; medium?: string | null } | null;
+    staffMedia?: { nodes?: (MangaMedia | null)[] | null } | null;
+  } | null;
+}
+
+export interface MangaRelationEdge {
+  relationType: string | null;
+  node: (MangaMedia & { type?: 'ANIME' | 'MANGA' | null }) | null;
+}
+
+export interface MangaDetail extends MangaMedia {
+  staff?: { edges?: (MangaStaffEdge | null)[] | null } | null;
+  relations?: { edges?: (MangaRelationEdge | null)[] | null } | null;
+  recommendations?: { nodes: { mediaRecommendation: MangaMedia | null }[] } | null;
+}
+
+export const MANGA_DETAIL_QUERY = `query($id: Int) {
+  Media(id: $id, type: MANGA) {
+    ${MANGA_FIELDS}
+    description(asHtml: false)
+    staff(sort: [RELEVANCE, ID], perPage: 6) {
+      edges {
+        role
+        node {
+          id
+          name { full }
+          image { large medium }
+          staffMedia(type: MANGA, sort: [POPULARITY_DESC], perPage: 10) {
+            nodes { ${MANGA_FIELDS} }
+          }
+        }
+      }
+    }
+    relations {
+      edges {
+        relationType(version: 2)
+        node {
+          ${MANGA_FIELDS}
+          type
+        }
+      }
+    }
+    recommendations(perPage: 10, sort: RATING_DESC) {
+      nodes {
+        mediaRecommendation { ${MANGA_FIELDS} }
+      }
+    }
+  }
+}`;
+
+export function filterMangaDetailAdult(detail: MangaDetail, allowAdult: boolean): MangaDetail {
+  if (allowAdult) return detail;
+  return {
+    ...detail,
+    staff: detail.staff?.edges
+      ? {
+          edges: detail.staff.edges.map((edge) =>
+            edge?.node?.staffMedia?.nodes
+              ? {
+                  ...edge,
+                  node: {
+                    ...edge.node,
+                    staffMedia: {
+                      nodes: edge.node.staffMedia.nodes.filter((w) => w && !w.isAdult)
+                    }
+                  }
+                }
+              : edge
+          )
+        }
+      : detail.staff,
+    relations: detail.relations?.edges
+      ? {
+          edges: detail.relations.edges.filter((edge) => edge?.node && !edge.node.isAdult)
+        }
+      : detail.relations,
+    recommendations: detail.recommendations?.nodes
+      ? {
+          nodes: detail.recommendations.nodes.filter(
+            (n) => n?.mediaRecommendation && !n.mediaRecommendation.isAdult
+          )
+        }
+      : detail.recommendations
+  };
+}
+
+export interface StaffCharacterEdge {
+  role: string | null;
+  node: {
+    id: number;
+    name: { full: string | null; native?: string | null } | null;
+    image?: { large?: string | null; medium?: string | null } | null;
+  } | null;
+  media?: (Media | null)[] | null;
+}
+
+export interface StaffMediaEdge {
+  staffRole: string | null;
+  node: (Media & { type?: 'ANIME' | 'MANGA' | null }) | null;
+}
+
+export interface StaffPerson {
+  id: number;
+  name: { full: string | null; native?: string | null; alternative?: (string | null)[] | null } | null;
+  image?: { large?: string | null; medium?: string | null } | null;
+  description?: string | null;
+  primaryOccupations?: (string | null)[] | null;
+  gender?: string | null;
+  age?: number | null;
+  homeTown?: string | null;
+  favourites?: number | null;
+  yearsActive?: (number | null)[] | null;
+  characters?: { edges?: (StaffCharacterEdge | null)[] | null } | null;
+  staffMedia?: { edges?: (StaffMediaEdge | null)[] | null } | null;
+}
+
+export const STAFF_PERSON_QUERY = `query($id: Int) {
+  Staff(id: $id) {
+    id
+    name { full native alternative }
+    image { large medium }
+    description(asHtml: false)
+    primaryOccupations
+    gender
+    age
+    homeTown
+    favourites
+    yearsActive
+    characters(sort: [FAVOURITES_DESC, ROLE], perPage: 24) {
+      edges {
+        role
+        node {
+          id
+          name { full native }
+          image { large medium }
+        }
+        media {
+          ${MEDIA_FIELDS}
+        }
+      }
+    }
+    staffMedia(sort: [POPULARITY_DESC], perPage: 24) {
+      edges {
+        staffRole
+        node {
+          ${MEDIA_FIELDS}
+          type
+        }
+      }
+    }
+  }
+}`;
+
+type FilteredCharacterEdge = Omit<StaffCharacterEdge, 'media'> & {
+  media: (Media | null)[];
+};
+
+export function filterStaffAdult(staff: StaffPerson, allowAdult: boolean): StaffPerson {
+  if (allowAdult) return staff;
+  return {
+    ...staff,
+    characters: staff.characters?.edges
+      ? {
+          edges: staff.characters.edges
+            .map((edge): FilteredCharacterEdge | null => {
+              if (!edge) return null;
+              const safeMedia = (edge.media || []).filter((m) => m && !m.isAdult);
+              if ((edge.media?.length || 0) > 0 && safeMedia.length === 0) return null;
+              return { ...edge, media: safeMedia };
+            })
+            .filter((e): e is FilteredCharacterEdge => e !== null)
+        }
+      : staff.characters,
+    staffMedia: staff.staffMedia?.edges
+      ? {
+          edges: staff.staffMedia.edges.filter((edge) => edge?.node && !edge.node.isAdult)
+        }
+      : staff.staffMedia
+  };
+}
+
+

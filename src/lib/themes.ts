@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from './edge-cache';
+
 export interface AnimeThemesData {
   openings: string[];
   endings: string[];
@@ -26,11 +28,11 @@ export async function getAnimeThemes(malId: number | null | undefined): Promise<
   }
 
   try {
-    const res = await fetch(`https://api.jikan.moe/v4/anime/${malId}/themes`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(4000)
-    });
+    const res = await fetchWithTimeout(
+      `https://api.jikan.moe/v4/anime/${malId}/themes`,
+      { headers: { Accept: 'application/json' } },
+      4000
+    );
     if (!res.ok) {
       return { openings: [], endings: [] };
     }
