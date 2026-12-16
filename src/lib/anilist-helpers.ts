@@ -159,3 +159,152 @@ export function coverOf(m: Pick<Media, 'coverImage' | 'bannerImage'>): string {
   }
   return '';
 }
+
+export interface StreamingEpisodeInfo {
+  title: string | null;
+  thumbnail: string | null;
+  url: string | null;
+  site: string | null;
+}
+
+export interface MediaRelationEdge {
+  relationType: string | null;
+  node: (Media & { type?: string | null }) | null;
+}
+
+export interface StaffEdge {
+  role: string | null;
+  node: {
+    id: number;
+    name: { full: string };
+    image: { large?: string | null; medium?: string | null } | null;
+  } | null;
+}
+
+export interface VoiceActorPerson {
+  id: number;
+  name: { full: string };
+  image: { large?: string | null; medium?: string | null } | null;
+}
+
+export interface CharacterEdge {
+  role: string | null;
+  node: {
+    id: number;
+    name: { full: string };
+    image: { large?: string | null; medium?: string | null } | null;
+  } | null;
+  jpVAs: VoiceActorPerson[];
+  enVAs: VoiceActorPerson[];
+  ptVAs?: Array<{ id: number }>;
+  esVAs?: Array<{ id: number }>;
+  frVAs?: Array<{ id: number }>;
+  deVAs?: Array<{ id: number }>;
+  itVAs?: Array<{ id: number }>;
+  koVAs?: Array<{ id: number }>;
+}
+
+export type MediaDetail = Media & {
+  description: string | null;
+  duration: number | null;
+  season: string | null;
+  studios: { nodes: { id?: number; name: string }[] } | null;
+  trailer: { id: string; site: string } | null;
+  nextAiringEpisode?: { airingAt: number; episode: number } | null;
+  streamingEpisodes?: StreamingEpisodeInfo[] | null;
+  staff?: { edges: StaffEdge[] } | null;
+  characters?: { edges: CharacterEdge[] } | null;
+  officialDubLangs?: string[];
+  relations?: {
+    edges: MediaRelationEdge[];
+  } | null;
+  recommendations?: {
+    nodes: { mediaRecommendation: Media | null }[];
+  } | null;
+};
+
+export const DETAIL_QUERY = `query($id: Int) {
+  Media(id: $id, type: ANIME) {
+    ${MEDIA_FIELDS}
+    description(asHtml: false)
+    duration
+    season
+    studios(isMain: true) { nodes { id name } }
+    trailer { id site }
+    nextAiringEpisode { airingAt episode }
+    streamingEpisodes { title thumbnail url site }
+    staff(sort: [RELEVANCE, ID], perPage: 6) {
+      edges {
+        role
+        node {
+          id
+          name { full }
+          image { large medium }
+        }
+      }
+    }
+    characters(sort: [ROLE, RELEVANCE, ID], perPage: 12) {
+      edges {
+        role
+        node {
+          id
+          name { full }
+          image { large medium }
+        }
+        jpVAs: voiceActors(language: JAPANESE, sort: RELEVANCE) {
+          id
+          name { full }
+          image { large medium }
+        }
+        enVAs: voiceActors(language: ENGLISH, sort: RELEVANCE) {
+          id
+          name { full }
+          image { large medium }
+        }
+        ptVAs: voiceActors(language: PORTUGUESE, sort: RELEVANCE) { id }
+        esVAs: voiceActors(language: SPANISH, sort: RELEVANCE) { id }
+        frVAs: voiceActors(language: FRENCH, sort: RELEVANCE) { id }
+        deVAs: voiceActors(language: GERMAN, sort: RELEVANCE) { id }
+        itVAs: voiceActors(language: ITALIAN, sort: RELEVANCE) { id }
+        koVAs: voiceActors(language: KOREAN, sort: RELEVANCE) { id }
+      }
+    }
+    relations {
+      edges {
+        relationType(version: 2)
+        node {
+          ${MEDIA_FIELDS}
+          type
+        }
+      }
+    }
+    recommendations(perPage: 12, sort: RATING_DESC) {
+      nodes {
+        mediaRecommendation {
+          ${MEDIA_FIELDS}
+        }
+      }
+    }
+  }
+}`;
+
+export const WATCH_MEDIA_QUERY = `query($id: Int) {
+  Media(id: $id, type: ANIME) {
+    ${MEDIA_FIELDS}
+    streamingEpisodes { title thumbnail url site }
+  }
+}`;
+
+export function extractOfficialDubLangs(characters?: { edges?: CharacterEdge[] | null } | null): string[] {
+  const edges = characters?.edges || [];
+  const langs: string[] = [];
+  if (edges.some((e) => (e.ptVAs?.length || 0) > 0)) langs.push('pt');
+  if (edges.some((e) => (e.enVAs?.length || 0) > 0)) langs.push('en');
+  if (edges.some((e) => (e.esVAs?.length || 0) > 0)) langs.push('es');
+  if (edges.some((e) => (e.frVAs?.length || 0) > 0)) langs.push('fr');
+  if (edges.some((e) => (e.deVAs?.length || 0) > 0)) langs.push('de');
+  if (edges.some((e) => (e.itVAs?.length || 0) > 0)) langs.push('it');
+  if (edges.some((e) => (e.koVAs?.length || 0) > 0)) langs.push('ko');
+  return langs;
+}
+

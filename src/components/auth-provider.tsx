@@ -89,7 +89,7 @@ interface AuthContextValue {
   anilistAuthError: string | null;
   anilistLists: AniListListsMap;
   anilistMangaLists: AniListListsMap;
-  login: (id?: string) => boolean;
+  login: (id?: string, opts?: { sameTab?: boolean }) => boolean;
   logout: () => void;
   setClientId: (id: string) => void;
   refreshAniListLibrary: () => Promise<void>;
@@ -341,6 +341,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const continueRef = useRef<Record<string, ContinueItem>>({});
   const localStatusesRef = useRef<Record<string, LocalStatusEntry>>({});
   const tokenRef = useRef<string | null>(null);
+  const anilistPopupRef = useRef<Window | null>(null);
   const anilistFavIdsRef = useRef<Set<number>>(new Set());
   const anilistMangaFavIdsRef = useRef<Set<number>>(new Set());
 
@@ -411,6 +412,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } else if (hash.includes('error=')) {
+      const params = new URLSearchParams(hash.slice(1));
+      const errMsg = params.get('error_description') || params.get('error') || 'OAUTH_ERROR';
+      if (window.opener && window.opener !== window) {
+        try {
+          window.opener.postMessage({ type: 'ANILIST_OAUTH_ERROR', error: errMsg }, '*');
+          window.close();
+        } catch {
+          /* ignore */
+        }
+      }
+      setAnilistAuthError(errMsg);
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
 
@@ -532,12 +546,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Listen for Discord & AniList OAuth popup postMessage
+  // Listen for Discord & AniList OAuth popup postMessage and same-origin storage fallback
   useEffect(() => {
     function onMessage(event: MessageEvent) {
       const origin = event.origin || '';
       const sameOrigin = typeof window !== 'undefined' && origin === window.location.origin;
-      if (!sameOrigin && !origin.endsWith('.run.app') && !origin.includes('localhost') && !origin.includes('127.0.0.1')) {
+      const isTrackedPopup = Boolean(anilistPopupRef.current && event.source === anilistPopupRef.current);
+      if (
+        !sameOrigin &&
+        !isTrackedPopup &&
+        !origin.endsWith('.run.app') &&
+        !origin.includes('localhost') &&
+        !origin.includes('127.0.0.1')
+      ) {
         return;
       }
       const data = event.data as {
@@ -560,12 +581,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const exp = Number(data.expiresIn) || 31536000;
         localStorage.setItem(LS_TOKEN, data.token);
         localStorage.setItem(LS_EXP, String(Date.now() + exp * 1000));
+        tokenRef.current = data.token;
         setToken(data.token);
+        setAnilistAuthError(null);
+        anilistPopupRef.current = null;
+      } else if (data.type === 'ANILIST_OAUTH_ERROR') {
+        setAnilistAuthError(data.error || 'OAUTH_ERROR');
+        anilistPopupRef.current = null;
+      }
+    }
+
+    function onStorage(event: StorageEvent) {
+      if (event.key === LS_TOKEN && event.newValue && !tokenRef.current) {
+        tokenRef.current = event.newValue;
+        setToken(event.newValue);
         setAnilistAuthError(null);
       }
     }
+
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   const loginWithDiscord = useCallback(async () => {
@@ -1009,12 +1048,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(
-    (explicitId?: string): boolean => {
+    (explicitId?: string, opts?: { sameTab?: boolean }): boolean => {
       setAnilistAuthError(null);
       const id = (explicitId || clientId).trim().replace(/\D/g, '');
       if (!id) return false;
       setClientId(id);
       const authUrl = `https://anilist.co/api/v2/oauth/authorize?client_id=${encodeURIComponent(id)}&response_type=token`;
+      if (opts?.sameTab) {
+        window.location.href = authUrl;
+        return true;
+      }
       const popup = window.open(authUrl, 'anilist_oauth_popup', 'width=600,height=720');
       if (!popup) {
         if (window.self === window.top) {
@@ -1024,6 +1067,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAnilistAuthError('POPUP_BLOCKED');
         return true;
       }
+      anilistPopupRef.current = popup;
+      let ticks = 0;
+      const poll = window.setInterval(() => {
+        ticks += 1;
+        if (tokenRef.current || ticks > 450) {
+          window.clearInterval(poll);
+          return;
+        }
+        if (popup.closed) {
+          window.clearInterval(poll);
+          window.setTimeout(() => {
+            if (!tokenRef.current) {
+              const saved = localStorage.getItem(LS_TOKEN);
+              const exp = Number(localStorage.getItem(LS_EXP)) || 0;
+              if (saved && exp > Date.now()) {
+                tokenRef.current = saved;
+                setToken(saved);
+                setAnilistAuthError(null);
+              } else {
+                setAnilistAuthError((prev) => prev || 'REDIRECT_MISMATCH');
+              }
+            }
+          }, 550);
+        }
+      }, 400);
       return true;
     },
     [clientId, setClientId]

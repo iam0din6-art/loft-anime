@@ -1584,19 +1584,41 @@ setInterval(pollRelay, POLL_MS);
                 />
                 {anilistError && <p className="text-xs text-amber-400">{t('clientIdRequired')}</p>}
                 {anilistAuthError === 'POPUP_BLOCKED' && (
-                  <p className="text-xs text-amber-400">Popup bloqueado — permita pop-ups para entrar no AniList.</p>
+                  <p className="text-xs text-amber-400">Popup bloqueado — permita pop-ups ou entre na mesma aba.</p>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (clientInput) setClientId(clientInput);
-                    const ok = login(clientInput);
-                    if (!ok) setAnilistError(true);
-                  }}
-                  className="min-h-[44px] rounded-xl bg-raised px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-card"
-                >
-                  {t('signIn')}
-                </button>
+                {anilistAuthError && anilistAuthError !== 'POPUP_BLOCKED' && (
+                  <p className="text-xs text-amber-400">
+                    {anilistAuthError === 'REDIRECT_MISMATCH'
+                      ? `O login pelo popup fechou sem retornar o token. Confira se a Redirect URL no AniList é exatamente: ${originUrl || ''}`
+                      : anilistAuthError}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (clientInput) setClientId(clientInput);
+                      const ok = login(clientInput);
+                      if (!ok) setAnilistError(true);
+                    }}
+                    className="min-h-[44px] flex-1 rounded-xl bg-raised px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-card"
+                  >
+                    {t('signIn')}
+                  </button>
+                  {anilistAuthError && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (clientInput) setClientId(clientInput);
+                        const ok = login(clientInput, { sameTab: true });
+                        if (!ok) setAnilistError(true);
+                      }}
+                      className="min-h-[44px] rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                    >
+                      Entrar na mesma aba
+                    </button>
+                  )}
+                </div>
                 {originUrl && (
                   <p className="break-all text-xs text-muted">{tAl('redirectHint', { url: originUrl })}</p>
                 )}

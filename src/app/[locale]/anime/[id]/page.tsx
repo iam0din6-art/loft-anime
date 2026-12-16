@@ -5,7 +5,7 @@ import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
-import { getMedia, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
+import { getMedia, getMediaStatus, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
 import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { getAnimeThemes } from '@/lib/themes';
@@ -24,6 +24,7 @@ import { AnimeThemes } from '@/components/anime-themes';
 import { AnimePresenceBridge } from '@/components/discord-presence-tracker';
 import { AnimeDubBadges } from '@/components/anime-dub-badges';
 import { AiringCountdown } from '@/components/airing-countdown';
+import { AnimeDetailClientFallback } from '@/components/anime-detail-client-fallback';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,8 +82,26 @@ export default async function AnimePage({
   unstable_setRequestLocale(locale);
   const t = await getTranslations('hero');
   const tt = await getTranslations();
-  const [m, allowAdult] = await Promise.all([getMedia(Number(id)), serverAdultEnabled()]);
-  if (!m || (m.isAdult && !allowAdult)) notFound();
+  const numId = Number(id);
+  if (!Number.isInteger(numId) || numId <= 0) notFound();
+  const [{ media: m, unavailable }, allowAdult] = await Promise.all([
+    getMediaStatus(numId),
+    serverAdultEnabled()
+  ]);
+
+  if (!m) {
+    if (!unavailable) notFound();
+    return (
+      <>
+        <Header />
+        <main id="main" className="min-h-screen">
+          <AnimeDetailClientFallback id={numId} locale={locale} allowAdult={allowAdult} />
+        </main>
+        <Footer />
+      </>
+    );
+  }
+  if (m.isAdult && !allowAdult) notFound();
 
   const title = titleOf(m, locale);
   const altTitle = m.title.romaji !== title ? m.title.romaji : m.title.native;
@@ -92,14 +111,18 @@ export default async function AnimePage({
   const studioId = studioNode?.id;
   const score = m.averageScore ? (m.averageScore / 10).toFixed(1) : null;
   const baseCover = coverOf(m);
+  const fallbackArt = { poster: baseCover, fanart: m.bannerImage || baseCover };
   const altTitles = Array.from(
     new Set([m.title.romaji, m.title.english].filter((x): x is string => Boolean(x?.trim())))
   );
   const [{ poster: hiCover, fanart: hiBanner }, episodeMetaMap, discoveredAdultCount, themesData] = await Promise.all([
-    resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult),
-    getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title),
-    m.isAdult && !m.episodes ? discoverAdultEpisodeCount(title, altTitles) : Promise.resolve(0),
-    !m.isAdult ? getAnimeThemes(m.idMal) : Promise.resolve({ openings: [], endings: [] })
+    Promise.race([
+      resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult).catch(() => fallbackArt),
+      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 2600))
+    ]),
+    getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title).catch(() => ({})),
+    m.isAdult && !m.episodes ? discoverAdultEpisodeCount(title, altTitles).catch(() => 0) : Promise.resolve(0),
+    !m.isAdult ? getAnimeThemes(m.idMal).catch(() => ({ openings: [], endings: [] })) : Promise.resolve({ openings: [], endings: [] })
   ]);
   const resolvedTotalEpisodes = m.episodes || discoveredAdultCount || (m.isAdult && m.format !== 'MOVIE' ? 1 : null);
   const banner = hiBanner || m.bannerImage || baseCover;

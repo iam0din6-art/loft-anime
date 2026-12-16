@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { unstable_setRequestLocale } from 'next-intl/server';
 import { Player, type PlayerEpisodeMeta } from '@/components/player';
-import { getMedia, titleOf, coverOf, resolveHighResArtwork, serverAdultEnabled } from '@/lib/anilist';
+import { WatchClientFallback } from '@/components/watch-client-fallback';
+import { getMedia, getMediaStatus, titleOf, coverOf, resolveHighResArtwork, serverAdultEnabled } from '@/lib/anilist';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 
@@ -35,10 +36,22 @@ export default async function WatchPage({
   const { locale, id } = await params;
   const sp = (await searchParams) || {};
   unstable_setRequestLocale(locale);
-  const [m, allowAdult] = await Promise.all([getMedia(Number(id)), serverAdultEnabled()]);
-  if (!m || (m.isAdult && !allowAdult)) notFound();
-
+  const numId = Number(id);
+  if (!Number.isInteger(numId) || numId <= 0) notFound();
   const initialEp = Number(sp.ep) || 1;
+  const [{ media: m, unavailable }, allowAdult] = await Promise.all([
+    getMediaStatus(numId),
+    serverAdultEnabled()
+  ]);
+
+  if (!m) {
+    if (!unavailable) notFound();
+    return <WatchClientFallback id={numId} locale={locale} initialEp={initialEp} allowAdult={allowAdult} />;
+  }
+  if (m.isAdult && !allowAdult) notFound();
+
+  const baseCover = coverOf(m);
+  const fallbackArt = { poster: baseCover, fanart: m.bannerImage || baseCover };
   const altTitles = Array.from(
     new Set([m.title.romaji, m.title.english].filter((x): x is string => Boolean(x?.trim())))
   );
@@ -48,10 +61,13 @@ export default async function WatchPage({
       locale,
       m.streamingEpisodes,
       m.title.romaji || m.title.english || undefined
-    ),
-    resolveHighResArtwork(m.id, coverOf(m), m.bannerImage, m.title.romaji || m.title.english, m.isAdult),
+    ).catch(() => ({})),
+    Promise.race([
+      resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult).catch(() => fallbackArt),
+      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 2600))
+    ]),
     m.isAdult && !m.episodes
-      ? discoverAdultEpisodeCount(titleOf(m, locale), altTitles)
+      ? discoverAdultEpisodeCount(titleOf(m, locale), altTitles).catch(() => 0)
       : Promise.resolve(0)
   ]);
   const episodeMeta: Record<number, PlayerEpisodeMeta> = {};

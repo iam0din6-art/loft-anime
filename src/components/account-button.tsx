@@ -14,6 +14,7 @@ export function AccountButton() {
     token,
     viewer,
     clientId,
+    anilistAuthError,
     login,
     logout,
     discordUser,
@@ -118,17 +119,30 @@ export function AccountButton() {
 
           {!token && (
             clientId ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  login();
-                }}
-                className="mb-1.5 flex w-full items-center gap-2.5 rounded-xl bg-raised px-3 py-2.5 text-start text-sm font-semibold text-text transition-colors hover:bg-card"
-              >
-                <Cloud className="h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
-                <span>{tAl('connect')}</span>
-              </button>
+              <div className="mb-1.5 space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    login();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl bg-raised px-3 py-2.5 text-start text-sm font-semibold text-text transition-colors hover:bg-card"
+                >
+                  <Cloud className="h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
+                  <span>{tAl('connect')}</span>
+                </button>
+                {anilistAuthError && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      login(undefined, { sameTab: true });
+                    }}
+                    className="flex w-full items-center justify-center rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                  >
+                    Entrar no AniList (mesma aba)
+                  </button>
+                )}
+              </div>
             ) : (
               <Link
                 href="/settings"
