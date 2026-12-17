@@ -408,7 +408,13 @@ export function Settings() {
 
   function setNsfwCookie(next: boolean) {
     setNsfw(next);
-    document.cookie = `loft_nsfw=${next ? '1' : '0'}; path=/; max-age=31536000`;
+    const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `loft_nsfw=${next ? '1' : '0'}; path=/; max-age=31536000; SameSite=Lax${secure}`;
+    try {
+      window.localStorage.setItem('loft_nsfw', next ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
     setShowParentalModal(false);
     router.refresh();
   }

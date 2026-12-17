@@ -12,6 +12,7 @@ import {
   titleOf,
   type StaffPerson
 } from '@/lib/anilist-helpers';
+import { readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import { CoverImage } from './cover-image';
 
 function cleanStaffDesc(raw?: string | null): string {
@@ -26,10 +27,6 @@ function cleanStaffDesc(raw?: string | null): string {
     .trim();
 }
 
-function readAdultCookie(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
-}
 
 export function PersonClientFallback({
   personId,
@@ -47,7 +44,7 @@ export function PersonClientFallback({
 
   const loadPerson = useCallback(async () => {
     setStatus('loading');
-    const allowAdult = adultEnabled || readAdultCookie();
+    const allowAdult = adultEnabled || readAdultCookieBrowser();
     try {
       const res = await fetch(ANILIST_API, {
         method: 'POST',

@@ -10,13 +10,13 @@ import {
   type MangaMedia,
   type Media
 } from '@/lib/anilist-helpers';
+import {
+  fallbackMangaBrowseClient,
+  fallbackSearchAnimeClient,
+  readAdultCookieBrowser
+} from '@/lib/catalog-fallback';
 import { AnimeCard } from './anime-card';
 import { SearchResults } from './search-results';
-
-function readAdultCookie(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
-}
 
 export function SearchClientFallback({
   query,
@@ -32,10 +32,28 @@ export function SearchClientFallback({
   const [animeList, setAnimeList] = useState<Media[]>([]);
   const [mangaList, setMangaList] = useState<MangaMedia[]>([]);
 
+  const [effectiveAdult, setEffectiveAdult] = useState(adultEnabled);
+
   const loadSearch = useCallback(async () => {
     setStatus('loading');
-    const allowAdult = adultEnabled || readAdultCookie();
+    const allowAdult = adultEnabled || readAdultCookieBrowser();
+    setEffectiveAdult(allowAdult);
     const clause = allowAdult ? '' : 'isAdult: false';
+
+    const tryFallback = async () => {
+      try {
+        const [aFb, mFb] = await Promise.all([
+          fallbackSearchAnimeClient(query, allowAdult),
+          fallbackMangaBrowseClient({ search: query, page: 1 }, allowAdult)
+        ]);
+        setAnimeList(aFb);
+        setMangaList(mFb.media);
+        setStatus('ready');
+        return true;
+      } catch {
+        return false;
+      }
+    };
 
     try {
       const [animeRes, mangaRes] = await Promise.all([
@@ -62,6 +80,7 @@ export function SearchClientFallback({
       ]);
 
       if (!animeRes.ok && !mangaRes.ok) {
+        if (await tryFallback()) return;
         setStatus('error');
         return;
       }
@@ -77,6 +96,7 @@ export function SearchClientFallback({
       setMangaList(mangaJson?.data?.Page?.media ?? []);
       setStatus('ready');
     } catch {
+      if (await tryFallback()) return;
       setStatus('error');
     }
   }, [adultEnabled, query]);
@@ -126,7 +146,7 @@ export function SearchClientFallback({
         </div>
       }
       mangaList={mangaList}
-      adultEnabled={adultEnabled}
+      adultEnabled={effectiveAdult}
     />
   );
 }

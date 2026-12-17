@@ -142,6 +142,7 @@ export function MyList() {
     anilistLists,
     anilistMangaLists,
     localStatuses,
+    localMangaStatuses,
     refreshAniListLibrary
   } = useAuth();
 
@@ -444,7 +445,50 @@ export function MyList() {
     return out;
   }, [anilistLists, localStatuses, continueMap]);
 
-  const activeListsMap = mediaMode === 'manga' ? anilistMangaLists : mergedAnimeLists;
+  const mergedMangaLists = useMemo(() => {
+    const out = {
+      CURRENT: [...(anilistMangaLists.CURRENT || [])],
+      REPEATING: [...(anilistMangaLists.REPEATING || [])],
+      PLANNING: [...(anilistMangaLists.PLANNING || [])],
+      PAUSED: [...(anilistMangaLists.PAUSED || [])],
+      DROPPED: [...(anilistMangaLists.DROPPED || [])],
+      COMPLETED: [...(anilistMangaLists.COMPLETED || [])]
+    };
+    const seen = new Set<number>();
+    for (const st of ANILIST_STATUSES) {
+      for (const e of out[st]) seen.add(e.mediaId);
+    }
+    const localProgressById = new Map<number, number>();
+    for (const m of mangaHistory) {
+      const chNum = Math.floor(Number.parseFloat(m.chapterNum) || 0);
+      if (chNum > 0) localProgressById.set(m.id, chNum);
+    }
+    for (const loc of Object.values(localMangaStatuses)) {
+      if (seen.has(loc.mediaId)) continue;
+      out[loc.status].push({
+        id: loc.mediaId,
+        mediaId: loc.mediaId,
+        status: loc.status,
+        progress: typeof loc.ep === 'number' ? loc.ep : localProgressById.get(loc.mediaId) ?? 0,
+        score: 0,
+        updatedAt: Math.floor(loc.updatedAt / 1000),
+        title: loc.title,
+        cover: loc.cover,
+        episodes: null,
+        chapters: loc.totalEpisodes ?? null,
+        format: null,
+        seasonYear: null,
+        averageScore: null,
+        isAdult: false
+      });
+    }
+    for (const st of ANILIST_STATUSES) {
+      out[st].sort((a, b) => b.updatedAt - a.updatedAt);
+    }
+    return out;
+  }, [anilistMangaLists, localMangaStatuses, mangaHistory]);
+
+  const activeListsMap = mediaMode === 'manga' ? mergedMangaLists : mergedAnimeLists;
   const activeFavsCount = mediaMode === 'manga' ? mangaFavs.length : favs.length;
   const activeHistoryCount = mediaMode === 'manga' ? mangaHistory.length : historyItems.length;
 
@@ -470,7 +514,7 @@ export function MyList() {
 
     const chProgressByManga = new Map<number, number>();
     for (const st of ANILIST_STATUSES) {
-      for (const e of anilistMangaLists[st] || []) {
+      for (const e of mergedMangaLists[st] || []) {
         chProgressByManga.set(e.mediaId, Math.max(chProgressByManga.get(e.mediaId) || 0, e.progress || 0));
       }
     }
@@ -484,7 +528,7 @@ export function MyList() {
       totalHours,
       totalChapters
     };
-  }, [favs, continueMap, mergedAnimeLists, anilistMangaLists, localReadChaptersCount]);
+  }, [favs, continueMap, mergedAnimeLists, mergedMangaLists, localReadChaptersCount]);
 
   const normQ = listQuery.trim().toLowerCase();
 
@@ -600,8 +644,13 @@ export function MyList() {
     for (const mf of mangaFavs) {
       list.push({ id: mf.id, title: mf.title, cover: mf.cover, mediaType: 'manga' });
     }
+    for (const st of ['COMPLETED', 'CURRENT', 'PLANNING'] as const) {
+      for (const me of mergedMangaLists[st] || []) {
+        list.push({ id: me.mediaId, title: me.title, cover: me.cover, mediaType: 'manga' });
+      }
+    }
     return list;
-  }, [favs, historyItems, mergedAnimeLists, mangaFavs]);
+  }, [favs, historyItems, mergedAnimeLists, mergedMangaLists, mangaFavs]);
 
   const clearImportParam = () => {
     try {
@@ -710,6 +759,9 @@ export function MyList() {
             {clientIdMissingErr && <p className="text-xs text-amber-400">{tSet('clientIdRequired')}</p>}
             {anilistAuthError === 'POPUP_BLOCKED' && (
               <p className="text-xs text-amber-400">Popup bloqueado — permita pop-ups para entrar no AniList.</p>
+            )}
+            {anilistAuthError && anilistAuthError !== 'POPUP_BLOCKED' && (
+              <p className="text-xs text-amber-400">{anilistAuthError}</p>
             )}
             {originUrl && (
               <p className="break-all text-[11px] text-muted">
@@ -874,6 +926,7 @@ export function MyList() {
               type="button"
               onClick={() => {
                 setMediaMode('manga');
+                if (tab === 'external') setTab('saved');
               }}
               className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
                 mediaMode === 'manga' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
@@ -1035,8 +1088,7 @@ export function MyList() {
             </button>
           )}
 
-          {(mediaMode === 'anime' || isAniListConnected) &&
-            ANILIST_STATUSES.map((st) => {
+          {ANILIST_STATUSES.map((st) => {
               const Icon = STATUS_ICONS[st];
               const count = activeListsMap[st]?.length ?? 0;
               const active = tab === st;
@@ -1123,6 +1175,7 @@ export function MyList() {
                     </label>
                     <button
                       type="button"
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
                         if (isEditingNote) {
                           savePersonalNote('anime', f.id, editingNoteText);
@@ -1619,6 +1672,7 @@ export function MyList() {
                           </span>
                           <button
                             type="button"
+                            onMouseDown={(e) => e.preventDefault()}
                             onClick={() => {
                               if (isEditingNote) {
                                 savePersonalNote(item.mediaType, item.id, editingNoteText);
@@ -2035,12 +2089,12 @@ export function MyList() {
 
               return (
                 <div key={entry.mediaId} className="group relative flex min-w-0 flex-col gap-1.5">
-                  <Link
-                    href={cardHref}
-                    data-nav-card="true"
-                    className="flex min-w-0 flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-                  >
-                    <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+                    <Link
+                      href={cardHref}
+                      data-nav-card="true"
+                      className="block h-full w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                    >
                       <CoverImage
                         src={entry.cover}
                         animeId={entry.mediaId}
@@ -2050,49 +2104,55 @@ export function MyList() {
                         fallbackTitle={entry.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute start-2 top-2 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white backdrop-blur">
-                        {badgeText}
+                    </Link>
+                    <span className="pointer-events-none absolute start-2 top-2 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white backdrop-blur">
+                      {badgeText}
+                    </span>
+                    {entry.score > 0 && (
+                      <span className="pointer-events-none absolute end-2 top-2 inline-flex items-center gap-0.5 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-300 backdrop-blur">
+                        <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                        {entry.score}
                       </span>
-                      {entry.score > 0 && (
-                        <span className="absolute end-2 top-2 inline-flex items-center gap-0.5 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-300 backdrop-blur">
-                          <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-                          {entry.score}
-                        </span>
-                      )}
-                    </div>
-                    <span className="clamp-2 text-sm font-medium leading-snug text-text">{entry.title}</span>
-                  </Link>
-
-                  {/* Watch Next EP / Open Manga button */}
-                  <Link
-                    href={isManga ? `/manga/${entry.mediaId}` : `/watch/${entry.mediaId}?ep=${nextEp}`}
-                    aria-label={isManga ? entry.title : `${tTabs('resumeEp', { ep: nextEp })} · ${entry.title}`}
-                    className="absolute bottom-8 end-1.5 z-10 grid h-9 w-9 place-items-center rounded-full bg-accent text-white shadow transition-colors hover:bg-accent-hi"
-                  >
-                    {isManga ? (
-                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                     )}
-                  </Link>
 
-                  {/* Two-way Favorite toggle button */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      isManga
-                        ? toggleMangaFav({ id: entry.mediaId, title: entry.title, cover: entry.cover })
-                        : toggleFav({ id: entry.mediaId, title: entry.title, cover: entry.cover })
-                    }
-                    aria-label={favActive ? t('favorited') : t('favorite')}
-                    className={`absolute bottom-8 start-1.5 z-10 grid h-9 w-9 place-items-center rounded-full backdrop-blur transition-colors ${
-                      favActive
-                        ? 'bg-rose-500 text-white'
-                        : 'bg-black/70 text-white hover:bg-rose-500'
-                    }`}
+                    {/* Watch Next EP / Open Manga button */}
+                    <Link
+                      href={isManga ? `/manga/${entry.mediaId}` : `/watch/${entry.mediaId}?ep=${nextEp}`}
+                      aria-label={isManga ? entry.title : `${tTabs('resumeEp', { ep: nextEp })} · ${entry.title}`}
+                      className="absolute bottom-2 end-2 z-10 grid h-9 w-9 place-items-center rounded-full bg-accent text-white shadow transition-colors hover:bg-accent-hi"
+                    >
+                      {isManga ? (
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      )}
+                    </Link>
+
+                    {/* Two-way Favorite toggle button */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        isManga
+                          ? toggleMangaFav({ id: entry.mediaId, title: entry.title, cover: entry.cover })
+                          : toggleFav({ id: entry.mediaId, title: entry.title, cover: entry.cover })
+                      }
+                      aria-label={favActive ? t('favorited') : t('favorite')}
+                      className={`absolute bottom-2 start-2 z-10 grid h-9 w-9 place-items-center rounded-full backdrop-blur transition-colors ${
+                        favActive
+                          ? 'bg-rose-500 text-white'
+                          : 'bg-black/70 text-white hover:bg-rose-500'
+                      }`}
+                    >
+                      <Heart className={`h-3.5 w-3.5 ${favActive ? 'fill-current' : ''}`} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <Link
+                    href={cardHref}
+                    className="clamp-2 text-sm font-medium leading-snug text-text hover:text-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                   >
-                    <Heart className={`h-3.5 w-3.5 ${favActive ? 'fill-current' : ''}`} aria-hidden="true" />
-                  </button>
+                    {entry.title}
+                  </Link>
                 </div>
               );
             })}

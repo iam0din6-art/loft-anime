@@ -14,6 +14,7 @@ import {
   type MediaDetail,
   type StreamingEpisodeInfo
 } from '@/lib/anilist-helpers';
+import { fallbackAnimeDetail, readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import type { EpisodeMetaItem } from '@/lib/episodes';
 import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { AiringCountdown } from './airing-countdown';
@@ -82,10 +83,25 @@ export function AnimeDetailClientFallback({
   const tt = useTranslations();
 
   const [media, setMedia] = useState<MediaDetail | null>(null);
+  const [effectiveAdult, setEffectiveAdult] = useState<boolean>(allowAdult);
   const [status, setStatus] = useState<'loading' | 'ready' | 'notFound' | 'error'>('loading');
 
   const load = useCallback(async () => {
     setStatus('loading');
+    const adultOn = allowAdult || readAdultCookieBrowser();
+    setEffectiveAdult(adultOn);
+    const tryFallback = async () => {
+      const fb = await fallbackAnimeDetail(id, true).catch(() => null);
+      if (!fb) return false;
+      if (fb.isAdult && !adultOn) {
+        setStatus('notFound');
+        return true;
+      }
+      setMedia(fb);
+      setStatus('ready');
+      return true;
+    };
+
     try {
       const res = await fetch(ANILIST_API, {
         method: 'POST',
@@ -93,12 +109,13 @@ export function AnimeDetailClientFallback({
         body: JSON.stringify({ query: DETAIL_QUERY, variables: { id } })
       });
       if (!res.ok) {
+        if (await tryFallback()) return;
         setStatus('error');
         return;
       }
       const json = (await res.json()) as { data?: { Media?: MediaDetail | null } };
       const m = json.data?.Media ?? null;
-      if (!m || (m.isAdult && !allowAdult)) {
+      if (!m || (m.isAdult && !adultOn)) {
         setStatus('notFound');
         return;
       }
@@ -106,6 +123,7 @@ export function AnimeDetailClientFallback({
       setMedia(m);
       setStatus('ready');
     } catch {
+      if (await tryFallback()) return;
       setStatus('error');
     }
   }, [id, allowAdult]);
@@ -183,7 +201,7 @@ export function AnimeDetailClientFallback({
         ? 'text-xl leading-snug sm:text-2xl md:text-3xl md:leading-tight line-clamp-3'
         : 'text-2xl leading-tight md:text-4xl';
 
-  const canShowAdultRelated = allowAdult && m.isAdult;
+  const canShowAdultRelated = effectiveAdult && m.isAdult;
   const recommendations = (m.recommendations?.nodes ?? [])
     .map((n) => n.mediaRecommendation)
     .filter((item): item is Media => Boolean(item && (canShowAdultRelated || !item.isAdult)));

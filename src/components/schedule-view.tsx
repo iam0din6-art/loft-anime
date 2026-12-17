@@ -11,6 +11,7 @@ import {
   titleOf,
   type ScheduleEntry
 } from '@/lib/anilist-helpers';
+import { fallbackScheduleClient, readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import { downloadIcsReminder } from '@/lib/ics';
 import { CoverImage } from './cover-image';
 import { ANILIST_STATUSES, useAuth } from './auth-provider';
@@ -67,11 +68,27 @@ export function ScheduleView({
   const loadScheduleFallback = useCallback(async () => {
     setLoadingFallback(true);
     setFallbackError(false);
-    const allowAdult =
-      typeof document !== 'undefined' && document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
+    const allowAdult = readAdultCookieBrowser();
     const nowSec = Math.floor(Date.now() / 1000);
     const start = Math.floor(nowSec / 600) * 600 - 12 * 3600;
     const end = start + 7 * 24 * 3600 + 12 * 3600;
+
+    const applyEntries = (entries: ScheduleEntry[]) => {
+      setItems(
+        entries.map((e) => ({
+          id: e.id,
+          mediaId: e.media.id,
+          title: titleOf(e.media, locale),
+          cover: coverOf(e.media),
+          episode: e.episode,
+          airingAt: e.airingAt,
+          format: e.media.format,
+          score: e.media.averageScore ? (e.media.averageScore / 10).toFixed(1) : null,
+          isAdult: e.media.isAdult
+        }))
+      );
+      setLoadingFallback(false);
+    };
 
     try {
       const [r1, r2] = await Promise.all([
@@ -87,6 +104,11 @@ export function ScheduleView({
         })
       ]);
       if (!r1.ok && !r2.ok) {
+        const fb = await fallbackScheduleClient(allowAdult).catch(() => []);
+        if (fb.length > 0) {
+          applyEntries(fb);
+          return;
+        }
         setFallbackError(true);
         setLoadingFallback(false);
         return;
@@ -102,21 +124,13 @@ export function ScheduleView({
         ...(j2?.data?.Page?.airingSchedules ?? [])
       ].filter((item): item is ScheduleEntry => Boolean(item && item.media && (allowAdult || !item.media.isAdult)));
 
-      setItems(
-        combined.map((e) => ({
-          id: e.id,
-          mediaId: e.media.id,
-          title: titleOf(e.media, locale),
-          cover: coverOf(e.media),
-          episode: e.episode,
-          airingAt: e.airingAt,
-          format: e.media.format,
-          score: e.media.averageScore ? (e.media.averageScore / 10).toFixed(1) : null,
-          isAdult: e.media.isAdult
-        }))
-      );
-      setLoadingFallback(false);
+      applyEntries(combined);
     } catch {
+      const fb = await fallbackScheduleClient(allowAdult).catch(() => []);
+      if (fb.length > 0) {
+        applyEntries(fb);
+        return;
+      }
       setFallbackError(true);
       setLoadingFallback(false);
     }

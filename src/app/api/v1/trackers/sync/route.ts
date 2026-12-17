@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchWithTimeout } from '@/lib/edge-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,22 +40,24 @@ async function resolveAniListIdsFromMalIds(malIds: number[]): Promise<Map<number
   if (!unique.length) return map;
 
   try {
-    const res = await fetch('https://graphql.anilist.co', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        query: `query($ids: [Int]) {
-          Page(perPage: 50) {
-            media(type: ANIME, idMal_in: $ids) {
-              id idMal coverImage { extraLarge large }
+    const res = await fetchWithTimeout(
+      'https://graphql.anilist.co',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          query: `query($ids: [Int]) {
+            Page(perPage: 50) {
+              media(type: ANIME, idMal_in: $ids) {
+                id idMal coverImage { extraLarge large }
+              }
             }
-          }
-        }`,
-        variables: { ids: unique }
-      }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000)
-    });
+          }`,
+          variables: { ids: unique }
+        })
+      },
+      5000
+    );
     if (!res.ok) return map;
     const json = (await res.json()) as {
       data?: { Page?: { media?: Array<{ id: number; idMal?: number | null; coverImage?: { extraLarge?: string; large?: string } }> } };
@@ -76,16 +79,15 @@ async function resolveAniListIdsFromMalIds(malIds: number[]): Promise<Map<number
 async function fetchMalUserList(username: string): Promise<{ profileName: string; entries: SyncedTrackerEntry[] }> {
   // Primary: official MAL public animelist JSON endpoint (fast & unauthenticated public read)
   try {
-    const malRes = await fetch(
+    const malRes = await fetchWithTimeout(
       `https://myanimelist.net/animelist/${encodeURIComponent(username)}/load.json?status=7&offset=0`,
       {
         headers: {
           Accept: 'application/json',
           'User-Agent': 'AnimeLoft/2.6'
-        },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(6000)
-      }
+        }
+      },
+      6000
     );
     if (malRes.ok) {
       const rows = (await malRes.json()) as Array<{
@@ -127,11 +129,13 @@ async function fetchMalUserList(username: string): Promise<{ profileName: string
   }
 
   // Fallback: Jikan v4 user profile + favorites/statistics verification
-  const jikanRes = await fetch(`https://api.jikan.moe/v4/users/${encodeURIComponent(username)}/full`, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(6000)
-  });
+  const jikanRes = await fetchWithTimeout(
+    `https://api.jikan.moe/v4/users/${encodeURIComponent(username)}/full`,
+    {
+      headers: { Accept: 'application/json' }
+    },
+    6000
+  );
   if (!jikanRes.ok) {
     throw new Error(jikanRes.status === 404 ? 'USER_NOT_FOUND' : `MAL_ERROR_${jikanRes.status}`);
   }
@@ -209,9 +213,10 @@ async function fetchMalUserList(username: string): Promise<{ profileName: string
 }
 
 async function fetchKitsuUserList(username: string): Promise<{ profileName: string; entries: SyncedTrackerEntry[] }> {
-  const userRes = await fetch(
+  const userRes = await fetchWithTimeout(
     `https://kitsu.io/api/edge/users?filter[name]=${encodeURIComponent(username)}&page[limit]=1`,
-    { headers: { Accept: 'application/vnd.api+json' }, cache: 'no-store', signal: AbortSignal.timeout(5000) }
+    { headers: { Accept: 'application/vnd.api+json' } },
+    5000
   );
   if (!userRes.ok) throw new Error(`KITSU_ERROR_${userRes.status}`);
   const userJson = (await userRes.json()) as {
@@ -220,9 +225,10 @@ async function fetchKitsuUserList(username: string): Promise<{ profileName: stri
   const user = userJson.data?.[0];
   if (!user?.id) throw new Error('USER_NOT_FOUND');
 
-  const libRes = await fetch(
+  const libRes = await fetchWithTimeout(
     `https://kitsu.io/api/edge/users/${encodeURIComponent(user.id)}/library-entries?filter[kind]=anime&include=anime&page[limit]=50&sort=-progressed_at`,
-    { headers: { Accept: 'application/vnd.api+json' }, cache: 'no-store', signal: AbortSignal.timeout(6000) }
+    { headers: { Accept: 'application/vnd.api+json' } },
+    6000
   );
   if (!libRes.ok) throw new Error(`KITSU_ERROR_${libRes.status}`);
   const libJson = (await libRes.json()) as {
@@ -278,15 +284,17 @@ async function fetchKitsuUserList(username: string): Promise<{ profileName: stri
 async function fetchSimklSync(username: string, accessToken?: string): Promise<{ profileName: string; entries: SyncedTrackerEntry[] }> {
   const clientId = (process.env.SIMKL_CLIENT_ID || '').trim();
   if (accessToken && clientId) {
-    const res = await fetch('https://api.simkl.com/sync/all-items/anime/', {
-      headers: {
-        'Content-Type': 'application/json',
-        'simkl-api-key': clientId,
-        Authorization: `Bearer ${accessToken}`
+    const res = await fetchWithTimeout(
+      'https://api.simkl.com/sync/all-items/anime/',
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'simkl-api-key': clientId,
+          Authorization: `Bearer ${accessToken}`
+        }
       },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(6000)
-    });
+      6000
+    );
     if (res.ok) {
       const json = (await res.json()) as {
         anime?: Array<{

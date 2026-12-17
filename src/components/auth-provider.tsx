@@ -119,8 +119,18 @@ interface AuthContextValue {
   mangaFavs: FavItem[];
   continueMap: Record<string, ContinueItem>;
   localStatuses: Record<string, LocalStatusEntry>;
+  localMangaStatuses: Record<string, LocalStatusEntry>;
   getAnimeStatus: (mediaId: number) => AniListStatus | null;
   setAnimeStatus: (entry: {
+    mediaId: number;
+    status: AniListStatus | null;
+    title: string;
+    cover: string;
+    ep?: number;
+    totalEpisodes?: number | null;
+  }) => Promise<boolean>;
+  getMangaStatus: (mediaId: number) => AniListStatus | null;
+  setMangaStatus: (entry: {
     mediaId: number;
     status: AniListStatus | null;
     title: string;
@@ -185,8 +195,11 @@ const AuthContext = createContext<AuthContextValue>({
   mangaFavs: [],
   continueMap: {},
   localStatuses: {},
+  localMangaStatuses: {},
   getAnimeStatus: () => null,
   setAnimeStatus: async () => false,
+  getMangaStatus: () => null,
+  setMangaStatus: async () => false,
   isFav: () => false,
   toggleFav: () => false,
   removeFav: () => {},
@@ -209,6 +222,7 @@ const LS_MANGA_FAVS = 'loft_manga_favs';
 const LS_MANGA_PROGRESS = 'loft_manga_progress';
 const LS_CONTINUE = 'loft_continue';
 const LS_LOCAL_STATUSES = 'loft_local_statuses';
+const LS_LOCAL_MANGA_STATUSES = 'loft_local_manga_statuses';
 const LS_RPC = 'loft_discord_rpc';
 const LS_RPC_BROWSING = 'loft_discord_rpc_browsing';
 const LS_RPC_KEY = 'loft_rpc_sync_key';
@@ -300,6 +314,23 @@ function writeLocalStatuses(map: Record<string, LocalStatusEntry>) {
   }
 }
 
+function readLocalMangaStatuses(): Record<string, LocalStatusEntry> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LS_LOCAL_MANGA_STATUSES) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalMangaStatuses(map: Record<string, LocalStatusEntry>) {
+  try {
+    localStorage.setItem(LS_LOCAL_MANGA_STATUSES, JSON.stringify(map));
+  } catch {
+    /* ignore */
+  }
+}
+
 function pickTitle(t?: { english?: string | null; romaji?: string | null; native?: string | null }): string {
   return t?.english || t?.romaji || t?.native || 'Untitled';
 }
@@ -335,11 +366,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [mangaFavs, setMangaFavs] = useState<FavItem[]>([]);
   const [continueMap, setContinueMap] = useState<Record<string, ContinueItem>>({});
   const [localStatuses, setLocalStatuses] = useState<Record<string, LocalStatusEntry>>({});
+  const [localMangaStatuses, setLocalMangaStatuses] = useState<Record<string, LocalStatusEntry>>({});
 
   const favsRef = useRef<FavItem[]>([]);
   const mangaFavsRef = useRef<FavItem[]>([]);
   const continueRef = useRef<Record<string, ContinueItem>>({});
   const localStatusesRef = useRef<Record<string, LocalStatusEntry>>({});
+  const localMangaStatusesRef = useRef<Record<string, LocalStatusEntry>>({});
   const tokenRef = useRef<string | null>(null);
   const anilistPopupRef = useRef<Window | null>(null);
   const anilistFavIdsRef = useRef<Set<number>>(new Set());
@@ -362,6 +395,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [localStatuses]);
 
   useEffect(() => {
+    localMangaStatusesRef.current = localMangaStatuses;
+  }, [localMangaStatuses]);
+
+  useEffect(() => {
     tokenRef.current = token;
   }, [token]);
 
@@ -371,15 +408,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const localMangaFavs = readLocalMangaFavs();
     const localCont = readLocalContinue();
     const localStat = readLocalStatuses();
+    const localMangaStat = readLocalMangaStatuses();
     favsRef.current = localFavs;
     mangaFavsRef.current = localMangaFavs;
     continueRef.current = localCont;
     localStatusesRef.current = localStat;
+    localMangaStatusesRef.current = localMangaStat;
     setFavs(localFavs);
     setMangaFavs(localMangaFavs);
     setContinueMap(localCont);
     setLocalStatuses(localStat);
+    setLocalMangaStatuses(localMangaStat);
     setLibraryReady(true);
+
+    try {
+      const cookieEnabled = /(?:^|;\s*)loft_nsfw=1(?:;|$)/.test(document.cookie);
+      const lsVal = localStorage.getItem('loft_nsfw');
+      const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+      if (cookieEnabled && lsVal !== '1') {
+        localStorage.setItem('loft_nsfw', '1');
+      } else if (lsVal === '1' && !cookieEnabled) {
+        document.cookie = `loft_nsfw=1; path=/; max-age=31536000; SameSite=Lax${secureFlag}`;
+      } else if (lsVal === '0' && cookieEnabled) {
+        document.cookie = `loft_nsfw=0; path=/; max-age=0; SameSite=Lax${secureFlag}`;
+      }
+    } catch {
+      /* ignore */
+    }
 
     const initialRpc = localStorage.getItem(LS_RPC) === '1';
     setRpcEnabledState(initialRpc);
@@ -396,36 +451,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const hash = window.location.hash;
-    if (hash.includes('access_token=')) {
-      const params = new URLSearchParams(hash.slice(1));
-      const tok = params.get('access_token');
-      const exp = Number(params.get('expires_in')) || 31536000;
-      if (tok) {
-        localStorage.setItem(LS_TOKEN, tok);
-        localStorage.setItem(LS_EXP, String(Date.now() + exp * 1000));
-        if (window.opener && window.opener !== window) {
-          try {
-            window.opener.postMessage({ type: 'ANILIST_OAUTH_SUCCESS', token: tok, expiresIn: exp }, '*');
-            window.close();
-          } catch {
-            /* ignore */
-          }
+    const search = window.location.search;
+    const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+    const searchParams = new URLSearchParams(search);
+    const oauthToken = hashParams.get('access_token') || searchParams.get('access_token');
+    const oauthExpires = Number(hashParams.get('expires_in') || searchParams.get('expires_in')) || 31536000;
+    const oauthError =
+      hashParams.get('error_description') ||
+      hashParams.get('error') ||
+      searchParams.get('error_description') ||
+      searchParams.get('error');
+
+    const broadcastOAuth = (payload: Record<string, unknown>) => {
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('loft_oauth_channel');
+          ch.postMessage(payload);
+          ch.close();
         }
+      } catch {
+        /* ignore */
       }
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    } else if (hash.includes('error=')) {
-      const params = new URLSearchParams(hash.slice(1));
-      const errMsg = params.get('error_description') || params.get('error') || 'OAUTH_ERROR';
       if (window.opener && window.opener !== window) {
         try {
-          window.opener.postMessage({ type: 'ANILIST_OAUTH_ERROR', error: errMsg }, '*');
-          window.close();
+          window.opener.postMessage(payload, '*');
         } catch {
           /* ignore */
         }
       }
-      setAnilistAuthError(errMsg);
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    };
+
+    const closeIfPopup = () => {
+      if ((window.opener && window.opener !== window) || window.name === 'anilist_oauth_popup') {
+        window.setTimeout(() => {
+          try {
+            window.close();
+          } catch {
+            /* ignore */
+          }
+        }, 150);
+      }
+    };
+
+    if (oauthToken) {
+      localStorage.setItem(LS_TOKEN, oauthToken);
+      localStorage.setItem(LS_EXP, String(Date.now() + oauthExpires * 1000));
+      tokenRef.current = oauthToken;
+      setToken(oauthToken);
+      setAnilistAuthError(null);
+      broadcastOAuth({ type: 'ANILIST_OAUTH_SUCCESS', token: oauthToken, expiresIn: oauthExpires });
+      closeIfPopup();
+      if (searchParams.has('access_token') || searchParams.has('expires_in') || searchParams.has('token_type')) {
+        searchParams.delete('access_token');
+        searchParams.delete('expires_in');
+        searchParams.delete('token_type');
+      }
+      const cleanQuery = searchParams.toString();
+      window.history.replaceState(null, '', window.location.pathname + (cleanQuery ? `?${cleanQuery}` : ''));
+    } else if (oauthError) {
+      broadcastOAuth({ type: 'ANILIST_OAUTH_ERROR', error: oauthError });
+      closeIfPopup();
+      setAnilistAuthError(oauthError);
+      if (searchParams.has('error') || searchParams.has('error_description')) {
+        searchParams.delete('error');
+        searchParams.delete('error_description');
+      }
+      const cleanQuery = searchParams.toString();
+      window.history.replaceState(null, '', window.location.pathname + (cleanQuery ? `?${cleanQuery}` : ''));
     }
 
     const envId = (process.env.NEXT_PUBLIC_ANILIST_CLIENT_ID as string) || '';
@@ -546,28 +638,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Listen for Discord & AniList OAuth popup postMessage and same-origin storage fallback
+  // Listen for Discord & AniList OAuth popup postMessage, BroadcastChannel, and same-origin storage fallback
   useEffect(() => {
-    function onMessage(event: MessageEvent) {
-      const origin = event.origin || '';
-      const sameOrigin = typeof window !== 'undefined' && origin === window.location.origin;
-      const isTrackedPopup = Boolean(anilistPopupRef.current && event.source === anilistPopupRef.current);
-      if (
-        !sameOrigin &&
-        !isTrackedPopup &&
-        !origin.endsWith('.run.app') &&
-        !origin.includes('localhost') &&
-        !origin.includes('127.0.0.1')
-      ) {
-        return;
-      }
-      const data = event.data as {
-        type?: string;
-        user?: DiscordUser;
-        token?: string;
-        expiresIn?: number;
-        error?: string;
-      };
+    function handleOAuthPayload(data: {
+      type?: string;
+      user?: DiscordUser;
+      token?: string;
+      expiresIn?: number;
+      error?: string;
+    }) {
       if (!data || typeof data !== 'object') return;
 
       if (data.type === 'DISCORD_OAUTH_SUCCESS' && data.user) {
@@ -591,6 +670,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    function onMessage(event: MessageEvent) {
+      const origin = event.origin || '';
+      const sameOrigin = typeof window !== 'undefined' && origin === window.location.origin;
+      const isTrackedPopup = Boolean(anilistPopupRef.current && event.source === anilistPopupRef.current);
+      if (
+        !sameOrigin &&
+        !isTrackedPopup &&
+        !origin.endsWith('.run.app') &&
+        !origin.endsWith('.workers.dev') &&
+        !origin.includes('localhost') &&
+        !origin.includes('127.0.0.1')
+      ) {
+        return;
+      }
+      handleOAuthPayload(
+        event.data as {
+          type?: string;
+          user?: DiscordUser;
+          token?: string;
+          expiresIn?: number;
+          error?: string;
+        }
+      );
+    }
+
     function onStorage(event: StorageEvent) {
       if (event.key === LS_TOKEN && event.newValue && !tokenRef.current) {
         tokenRef.current = event.newValue;
@@ -599,11 +703,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel('loft_oauth_channel');
+        channel.onmessage = (event) => {
+          handleOAuthPayload(
+            event.data as {
+              type?: string;
+              user?: DiscordUser;
+              token?: string;
+              expiresIn?: number;
+              error?: string;
+            }
+          );
+        };
+      }
+    } catch {
+      /* ignore */
+    }
+
     window.addEventListener('message', onMessage);
     window.addEventListener('storage', onStorage);
     return () => {
       window.removeEventListener('message', onMessage);
       window.removeEventListener('storage', onStorage);
+      try {
+        channel?.close();
+      } catch {
+        /* ignore */
+      }
     };
   }, []);
 
@@ -1441,19 +1570,72 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [updateAniListEntry]
   );
 
+  const getMangaStatus = useCallback(
+    (mediaId: number): AniListStatus | null => {
+      for (const st of ANILIST_STATUSES) {
+        if (anilistMangaLists[st]?.some((e) => e.mediaId === mediaId)) {
+          return st;
+        }
+      }
+      return localMangaStatuses[String(mediaId)]?.status ?? null;
+    },
+    [anilistMangaLists, localMangaStatuses]
+  );
+
+  const setMangaStatus = useCallback(
+    async (entry: {
+      mediaId: number;
+      status: AniListStatus | null;
+      title: string;
+      cover: string;
+      ep?: number;
+      totalEpisodes?: number | null;
+    }): Promise<boolean> => {
+      const key = String(entry.mediaId);
+      const next = { ...localMangaStatusesRef.current };
+      if (entry.status === null) {
+        delete next[key];
+      } else {
+        const prev = next[key];
+        next[key] = {
+          mediaId: entry.mediaId,
+          status: entry.status,
+          title: entry.title || prev?.title || 'Manga',
+          cover: entry.cover || prev?.cover || '',
+          ep: typeof entry.ep === 'number' ? entry.ep : prev?.ep,
+          totalEpisodes:
+            typeof entry.totalEpisodes !== 'undefined' ? entry.totalEpisodes : prev?.totalEpisodes ?? null,
+          updatedAt: Date.now()
+        };
+      }
+      localMangaStatusesRef.current = next;
+      setLocalMangaStatuses(next);
+      writeLocalMangaStatuses(next);
+
+      if (tokenRef.current && entry.status !== null) {
+        return updateAniListEntry(entry.mediaId, entry.status, entry.ep);
+      }
+      return true;
+    },
+    [updateAniListEntry]
+  );
+
   const clearLibrary = useCallback(() => {
     favsRef.current = [];
     mangaFavsRef.current = [];
     continueRef.current = {};
     localStatusesRef.current = {};
+    localMangaStatusesRef.current = {};
     setFavs([]);
     setMangaFavs([]);
     setContinueMap({});
     setLocalStatuses({});
+    setLocalMangaStatuses({});
     localStorage.removeItem(LS_FAVS);
     localStorage.removeItem(LS_MANGA_FAVS);
     localStorage.removeItem(LS_CONTINUE);
     localStorage.removeItem(LS_LOCAL_STATUSES);
+    localStorage.removeItem(LS_LOCAL_MANGA_STATUSES);
   }, []);
 
   return (
@@ -1492,8 +1674,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         mangaFavs,
         continueMap,
         localStatuses,
+        localMangaStatuses,
         getAnimeStatus,
         setAnimeStatus,
+        getMangaStatus,
+        setMangaStatus,
         isFav,
         toggleFav,
         removeFav,

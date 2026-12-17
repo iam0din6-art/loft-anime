@@ -13,6 +13,7 @@ import {
   type MangaDetail,
   type MangaMedia
 } from '@/lib/anilist-helpers';
+import { fallbackMangaDetail, readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import { CoverImage } from './cover-image';
 import { MangaReader } from './manga-reader';
 
@@ -27,10 +28,6 @@ function originKind(country: string | null): string {
   return 'Mangá';
 }
 
-function readAdultCookie(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
-}
 
 export function MangaDetailClientFallback({
   mangaId,
@@ -53,8 +50,20 @@ export function MangaDetailClientFallback({
 
   const loadDetail = useCallback(async () => {
     setStatus('loading');
-    const adultOn = adultEnabled || readAdultCookie();
+    const adultOn = adultEnabled || readAdultCookieBrowser();
     setAllowAdult(adultOn);
+    const tryFallback = async () => {
+      const fb = await fallbackMangaDetail(mangaId, true).catch(() => null);
+      if (!fb) return false;
+      if (fb.isAdult && !adultOn) {
+        setStatus('notFound');
+        return true;
+      }
+      setManga(filterMangaDetailAdult(fb, adultOn));
+      setStatus('ready');
+      return true;
+    };
+
     try {
       const res = await fetch(ANILIST_API, {
         method: 'POST',
@@ -62,6 +71,7 @@ export function MangaDetailClientFallback({
         body: JSON.stringify({ query: MANGA_DETAIL_QUERY, variables: { id: mangaId } })
       });
       if (!res.ok) {
+        if (await tryFallback()) return;
         setStatus('error');
         return;
       }
@@ -74,6 +84,7 @@ export function MangaDetailClientFallback({
       setManga(filterMangaDetailAdult(raw, adultOn));
       setStatus('ready');
     } catch {
+      if (await tryFallback()) return;
       setStatus('error');
     }
   }, [adultEnabled, mangaId]);

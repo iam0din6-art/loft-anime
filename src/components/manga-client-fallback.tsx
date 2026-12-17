@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ANILIST_API, MANGA_FIELDS, type MangaMedia } from '@/lib/anilist-helpers';
+import { fallbackMangaBrowseClient, readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import { sanitizeAdultTag } from '@/lib/studios';
 import { MangaCard } from './manga-card';
 import type { MangaFilterState } from './manga-filters';
@@ -19,10 +20,6 @@ const ALLOWED_SORTS = new Set([
 ]);
 const ALLOWED_STATUSES = new Set(['RELEASING', 'FINISHED', 'HIATUS', 'NOT_YET_RELEASED']);
 
-function readAdultCookie(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
-}
 
 export function MangaClientFallback({
   page,
@@ -48,9 +45,13 @@ export function MangaClientFallback({
     return qs ? `/manga?${qs}` : '/manga';
   };
 
+  const [allowAdult, setAllowAdult] = useState(adultEnabled);
+
   const loadManga = useCallback(async () => {
     setStatus('loading');
-    const allowAdult = adultEnabled || readAdultCookie();
+    const adultOn = adultEnabled || readAdultCookieBrowser();
+    setAllowAdult(adultOn);
+    const allowAdult = adultOn;
     const adultOnly = allowAdult && filter.adult === '1';
     if (!allowAdult && (filter.adult === '1' || filter.genre === 'Hentai' || filter.tag)) {
       setMedia([]);
@@ -93,6 +94,36 @@ export function MangaClientFallback({
       }
     }`;
 
+    const tryFallback = async () => {
+      try {
+        const fb = await fallbackMangaBrowseClient(
+          {
+            page,
+            country: filter.country || null,
+            format: cleanFormat,
+            genre: filter.genre || null,
+            tag: cleanTag,
+            lang: filter.lang || null,
+            year: filter.year || null,
+            status: cleanStatus,
+            sort: cleanSort,
+            search: searchQ || null,
+            adultOnly
+          },
+          allowAdult
+        );
+        if (fb.media.length > 0) {
+          setMedia(fb.media);
+          setHasNext(fb.hasNext);
+          setStatus('ready');
+          return true;
+        }
+      } catch {
+        // ignore fallback failure
+      }
+      return false;
+    };
+
     try {
       const res = await fetch(ANILIST_API, {
         method: 'POST',
@@ -103,6 +134,7 @@ export function MangaClientFallback({
         })
       });
       if (!res.ok) {
+        if (await tryFallback()) return;
         setStatus('error');
         return;
       }
@@ -110,6 +142,7 @@ export function MangaClientFallback({
         data?: { Page?: { pageInfo?: { hasNextPage?: boolean }; media?: MangaMedia[] } };
       };
       if (!json.data?.Page) {
+        if (await tryFallback()) return;
         setStatus('error');
         return;
       }
@@ -117,6 +150,7 @@ export function MangaClientFallback({
       setHasNext(Boolean(json.data.Page.pageInfo?.hasNextPage));
       setStatus('ready');
     } catch {
+      if (await tryFallback()) return;
       setStatus('error');
     }
   }, [adultEnabled, filter, page]);
@@ -173,7 +207,7 @@ export function MangaClientFallback({
     <>
       <div className="card-grid mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {media.map((m) => (
-          <MangaCard key={m.id} media={m} adultEnabled={adultEnabled} hrefSuffix={detailQuery} />
+          <MangaCard key={m.id} media={m} adultEnabled={allowAdult} hrefSuffix={detailQuery} />
         ))}
       </div>
       {(page > 1 || hasNext) && (

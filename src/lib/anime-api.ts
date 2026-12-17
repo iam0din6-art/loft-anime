@@ -2159,9 +2159,8 @@ async function fetchVidnestEndpoint(
         `${url}?_n=${encodeURIComponent(nonce)}`,
         {
           headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-            Referer: 'https://vidnest.fun/',
-            Origin: 'https://vidnest.fun'
+            Accept: 'application/json',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
           }
         },
         4500

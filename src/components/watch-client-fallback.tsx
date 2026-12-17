@@ -12,6 +12,7 @@ import {
   type Media,
   type StreamingEpisodeInfo
 } from '@/lib/anilist-helpers';
+import { fallbackAnimeDetail, readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import { Player, type PlayerEpisodeMeta } from './player';
 
 type WatchMedia = Media & {
@@ -35,6 +36,19 @@ export function WatchClientFallback({
 
   const load = useCallback(async () => {
     setStatus('loading');
+    const effectiveAdult = allowAdult || readAdultCookieBrowser();
+    const tryFallback = async () => {
+      const fb = await fallbackAnimeDetail(id, true).catch(() => null);
+      if (!fb) return false;
+      if (fb.isAdult && !effectiveAdult) {
+        setStatus('notFound');
+        return true;
+      }
+      setMedia(fb as WatchMedia);
+      setStatus('ready');
+      return true;
+    };
+
     try {
       const res = await fetch(ANILIST_API, {
         method: 'POST',
@@ -42,18 +56,20 @@ export function WatchClientFallback({
         body: JSON.stringify({ query: WATCH_MEDIA_QUERY, variables: { id } })
       });
       if (!res.ok) {
+        if (await tryFallback()) return;
         setStatus('error');
         return;
       }
       const json = (await res.json()) as { data?: { Media?: WatchMedia | null } };
       const m = json.data?.Media ?? null;
-      if (!m || (m.isAdult && !allowAdult)) {
+      if (!m || (m.isAdult && !effectiveAdult)) {
         setStatus('notFound');
         return;
       }
       setMedia(m);
       setStatus('ready');
     } catch {
+      if (await tryFallback()) return;
       setStatus('error');
     }
   }, [id, allowAdult]);

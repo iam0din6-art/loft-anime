@@ -1259,7 +1259,9 @@ export function Player({
           let subsList = Array.isArray(d?.subtitles) ? d.subtitles : [];
           let skipList = Array.isArray(d?.skipIntervals) ? d.skipIntervals : [];
 
-          const needHlsFallback = resolvedRaw.length === 0 && resolvedDub.length === 0;
+          const needSubHlsFallback = resolvedRaw.length === 0;
+          const needDubHlsFallback = audio === 'dub' && resolvedDub.length === 0;
+          const needHlsFallback = needSubHlsFallback || needDubHlsFallback;
           const needSubsFallback = subsList.length === 0 && hlsTracksList.length === 0;
 
           if (!customEndpoint && (needHlsFallback || needSubsFallback || !d)) {
@@ -1272,7 +1274,8 @@ export function Player({
               preferredLang: locale,
               isAdult: anime.isAdult,
               needHls: needHlsFallback,
-              needDub: audio === 'dub' || resolvedDub.length === 0,
+              needSub: needSubHlsFallback,
+              needDub: needDubHlsFallback,
               needSubs: subsList.length === 0,
               needSkips: skipList.length === 0
             }).catch(() => null);
@@ -1280,8 +1283,8 @@ export function Player({
             if (!alive) return;
             if (fb) {
               if (needHlsFallback) {
-                if (fb.rawSources.length > 0) resolvedRaw = fb.rawSources;
-                if (fb.dubSources.length > 0) resolvedDub = fb.dubSources;
+                if (needSubHlsFallback && fb.rawSources.length > 0) resolvedRaw = fb.rawSources;
+                if (needDubHlsFallback && fb.dubSources.length > 0) resolvedDub = fb.dubSources;
                 resolvedList =
                   audio === 'dub' ? (resolvedDub.length > 0 ? resolvedDub : resolvedRaw) : resolvedRaw;
               }
@@ -1371,7 +1374,9 @@ export function Player({
             }
           }
 
-          const anyHlsAvailable = resolvedRaw.length > 0 || resolvedDub.length > 0 || resolvedList.length > 0;
+          const activeAudioList =
+            audio === 'dub' ? (resolvedDub.length > 0 ? resolvedDub : resolvedRaw) : resolvedRaw;
+          const anyHlsAvailable = activeAudioList.length > 0 || resolvedList.length > 0;
           if (!manualOverrideRef.current && !anyHlsAvailable) {
             if (!anime.isAdult || anyHealthyEmbed) {
               setEngine('embed');

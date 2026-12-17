@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.CF_PAGES_URL ||
     process.env.APP_URL ||
-    'https://animeloft.pages.dev'
+    'https://loft-anime.iam0din6.workers.dev'
   ).replace(/\/+$/, '');
   return {
     rules: { userAgent: '*', allow: '/', disallow: ['/watch/', '/*/watch/'] },

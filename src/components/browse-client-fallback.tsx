@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ANILIST_API, MEDIA_FIELDS, type Media } from '@/lib/anilist-helpers';
+import { fallbackBrowseAnimeClient, readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import { PT_BR_DUB_IDS } from '@/lib/dubs';
 import { sanitizeAdultTag } from '@/lib/studios';
 import { AnimeCard } from './anime-card';
@@ -22,10 +23,6 @@ const ALLOWED_SORTS = new Set([
   'FAVOURITES_DESC'
 ]);
 
-function readAdultCookie(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
-}
 
 function matchesLength(episodes: number | null, length: string | null): boolean {
   if (!length) return true;
@@ -78,7 +75,7 @@ export function BrowseClientFallback({
 
   const loadBrowse = useCallback(async () => {
     setStatus('loading');
-    const allowAdult = adultEnabled || readAdultCookie();
+    const allowAdult = adultEnabled || readAdultCookieBrowser();
     const clause = allowAdult ? '' : 'isAdult: false';
     const cleanFormat = filter.format && ALLOWED_FORMATS.has(filter.format) ? filter.format : null;
     const cleanSeason = filter.season && ALLOWED_SEASONS.has(filter.season) ? filter.season : null;
@@ -172,80 +169,6 @@ export function BrowseClientFallback({
         return;
       }
 
-      if (filter.audio === 'dub' || filter.audio === 'sub') {
-        try {
-          const aaSort = cleanSort === 'SCORE_DESC' || cleanSort === 'TRENDING_DESC' ? 'Top' : 'Popular';
-          const aaRes = await fetch('https://api.allanime.day/api', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              query: `query($search: SearchInput, $limit: Int, $page: Int, $translationType: VaildTranslationTypeEnumType) {
-                shows(search: $search, limit: $limit, page: $page, translationType: $translationType, countryOrigin: ALL) {
-                  edges { aniListId availableEpisodes }
-                }
-              }`,
-              variables: {
-                search: {
-                  allowAdult: adultOnly,
-                  allowUnknown: false,
-                  sortBy: aaSort,
-                  ...(validYear ? { year: validYear } : {}),
-                  ...(filter.genre ? { genres: [filter.genre] } : {})
-                },
-                limit: 42,
-                page,
-                translationType: filter.audio
-              }
-            })
-          });
-          if (aaRes.ok) {
-            const aaJson = (await aaRes.json()) as {
-              data?: {
-                shows?: {
-                  edges?: Array<{ aniListId?: string | null; availableEpisodes?: { sub?: number; dub?: number } }>;
-                };
-              };
-            };
-            const rawIds = (aaJson.data?.shows?.edges || [])
-              .filter((e) => {
-                const cnt = filter.audio === 'dub' ? e.availableEpisodes?.dub : e.availableEpisodes?.sub;
-                return typeof cnt === 'number' && cnt > 0;
-              })
-              .map((e) => Number(e.aniListId))
-              .filter((id) => Number.isInteger(id) && id > 0);
-            const priority =
-              filter.audio === 'dub' && page === 1 && !validYear && !cleanSeason ? PT_BR_DUB_IDS.slice(0, 18) : [];
-            const ids = Array.from(new Set([...priority, ...rawIds])).slice(0, 44);
-            if (ids.length > 0) {
-              const extraArgs: string[] = ['type: ANIME', 'id_in: $ids'];
-              if (cleanSeason) extraArgs.push(`season: ${cleanSeason}`);
-              if (validYear) extraArgs.push(`seasonYear: ${validYear}`);
-              if (cleanFormat) extraArgs.push(`format: ${cleanFormat}`);
-              if (cleanStatus) extraArgs.push(`status: ${cleanStatus}`);
-              if (cleanMinScore) extraArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
-              if (filter.genre) extraArgs.push(`genre: ${JSON.stringify(filter.genre)}`);
-              if (clause) extraArgs.push(clause);
-              else if (adultOnly) extraArgs.push('isAdult: true');
-
-              const alData = await runAniList<{ Page: { media: Media[] } }>(
-                `query($ids: [Int]) { Page(page: 1, perPage: 48) { media(${extraArgs.join(', ')}) { ${MEDIA_FIELDS} } } }`,
-                { ids }
-              );
-              const byId = new Map((alData.Page?.media || []).map((m) => [m.id, m]));
-              let list = ids.map((id) => byId.get(id)).filter((m): m is Media => Boolean(m && matchesLength(m.episodes, cleanLength)));
-              if (cleanSort === 'SCORE_DESC') list = [...list].sort((a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0));
-              else if (cleanSort === 'START_DATE_DESC') list = [...list].sort((a, b) => (b.seasonYear ?? 0) - (a.seasonYear ?? 0));
-              setMedia(list);
-              setHasNext((aaJson.data?.shows?.edges?.length ?? 0) >= 30);
-              setStatus('ready');
-              return;
-            }
-          }
-        } catch {
-          // fall back to standard AniList browse
-        }
-      }
-
       const args: string[] = ['type: ANIME'];
       if (cleanSeason) args.push(`season: ${cleanSeason}`);
       if (validYear) args.push(`seasonYear: ${validYear}`);
@@ -276,6 +199,31 @@ export function BrowseClientFallback({
       setHasNext(Boolean(d.Page.pageInfo?.hasNextPage));
       setStatus('ready');
     } catch {
+      try {
+        const fb = await fallbackBrowseAnimeClient(
+          {
+            page,
+            season: cleanSeason,
+            year: validYear,
+            format: cleanFormat,
+            genre: filter.genre || null,
+            audio: (filter.audio as 'sub' | 'dub' | 'pt-dub' | null) || null,
+            status: cleanStatus,
+            minScore: cleanMinScore,
+            sort: cleanSort,
+            adultOnly
+          },
+          allowAdult
+        );
+        if (fb.media.length > 0) {
+          setMedia(fb.media);
+          setHasNext(fb.hasNext);
+          setStatus('ready');
+          return;
+        }
+      } catch {
+        // ignore fallback failure
+      }
       setStatus('error');
     }
   }, [adultEnabled, filter, page, runAniList]);

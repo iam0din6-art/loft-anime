@@ -17,6 +17,7 @@ import {
   type MangaMedia,
   type Media
 } from '@/lib/anilist-helpers';
+import { fallbackHomeDataClient, readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import { POPULAR_STUDIOS } from '@/lib/studios';
 import { AnimeCard } from './anime-card';
 import { ContinueWatching } from './continue-watching';
@@ -71,10 +72,6 @@ function stripHtml(html?: string | null, maxLen = 140): string {
   return `${(lastSpace > 75 ? cut.slice(0, lastSpace) : cut).trim()}…`;
 }
 
-function readAdultCookie(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.cookie.split(';').some((part) => part.trim() === 'loft_nsfw=1');
-}
 
 function isEmptyData(d: HomeData | null): boolean {
   return !d || (!d.trending.length && !d.season.length && !d.airing.length && !d.top.length);
@@ -200,10 +197,25 @@ export function HomeClientFallback({ locale }: { locale: string }) {
 
   const loadFromBrowser = useCallback(async () => {
     setStatus('loading');
-    const adultOn = readAdultCookie();
+    const adultOn = readAdultCookieBrowser();
     setAllowAdult(adultOn);
     const clause = adultOn ? '' : 'isAdult: false';
     const { season, year } = currentSeason();
+
+    const tryFallback = async () => {
+      try {
+        const fb = await fallbackHomeDataClient(adultOn);
+        if (!isEmptyData(fb.home)) {
+          setData(fb.home);
+          setManga(fb.manga);
+          setStatus('ready');
+          return true;
+        }
+      } catch {
+        // ignore fallback error
+      }
+      return false;
+    };
 
     try {
       const [homeRes, mangaRes] = await Promise.all([
@@ -225,6 +237,7 @@ export function HomeClientFallback({ locale }: { locale: string }) {
       ]);
 
       if (!homeRes.ok) {
+        if (await tryFallback()) return;
         setStatus('error');
         return;
       }
@@ -255,6 +268,7 @@ export function HomeClientFallback({ locale }: { locale: string }) {
         : null;
 
       if (isEmptyData(parsed)) {
+        if (await tryFallback()) return;
         setStatus('error');
         return;
       }
@@ -271,6 +285,7 @@ export function HomeClientFallback({ locale }: { locale: string }) {
       setData(parsed);
       setStatus('ready');
     } catch {
+      if (await tryFallback()) return;
       setStatus('error');
     }
   }, []);

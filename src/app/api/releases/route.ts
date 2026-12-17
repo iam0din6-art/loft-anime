@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { edgeCacheGet, edgeCachePut, fetchWithTimeout } from '@/lib/edge-cache';
 
 const ANILIST_API = 'https://graphql.anilist.co';
 
@@ -83,6 +84,10 @@ export async function GET(req: NextRequest) {
   if (hit && Date.now() < hit.expiresAt) {
     return NextResponse.json({ items: hit.items, mangaItems: hit.mangaItems });
   }
+  const edgeHit = await edgeCacheGet<{ items: ReleaseItem[]; mangaItems: MangaReleaseItem[] }>(`releases-v1:${key}`);
+  if (edgeHit) {
+    return NextResponse.json(edgeHit);
+  }
 
   const start = nowSec - 24 * 3600;
   const end = nowSec + 24 * 3600;
@@ -91,22 +96,26 @@ export async function GET(req: NextRequest) {
   try {
     const [animeRes, mangaRes] = await Promise.all([
       ids.length
-        ? fetch(ANILIST_API, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ query: QUERY, variables: { ids, start, end } }),
-            cache: 'no-store',
-            signal: AbortSignal.timeout(6000)
-          }).catch(() => null)
+        ? fetchWithTimeout(
+            ANILIST_API,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ query: QUERY, variables: { ids, start, end } })
+            },
+            6000
+          ).catch(() => null)
         : Promise.resolve(null),
       mangaIds.length
-        ? fetch(ANILIST_API, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ query: MANGA_QUERY, variables: { mangaIds } }),
-            cache: 'no-store',
-            signal: AbortSignal.timeout(6000)
-          }).catch(() => null)
+        ? fetchWithTimeout(
+            ANILIST_API,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ query: MANGA_QUERY, variables: { mangaIds } })
+            },
+            6000
+          ).catch(() => null)
         : Promise.resolve(null)
     ]);
 
@@ -162,6 +171,7 @@ export async function GET(req: NextRequest) {
       if (oldest) CACHE.delete(oldest);
     }
     CACHE.set(key, { expiresAt: Date.now() + 10 * 60 * 1000, items, mangaItems });
+    void edgeCachePut(`releases-v1:${key}`, { items, mangaItems }, 600);
 
     return NextResponse.json({ items, mangaItems });
   } catch {

@@ -14,7 +14,7 @@ function readRootPkg() {
 }
 
 function resolveSiteUrl(rawInput) {
-  const raw = String(rawInput || '').trim() || 'https://loft-anime.vercel.app/pt';
+  const raw = String(rawInput || '').trim() || 'https://loft-anime.iam0din6.workers.dev/pt';
   const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   const u = new URL(withProto);
   if (!u.pathname || u.pathname === '/') {
@@ -600,7 +600,7 @@ app.on('window-all-closed', () => {
     version,
     description: 'Anime Loft — Desktop app for Windows, macOS, and Linux.',
     main: 'main.js',
-    homepage: 'https://loft-anime.vercel.app',
+    homepage: 'https://loft-anime.iam0din6.workers.dev',
     author: 'Anime Loft Community <community@animeloft.app>',
     license: 'MIT',
     scripts: {

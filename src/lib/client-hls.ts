@@ -330,146 +330,7 @@ async function resolveVidnestClient(
   return { sources, tracks, skipIntervals };
 }
 
-function decodeAllAnimeSourceUrl(raw: string): string {
-  if (!raw || !raw.startsWith('--')) return raw;
-  const hex = raw.slice(2);
-  let out = '';
-  for (let i = 0; i + 1 < hex.length; i += 2) {
-    const code = parseInt(hex.slice(i, i + 2), 16);
-    if (!Number.isNaN(code)) out += String.fromCharCode(code ^ 56);
-  }
-  return out;
-}
-
-async function resolveAllAnimeClient(
-  anilistId: number,
-  title: string,
-  ep: number,
-  audio: 'sub' | 'dub',
-  allowAdult: boolean
-): Promise<ClientHlsSourceMeta[]> {
-  if (!title.trim()) return [];
-  try {
-    const sRes = await clientFetchTimeout(
-      'https://api.allanime.day/api',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          query: `query($search: SearchInput, $limit: Int, $translationType: VaildTranslationTypeEnumType) {
-            shows(search: $search, limit: $limit, page: 1, translationType: $translationType, countryOrigin: ALL) {
-              edges { _id name englishName aniListId availableEpisodesDetail }
-            }
-          }`,
-          variables: {
-            search: { allowAdult, allowUnknown: false, query: title.trim() },
-            limit: 10,
-            translationType: audio
-          }
-        })
-      },
-      5000
-    );
-    if (!sRes.ok) return [];
-    const sJson = (await sRes.json()) as {
-      data?: {
-        shows?: {
-          edges?: Array<{
-            _id?: string;
-            name?: string;
-            englishName?: string | null;
-            aniListId?: string | null;
-            availableEpisodesDetail?: { sub?: string[]; dub?: string[] };
-          }>;
-        };
-      };
-    };
-    const edges = sJson.data?.shows?.edges || [];
-    const target = normText(title);
-    const match =
-      edges.find(
-        (e) =>
-          Number(e.aniListId) === anilistId &&
-          (e.availableEpisodesDetail?.[audio] || []).includes(String(ep))
-      ) ||
-      edges.find((e) => {
-        const avail = e.availableEpisodesDetail?.[audio] || [];
-        if (!avail.includes(String(ep))) return false;
-        const cands = [e.englishName, e.name].filter(Boolean).map((x) => normText(x || ''));
-        return cands.some((c) => c === target || c.startsWith(`${target} `) || target.startsWith(`${c} `));
-      });
-    if (!match?._id) return [];
-
-    const epRes = await clientFetchTimeout(
-      'https://api.allanime.day/api',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          query: `query($showId: String!, $translationType: VaildTranslationTypeEnumType!, $episodeString: String!) {
-            episode(showId: $showId, translationType: $translationType, episodeString: $episodeString) { sourceUrls }
-          }`,
-          variables: { showId: match._id, translationType: audio, episodeString: String(ep) }
-        })
-      },
-      5000
-    );
-    if (!epRes.ok) return [];
-    const epJson = (await epRes.json()) as {
-      data?: { episode?: { sourceUrls?: Array<{ sourceUrl?: string; priority?: number }> } };
-    };
-    const rawList = (epJson.data?.episode?.sourceUrls || [])
-      .map((s) => ({ decoded: decodeAllAnimeSourceUrl(s.sourceUrl || ''), prio: Number(s.priority || 0) }))
-      .filter((s) => s.decoded.includes('/apivtwo/clock') || isSafeHttps(s.decoded))
-      .sort((a, b) => b.prio - a.prio);
-
-    const out: ClientHlsSourceMeta[] = [];
-    const seen = new Set<string>();
-    for (const item of rawList.slice(0, 3)) {
-      if (item.decoded.startsWith('/apivtwo/clock')) {
-        const path = item.decoded
-          .replace('/apivtwo/clock?', '/apivtwo/clock.json?')
-          .replace('/apivtwo/clock.json.json', '/apivtwo/clock.json');
-        const cUrl = `https://allanime.day${path.startsWith('/') ? '' : '/'}${path}`;
-        const cRes = await clientFetchTimeout(cUrl, { headers: { Accept: 'application/json' } }, 4500).catch(() => null);
-        if (!cRes?.ok) continue;
-        const cJson = (await cRes.json()) as { links?: Array<{ link?: string; hls?: boolean }> };
-        for (const lk of cJson.links || []) {
-          const safe = isSafeHttps(lk.link || '');
-          if (!safe || seen.has(safe)) continue;
-          seen.add(safe);
-          const isM3U8 = Boolean(lk.hls || safe.includes('.m3u8'));
-          out.push({
-            url: buildProxyUrl(safe, null, isM3U8 ? undefined : 'mp4'),
-            isM3U8,
-            provider: 'allanime',
-            cleanRaw: true,
-            audioLang: audio === 'dub' ? 'en' : 'ja',
-            audioLangs: [audio === 'dub' ? 'en' : 'ja']
-          });
-        }
-      } else {
-        const safe = isSafeHttps(item.decoded);
-        if (safe && /\.(m3u8|mp4)(\?|$)/i.test(safe) && !seen.has(safe)) {
-          seen.add(safe);
-          const isM3U8 = safe.includes('.m3u8');
-          out.push({
-            url: buildProxyUrl(safe, null, isM3U8 ? undefined : 'mp4'),
-            isM3U8,
-            provider: 'allanime',
-            cleanRaw: true,
-            audioLang: audio === 'dub' ? 'en' : 'ja',
-            audioLangs: [audio === 'dub' ? 'en' : 'ja']
-          });
-        }
-      }
-      if (out.length >= 2) break;
-    }
-    return out;
-  } catch {
-    return [];
-  }
-}
+// Note: AllAnime GraphQL rejects browser CORS preflight; browser fallback relies on VidNest, AniZip, OpenSubtitles, and AniSkip.
 
 async function resolveCommunitySubtitlesClient(opts: {
   anilistId: number;
@@ -612,19 +473,18 @@ export async function resolveClientFallbackStream(opts: {
   preferredLang: string;
   isAdult?: boolean;
   needHls: boolean;
+  needSub?: boolean;
   needDub: boolean;
   needSubs: boolean;
   needSkips: boolean;
 }): Promise<ClientStreamFallbackResult> {
-  const [vnSub, aaSub, vnDub, aaDub, commSubs] = await Promise.all([
-    opts.needHls ? resolveVidnestClient(opts.anilistId, opts.ep, 'sub') : Promise.resolve({ sources: [], tracks: [], skipIntervals: [] }),
-    opts.needHls ? resolveAllAnimeClient(opts.anilistId, opts.title, opts.ep, 'sub', Boolean(opts.isAdult)) : Promise.resolve([]),
-    opts.needHls && opts.needDub
+  const fetchSub = opts.needSub ?? opts.needHls;
+  const fetchDub = opts.needDub;
+  const [vnSub, vnDub, commSubs] = await Promise.all([
+    fetchSub ? resolveVidnestClient(opts.anilistId, opts.ep, 'sub') : Promise.resolve({ sources: [], tracks: [], skipIntervals: [] }),
+    fetchDub
       ? resolveVidnestClient(opts.anilistId, opts.ep, 'dub')
       : Promise.resolve({ sources: [], tracks: [], skipIntervals: [] }),
-    opts.needHls && opts.needDub
-      ? resolveAllAnimeClient(opts.anilistId, opts.title, opts.ep, 'dub', Boolean(opts.isAdult))
-      : Promise.resolve([]),
     opts.needSubs || (!opts.malId && opts.needSkips)
       ? resolveCommunitySubtitlesClient({
           anilistId: opts.anilistId,
@@ -647,8 +507,8 @@ export async function resolveClientFallbackStream(opts: {
   }
 
   return {
-    rawSources: [...vnSub.sources, ...aaSub],
-    dubSources: [...vnDub.sources, ...aaDub],
+    rawSources: vnSub.sources,
+    dubSources: vnDub.sources,
     tracks: vnSub.tracks.length > 0 ? vnSub.tracks : vnDub.tracks,
     subtitles: commSubs.subtitles,
     skipIntervals: mergedSkips,

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { isSafeExternalHttpsUrl } from '@/lib/anime-api';
+import { fetchWithTimeout } from '@/lib/edge-cache';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -49,12 +50,14 @@ export async function GET(req: NextRequest) {
       headers.Referer = safeRef.origin + '/';
     }
 
-    const upstream = await fetch(safeTarget.toString(), {
-      headers,
-      redirect: 'follow',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(25000)
-    });
+    const upstream = await fetchWithTimeout(
+      safeTarget.toString(),
+      {
+        headers,
+        redirect: 'follow'
+      },
+      25000
+    );
 
     if (!upstream.ok) {
       return Response.json({ error: `Upstream HTTP ${upstream.status}` }, { status: 502 });
@@ -87,36 +90,45 @@ export async function GET(req: NextRequest) {
       return Response.json({ error: 'Empty upstream body' }, { status: 502 });
     }
 
-    const chunks: Uint8Array[] = [];
     let total = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        total += value.byteLength;
-        if (total > MAX_BYTES) {
-          await reader.cancel().catch(() => {});
-          return Response.json({ error: 'Media exceeded 64 MB stream cap' }, { status: 413 });
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await reader.read();
+          if (done) {
+            controller.close();
+            return;
+          }
+          if (value) {
+            total += value.byteLength;
+            if (total > MAX_BYTES) {
+              await reader.cancel().catch(() => {});
+              controller.error(new Error('Media exceeded 64 MB stream cap'));
+              return;
+            }
+            controller.enqueue(value);
+          }
+        } catch (err) {
+          controller.error(err);
         }
-        chunks.push(value);
+      },
+      async cancel() {
+        await reader.cancel().catch(() => {});
       }
+    });
+
+    const respHeaders: Record<string, string> = {
+      'Content-Type': contentType.split(';')[0] || 'application/octet-stream',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    };
+    if (Number.isFinite(clHeader) && clHeader > 0) {
+      respHeaders['Content-Length'] = String(clHeader);
     }
 
-    const merged = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      merged.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-
-    return new Response(merged.buffer, {
+    return new Response(stream, {
       status: 200,
-      headers: {
-        'Content-Type': contentType.split(';')[0] || 'application/octet-stream',
-        'Content-Length': String(total),
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff'
-      }
+      headers: respHeaders
     });
   } catch {
     return Response.json({ error: 'Failed to fetch upstream media' }, { status: 502 });

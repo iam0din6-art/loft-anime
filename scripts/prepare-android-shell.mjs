@@ -11,7 +11,7 @@ function readJson(relPath) {
 }
 
 function resolveSiteUrl(rawInput, fallbackUrl) {
-  const raw = String(rawInput || '').trim() || String(fallbackUrl || '').trim() || 'https://loft-anime.vercel.app/pt';
+  const raw = String(rawInput || '').trim() || String(fallbackUrl || '').trim() || 'https://loft-anime.iam0din6.workers.dev/pt';
   const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   const u = new URL(withProto);
   if (!u.pathname || u.pathname === '/') {
@@ -122,11 +122,9 @@ function prepareConfig() {
   const allowHosts = new Set([
     u.host,
     `*.${u.hostname}`,
-    'loft-anime.vercel.app',
-    'animeloft.vercel.app',
-    '*.vercel.app',
-    '*.pages.dev',
+    'loft-anime.iam0din6.workers.dev',
     '*.workers.dev',
+    '*.pages.dev',
     'graphql.anilist.co',
     'anilist.co',
     'discord.com',

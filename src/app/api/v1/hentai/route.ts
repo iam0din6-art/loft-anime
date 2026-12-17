@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { coverOf, getBrowse, getMedia, serverAdultEnabled, titleOf } from '@/lib/anilist';
 import { resolveEmbedServers, resolveHlsFromEndpoints } from '@/lib/anime-api';
+import { fallbackAnimeDetail, fallbackBrowseAnimeServer } from '@/lib/catalog-fallback';
 
 export const dynamic = 'force-dynamic';
-export const fetchCache = 'force-no-store';
 
 export async function GET(req: NextRequest) {
   if (!(await serverAdultEnabled())) {
@@ -19,12 +19,16 @@ export async function GET(req: NextRequest) {
   const audio: 'sub' | 'dub' = sp.get('audio') === 'dub' ? 'dub' : 'sub';
   const customHentaiEndpoint = (sp.get('endpoint') || '').trim();
 
+  const titleHint = (sp.get('title') || '').trim().slice(0, 140);
+
   if (Number.isInteger(idParam) && idParam > 0) {
-    const media = await getMedia(idParam);
+    const media =
+      (await getMedia(idParam)) ||
+      (await fallbackAnimeDetail(idParam, true, titleHint).catch(() => null));
     if (!media) {
       return NextResponse.json({ error: 'Title not found' }, { status: 404 });
     }
-    if (!media.isAdult) {
+    if (!media.isAdult && !media.genres?.includes('Hentai')) {
       return NextResponse.json({ error: 'Not an adult (+18) title' }, { status: 400 });
     }
 
@@ -81,17 +85,34 @@ export async function GET(req: NextRequest) {
   const studioNum = Number(sp.get('studio') || 0);
   const studio = Number.isInteger(studioNum) && studioNum > 0 ? studioNum : null;
 
-  const browse = await getBrowse({
-    page,
-    adultOnly: true,
-    genre,
-    tag,
-    search,
-    year,
-    format,
-    studio,
-    sort
-  });
+  let browse;
+  try {
+    browse = await getBrowse({
+      page,
+      adultOnly: true,
+      genre,
+      tag,
+      search,
+      year,
+      format,
+      studio,
+      sort
+    });
+  } catch {
+    browse = await fallbackBrowseAnimeServer(
+      {
+        page,
+        adultOnly: true,
+        genre,
+        tag,
+        search,
+        year,
+        format,
+        sort
+      },
+      true
+    );
+  }
 
   return NextResponse.json(
     {

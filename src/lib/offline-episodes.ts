@@ -318,7 +318,7 @@ function resolveUri(baseUrl: string, relOrAbs: string): string {
     const origin =
       typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
-        : 'https://animeloft.pages.dev';
+        : 'https://loft-anime.iam0din6.workers.dev';
     const fullBase = baseUrl.startsWith('/') ? `${origin}${baseUrl}` : baseUrl;
     const resolved = new URL(cleanRel, fullBase);
     if (baseUrl.startsWith('/') && resolved.origin === origin) {

@@ -127,7 +127,8 @@ export function MangaReader({
     token,
     viewer,
     anilistMangaLists,
-    updateAniListMangaEntry,
+    getMangaStatus,
+    setMangaStatus,
     syncAniListMangaProgress,
     isMangaFav,
     toggleMangaFav,
@@ -198,6 +199,7 @@ export function MangaReader({
   }, [anilistMangaLists, mangaId]);
 
   const aniListProgress = currentAniListEntry?.progress ?? 0;
+  const effectiveMangaStatus = currentAniListEntry?.status ?? getMangaStatus(mangaId);
 
   // Restore saved reader preferences & read history
   useEffect(() => {
@@ -322,7 +324,7 @@ export function MangaReader({
   useEffect(() => {
     let alive = true;
     setLoadingChapters(true);
-    fetch(`/api/v1/manga/${mangaId}?lang=${encodeURIComponent(requestedLang)}`)
+    fetch(`/api/v1/manga/${mangaId}?lang=${encodeURIComponent(requestedLang)}&title=${encodeURIComponent(mangaTitle)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then(
         (
@@ -858,15 +860,21 @@ export function MangaReader({
     [saveReaderPref]
   );
 
-  const handleStatusChange = async (nextStatus: AniListStatus) => {
-    if (!isAniListConnected) return;
+  const handleStatusChange = async (nextStatus: AniListStatus | '') => {
     setAniStatusSaving(true);
     const prog = Math.floor(
       parseChapterNumber(activeChapter?.chapter || savedProgress?.chapterNum || String(aniListProgress || 0))
     );
-    const ok = await updateAniListMangaEntry(mangaId, nextStatus, prog > 0 ? prog : undefined);
+    const ok = await setMangaStatus({
+      mediaId: mangaId,
+      status: nextStatus ? nextStatus : null,
+      title: mangaTitle,
+      cover: mangaCover,
+      ep: prog > 0 ? prog : undefined,
+      totalEpisodes: totalChapters ?? null
+    });
     setAniStatusSaving(false);
-    if (ok && prog > 0) {
+    if (isAniListConnected && ok && prog > 0 && nextStatus) {
       setAniSyncedLabel(String(prog));
     }
   };
@@ -928,39 +936,37 @@ export function MangaReader({
               <span>{favActive ? tList('favorited') : tList('favorite')}</span>
             </button>
 
-            {isAniListConnected && (
-              <div className="flex flex-wrap items-center gap-2.5">
-                <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/20 bg-raised/70 px-3 text-xs font-semibold text-text">
-                  <Cloud className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                  <select
-                    value={currentAniListEntry?.status || ''}
-                    disabled={aniStatusSaving}
-                    onChange={(e) => {
-                      const val = e.target.value as AniListStatus | '';
-                      if (val) handleStatusChange(val);
-                    }}
-                    aria-label={tAl('syncTitle')}
-                    className="bg-transparent text-xs font-semibold text-text outline-none"
-                  >
-                    <option value="" disabled className="bg-[#0d101c] text-white">
-                      AniList
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/20 bg-raised/70 px-3 text-xs font-semibold text-text">
+                <Cloud className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                <select
+                  value={effectiveMangaStatus || ''}
+                  disabled={aniStatusSaving}
+                  onChange={(e) => {
+                    const val = e.target.value as AniListStatus | '';
+                    handleStatusChange(val);
+                  }}
+                  aria-label={tAl('syncTitle')}
+                  className="bg-transparent text-xs font-semibold text-text outline-none"
+                >
+                  <option value="" className="bg-[#0d101c] text-white">
+                    {isAniListConnected ? 'AniList' : tAl('syncTitle')}
+                  </option>
+                  {ANILIST_STATUSES.map((st) => (
+                    <option key={st} value={st} className="bg-[#0d101c] text-white">
+                      {tAl(`mangaStatuses.${st}`)}
                     </option>
-                    {ANILIST_STATUSES.map((st) => (
-                      <option key={st} value={st} className="bg-[#0d101c] text-white">
-                        {tAl(`mangaStatuses.${st}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  ))}
+                </select>
+              </label>
 
-                {currentAniListEntry && (
-                  <span className="text-xs font-medium tabular-nums text-muted">
-                    {tAl('readChProgress', { ch: currentAniListEntry.progress })}
-                    {totalChapters ? ` / ${totalChapters}` : ''}
-                  </span>
-                )}
-              </div>
-            )}
+              {isAniListConnected && currentAniListEntry && (
+                <span className="text-xs font-medium tabular-nums text-muted">
+                  {tAl('readChProgress', { ch: currentAniListEntry.progress })}
+                  {totalChapters ? ` / ${totalChapters}` : ''}
+                </span>
+              )}
+            </div>
           </div>
 
           {aniSyncedLabel && (

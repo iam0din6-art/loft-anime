@@ -1,5 +1,14 @@
 import { cookies } from 'next/headers';
 import { fetchAniZipRaw } from './anime-api';
+import {
+  fallbackAnimeDetail,
+  fallbackBrowseAnimeServer,
+  fallbackHomeDataServer,
+  fallbackMangaBrowseServer,
+  fallbackMangaDetail,
+  fallbackScheduleServer,
+  fallbackSearchAnimeServer
+} from './catalog-fallback';
 import { edgeCacheGet, edgeCachePut, fetchWithTimeout } from './edge-cache';
 import {
   ALL_ANILIST_GENRES,
@@ -241,6 +250,12 @@ export async function getHomeData(): Promise<HomeData> {
     return data;
   } catch (err) {
     if (hit) return hit;
+    const fb = await fallbackHomeDataServer(clause === '').catch(() => null);
+    if (fb && (fb.trending.length > 0 || fb.airing.length > 0 || fb.top.length > 0)) {
+      setCached(cacheKey, fb, 10 * 60 * 1000);
+      await edgeCachePut(cacheKey, fb, 10 * 60);
+      return fb;
+    }
     throw err;
   }
 }
@@ -511,6 +526,8 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
       return result;
     } catch (err) {
       if (hit) return hit;
+      const fb = await fallbackBrowseAnimeServer(normalizedVars, allowAdult).catch(() => null);
+      if (fb && fb.media.length > 0) return fb;
       throw err;
     }
   }
@@ -550,6 +567,8 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
       return result;
     } catch (err) {
       if (hit) return hit;
+      const fb = await fallbackBrowseAnimeServer(normalizedVars, allowAdult).catch(() => null);
+      if (fb && fb.media.length > 0) return fb;
       throw err;
     }
   }
@@ -706,6 +725,12 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     return result;
   } catch (err) {
     if (hit) return hit;
+    const fb = await fallbackBrowseAnimeServer(normalizedVars, allowAdult).catch(() => null);
+    if (fb && fb.media.length > 0) {
+      setCached(cacheKey, fb, 5 * 60 * 1000);
+      await edgeCachePut(cacheKey, fb, 5 * 60);
+      return fb;
+    }
     throw err;
   }
 }
@@ -743,6 +768,12 @@ export async function getSearch(q: string): Promise<Media[]> {
     return list;
   } catch (err) {
     if (hit) return hit;
+    const fb = await fallbackSearchAnimeServer(trimmed, clause === '').catch(() => []);
+    if (fb.length > 0) {
+      setCached(cacheKey, fb, 3 * 60 * 1000);
+      await edgeCachePut(cacheKey, fb, 3 * 60);
+      return fb;
+    }
     throw err;
   }
 }
@@ -772,6 +803,12 @@ export async function getMediaStatus(id: number): Promise<{ media: MediaDetail |
     return { media, unavailable: false };
   } catch {
     if (hit) return { media: hit, unavailable: false };
+    const fb = await fallbackAnimeDetail(id, true).catch(() => null);
+    if (fb) {
+      setCached(cacheKey, fb, 10 * 60 * 1000);
+      await edgeCachePut(cacheKey, fb, 10 * 60);
+      return { media: fb, unavailable: false };
+    }
     return { media: null, unavailable: true };
   }
 }
@@ -813,6 +850,12 @@ export async function getWeeklyScheduleWithStatus(): Promise<{ entries: Schedule
     return { entries: combined, unavailable: false };
   } catch {
     if (hit) return { entries: hit, unavailable: false };
+    const fb = await fallbackScheduleServer(allowAdult).catch(() => []);
+    if (fb.length > 0) {
+      setCached(cacheKey, fb, 10 * 60 * 1000);
+      await edgeCachePut(cacheKey, fb, 10 * 60);
+      return { entries: fb, unavailable: false };
+    }
     return { entries: [], unavailable: true };
   }
 }
@@ -1015,6 +1058,12 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
     return res;
   } catch (err) {
     if (hit) return hit;
+    const fb = await fallbackMangaBrowseServer(normalizedVars, allowAdult).catch(() => null);
+    if (fb && fb.media.length > 0) {
+      setCached(cacheKey, fb, 5 * 60 * 1000);
+      await edgeCachePut(cacheKey, fb, 5 * 60);
+      return fb;
+    }
     throw err;
   }
 }
@@ -1049,6 +1098,13 @@ export async function getMangaDetailStatus(id: number): Promise<{ manga: MangaDe
     if (hit) {
       if (hit.isAdult && !allowAdult) return { manga: null, unavailable: false };
       return { manga: filterMangaDetailAdult(hit, allowAdult), unavailable: false };
+    }
+    const fb = await fallbackMangaDetail(id, true).catch(() => null);
+    if (fb) {
+      setCached(cacheKey, fb, 10 * 60 * 1000);
+      await edgeCachePut(cacheKey, fb, 10 * 60);
+      if (fb.isAdult && !allowAdult) return { manga: null, unavailable: false };
+      return { manga: filterMangaDetailAdult(fb, allowAdult), unavailable: false };
     }
     return { manga: null, unavailable: true };
   }
