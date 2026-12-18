@@ -7,6 +7,7 @@ import { AnimeCard } from '@/components/anime-card';
 import { BrowseClientFallback } from '@/components/browse-client-fallback';
 import { ADULT_STUDIOS, getBrowse, getGenres, POPULAR_STUDIOS, sanitizeAdultTag, serverAdultEnabled } from '@/lib/anilist';
 import { ALL_ANILIST_GENRES } from '@/lib/anilist-helpers';
+import { getDubLanguage, normalizeDubFilter } from '@/lib/dubs';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,7 @@ export default async function BrowsePage({
   const adultEnabled = await serverAdultEnabled();
   const isAdultOn = adultEnabled && sp.adult === '1';
 
+  const normAudio = normalizeDubFilter(sp.audio, sp.dubLang);
   const value: FilterState = {
     year: sp.year || '',
     season: sp.season || '',
@@ -32,10 +34,8 @@ export default async function BrowsePage({
     genre: sp.genre || '',
     tag: isAdultOn ? sanitizeAdultTag(sp.tag) || '' : '',
     studio: sp.studio || '',
-    audio:
-      sp.audio === 'pt-dub' || sp.audio === 'dub' || sp.audio === 'sub'
-        ? sp.audio
-        : '',
+    audio: normAudio.audio || '',
+    dubLang: normAudio.dubLang || '',
     status: sp.status || '',
     minScore: sp.minScore || '',
     length: sp.length || '',
@@ -58,10 +58,8 @@ export default async function BrowsePage({
         genre: value.genre || null,
         tag: value.tag || null,
         studio: value.studio ? Number(value.studio) : null,
-        audio:
-          value.audio === 'pt-dub' || value.audio === 'dub' || value.audio === 'sub'
-            ? value.audio
-            : null,
+        audio: normAudio.audio,
+        dubLang: normAudio.dubLang,
         status: value.status || null,
         minScore: value.minScore ? Number(value.minScore) : null,
         length: value.length || null,
@@ -87,10 +85,11 @@ export default async function BrowsePage({
   const activeStudioName = value.studio
     ? studioPool.find((s) => String(s.id) === value.studio)?.name ?? null
     : null;
+  const activeDubObj = getDubLanguage(value.dubLang);
   const activeSummary = [
     value.adult === '1' ? '+18 / Hentai' : null,
-    value.audio === 'pt-dub'
-      ? t('audioPtDub')
+    activeDubObj
+      ? `${t('audioDub')} (${activeDubObj.badge})`
       : value.audio === 'dub'
         ? t('audioDub')
         : value.audio === 'sub'

@@ -106,6 +106,9 @@
     "lengthMedium": "متوسط (14–26)",
     "lengthLong": "طويل (27+)",
     "audioPtDub": "دبلجة PT-BR",
+    "dubLangBtn": "لغة الدبلجة",
+    "dubLangAll": "كل لغات الدبلجة",
+    "chooseDubLang": "اختر لغة الدبلجة",
     "timeMachine": "آلة الزمن"
   },
   "search": {

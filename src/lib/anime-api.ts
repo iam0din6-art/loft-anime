@@ -2682,9 +2682,10 @@ async function resolveHlsFromEndpointsUncached(opts: {
   ]);
 
   const prefDub = (opts.dubLang || '').trim().toLowerCase();
-  const ptDubs = extraDubs.filter((s) => s.audioLang === 'pt');
-  const otherExtraDubs = extraDubs.filter((s) => s.audioLang !== 'pt');
-  const enDubs = [
+  const sortBucketByQuality = (list: HlsSourceItem[]) =>
+    [...list].sort((a, b) => getSourceQualityRank(a) - getSourceQualityRank(b));
+
+  const subStreamPool = [
     ...adultHentaiSources,
     ...adultWatchHentaiSources,
     ...adultHentaiGasmSources,
@@ -2695,23 +2696,27 @@ async function resolveHlsFromEndpointsUncached(opts: {
     ...direct.sources.filter((s) => !s.cleanRaw)
   ];
 
-  const sortBucketByQuality = (list: HlsSourceItem[]) =>
-    [...list].sort((a, b) => getSourceQualityRank(a) - getSourceQualityRank(b));
+  const allDubPool = sortBucketByQuality([
+    ...extraDubs,
+    ...direct.sources.filter((s) => s.cleanRaw),
+    ...allAnime.sources,
+    ...direct.sources.filter((s) => !s.cleanRaw)
+  ]);
 
-  const sortedPtDubs = sortBucketByQuality(ptDubs);
-  const sortedEnDubs = opts.audio === 'dub' ? sortBucketByQuality(enDubs) : enDubs;
-  const sortedOtherExtraDubs = sortBucketByQuality(otherExtraDubs);
+  const matchesLang = (item: HlsSourceItem, lang: string) =>
+    item.audioLang === lang || (item.audioLangs || []).includes(lang);
 
   const rawBucket =
-    opts.audio === 'dub' && prefDub === 'pt'
-      ? [...sortedPtDubs, ...sortedEnDubs, ...sortedOtherExtraDubs]
-      : opts.audio === 'dub' && prefDub === 'en'
-        ? [...sortedEnDubs, ...sortedPtDubs, ...sortedOtherExtraDubs]
-        : opts.audio === 'dub' && prefDub === 'it'
-          ? [...sortedOtherExtraDubs, ...sortedPtDubs, ...sortedEnDubs]
-          : opts.audio === 'dub'
-            ? [...sortedPtDubs, ...sortedEnDubs, ...sortedOtherExtraDubs]
-            : sortedEnDubs;
+    opts.audio === 'dub'
+      ? [
+          ...(prefDub && prefDub !== 'auto' && prefDub !== 'ja'
+            ? allDubPool.filter((s) => matchesLang(s, prefDub))
+            : []),
+          ...(prefDub !== 'pt' ? allDubPool.filter((s) => matchesLang(s, 'pt')) : []),
+          ...(prefDub !== 'en' ? allDubPool.filter((s) => matchesLang(s, 'en')) : []),
+          ...allDubPool
+        ]
+      : subStreamPool;
 
   const mergedSources: HlsSourceItem[] = [];
   const seen = new Set<string>();

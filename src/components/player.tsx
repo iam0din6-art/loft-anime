@@ -363,6 +363,11 @@ export function Player({
     updatedAt: 0
   });
   const liveTimeRef = useRef<{ ep: number; time: number }>({ ep, time: 0 });
+  const audioRef = useRef<'sub' | 'dub'>(audio);
+  audioRef.current = audio;
+  const selectedDubLangRef = useRef<string>(selectedDubLang);
+  selectedDubLangRef.current = selectedDubLang;
+  const triedDubFallbackRef = useRef<string>('');
   const serverMenuRef = useRef<HTMLDivElement>(null);
   const loggedWatchRef = useRef<Set<string>>(new Set());
   const [sceneBookmarks, setSceneBookmarks] = useState<SceneBookmark[]>([]);
@@ -441,6 +446,17 @@ export function Player({
     return unique;
   }, [audioAvailability, playableDubCodes]);
 
+  const hasHealthyDubEmbed = useMemo(
+    () =>
+      !anime.isAdult &&
+      DEFAULT_SERVERS.some(
+        (s) =>
+          serverHealth[s.id] !== false &&
+          Boolean(buildEmbedUrl(s, { anilistId: anime.id, malId: anime.idMal, ep, audio: 'dub' }))
+      ),
+    [anime.id, anime.idMal, anime.isAdult, ep, serverHealth]
+  );
+
   const applyHlsPreset = useCallback(
     (preset: 1 | 2 | 3 | 4) => {
       const curTime = videoStageRef.current?.querySelector('video')?.currentTime;
@@ -456,13 +472,24 @@ export function Player({
       localStorage.setItem('loft_player_engine', 'hls');
 
       if (preset === 2) {
-        if (audioAvailability !== null && !audioAvailability.dub && hlsDubSources.length === 0) {
-          setDubFallbackNotice(true);
-          setHlsPreset(1);
-          setAudio('sub');
-          setHlsSourceIdx(0);
-          localStorage.setItem('loft_audio', 'sub');
-          return;
+        if (!hlsResolving && hlsDubSources.length === 0) {
+          if (audioAvailability?.dub && hasHealthyDubEmbed) {
+            setDubFallbackNotice(false);
+            setManualOverride(false);
+            setEngine('embed');
+            setAudio('dub');
+            localStorage.setItem('loft_audio', 'dub');
+            writeAnimePref(anime.id, { audio: 'dub' });
+            return;
+          }
+          if (audioAvailability !== null) {
+            setDubFallbackNotice(true);
+            setHlsPreset(1);
+            setAudio('sub');
+            setHlsSourceIdx(0);
+            localStorage.setItem('loft_audio', 'sub');
+            return;
+          }
         }
         setHlsPreset(2);
         setHlsSourceIdx(0);
@@ -502,13 +529,24 @@ export function Player({
         }
       }
     },
-    [anime.id, audioAvailability, autoSyncSubs, ep, hlsDubSources.length, hlsRawSources.length, preferredSubLang]
+    [
+      anime.id,
+      audioAvailability,
+      autoSyncSubs,
+      ep,
+      hasHealthyDubEmbed,
+      hlsDubSources.length,
+      hlsRawSources.length,
+      hlsResolving,
+      preferredSubLang
+    ]
   );
 
   const selectDubLanguage = useCallback(
     (code: string) => {
       const iso = code.trim().toLowerCase();
       if (!iso || iso === 'ja') return;
+      selectedDubLangRef.current = iso;
       setSelectedDubLang(iso);
       localStorage.setItem('loft_pref_dub_lang', iso);
       writeAnimePref(anime.id, { audio: 'dub', dubLang: iso });
@@ -540,7 +578,8 @@ export function Player({
   }, [showServerMenu, epMenuOpen]);
 
   const activePresetPool = useMemo(() => {
-    if (hlsPreset === 2 && hlsDubSources.length > 0) {
+    if (hlsPreset === 2) {
+      if (hlsDubSources.length === 0) return [];
       const targetIso = activeDubCode.toLowerCase();
       const matched = hlsDubSources.filter(
         (s) => s.audioLang === targetIso || (s.audioLangs || []).includes(targetIso)
@@ -1198,11 +1237,21 @@ export function Player({
     let alive = true;
     const customEndpoint = (localStorage.getItem('loft_hls_api') || '').trim();
     const customHentaiEndpoint = anime.isAdult ? (localStorage.getItem('loft_hentai_api') || '').trim() : '';
-    const storedDubPref = (localStorage.getItem('loft_pref_dub_lang') || '').trim().toLowerCase();
+    const animePref = readAnimePref(anime.id);
+    const savedAudioPref = animePref.audio || localStorage.getItem('loft_audio');
+    const initialAudio: 'sub' | 'dub' = savedAudioPref === 'dub' ? 'dub' : audioRef.current;
+    const storedDubPref = (
+      animePref.dubLang ||
+      localStorage.getItem('loft_pref_dub_lang') ||
+      selectedDubLangRef.current ||
+      ''
+    )
+      .trim()
+      .toLowerCase();
     const resolvedDubLang =
       storedDubPref && storedDubPref !== 'auto' && storedDubPref !== 'ja' ? storedDubPref : locale;
     const params = new URLSearchParams({
-      audio,
+      audio: initialAudio,
       lang: locale,
       dubLang: resolvedDubLang,
       title: anime.title,
@@ -1213,6 +1262,7 @@ export function Player({
     if (customHentaiEndpoint) params.set('hentaiEndpoint', customHentaiEndpoint);
     if (streamRefreshNonce > 0) params.set('fresh', '1');
 
+    triedDubFallbackRef.current = '';
     setSubLoading(true);
     setHlsResolving(true);
     setHlsSources([]);
@@ -1252,6 +1302,7 @@ export function Player({
         ) => {
           if (!alive) return;
 
+          const curAudio = audioRef.current;
           let resolvedList = Array.isArray(d?.hls?.sources) ? d.hls.sources : [];
           let resolvedRaw = Array.isArray(d?.hls?.rawSources) ? d.hls.rawSources : resolvedList;
           let resolvedDub = Array.isArray(d?.hls?.dubSources) ? d.hls.dubSources : [];
@@ -1260,11 +1311,12 @@ export function Player({
           let skipList = Array.isArray(d?.skipIntervals) ? d.skipIntervals : [];
 
           const needSubHlsFallback = resolvedRaw.length === 0;
-          const needDubHlsFallback = audio === 'dub' && resolvedDub.length === 0;
+          const needDubHlsFallback = curAudio === 'dub' && resolvedDub.length === 0;
           const needHlsFallback = needSubHlsFallback || needDubHlsFallback;
           const needSubsFallback = subsList.length === 0 && hlsTracksList.length === 0;
 
           if (!customEndpoint && (needHlsFallback || needSubsFallback || !d)) {
+            if (needDubHlsFallback) triedDubFallbackRef.current = `${anime.id}:${ep}`;
             const fb = await resolveClientFallbackStream({
               anilistId: anime.id,
               malId: anime.idMal,
@@ -1286,7 +1338,7 @@ export function Player({
                 if (needSubHlsFallback && fb.rawSources.length > 0) resolvedRaw = fb.rawSources;
                 if (needDubHlsFallback && fb.dubSources.length > 0) resolvedDub = fb.dubSources;
                 resolvedList =
-                  audio === 'dub' ? (resolvedDub.length > 0 ? resolvedDub : resolvedRaw) : resolvedRaw;
+                  curAudio === 'dub' ? (resolvedDub.length > 0 ? resolvedDub : resolvedRaw) : resolvedRaw;
               }
               if (hlsTracksList.length === 0 && fb.tracks.length > 0) {
                 hlsTracksList = fb.tracks;
@@ -1322,12 +1374,36 @@ export function Player({
             });
           }
 
-          // Honest auto-fallback to Japanese clean stream when English Dub is unavailable for this episode
-          if (audio === 'dub' && resolvedDub.length === 0 && d?.audioAvailability?.dub === false) {
-            setDubFallbackNotice(true);
-            setHlsPreset(1);
-            setAutoSyncSubs(true);
-            setAudio('sub');
+          let anyHealthyEmbed = false;
+          if (Array.isArray(d?.servers) && d.servers.length > 0) {
+            const healthMap: Record<string, boolean> = {};
+            for (const s of d.servers) {
+              healthMap[s.id] = s.healthy;
+              if (s.healthy) anyHealthyEmbed = true;
+            }
+            setServerHealth(healthMap);
+
+            if (autoRef.current && !manualOverrideRef.current && !playingRef.current) {
+              const activeId = serverIdRef.current;
+              if (healthMap[activeId] === false) {
+                const firstHealthy = d.servers.find((s) => s.healthy);
+                if (firstHealthy && firstHealthy.id !== activeId) {
+                  setServerId(firstHealthy.id);
+                }
+              }
+            }
+          }
+
+          // Honest auto-fallback when Dub is requested on load
+          if (audioRef.current === 'dub' && resolvedDub.length === 0) {
+            if (d?.audioAvailability?.dub && !anime.isAdult && anyHealthyEmbed && !manualOverrideRef.current) {
+              setEngine('embed');
+            } else if (d?.audioAvailability?.dub === false) {
+              setDubFallbackNotice(true);
+              setHlsPreset(1);
+              setAutoSyncSubs(true);
+              setAudio('sub');
+            }
           }
 
           if (subsList.length > 0) {
@@ -1354,29 +1430,9 @@ export function Player({
             setCustomStreamInput((resolvedRaw[0] || resolvedList[0]).url);
           }
 
-          let anyHealthyEmbed = false;
-          if (Array.isArray(d?.servers) && d.servers.length > 0) {
-            const healthMap: Record<string, boolean> = {};
-            for (const s of d.servers) {
-              healthMap[s.id] = s.healthy;
-              if (s.healthy) anyHealthyEmbed = true;
-            }
-            setServerHealth(healthMap);
-
-            if (autoRef.current && !manualOverrideRef.current && !playingRef.current) {
-              const activeId = serverIdRef.current;
-              if (healthMap[activeId] === false) {
-                const firstHealthy = d.servers.find((s) => s.healthy);
-                if (firstHealthy && firstHealthy.id !== activeId) {
-                  setServerId(firstHealthy.id);
-                }
-              }
-            }
-          }
-
-          const activeAudioList =
-            audio === 'dub' ? (resolvedDub.length > 0 ? resolvedDub : resolvedRaw) : resolvedRaw;
-          const anyHlsAvailable = activeAudioList.length > 0 || resolvedList.length > 0;
+          const postAudio = audioRef.current;
+          const activeAudioList = postAudio === 'dub' ? resolvedDub : resolvedRaw;
+          const anyHlsAvailable = activeAudioList.length > 0 || (postAudio === 'sub' && resolvedList.length > 0);
           if (!manualOverrideRef.current && !anyHlsAvailable) {
             if (!anime.isAdult || anyHealthyEmbed) {
               setEngine('embed');
@@ -1404,7 +1460,74 @@ export function Player({
     return () => {
       alive = false;
     };
-  }, [anime.id, anime.idMal, anime.title, anime.format, anime.isAdult, ep, audio, locale, streamRefreshNonce]);
+  }, [anime.id, anime.idMal, anime.title, anime.format, anime.isAdult, ep, locale, streamRefreshNonce]);
+
+  // If user starts on Sub and toggles to Dub later without cached dubSources, try VidNest client dub fallback without wiping sub streams
+  useEffect(() => {
+    const epKey = `${anime.id}:${ep}`;
+    if (
+      audio !== 'dub' ||
+      hlsResolving ||
+      hlsDubSources.length > 0 ||
+      triedDubFallbackRef.current === epKey
+    ) {
+      return;
+    }
+    triedDubFallbackRef.current = epKey;
+    let alive = true;
+    resolveClientFallbackStream({
+      anilistId: anime.id,
+      malId: anime.idMal,
+      title: anime.title,
+      ep,
+      format: anime.format,
+      preferredLang: locale,
+      isAdult: anime.isAdult,
+      needHls: true,
+      needSub: false,
+      needDub: true,
+      needSubs: false,
+      needSkips: false
+    })
+      .then((fb) => {
+        if (!alive) return;
+        if (fb.dubSources.length > 0) {
+          setHlsDubSources(fb.dubSources);
+          setHlsSourceIdx(0);
+          setAudioAvailability((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  dub: true,
+                  dubLangs: Array.from(new Set([...(prev.dubLangs || []), 'en'])),
+                  allDubInitials: Array.from(new Set([...(prev.allDubInitials || []), 'en']))
+                }
+              : { sub: true, dub: true, dubLangs: ['en'], officialDubLangs: [], allDubInitials: ['en'] }
+          );
+        } else if (audioAvailability !== null && !audioAvailability.dub) {
+          setDubFallbackNotice(true);
+          setHlsPreset(1);
+          setAutoSyncSubs(true);
+          setAudio('sub');
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [
+    audio,
+    hlsResolving,
+    hlsDubSources.length,
+    anime.id,
+    anime.idMal,
+    anime.title,
+    anime.format,
+    anime.isAdult,
+    ep,
+    locale,
+    audioAvailability
+  ]);
 
   // Embed loading timeout & auto-switch
   useEffect(() => {

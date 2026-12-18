@@ -106,6 +106,9 @@
     "lengthMedium": "中篇 (14–26集)",
     "lengthLong": "长篇 (27集以上)",
     "audioPtDub": "PT-BR 配音",
+    "dubLangBtn": "配音语言",
+    "dubLangAll": "全部配音语言",
+    "chooseDubLang": "选择配音语言",
     "timeMachine": "时光机"
   },
   "search": {

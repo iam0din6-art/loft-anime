@@ -106,6 +106,9 @@
     "lengthMedium": "2クール (14–26話)",
     "lengthLong": "長期 (27話以上)",
     "audioPtDub": "PT-BR吹替",
+    "dubLangBtn": "吹替言語",
+    "dubLangAll": "すべての吹替言語",
+    "chooseDubLang": "吹替言語を選択",
     "timeMachine": "タイムマシン"
   },
   "search": {

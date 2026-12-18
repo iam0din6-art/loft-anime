@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Dices, Loader2, Play, RefreshCw, Star, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { PT_BR_DUB_IDS, hasConfirmedPtBrDub } from '@/lib/dubs';
+import { DUB_LANGUAGES, PT_BR_DUB_IDS, getDubLanguage, hasConfirmedPtBrDub } from '@/lib/dubs';
 import { CoverImage } from './cover-image';
 
 interface PickedAnime {
@@ -41,7 +41,7 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
   const [open, setOpen] = useState(false);
   const [genre, setGenre] = useState('');
   const [lengthMode, setLengthMode] = useState<'' | 'short' | 'long' | 'movie'>('');
-  const [audioMode, setAudioMode] = useState<'' | 'pt-dub'>('');
+  const [audioMode, setAudioMode] = useState<string>('');
   const [minScore, setMinScore] = useState<number>(70);
   const [loading, setLoading] = useState(false);
   const [picked, setPicked] = useState<PickedAnime | null>(null);
@@ -52,6 +52,7 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
     setEmptyError(false);
     try {
       const nsfw = document.cookie.includes('loft_nsfw=1');
+      const selectedDub = getDubLanguage(audioMode);
       const args: string[] = ['type: ANIME', 'sort: POPULARITY_DESC'];
       if (!nsfw) args.push('isAdult: false');
       if (minScore > 0) args.push(`averageScore_greater: ${minScore - 1}`);
@@ -63,11 +64,21 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
       } else if (lengthMode === 'movie') {
         args.push('format: MOVIE');
       }
-      if (audioMode === 'pt-dub') {
+      if (audioMode === 'pt') {
         args.push(`id_in: [${PT_BR_DUB_IDS.join(',')}]`);
       }
 
-      const page = audioMode === 'pt-dub' ? 1 : 1 + Math.floor(Math.random() * (genre || lengthMode ? 4 : 10));
+      const page =
+        audioMode === 'pt'
+          ? 1
+          : selectedDub || audioMode === 'dub'
+            ? 1 + Math.floor(Math.random() * 3)
+            : 1 + Math.floor(Math.random() * (genre || lengthMode ? 4 : 10));
+
+      const dubField = selectedDub
+        ? `characters(sort: [ROLE, RELEVANCE, ID], perPage: 8) { edges { va: voiceActors(language: ${selectedDub.aniListLang}, sort: RELEVANCE) { id } } }`
+        : '';
+
       const res = await fetch('https://graphql.anilist.co', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -79,6 +90,7 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
                 title{romaji english native}
                 coverImage{extraLarge large}
                 episodes format seasonYear averageScore genres
+                ${dubField}
               }
             }
           }`,
@@ -86,7 +98,14 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
         })
       });
       const json = await res.json();
-      let list: PickedAnime[] = json.data?.Page?.media || [];
+      type RawPicked = PickedAnime & {
+        characters?: { edges?: Array<{ va?: Array<{ id: number }> | null } | null> | null } | null;
+      };
+      let rawList: RawPicked[] = json.data?.Page?.media || [];
+      let list: PickedAnime[] =
+        selectedDub && audioMode !== 'pt'
+          ? rawList.filter((item) => (item.characters?.edges ?? []).some((e) => (e?.va?.length ?? 0) > 0))
+          : rawList;
 
       if (!list.length && page > 1) {
         const retryRes = await fetch('https://graphql.anilist.co', {
@@ -100,13 +119,18 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
                   title{romaji english native}
                   coverImage{extraLarge large}
                   episodes format seasonYear averageScore genres
+                  ${dubField}
                 }
               }
             }`
           })
         });
         const retryJson = await retryRes.json();
-        list = retryJson.data?.Page?.media || [];
+        rawList = retryJson.data?.Page?.media || [];
+        list =
+          selectedDub && audioMode !== 'pt'
+            ? rawList.filter((item) => (item.characters?.edges ?? []).some((e) => (e?.va?.length ?? 0) > 0))
+            : rawList;
       }
 
       if (!list.length) {
@@ -216,12 +240,17 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
 
               <select
                 value={audioMode}
-                onChange={(e) => setAudioMode(e.target.value as '' | 'pt-dub')}
+                onChange={(e) => setAudioMode(e.target.value)}
                 aria-label={tb('audio')}
                 className="loft-select min-h-[38px] rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text outline-none"
               >
                 <option value="">{tb('audioAll')}</option>
-                <option value="pt-dub">{tb('audioPtDub')}</option>
+                <option value="dub">{tb('dubLangAll')}</option>
+                {DUB_LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {tb('audioDub')} · {lang.label}
+                  </option>
+                ))}
               </select>
 
               <select

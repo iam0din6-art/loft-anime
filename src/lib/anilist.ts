@@ -93,7 +93,7 @@ export {
   type AdultTagItem
 } from './studios';
 import { sanitizeAdultTag } from './studios';
-import { PT_BR_DUB_IDS } from './dubs';
+import { PT_BR_DUB_IDS, getDubLanguage, normalizeDubFilter } from './dubs';
 
 const ALLOWED_ANIME_FORMATS = new Set(['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'TV_SHORT', 'MUSIC']);
 const ALLOWED_MANGA_FORMATS = new Set(['MANGA', 'ONE_SHOT', 'NOVEL']);
@@ -409,6 +409,7 @@ export interface BrowseVars {
   search?: string | null;
   studio?: number | null;
   audio?: 'sub' | 'dub' | 'pt-dub' | null;
+  dubLang?: string | null;
   status?: string | null;
   minScore?: number | null;
   length?: string | null;
@@ -449,9 +450,13 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
       ? vars.year
       : null;
 
+  const { audio: normAudio, dubLang: normDubLang } = normalizeDubFilter(vars.audio, vars.dubLang);
+
   const normalizedVars: BrowseVars = {
     ...vars,
     page: Math.max(1, vars.page ?? 1),
+    audio: normAudio,
+    dubLang: normDubLang,
     format: cleanFormat,
     season: cleanSeason,
     status: cleanStatus,
@@ -532,35 +537,128 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     }
   }
 
-  // Dedicated PT-BR Dub catalog filter via curated confirmed PT-BR dubbed AniList IDs
-  if (vars.audio === 'pt-dub') {
-    const ptPage = Math.max(1, vars.page ?? 1);
-    if (ptPage > 1 || vars.adultOnly) {
-      return { media: [], hasNext: false, total: 0 };
+  // Multi-language Dub catalog filter (PT-BR, EN, ES, FR, DE, IT, KO)
+  const dubInfo = normAudio === 'dub' ? getDubLanguage(normDubLang) : null;
+  if (normAudio === 'dub' && dubInfo) {
+    const browsePage = Math.max(1, normalizedVars.page ?? 1);
+    const langArgs: string[] = ['type: ANIME'];
+    if (cleanSeason) langArgs.push(`season: ${cleanSeason}`);
+    if (validYear) langArgs.push(`seasonYear: ${validYear}`);
+    if (cleanFormat) langArgs.push(`format: ${cleanFormat}`);
+    if (cleanStatus) langArgs.push(`status: ${cleanStatus}`);
+    if (cleanMinScore) langArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
+    if (cleanLength === 'short') langArgs.push('episodes_lesser: 14');
+    else if (cleanLength === 'medium') {
+      langArgs.push('episodes_greater: 13');
+      langArgs.push('episodes_lesser: 27');
+    } else if (cleanLength === 'long') {
+      langArgs.push('episodes_greater: 26');
     }
-    try {
-      const ptArgs: string[] = ['type: ANIME', 'id_in: $ids', `sort: [${cleanSort}]`];
-      if (cleanSeason) ptArgs.push(`season: ${cleanSeason}`);
-      if (validYear) ptArgs.push(`seasonYear: ${validYear}`);
-      if (cleanFormat) ptArgs.push(`format: ${cleanFormat}`);
-      if (cleanStatus) ptArgs.push(`status: ${cleanStatus}`);
-      if (cleanMinScore) ptArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
-      if (normalizedVars.genre) ptArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
-      if (clause) ptArgs.push(clause);
+    if (normalizedVars.genre) langArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+    if (cleanTag) langArgs.push(`tag: ${JSON.stringify(cleanTag)}`);
+    if (normalizedVars.search) langArgs.push('search: $search');
+    langArgs.push(`sort: [${cleanSort}]`);
+    if (clause) langArgs.push(clause);
+    else if (normalizedVars.adultOnly) langArgs.push('isAdult: true');
 
-      const d = await queryAniList<{ Page: { media: Media[] } }>(
-        `query($ids: [Int]) {
-          Page(page: 1, perPage: 50) {
-            media(${ptArgs.join(', ')}) { ${MEDIA_FIELDS} }
+    type DubScanMedia = Media & {
+      characters?: { edges?: Array<{ va?: Array<{ id: number }> | null } | null> | null } | null;
+    };
+
+    const scanQuery = `query($p: Int${normalizedVars.search ? ', $search: String' : ''}) {
+      Page(page: $p, perPage: 36) {
+        pageInfo { hasNextPage }
+        media(${langArgs.join(', ')}) {
+          ${MEDIA_FIELDS}
+          characters(sort: [ROLE, RELEVANCE, ID], perPage: 8) {
+            edges {
+              va: voiceActors(language: ${dubInfo.aniListLang}, sort: RELEVANCE) { id }
+            }
           }
-        }`,
-        { ids: PT_BR_DUB_IDS }
-      );
-      const filtered = (d.Page?.media ?? []).filter((m) => matchesLength(m.episodes, cleanLength));
+        }
+      }
+    }`;
+
+    try {
+      const scanStart = (browsePage - 1) * 2 + 1;
+      const searchVars = normalizedVars.search ? { search: normalizedVars.search } : {};
+
+      const ptCuratedPromise: Promise<Media[]> =
+        dubInfo.code === 'pt' &&
+        browsePage === 1 &&
+        !normalizedVars.adultOnly &&
+        !normalizedVars.search &&
+        !cleanTag
+          ? (async () => {
+              const ptArgs: string[] = ['type: ANIME', 'id_in: $ids', `sort: [${cleanSort}]`];
+              if (cleanSeason) ptArgs.push(`season: ${cleanSeason}`);
+              if (validYear) ptArgs.push(`seasonYear: ${validYear}`);
+              if (cleanFormat) ptArgs.push(`format: ${cleanFormat}`);
+              if (cleanStatus) ptArgs.push(`status: ${cleanStatus}`);
+              if (cleanMinScore) ptArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
+              if (normalizedVars.genre) ptArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+              if (clause) ptArgs.push(clause);
+              const d = await queryAniList<{ Page: { media: Media[] } }>(
+                `query($ids: [Int]) {
+                  Page(page: 1, perPage: 50) {
+                    media(${ptArgs.join(', ')}) { ${MEDIA_FIELDS} }
+                  }
+                }`,
+                { ids: PT_BR_DUB_IDS }
+              );
+              return (d.Page?.media ?? []).filter((m) => matchesLength(m.episodes, cleanLength));
+            })().catch(() => [])
+          : Promise.resolve([]);
+
+      const [ptCurated, scan1, scan2] = await Promise.all([
+        ptCuratedPromise,
+        queryAniList<{ Page: { pageInfo: { hasNextPage: boolean }; media: DubScanMedia[] } }>(
+          scanQuery,
+          { p: scanStart, ...searchVars }
+        ),
+        queryAniList<{ Page: { pageInfo: { hasNextPage: boolean }; media: DubScanMedia[] } }>(
+          scanQuery,
+          { p: scanStart + 1, ...searchVars }
+        ).catch(() => ({ Page: { pageInfo: { hasNextPage: false }, media: [] as DubScanMedia[] } }))
+      ]);
+
+      const merged = new Map<number, Media>();
+      for (const item of ptCurated) {
+        merged.set(item.id, item);
+      }
+
+      const scanBatches = [scan1, scan2];
+      let hasMoreScanPages = Boolean(scan2.Page?.pageInfo?.hasNextPage);
+
+      const collectMatches = (items: DubScanMedia[]) => {
+        for (const item of items) {
+          const hasDubVa = (item.characters?.edges ?? []).some((e) => (e?.va?.length ?? 0) > 0);
+          if (!hasDubVa || merged.has(item.id)) continue;
+          const { characters: _chars, ...cleanMedia } = item;
+          void _chars;
+          merged.set(cleanMedia.id, cleanMedia);
+        }
+      };
+
+      for (const batch of scanBatches) {
+        collectMatches(batch.Page?.media ?? []);
+      }
+
+      if (merged.size < 18 && hasMoreScanPages) {
+        const scan3 = await queryAniList<{
+          Page: { pageInfo: { hasNextPage: boolean }; media: DubScanMedia[] };
+        }>(scanQuery, { p: scanStart + 2, ...searchVars }).catch(() => null);
+        if (scan3?.Page) {
+          collectMatches(scan3.Page.media ?? []);
+          hasMoreScanPages = Boolean(scan3.Page.pageInfo?.hasNextPage);
+        }
+      }
+
+      const media = Array.from(merged.values()).slice(0, 36);
       const result: BrowseResult = {
-        media: filtered,
-        hasNext: false,
-        total: filtered.length
+        media,
+        hasNext: hasMoreScanPages && media.length >= 12,
+        total: media.length
       };
       setCached(cacheKey, result, 10 * 60 * 1000);
       await edgeCachePut(cacheKey, result, 10 * 60);
@@ -573,12 +671,12 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     }
   }
 
-  // Audio availability filter (Subbed / Dubbed) via AllAnime AniList-mapped index
-  if (vars.audio === 'dub' || vars.audio === 'sub') {
+  // Audio availability filter (Subbed / All Dubbed) via AllAnime AniList-mapped index
+  if (normAudio === 'dub' || normAudio === 'sub') {
     try {
-      const aaPage = Math.max(1, vars.page ?? 1);
+      const aaPage = Math.max(1, normalizedVars.page ?? 1);
       const aaSort =
-        vars.sort === 'SCORE_DESC' || vars.sort === 'TRENDING_DESC' ? 'Top' : 'Popular';
+        cleanSort === 'SCORE_DESC' || cleanSort === 'TRENDING_DESC' ? 'Top' : 'Popular';
       const aaRes = await fetchWithTimeout(
         'https://api.allanime.day/api',
         {
@@ -597,15 +695,15 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
             }`,
             variables: {
               search: {
-                allowAdult: allowAdult && Boolean(vars.adultOnly),
+                allowAdult: allowAdult && Boolean(normalizedVars.adultOnly),
                 allowUnknown: false,
                 sortBy: aaSort,
-                ...(vars.year ? { year: vars.year } : {}),
-                ...(vars.genre ? { genres: [vars.genre] } : {})
+                ...(validYear ? { year: validYear } : {}),
+                ...(normalizedVars.genre ? { genres: [normalizedVars.genre] } : {})
               },
               limit: 42,
               page: aaPage,
-              translationType: vars.audio
+              translationType: normAudio
             }
           })
         },
@@ -622,15 +720,15 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         };
         const rawAaIds = (aaJson.data?.shows?.edges || [])
           .filter((e) => {
-            const count = vars.audio === 'dub' ? e.availableEpisodes?.dub : e.availableEpisodes?.sub;
+            const count = normAudio === 'dub' ? e.availableEpisodes?.dub : e.availableEpisodes?.sub;
             return typeof count === 'number' && count > 0;
           })
           .map((e) => Number(e.aniListId))
           .filter((id) => Number.isInteger(id) && id > 0);
 
-        // Verified multi-lang dubbed catalog highlights (PT-BR + EN + IT) mixed cleanly into Page 1 Dub Browse
+        // Verified multi-lang dubbed catalog highlights mixed cleanly into Page 1 Dub Browse
         const MULTI_DUB_PRIORITY_IDS =
-          vars.audio === 'dub' && aaPage === 1 && !vars.year && !vars.season
+          normAudio === 'dub' && aaPage === 1 && !validYear && !cleanSeason
             ? PT_BR_DUB_IDS.slice(0, 18)
             : [];
 
@@ -638,14 +736,14 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
 
         if (ids.length > 0) {
           const extraArgs: string[] = ['type: ANIME', 'id_in: $ids'];
-          if (vars.season) extraArgs.push(`season: ${vars.season}`);
-          if (vars.year) extraArgs.push(`seasonYear: ${vars.year}`);
-          if (vars.format) extraArgs.push(`format: ${vars.format}`);
+          if (cleanSeason) extraArgs.push(`season: ${cleanSeason}`);
+          if (validYear) extraArgs.push(`seasonYear: ${validYear}`);
+          if (cleanFormat) extraArgs.push(`format: ${cleanFormat}`);
           if (cleanStatus) extraArgs.push(`status: ${cleanStatus}`);
           if (cleanMinScore) extraArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
-          if (vars.genre) extraArgs.push(`genre: ${JSON.stringify(vars.genre)}`);
+          if (normalizedVars.genre) extraArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
           if (clause) extraArgs.push(clause);
-          else if (vars.adultOnly) extraArgs.push('isAdult: true');
+          else if (normalizedVars.adultOnly) extraArgs.push('isAdult: true');
 
           const alData = await queryAniList<{ Page: { media: Media[] } }>(
             `query($ids: [Int]) {
@@ -659,9 +757,9 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
           let media = ids
             .map((id) => byId.get(id))
             .filter((m): m is Media => Boolean(m && matchesLength(m.episodes, cleanLength)));
-          if (vars.sort === 'SCORE_DESC') {
+          if (cleanSort === 'SCORE_DESC') {
             media = [...media].sort((a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0));
-          } else if (vars.sort === 'START_DATE_DESC') {
+          } else if (cleanSort === 'START_DATE_DESC') {
             media = [...media].sort((a, b) => (b.seasonYear ?? 0) - (a.seasonYear ?? 0));
           }
           const result: BrowseResult = {

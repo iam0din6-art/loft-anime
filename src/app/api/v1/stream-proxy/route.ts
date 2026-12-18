@@ -32,9 +32,10 @@ function resolvePlaylistUri(baseUrl: string, ref: string): string {
   }
 }
 
-function makeProxyHref(targetUrl: string, referer?: string | null): string {
+function makeProxyHref(targetUrl: string, referer?: string | null, isSeg = false): string {
   const qs = new URLSearchParams({ url: targetUrl });
   if (referer) qs.set('referer', referer);
+  if (isSeg) qs.set('seg', '1');
   return `/api/v1/stream-proxy?${qs.toString()}`;
 }
 
@@ -50,14 +51,16 @@ function rewriteM3u8(manifestText: string, baseUrl: string, referer?: string | n
           return line.replace(/URI="([^"]+)"/g, (_m, rawUri: string) => {
             const abs = resolvePlaylistUri(baseUrl, rawUri);
             if (!isSafeExternalHttpsUrl(abs)) return `URI="${rawUri}"`;
-            return `URI="${makeProxyHref(abs, referer)}"`;
+            const isSubManifest = /\.m3u8(\?|$)/i.test(abs);
+            return `URI="${makeProxyHref(abs, referer, !isSubManifest)}"`;
           });
         }
         return line;
       }
       const abs = resolvePlaylistUri(baseUrl, trimmed);
       if (!isSafeExternalHttpsUrl(abs)) return line;
-      return makeProxyHref(abs, referer);
+      const isSubManifest = /\.m3u8(\?|$)/i.test(abs);
+      return makeProxyHref(abs, referer, !isSubManifest);
     })
     .join('\n');
 }
@@ -73,7 +76,18 @@ function concatUint8(chunks: Uint8Array[], totalLen: number): Uint8Array {
 }
 
 function findMpegTsSyncOffset(buf: Uint8Array): number {
-  if (buf.length < 380) return -1;
+  if (buf.length < 188) {
+    return buf.length > 0 && buf[0] === 0x47 ? 0 : -1;
+  }
+  if (buf.length < 380) {
+    const limitShort = Math.min(MAX_TS_UNWRAP_BYTES, buf.length - 188);
+    for (let i = 0; i < limitShort; i++) {
+      if (buf[i] === 0x47 && buf[i + 188] === 0x47) {
+        return i;
+      }
+    }
+    return buf[0] === 0x47 ? 0 : -1;
+  }
   const limit = Math.min(MAX_TS_UNWRAP_BYTES, buf.length - 377);
   for (let i = 0; i < limit; i++) {
     if (buf[i] === 0x47 && buf[i + 188] === 0x47 && buf[i + 376] === 0x47) {
@@ -81,6 +95,19 @@ function findMpegTsSyncOffset(buf: Uint8Array): number {
     }
   }
   return -1;
+}
+
+function hasFmp4BoxHeader(buf: Uint8Array): boolean {
+  if (buf.length < 8) return false;
+  const tag = String.fromCharCode(buf[4], buf[5], buf[6], buf[7]);
+  return tag === 'ftyp' || tag === 'styp' || tag === 'moof' || tag === 'sidx' || tag === 'moov';
+}
+
+function hasAudioAdtsOrId3Header(buf: Uint8Array): boolean {
+  if (buf.length < 4) return false;
+  const isId3 = buf[0] === 0x49 && buf[1] === 0x44 && buf[2] === 0x33;
+  const isAdts = buf[0] === 0xff && (buf[1] & 0xf0) === 0xf0;
+  return isId3 || isAdts;
 }
 
 const DIRECT_VIDEO_CHUNK_BYTES = 6 * 1024 * 1024; // 6 MB bounded range window bypasses Googlevideo open-range throttling (~340 KB/s -> ~20+ MB/s)
@@ -262,9 +289,10 @@ export async function GET(req: NextRequest) {
       return Response.json({ error: 'Disallowed redirect target' }, { status: 403 });
     }
 
+    const hasSegHint = req.nextUrl.searchParams.get('seg') === '1';
     const finalUrl = upstream.url || safeTarget.toString();
     const contentType = (upstream.headers.get('content-type') || 'application/octet-stream').toLowerCase();
-    if (BLOCKED_MIME_PREFIXES.some((p) => contentType.includes(p))) {
+    if (!hasSegHint && BLOCKED_MIME_PREFIXES.some((p) => contentType.includes(p))) {
       return Response.json({ error: 'Blocked upstream content type' }, { status: 415 });
     }
 
@@ -275,9 +303,13 @@ export async function GET(req: NextRequest) {
       /\.m3u8(\?|$)/i.test(safeTarget.search);
 
     const isLikelySubtitle =
-      contentType.includes('text/vtt') || /\.vtt(\?|$)/i.test(safeTarget.pathname);
+      contentType.includes('text/vtt') ||
+      contentType.includes('text/srt') ||
+      contentType.includes('subrip') ||
+      /\.(vtt|srt|ass|ssa)(\?|$)/i.test(safeTarget.pathname);
 
     const allowedBinary =
+      hasSegHint ||
       contentType.startsWith('video/') ||
       contentType.startsWith('audio/') ||
       contentType.includes('octet-stream') ||
@@ -302,17 +334,14 @@ export async function GET(req: NextRequest) {
       return Response.json({ error: 'Stream segment exceeds cap' }, { status: 413 });
     }
 
-    if (!isLikelyPlaylist && !isLikelySubtitle && !allowedBinary) {
-      return Response.json({ error: 'Unsupported media content type' }, { status: 415 });
-    }
-
     const reader = upstream.body ? upstream.body.getReader() : null;
     const headChunks: Uint8Array[] = [];
     let headBytes = 0;
 
-    // Sniff up to 512 bytes (enough to detect #EXTM3U / WEBVTT / PNG/JPEG header cloaking)
+    // Sniff initial bytes (512B for direct media streams, up to 4KB for HLS/cloaked segments so hidden 0x47 sync is never missed)
+    const minSniffBytes = isDirectMediaStream ? 512 : 4096;
     if (reader) {
-      while (headBytes < 512) {
+      while (headBytes < minSniffBytes) {
         const { value, done } = await reader.read();
         if (done) break;
         if (value && value.byteLength > 0) {
@@ -323,9 +352,13 @@ export async function GET(req: NextRequest) {
     }
 
     const peek = concatUint8(headChunks, headBytes);
-    const headAscii = Buffer.from(peek.subarray(0, Math.min(256, peek.byteLength))).toString('utf8').trimStart();
+    const headAscii = Buffer.from(peek.subarray(0, Math.min(384, peek.byteLength))).toString('utf8').trimStart();
+    const isSniffedSubtitle =
+      headAscii.startsWith('WEBVTT') ||
+      /^\d+\r?\n\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}\s*-->/.test(headAscii) ||
+      /^\[Script Info\]/i.test(headAscii);
 
-    // Case 1: Actual HLS playlist (including disguised Content-Type like image/jpeg!)
+    // Case 1: Actual HLS playlist (including disguised Content-Type like image/jpeg or text/plain!)
     if (isLikelyPlaylist || headAscii.startsWith('#EXTM3U')) {
       const fullBuf = await readRemaining(headChunks, headBytes, reader, MAX_TEXT_SNIFF_BYTES);
       if (!fullBuf) {
@@ -369,8 +402,8 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Case 2: VTT Subtitles
-    if (isLikelySubtitle || headAscii.startsWith('WEBVTT')) {
+    // Case 2: WebVTT / SRT / ASS Subtitles
+    if (isLikelySubtitle || isSniffedSubtitle) {
       const fullBuf = await readRemaining(headChunks, headBytes, reader, MAX_TEXT_SNIFF_BYTES);
       if (!fullBuf) {
         return Response.json({ error: 'Subtitle exceeds cap' }, { status: 413 });
@@ -388,33 +421,39 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Case 3: Image-cloaked MPEG-TS segment (e.g. PNG header prepended to 0x47 sync packets)
-    const isPngMagic = peek.length >= 4 && peek[0] === 0x89 && peek[1] === 0x50 && peek[2] === 0x4e && peek[3] === 0x47;
-    const isJpegMagic = peek.length >= 3 && peek[0] === 0xff && peek[1] === 0xd8 && peek[2] === 0xff;
-    const isGifMagic = peek.length >= 3 && peek[0] === 0x47 && peek[1] === 0x49 && peek[2] === 0x46;
-
+    // Case 3: Unwrap disguised MPEG-TS segments (.ico, .jpg, .png, text/vnd.trolltech.linguist) & verify binary container
     let firstStreamChunk = peek;
     let outMime = contentType.split(';')[0] || 'application/octet-stream';
     let unwrappedDelta = 0;
 
-    if (isPngMagic || isJpegMagic || isGifMagic || contentType.startsWith('image/')) {
-      // Read enough to see up to 4 KB for clean 0x47 ... 0x47 ... 0x47 TS sync check
-      while (headBytes < 4096 && reader) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        if (value && value.byteLength > 0) {
-          headChunks.push(value);
-          headBytes += value.byteLength;
-        }
+    if (!isDirectMediaStream) {
+      const syncOffset = findMpegTsSyncOffset(peek);
+      const isFmp4 = hasFmp4BoxHeader(peek);
+      const isAudioAdts = hasAudioAdtsOrId3Header(peek);
+      const isHtmlDoc = /^<!doctype html|^<html\b/i.test(headAscii);
+
+      if (isHtmlDoc) {
+        await reader?.cancel().catch(() => {});
+        return Response.json({ error: 'Blocked HTML stream response' }, { status: 415 });
       }
-      const probe = concatUint8(headChunks, headBytes);
-      const syncOffset = findMpegTsSyncOffset(probe);
+
       if (syncOffset >= 0) {
-        firstStreamChunk = probe.subarray(syncOffset);
+        firstStreamChunk = syncOffset > 0 ? peek.subarray(syncOffset) : peek;
         unwrappedDelta = syncOffset;
         outMime = 'video/mp2t';
-      } else {
-        firstStreamChunk = probe;
+      } else if (isFmp4) {
+        outMime = 'video/mp4';
+      } else if (isAudioAdts) {
+        outMime = 'audio/aac';
+      } else if (!allowedBinary) {
+        await reader?.cancel().catch(() => {});
+        return Response.json({ error: 'Unsupported media content type' }, { status: 415 });
+      } else if (
+        contentType.includes('trolltech') ||
+        contentType.startsWith('text/plain') ||
+        contentType.startsWith('image/')
+      ) {
+        outMime = 'application/octet-stream';
       }
     }
 

@@ -106,6 +106,9 @@
     "lengthMedium": "Mittel (14–26 Ep.)",
     "lengthLong": "Lang (27+ Ep.)",
     "audioPtDub": "PT-BR Dub",
+    "dubLangBtn": "Synchronsprache",
+    "dubLangAll": "Alle Synchronsprachen",
+    "chooseDubLang": "Synchronsprache wählen",
     "timeMachine": "Zeitmaschine"
   },
   "search": {

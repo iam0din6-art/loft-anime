@@ -316,7 +316,12 @@ function allAnimeToMedia(e: AllAnimeEdge, forceAdult = false): Media | null {
   if (!id) return null;
   const genres = Array.isArray(e.genres) ? e.genres.filter((g): g is string => typeof g === 'string') : [];
   const isAdult = forceAdult || genres.includes('Hentai');
-  const cover = cleanStr(e.thumbnail);
+  const rawThumb = cleanStr(e.thumbnail);
+  const cover = rawThumb.startsWith('//')
+    ? `https:${rawThumb}`
+    : /^https:\/\//i.test(rawThumb)
+      ? rawThumb
+      : '';
   const score = typeof e.score === 'number' && e.score > 0 ? Math.round(e.score * 10) : null;
   const epNum = toIntOrNull(e.episodeCount);
   const rawStatus = (e.status || '').toLowerCase();
@@ -434,7 +439,7 @@ function mangaDexToMedia(item: MangaDexItem): MangaMedia | null {
   const coverRel = (item.relationships || []).find((r) => r.type === 'cover_art');
   const fileName = cleanStr(coverRel?.attributes?.fileName);
   const coverUrl = fileName
-    ? `https://uploads.mangadex.org/covers/${item.id}/${fileName}.512.jpg`
+    ? `/api/v1/manga/image?url=${encodeURIComponent(`https://uploads.mangadex.org/covers/${item.id}/${fileName}.512.jpg`)}`
     : '';
   const enTitle = cleanStr(attr.title?.en || Object.values(attr.title || {})[0] || 'Untitled');
   const jaRo = attr.altTitles?.find((t) => t['ja-ro'])?.['ja-ro'] || attr.title?.['ja-ro'] || enTitle;
@@ -646,6 +651,7 @@ export async function fallbackBrowseAnimeServer(
     tag?: string | null;
     search?: string | null;
     audio?: 'sub' | 'dub' | 'pt-dub' | null;
+    dubLang?: string | null;
     status?: string | null;
     minScore?: number | null;
     length?: string | null;
@@ -659,8 +665,19 @@ export async function fallbackBrowseAnimeServer(
     return { media: [], hasNext: false, total: 0 };
   }
 
+  const normalizedAudio = vars.audio === 'pt-dub' || vars.dubLang ? 'dub' : vars.audio ?? null;
+  const normalizedDubLang = vars.audio === 'pt-dub' ? 'pt' : vars.dubLang ?? null;
+
+  if (normalizedDubLang === 'pt' && page === 1 && !vars.adultOnly) {
+    const ptClient = await fallbackBrowseAnimeClient(
+      { ...vars, audio: 'dub', dubLang: 'pt' },
+      allowAdult
+    ).catch(() => null);
+    if (ptClient && ptClient.media.length > 0) return ptClient;
+  }
+
   // Prefer AllAnime when filtering Adult/+18 or audio sub/dub since Kitsu drops R18 filters and audio tracks
-  if (vars.adultOnly || vars.genre === 'Hentai' || vars.audio === 'dub' || vars.audio === 'sub') {
+  if (vars.adultOnly || vars.genre === 'Hentai' || normalizedAudio === 'dub' || normalizedAudio === 'sub') {
     const sortBy = vars.sort === 'SCORE_DESC' || vars.sort === 'TRENDING_DESC' ? 'Top' : 'Popular';
     const genres = vars.adultOnly
       ? vars.genre
@@ -680,7 +697,7 @@ export async function fallbackBrowseAnimeServer(
       },
       30,
       page,
-      vars.audio === 'dub' ? 'dub' : 'sub'
+      normalizedAudio === 'dub' ? 'dub' : 'sub'
     );
     const filtered = list.filter((m) => {
       if (vars.adultOnly && !m.isAdult && !m.genres.includes('Hentai')) return false;
@@ -697,7 +714,7 @@ export async function fallbackBrowseAnimeServer(
     }
   }
 
-  return fallbackBrowseAnimeClient(vars, allowAdult);
+  return fallbackBrowseAnimeClient({ ...vars, audio: normalizedAudio, dubLang: normalizedDubLang }, allowAdult);
 }
 
 export async function fallbackBrowseAnimeClient(
@@ -709,6 +726,7 @@ export async function fallbackBrowseAnimeClient(
     genre?: string | null;
     search?: string | null;
     audio?: 'sub' | 'dub' | 'pt-dub' | null;
+    dubLang?: string | null;
     status?: string | null;
     minScore?: number | null;
     sort?: string;
@@ -721,7 +739,8 @@ export async function fallbackBrowseAnimeClient(
     return { media: [], hasNext: false, total: 0 };
   }
 
-  if (vars.audio === 'pt-dub' && page === 1 && !vars.adultOnly) {
+  const isPtDub = vars.audio === 'pt-dub' || vars.dubLang === 'pt';
+  if (isPtDub && page === 1 && !vars.adultOnly) {
     // Hydrate top PT-BR dubbed IDs cleanly via Kitsu batch lookup or AniZip
     const batch = PT_BR_DUB_IDS.slice(0, 12);
     const items = await Promise.all(batch.map((id) => fallbackAnimeDetail(id, false).catch(() => null)));
@@ -936,7 +955,7 @@ export async function fallbackAnimeDetail(
 
   const imgs = Array.isArray(zipJson?.images) ? zipJson!.images : [];
   const poster =
-    cleanStr(kAttr?.posterImage?.large || kAttr?.posterImage?.original) ||
+    cleanStr(kAttr?.posterImage?.large || kAttr?.posterImage?.original || kAttr?.posterImage?.medium) ||
     cleanStr(imgs.find((i) => i.coverType === 'Poster')?.url);
   const banner =
     cleanStr(kAttr?.coverImage?.original || kAttr?.coverImage?.large) ||

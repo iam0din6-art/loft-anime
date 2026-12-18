@@ -215,24 +215,22 @@ export default async function MangaDetailPage({
             </Link>
 
             <div className="flex flex-col gap-6 sm:flex-row">
-              {cover && (
-                <div
-                  className="w-36 shrink-0 overflow-hidden rounded-2xl border border-line/25 bg-card shadow-2xl sm:w-44"
-                  style={manga.coverImage?.color ? { backgroundColor: manga.coverImage.color } : undefined}
-                >
-                  <CoverImage
-                    src={cover}
-                    fallbackSrc={manga.coverImage?.large}
-                    animeId={manga.id}
-                    mediaType="manga"
-                    isAdult={manga.isAdult}
-                    alt={title}
-                    fallbackTitle={title}
-                    loading="eager"
-                    className="aspect-[2/3] w-full object-cover"
-                  />
-                </div>
-              )}
+              <div
+                className="w-36 shrink-0 overflow-hidden rounded-2xl border border-line/25 bg-card shadow-2xl sm:w-44"
+                style={manga.coverImage?.color ? { backgroundColor: manga.coverImage.color } : undefined}
+              >
+                <CoverImage
+                  src={cover}
+                  fallbackSrc={manga.coverImage?.large}
+                  animeId={manga.id}
+                  mediaType="manga"
+                  isAdult={manga.isAdult}
+                  alt={title}
+                  fallbackTitle={title}
+                  loading="eager"
+                  className="aspect-[2/3] w-full object-cover"
+                />
+              </div>
 
               <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-muted">

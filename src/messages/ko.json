@@ -106,6 +106,9 @@
     "lengthMedium": "중편 (14–26화)",
     "lengthLong": "장편 (27화 이상)",
     "audioPtDub": "PT-BR 더빙",
+    "dubLangBtn": "더빙 언어",
+    "dubLangAll": "모든 더빙 언어",
+    "chooseDubLang": "더빙 언어 선택",
     "timeMachine": "타임머신"
   },
   "search": {

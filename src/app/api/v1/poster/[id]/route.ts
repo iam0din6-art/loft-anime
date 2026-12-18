@@ -36,7 +36,7 @@ interface KitsuAttr {
   canonicalTitle?: string;
   titles?: Record<string, string | undefined>;
   nsfw?: boolean;
-  posterImage?: { original?: string; large?: string };
+  posterImage?: { original?: string; large?: string; medium?: string; small?: string };
   coverImage?: { original?: string; large?: string };
 }
 
@@ -60,7 +60,34 @@ function kitsuTitleMatches(attr: KitsuAttr | undefined, targetTitle: string): bo
   return false;
 }
 
-async function resolveMangaPosterBundle(anilistId: number, allowAdult: boolean): Promise<PosterBundle> {
+async function fetchJikanPoster(type: 'anime' | 'manga', malId?: number | null): Promise<string | null> {
+  if (!malId || !Number.isInteger(malId) || malId <= 0) return null;
+  try {
+    const r = await fetchWithTimeout(
+      `https://api.jikan.moe/v4/${type}/${malId}`,
+      { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/1.0' } },
+      3500
+    );
+    if (!r.ok) return null;
+    const j = (await r.json()) as {
+      data?: { images?: { jpg?: { large_image_url?: string; image_url?: string }; webp?: { large_image_url?: string } } };
+    };
+    const url =
+      j.data?.images?.jpg?.large_image_url ||
+      j.data?.images?.webp?.large_image_url ||
+      j.data?.images?.jpg?.image_url ||
+      null;
+    return isUsableArtUrl(url) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveMangaPosterBundle(
+  anilistId: number,
+  allowAdult: boolean,
+  titleHint?: string
+): Promise<PosterBundle> {
   let poster: string | null = null;
   let fanart: string | null = null;
   const candidates: string[] = [];
@@ -76,29 +103,33 @@ async function resolveMangaPosterBundle(anilistId: number, allowAdult: boolean):
     }
   };
 
-  let searchTitle: string | null = null;
+  let searchTitle: string | null = titleHint?.trim() || null;
+  let malId: number | null = null;
   let isAdult = false;
 
   try {
     const alJson = await queryAniList<{
       Media?: {
+        idMal?: number | null;
         isAdult?: boolean;
         title?: { romaji?: string | null; english?: string | null };
-        coverImage?: { extraLarge?: string | null; large?: string | null };
+        coverImage?: { extraLarge?: string | null; large?: string | null; medium?: string | null };
         bannerImage?: string | null;
       };
     }>(
-      'query($id:Int){Media(id:$id,type:MANGA){isAdult title{romaji english} coverImage{extraLarge large} bannerImage}}',
+      'query($id:Int){Media(id:$id,type:MANGA){idMal isAdult title{romaji english} coverImage{extraLarge large medium} bannerImage}}',
       { id: anilistId }
     );
     const media = alJson?.Media;
     isAdult = Boolean(media?.isAdult);
+    malId = media?.idMal ?? null;
     if (isAdult && !allowAdult) {
       return { poster: null, fanart: null, candidates: [], expiresAt: Date.now() + 300_000 };
     }
-    searchTitle = media?.title?.english || media?.title?.romaji || null;
+    searchTitle = media?.title?.english || media?.title?.romaji || searchTitle;
     if (isUsableArtUrl(media?.coverImage?.extraLarge)) pushCandidate(media!.coverImage!.extraLarge!);
     if (isUsableArtUrl(media?.coverImage?.large)) pushCandidate(media!.coverImage!.large!);
+    if (isUsableArtUrl(media?.coverImage?.medium)) pushCandidate(media!.coverImage!.medium!);
     if (isUsableArtUrl(media?.bannerImage)) fanart = media!.bannerImage!;
   } catch {
     // ignore AniList lookup error
@@ -134,7 +165,7 @@ async function resolveMangaPosterBundle(anilistId: number, allowAdult: boolean):
       const kj = kitsuResult.value as { data?: Array<{ attributes?: KitsuAttr }> };
       const matchItem = (kj.data || []).find((item) => kitsuTitleMatches(item.attributes, searchTitle!));
       const attr = matchItem?.attributes;
-      const kPoster = attr?.posterImage?.original || attr?.posterImage?.large;
+      const kPoster = attr?.posterImage?.original || attr?.posterImage?.large || attr?.posterImage?.medium;
       const kBanner = attr?.coverImage?.original || attr?.coverImage?.large;
       if (isUsableArtUrl(kPoster)) pushCandidate(kPoster);
       if (!fanart && isUsableArtUrl(kBanner)) fanart = kBanner!;
@@ -166,11 +197,16 @@ async function resolveMangaPosterBundle(anilistId: number, allowAdult: boolean):
     }
   }
 
+  if (!poster && malId && !isAdult) {
+    const jikanPoster = await fetchJikanPoster('manga', malId);
+    if (jikanPoster) pushCandidate(jikanPoster);
+  }
+
   return {
     poster,
     fanart,
     candidates,
-    expiresAt: Date.now() + 12 * 60 * 60 * 1000
+    expiresAt: Date.now() + (poster ? 12 * 60 * 60 * 1000 : 60 * 1000)
   };
 }
 
@@ -182,11 +218,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const mediaType = req.nextUrl.searchParams.get('type') === 'manga' ? 'manga' : 'anime';
+  const titleHint = (req.nextUrl.searchParams.get('title') || '').trim().slice(0, 120);
   const allowAdult = await serverAdultEnabled();
-  const cacheKey = `poster-v2:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
+  const cacheKey = `poster-v3:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
 
   const cached = posterCache.get(cacheKey);
-  if (cached && Date.now() < cached.expiresAt) {
+  if (cached && Date.now() < cached.expiresAt && (cached.poster || !titleHint)) {
     return Response.json(
       { poster: cached.poster, fanart: cached.fanart, candidates: cached.candidates },
       { headers: { 'Cache-Control': allowAdult ? 'private, max-age=3600' : 'public, max-age=43200' } }
@@ -194,7 +231,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   if (mediaType === 'manga') {
-    const bundle = await resolveMangaPosterBundle(anilistId, allowAdult);
+    const bundle = await resolveMangaPosterBundle(anilistId, allowAdult, titleHint);
     if (posterCache.size > 400) {
       const oldest = posterCache.keys().next().value;
       if (oldest !== undefined) posterCache.delete(oldest);
@@ -202,7 +239,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     posterCache.set(cacheKey, bundle);
     return Response.json(
       { poster: bundle.poster, fanart: bundle.fanart, candidates: bundle.candidates },
-      { headers: { 'Cache-Control': allowAdult ? 'private, max-age=3600' : 'public, max-age=43200' } }
+      {
+        headers: {
+          'Cache-Control': !bundle.poster
+            ? 'no-store'
+            : allowAdult
+              ? 'private, max-age=3600'
+              : 'public, max-age=43200'
+        }
+      }
     );
   }
 
@@ -221,29 +266,33 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
   };
 
-  let searchTitle: string | null = null;
+  let searchTitle: string | null = titleHint || null;
+  let malId: number | null = null;
   let isAdult = false;
 
   try {
     const alJson = await queryAniList<{
       Media?: {
+        idMal?: number | null;
         isAdult?: boolean;
         title?: { romaji?: string | null; english?: string | null };
-        coverImage?: { extraLarge?: string | null; large?: string | null };
+        coverImage?: { extraLarge?: string | null; large?: string | null; medium?: string | null };
         bannerImage?: string | null;
       };
     }>(
-      'query($id:Int){Media(id:$id,type:ANIME){isAdult title{romaji english} coverImage{extraLarge large} bannerImage}}',
+      'query($id:Int){Media(id:$id,type:ANIME){idMal isAdult title{romaji english} coverImage{extraLarge large medium} bannerImage}}',
       { id: anilistId }
     );
     const media = alJson?.Media;
     isAdult = Boolean(media?.isAdult);
+    malId = media?.idMal ?? null;
     if (isAdult && !allowAdult) {
       return Response.json({ poster: null, fanart: null, candidates: [] });
     }
-    searchTitle = media?.title?.romaji || media?.title?.english || null;
+    searchTitle = media?.title?.romaji || media?.title?.english || searchTitle;
     pushPosterCandidate(media?.coverImage?.extraLarge, true);
     pushPosterCandidate(media?.coverImage?.large);
+    pushPosterCandidate(media?.coverImage?.medium);
     if (isUsableArtUrl(media?.bannerImage)) fanart = media!.bannerImage!;
   } catch {
     // ignore AniList lookup error
@@ -258,6 +307,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           })
         | null;
 
+      malId = malId ?? zip?.mappings?.mal_id ?? null;
       const images = Array.isArray(zip?.images) ? zip.images : [];
       for (const img of images) {
         if (!isUsableArtUrl(img.url)) continue;
@@ -293,7 +343,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               : kj.data;
             const attr = item?.attributes;
             if (attr && (kitsuId || kitsuTitleMatches(attr, searchTitle || ''))) {
-              const kPoster = attr?.posterImage?.original || attr?.posterImage?.large;
+              const kPoster = attr?.posterImage?.original || attr?.posterImage?.large || attr?.posterImage?.medium;
               const kBanner = attr?.coverImage?.original || attr?.coverImage?.large;
               pushPosterCandidate(kPoster, !poster);
               if (isUsableArtUrl(kBanner) && !fanart) {
@@ -305,8 +355,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           // ignore secondary kitsu timeout
         }
       }
+
+      if (!poster && malId) {
+        const jikanPoster = await fetchJikanPoster('anime', malId);
+        if (jikanPoster) pushPosterCandidate(jikanPoster, true);
+      }
     } catch {
-      // serve clean AniList fallbacks
+      // serve clean fallbacks
     }
   }
 
@@ -319,11 +374,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     poster,
     fanart,
     candidates,
-    expiresAt: Date.now() + 12 * 60 * 60 * 1000
+    expiresAt: Date.now() + (poster ? 12 * 60 * 60 * 1000 : 60 * 1000)
   });
 
   return Response.json(
     { poster, fanart, candidates },
-    { headers: { 'Cache-Control': allowAdult ? 'private, max-age=3600' : 'public, max-age=43200' } }
+    {
+      headers: {
+        'Cache-Control': !poster
+          ? 'no-store'
+          : allowAdult
+            ? 'private, max-age=3600'
+            : 'public, max-age=43200'
+      }
+    }
   );
 }

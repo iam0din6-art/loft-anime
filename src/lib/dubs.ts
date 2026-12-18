@@ -45,6 +45,65 @@ export const PT_BR_DUB_IDS: number[] = [
   161645 // The Apothecary Diaries
 ];
 
+export type DubLanguageCode = 'pt' | 'en' | 'es' | 'fr' | 'de' | 'it' | 'ko';
+
+export type AniListVoiceLanguage =
+  | 'PORTUGUESE'
+  | 'ENGLISH'
+  | 'SPANISH'
+  | 'FRENCH'
+  | 'GERMAN'
+  | 'ITALIAN'
+  | 'KOREAN';
+
+export interface DubLanguageOption {
+  code: DubLanguageCode;
+  badge: string;
+  label: string;
+  aniListLang: AniListVoiceLanguage;
+}
+
+export const DUB_LANGUAGES: DubLanguageOption[] = [
+  { code: 'pt', badge: 'PT-BR', label: 'Português (BR)', aniListLang: 'PORTUGUESE' },
+  { code: 'en', badge: 'EN', label: 'English', aniListLang: 'ENGLISH' },
+  { code: 'es', badge: 'ES', label: 'Español', aniListLang: 'SPANISH' },
+  { code: 'fr', badge: 'FR', label: 'Français', aniListLang: 'FRENCH' },
+  { code: 'de', badge: 'DE', label: 'Deutsch', aniListLang: 'GERMAN' },
+  { code: 'it', badge: 'IT', label: 'Italiano', aniListLang: 'ITALIAN' },
+  { code: 'ko', badge: 'KO', label: '한국어', aniListLang: 'KOREAN' }
+];
+
+export const DUB_LANGUAGE_MAP = new Map<DubLanguageCode, DubLanguageOption>(
+  DUB_LANGUAGES.map((lang) => [lang.code, lang])
+);
+
+export function getDubLanguage(code?: string | null): DubLanguageOption | null {
+  if (!code) return null;
+  const clean = code.trim().toLowerCase();
+  if (clean === 'pt-br' || clean === 'pt_br' || clean === 'pt-dub') {
+    return DUB_LANGUAGE_MAP.get('pt') ?? null;
+  }
+  return DUB_LANGUAGE_MAP.get(clean as DubLanguageCode) ?? null;
+}
+
+export function normalizeDubFilter(
+  audio?: string | null,
+  dubLang?: string | null
+): { audio: 'sub' | 'dub' | null; dubLang: DubLanguageCode | null } {
+  const cleanAudio = (audio || '').trim().toLowerCase();
+  if (cleanAudio === 'pt-dub') {
+    return { audio: 'dub', dubLang: 'pt' };
+  }
+  const lang = getDubLanguage(dubLang);
+  if (lang && cleanAudio !== 'sub') {
+    return { audio: 'dub', dubLang: lang.code };
+  }
+  if (cleanAudio === 'dub' || cleanAudio === 'sub') {
+    return { audio: cleanAudio, dubLang: null };
+  }
+  return { audio: null, dubLang: null };
+}
+
 export const PT_BR_DUB_ID_SET = new Set<number>(PT_BR_DUB_IDS);
 
 export function hasConfirmedPtBrDub(animeId: number): boolean {

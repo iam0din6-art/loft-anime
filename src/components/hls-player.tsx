@@ -405,8 +405,8 @@ function parseWebVttCues(rawVtt: string): ParsedVttCue[] {
 export function HlsVideoPlayer({
   src,
   forceHls = false,
-  poster: _poster,
-  previewFallback: _previewFallback,
+  poster,
+  previewFallback,
   tracks = [],
   skipIntervals = [],
   aniSkipMode = 'button',
@@ -577,6 +577,8 @@ export function HlsVideoPlayer({
   const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number>(0);
   const [loopA, setLoopA] = useState<number | null>(null);
   const [loopB, setLoopB] = useState<number | null>(null);
+  const loopARef = useRef<number | null>(null);
+  const loopBRef = useRef<number | null>(null);
   const [showSigns, setShowSigns] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [captionLines, setCaptionLines] = useState<string[]>([]);
@@ -832,33 +834,39 @@ export function HlsVideoPlayer({
       if (!d) return;
       const now = videoRef.current?.currentTime ?? 0;
       if (d.action === 'clear') {
+        loopARef.current = null;
+        loopBRef.current = null;
         setLoopA(null);
         setLoopB(null);
       } else if (d.action === 'setA') {
+        const nextB = loopBRef.current !== null && loopBRef.current > now + 0.5 ? loopBRef.current : null;
+        loopARef.current = now;
+        loopBRef.current = nextB;
         setLoopA(now);
-        setLoopB((prev) => (prev !== null && prev > now + 0.5 ? prev : null));
+        setLoopB(nextB);
       } else if (d.action === 'setB') {
-        setLoopA((prevA) => {
-          const a = prevA ?? Math.max(0, now - 10);
-          if (now > a + 0.5) {
-            setLoopB(now);
-            return a;
-          }
-          return prevA;
-        });
+        const a = loopARef.current ?? Math.max(0, now - 10);
+        if (now > a + 0.5) {
+          loopARef.current = a;
+          loopBRef.current = now;
+          setLoopA(a);
+          setLoopB(now);
+        }
       } else if (d.action === 'toggle') {
-        setLoopA((prevA) => {
-          if (prevA === null) {
-            setLoopB(null);
-            return now;
-          }
-          setLoopB((prevB) => {
-            if (prevB === null && now > prevA + 0.5) return now;
-            setLoopA(null);
-            return null;
-          });
-          return prevA;
-        });
+        if (loopARef.current === null) {
+          loopARef.current = now;
+          loopBRef.current = null;
+          setLoopA(now);
+          setLoopB(null);
+        } else if (loopBRef.current === null && now > loopARef.current + 0.5) {
+          loopBRef.current = now;
+          setLoopB(now);
+        } else {
+          loopARef.current = null;
+          loopBRef.current = null;
+          setLoopA(null);
+          setLoopB(null);
+        }
       }
     }
     window.addEventListener('loft:sub-size', onSubSizeExternal);
@@ -882,6 +890,8 @@ export function HlsVideoPlayer({
   }, []);
 
   useEffect(() => {
+    loopARef.current = null;
+    loopBRef.current = null;
     setLoopA(null);
     setLoopB(null);
   }, [src]);
@@ -2114,12 +2124,17 @@ export function HlsVideoPlayer({
 
   function toggleLoopPoint() {
     const now = videoRef.current?.currentTime ?? 0;
-    if (loopA === null) {
+    if (loopARef.current === null) {
+      loopARef.current = now;
+      loopBRef.current = null;
       setLoopA(now);
       setLoopB(null);
-    } else if (loopB === null && now > loopA + 0.5) {
+    } else if (loopBRef.current === null && now > loopARef.current + 0.5) {
+      loopBRef.current = now;
       setLoopB(now);
     } else {
+      loopARef.current = null;
+      loopBRef.current = null;
       setLoopA(null);
       setLoopB(null);
     }
@@ -2315,6 +2330,7 @@ export function HlsVideoPlayer({
     >
       <video
         ref={videoRef}
+        poster={poster || previewFallback || undefined}
         playsInline
         preload="auto"
         x-webkit-airplay="allow"
@@ -2387,8 +2403,13 @@ export function HlsVideoPlayer({
             stalledSinceRef.current = 0;
             setBuffering(false);
           }
-          if (loopA !== null && loopB !== null && loopB > loopA + 0.5 && v.currentTime >= loopB) {
-            v.currentTime = loopA;
+          if (
+            loopARef.current !== null &&
+            loopBRef.current !== null &&
+            loopBRef.current > loopARef.current + 0.5 &&
+            v.currentTime >= loopBRef.current
+          ) {
+            v.currentTime = loopARef.current;
           }
           updateCaptionsForTime(v.currentTime);
           if (Math.abs(v.currentTime - lastUiTimeUpdateRef.current) >= 0.25) {

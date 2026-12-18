@@ -1,8 +1,21 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Calendar, ChevronLeft, ChevronRight, ExternalLink, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Languages,
+  RotateCcw,
+  ShieldAlert,
+  SlidersHorizontal
+} from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
+import { DUB_LANGUAGES, getDubLanguage } from '@/lib/dubs';
 import { ADULT_STUDIOS, ADULT_TAGS } from '@/lib/studios';
 import { SurpriseButton } from './surprise-button';
 
@@ -26,6 +39,7 @@ export interface FilterState {
   tag?: string;
   studio: string;
   audio?: string;
+  dubLang?: string;
   status?: string;
   minScore?: string;
   length?: string;
@@ -60,6 +74,31 @@ export function FilterBar({
   const isThisSeason = value.season === curSeason.season && value.year === curSeason.year;
   const isAdultFilter = adultEnabled && value.adult === '1';
 
+  const activeDubLang = value.audio === 'pt-dub' ? 'pt' : getDubLanguage(value.dubLang)?.code || '';
+  const activeDubObj = getDubLanguage(activeDubLang);
+  const activeAudio = value.audio === 'pt-dub' || activeDubLang ? 'dub' : value.audio || '';
+
+  const [dubMenuOpen, setDubMenuOpen] = useState(false);
+  const dubMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!dubMenuOpen) return;
+    function onPointerDown(e: PointerEvent) {
+      if (dubMenuRef.current && !dubMenuRef.current.contains(e.target as Node)) {
+        setDubMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setDubMenuOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [dubMenuOpen]);
+
   const field =
     'loft-select min-h-[42px] w-full min-w-0 truncate rounded-xl border border-line/20 bg-card px-3 py-1.5 font-sans text-[13px] font-semibold text-text outline-none transition-colors hover:border-accent-hi/50 focus-visible:ring-2 focus-visible:ring-accent-hi';
   const labelCls = 'block truncate text-[10px] font-bold uppercase tracking-wider text-muted';
@@ -72,7 +111,8 @@ export function FilterBar({
       value.genre ||
       value.tag ||
       value.studio ||
-      value.audio ||
+      activeAudio ||
+      activeDubLang ||
       value.status ||
       value.minScore ||
       value.length ||
@@ -81,7 +121,12 @@ export function FilterBar({
   );
 
   function update(patch: Partial<FilterState>) {
-    const next: FilterState = { ...value, ...patch };
+    const next: FilterState = {
+      ...value,
+      audio: activeAudio,
+      dubLang: activeDubLang,
+      ...patch
+    };
     const params = new URLSearchParams();
     (Object.keys(next) as (keyof FilterState)[]).forEach((k) => {
       const v = next[k];
@@ -112,16 +157,19 @@ export function FilterBar({
               [
                 { id: '', label: t('audioAll') },
                 { id: 'sub', label: t('audioSub') },
-                { id: 'dub', label: t('audioDub') },
-                { id: 'pt-dub', label: t('audioPtDub') }
+                { id: 'dub', label: t('audioDub') }
               ] as const
             ).map((opt) => {
-              const active = (value.audio || '') === opt.id;
+              const active = activeAudio === opt.id;
               return (
                 <button
                   key={opt.id || 'all'}
                   type="button"
-                  onClick={() => update({ audio: opt.id })}
+                  onClick={() =>
+                    opt.id === 'dub'
+                      ? update({ audio: 'dub', dubLang: activeDubLang })
+                      : update({ audio: opt.id, dubLang: '' })
+                  }
                   className={`min-h-[30px] rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                     active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
                   }`}
@@ -130,6 +178,93 @@ export function FilterBar({
                 </button>
               );
             })}
+          </div>
+
+          <div className="relative" ref={dubMenuRef}>
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={dubMenuOpen}
+              aria-label={t('chooseDubLang')}
+              onClick={() => setDubMenuOpen((o) => !o)}
+              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold transition-colors ${
+                activeDubObj
+                  ? 'border-accent-hi bg-accent text-white shadow-sm'
+                  : 'border-line/20 bg-surface text-text hover:border-accent-hi/50 hover:bg-raised'
+              }`}
+            >
+              <Languages
+                className={`h-3.5 w-3.5 shrink-0 ${activeDubObj ? 'text-white' : 'text-accent-hi'}`}
+                aria-hidden="true"
+              />
+              <span>{activeDubObj ? `${t('dubLangBtn')}: ${activeDubObj.badge}` : t('dubLangBtn')}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 transition-transform ${dubMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {dubMenuOpen && (
+              <div
+                role="menu"
+                aria-label={t('chooseDubLang')}
+                className="absolute left-0 top-full z-40 mt-1.5 w-56 overflow-hidden rounded-2xl border border-line/25 bg-surface p-1.5 shadow-2xl backdrop-blur-xl sm:left-auto sm:right-0"
+              >
+                <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">
+                  {t('chooseDubLang')}
+                </p>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={activeAudio === 'dub' && !activeDubObj}
+                  onClick={() => {
+                    setDubMenuOpen(false);
+                    update({ audio: 'dub', dubLang: '' });
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
+                    activeAudio === 'dub' && !activeDubObj
+                      ? 'bg-accent text-white'
+                      : 'text-text hover:bg-raised'
+                  }`}
+                >
+                  <span>{t('dubLangAll')}</span>
+                  {activeAudio === 'dub' && !activeDubObj && (
+                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+                <div className="my-1 border-t border-line/15" />
+                {DUB_LANGUAGES.map((lang) => {
+                  const selected = activeDubLang === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selected}
+                      onClick={() => {
+                        setDubMenuOpen(false);
+                        update({ audio: 'dub', dubLang: lang.code });
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
+                        selected ? 'bg-accent text-white' : 'text-text hover:bg-raised'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span
+                          className={`inline-block min-w-[42px] rounded-md px-1.5 py-0.5 text-center font-mono text-[10px] font-bold ${
+                            selected ? 'bg-white/20 text-white' : 'bg-card text-accent-hi'
+                          }`}
+                        >
+                          {lang.badge}
+                        </span>
+                        <span>{lang.label}</span>
+                      </span>
+                      {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <button

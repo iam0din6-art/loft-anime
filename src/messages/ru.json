@@ -106,6 +106,9 @@
     "lengthMedium": "Средние (14–26)",
     "lengthLong": "Длинные (27+)",
     "audioPtDub": "Озвучка PT-BR",
+    "dubLangBtn": "Язык дубляжа",
+    "dubLangAll": "Все языки дубляжа",
+    "chooseDubLang": "Выберите язык дубляжа",
     "timeMachine": "Машина времени"
   },
   "search": {

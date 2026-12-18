@@ -320,11 +320,14 @@ export function MangaReader({
     [downloadingChapterId, offlineChapterIds, mangaId, mangaTitle, mangaCover]
   );
 
+  const mangaTitleRef = useRef(mangaTitle);
+  mangaTitleRef.current = mangaTitle;
+
   // Fetch chapter index (does NOT load chapter images until reader opens)
   useEffect(() => {
     let alive = true;
     setLoadingChapters(true);
-    fetch(`/api/v1/manga/${mangaId}?lang=${encodeURIComponent(requestedLang)}&title=${encodeURIComponent(mangaTitle)}`)
+    fetch(`/api/v1/manga/${mangaId}?lang=${encodeURIComponent(requestedLang)}&title=${encodeURIComponent(mangaTitleRef.current)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then(
         (

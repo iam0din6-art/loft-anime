@@ -106,6 +106,9 @@
     "lengthMedium": "Medium (14–26 eps)",
     "lengthLong": "Long (27+ eps)",
     "audioPtDub": "PT-BR Dub",
+    "dubLangBtn": "Dub Language",
+    "dubLangAll": "All Dub Languages",
+    "chooseDubLang": "Choose dub language",
     "timeMachine": "Time Machine"
   },
   "search": {

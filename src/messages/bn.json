@@ -106,6 +106,9 @@
     "lengthMedium": "মাঝারি (১৪–২৬ পর্ব)",
     "lengthLong": "দীর্ঘ (২৭+ পর্ব)",
     "audioPtDub": "PT-BR ডাব",
+    "dubLangBtn": "ডাবিং ভাষা",
+    "dubLangAll": "সব ডাবিং ভাষা",
+    "chooseDubLang": "ডাবিং ভাষা বেছে নিন",
     "timeMachine": "টাইম মেশিন"
   },
   "search": {

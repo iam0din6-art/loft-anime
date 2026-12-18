@@ -106,6 +106,9 @@
     "lengthMedium": "Médio (14–26 eps)",
     "lengthLong": "Longo (27+ eps)",
     "audioPtDub": "Dub PT-BR",
+    "dubLangBtn": "Idioma da dublagem",
+    "dubLangAll": "Todos os idiomas dublados",
+    "chooseDubLang": "Escolher idioma da dublagem",
     "timeMachine": "Máquina do Tempo"
   },
   "search": {
