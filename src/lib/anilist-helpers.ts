@@ -13,6 +13,7 @@ export interface Media {
   seasonYear: number | null;
   genres: string[];
   isAdult: boolean;
+  officialDubLangs?: string[];
   description?: string | null;
   trailer?: { id: string; site: string } | null;
 }

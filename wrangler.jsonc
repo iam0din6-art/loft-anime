@@ -25,5 +25,13 @@
 			"binding": "WORKER_SELF_REFERENCE",
 			"service": "loft-anime"
 		}
+	],
+	"d1_databases": [
+		{
+			"binding": "LEADERBOARD_DB",
+			"database_name": "loft-anime-leaderboard",
+			"database_id": "a47f2a40-0493-4de3-97af-606758ac8137",
+			"migrations_dir": "migrations"
+		}
 	]
 }

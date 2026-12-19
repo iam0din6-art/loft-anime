@@ -880,7 +880,7 @@ async function resolveFromAllAnime(opts: {
         isM3U8: c.isM3U8,
         provider: 'allanime',
         cleanRaw: true,
-        audioLang: opts.audio === 'dub' ? 'en' : 'ja'
+        ...(opts.audio === 'sub' ? { audioLang: 'ja' } : {})
       });
     }
     return { sources, tracks: [] };
@@ -2482,7 +2482,7 @@ async function resolveVidnestHls(opts: {
           if (opts.audio === 'dub') {
             let hasDubAudio = false;
             let hasMultiAudio = false;
-            let detectedLangs: string[] = hintedIso && hintedIso !== 'ja' ? [hintedIso] : ['en'];
+            let detectedLangs: string[] = hintedIso && hintedIso !== 'ja' ? [hintedIso] : [];
 
             if (epDef.provider === 'hianime' && idx === 0) {
               const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
@@ -2495,7 +2495,10 @@ async function resolveVidnestHls(opts: {
               } else {
                 hasDubAudio = true;
                 if (meta.audioLangs.length > 0) {
-                  detectedLangs = dubOnlyLangs.length > 0 ? meta.audioLangs : [hintedIso || 'en', ...meta.audioLangs];
+                  detectedLangs =
+                    dubOnlyLangs.length > 0
+                      ? meta.audioLangs
+                      : [...(hintedIso ? [hintedIso] : []), ...meta.audioLangs];
                   hasMultiAudio = meta.audioLangs.length > 1;
                 }
               }
@@ -2514,13 +2517,13 @@ async function resolveVidnestHls(opts: {
             if (!hasDubAudio || seenUrls.has(s.rawUrl)) return;
             seenUrls.add(s.rawUrl);
             const dedupLangs = Array.from(new Set(detectedLangs.filter(Boolean)));
-            const primaryDubLang = dedupLangs.find((l) => l !== 'ja') || 'en';
+            const primaryDubLang = dedupLangs.find((l) => l !== 'ja');
             collectedSources.push({
               url: buildStreamProxyUrl(s.rawUrl, s.refUrl),
               isM3U8: true,
               provider: epDef.provider,
               cleanRaw: true,
-              audioLang: primaryDubLang,
+              ...(primaryDubLang ? { audioLang: primaryDubLang } : {}),
               audioLangs: dedupLangs,
               hasMultiAudio
             });
@@ -2893,7 +2896,7 @@ export async function probeAudioAvailability(opts: {
 }): Promise<AudioAvailability> {
   const key = `${opts.anilistId}:${opts.ep}`;
   if (opts.knownDubWorking) {
-    const confirmed: AudioAvailability = { sub: true, dub: true, dubLangs: ['en'] };
+    const confirmed: AudioAvailability = { sub: true, dub: true, dubLangs: [] };
     capMap(audioAvailCache);
     audioAvailCache.set(key, { data: confirmed, expiresAt: Date.now() + 15 * 60 * 1000 });
     return confirmed;
@@ -2969,7 +2972,7 @@ export async function probeAudioAvailability(opts: {
       if (l && l !== 'ja') dubLangSet.add(l);
     }
   }
-  const dubLangs = dubLangSet.size > 0 ? Array.from(dubLangSet) : hasDub ? ['en'] : [];
+  const dubLangs = Array.from(dubLangSet);
 
   const out: AudioAvailability = {
     sub: true,

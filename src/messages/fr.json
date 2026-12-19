@@ -196,6 +196,33 @@
     "compareRuntime": "Durée totale",
     "compareDubPt": "VF PT-BR"
   },
+  "leaderboard": {
+    "title": "Classement communautaire",
+    "description": "Participez librement au classement mondial en terminant des épisodes d’anime et des chapitres de manga.",
+    "privacy": "Seuls le pseudonyme choisi et votre score sont publics. Votre identité Discord et votre historique restent privés. En quittant le classement, vos données sont supprimées.",
+    "signInRequired": "Connectez Discord dans les Paramètres pour participer.",
+    "loading": "Chargement du classement…",
+    "nickname": "Pseudonyme public",
+    "nicknamePlaceholder": "Choisissez un pseudonyme (2–24 caractères)",
+    "updateNickname": "Enregistrer",
+    "join": "Rejoindre le classement",
+    "leave": "Quitter et effacer le score",
+    "yourPoints": "{count} points",
+    "confirmLeave": "Quitter et supprimer définitivement votre score et vos validations ?",
+    "topPlayers": "Meilleurs participants",
+    "empty": "Aucun participant pour le moment.",
+    "nicknameTaken": "Ce pseudonyme est déjà utilisé.",
+    "invalidNickname": "Choisissez un pseudonyme de 2 à 24 caractères.",
+    "saved": "Préférences du classement enregistrées.",
+    "left": "Vous avez quitté le classement ; vos données ont été supprimées.",
+    "unavailable": "Le classement est temporairement indisponible. Réessayez.",
+    "markEpisodeComplete": "J’ai terminé cet épisode",
+    "markChapterComplete": "J’ai terminé ce chapitre",
+    "claimed": "Point ajouté.",
+    "alreadyClaimed": "Cet épisode ou chapitre a déjà été comptabilisé.",
+    "dailyLimit": "Limite quotidienne atteinte (20 points).",
+    "joinRequired": "Rejoignez le classement dans les Paramètres avant de réclamer des points."
+  },
   "settings": {
     "appearance": "Apparence",
     "language": "Langue",
@@ -404,7 +431,7 @@
       "livePreviewTitle": "Aperçu en direct"
     },
     "holidayLabel": "Fêtes et Événements",
-    "holidayDesc": "S’active automatiquement le 24/12 dès 23h, au Nouvel An et lors des fêtes.",
+    "holidayDesc": "S’active automatiquement le 23/12 dès 23h, au Nouvel An et lors des fêtes.",
     "holidayOptions": {
       "auto": "Automatique (Calendrier)",
       "christmas": "Aperçu : Noël",

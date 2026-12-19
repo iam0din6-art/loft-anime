@@ -1,5 +1,7 @@
 'use client';
 
+import { normalizeAudioLanguage } from './dubs';
+
 export interface ClientHlsSourceMeta {
   url: string;
   isM3U8: boolean;
@@ -316,13 +318,17 @@ async function resolveVidnestClient(
       seenSrc.add(safe);
       const ref = isSafeHttps(s.referer || '') || def.ref;
       const isM3U8 = !/\.mp4(\?|$)/i.test(safe);
+      const audioLang = normalizeAudioLanguage(s.lang || '');
       sources.push({
         url: buildProxyUrl(safe, ref, isM3U8 ? undefined : 'mp4'),
         isM3U8,
         provider: def.provider,
         cleanRaw: true,
-        audioLang: audio === 'dub' ? 'en' : 'ja',
-        audioLangs: audio === 'dub' ? ['en'] : ['ja']
+        ...(audioLang
+          ? { audioLang, audioLangs: [audioLang] }
+          : audio === 'sub'
+            ? { audioLang: 'ja', audioLangs: ['ja'] }
+            : {})
       });
     }
   }

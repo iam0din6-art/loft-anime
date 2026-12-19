@@ -113,9 +113,9 @@ export function HolidayBanner() {
   return (
     <div className="wrap pt-2">
       <div
-        className={`relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-lg backdrop-blur-md ${HOLIDAY_BANNER_STYLE[holiday]}`}
+        className={`relative flex flex-col gap-3 rounded-2xl border px-4 py-3 text-sm shadow-lg backdrop-blur-md sm:flex-row sm:flex-wrap sm:items-center sm:justify-between ${HOLIDAY_BANNER_STYLE[holiday]}`}
       >
-        <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="flex min-w-0 items-start gap-3 sm:flex-1">
           <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/10 ${accentCls}`}>
             <Icon className="h-4 w-4" aria-hidden="true" />
           </span>
@@ -130,7 +130,7 @@ export function HolidayBanner() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto">
           {poolLen > 1 && (
             <button
               type="button"

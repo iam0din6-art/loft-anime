@@ -10,6 +10,7 @@ import {
   resolveSubtitlesForEpisode
 } from '@/lib/anime-api';
 import { edgeCacheGet, edgeCachePut } from '@/lib/edge-cache';
+import { getAudioLanguageCodes, normalizeAudioLanguage, sourceHasAudioLanguage } from '@/lib/dubs';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,9 @@ const routeInflight = gStream.__loftStreamRouteInflight ?? (gStream.__loftStream
 const PRIORITY_ORDER = ['pt', 'en', 'es', 'fr', 'de', 'it', 'ko', 'hi', 'bn', 'ar', 'ru', 'zh'];
 
 function sortLangCodes(codes: Iterable<string>): string[] {
-  const uniq = Array.from(new Set(Array.from(codes).map((c) => c.trim().toLowerCase()).filter(Boolean)));
+  const uniq = Array.from(
+    new Set(Array.from(codes).map(normalizeAudioLanguage).filter((code) => code && code !== 'ja'))
+  );
   return uniq.sort((a, b) => {
     const ia = PRIORITY_ORDER.indexOf(a);
     const ib = PRIORITY_ORDER.indexOf(b);
@@ -82,7 +85,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const skipProbes = sp.get('mode') === 'hls';
   const fresh = sp.get('fresh') === '1';
 
-  const effectiveDubLang = dubLangParam && dubLangParam !== 'auto' && dubLangParam !== 'ja' ? dubLangParam : langParam;
+  const preferredDubLang =
+    dubLangParam && dubLangParam !== 'auto' && dubLangParam !== 'ja' ? dubLangParam : langParam;
+  const effectiveDubLang =
+    normalizeAudioLanguage(preferredDubLang) && normalizeAudioLanguage(preferredDubLang) !== 'ja'
+      ? normalizeAudioLanguage(preferredDubLang)
+      : 'en';
   const cacheKey = `${anilistId}:${ep}:${audio}:${langParam || 'en'}:${effectiveDubLang || 'auto'}:${allowAdult ? '18' : 'sfw'}:${skipProbes ? 'hls' : 'full'}:${customEndpoint}:${allowAdult ? customHentaiEndpoint : ''}`;
 
   if (!fresh) {
@@ -178,10 +186,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
       if (effectiveDubLang) {
         dubSources.sort((a, b) => {
-          const aMatch =
-            a.audioLang === effectiveDubLang || (a.audioLangs || []).includes(effectiveDubLang) ? 0 : 1;
-          const bMatch =
-            b.audioLang === effectiveDubLang || (b.audioLangs || []).includes(effectiveDubLang) ? 0 : 1;
+          const aMatch = sourceHasAudioLanguage(a, effectiveDubLang) ? 0 : 1;
+          const bMatch = sourceHasAudioLanguage(b, effectiveDubLang) ? 0 : 1;
           if (aMatch !== bMatch) return aMatch - bMatch;
           return getSourceQualityRank(a) - getSourceQualityRank(b);
         });
@@ -191,8 +197,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
       const dubLangSet = new Set<string>();
       for (const s of dubSources) {
-        for (const l of s.audioLangs || (s.audioLang ? [s.audioLang] : [])) {
-          if (l && l !== 'ja') dubLangSet.add(l);
+        for (const language of getAudioLanguageCodes(s)) {
+          if (language !== 'ja') dubLangSet.add(language);
         }
       }
 
@@ -204,9 +210,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         return vidnestDead ? { ...s, healthy: false } : s;
       });
 
-      const playableDubLangs = dubSources.length > 0 ? sortLangCodes(dubLangSet.size > 0 ? dubLangSet : ['en']) : [];
+      const playableDubLangs = sortLangCodes(dubLangSet);
       const hasAnyDub = dubSources.length > 0 || (!isAdult && officialDubLangs.length > 0);
       const allDubInitials = sortLangCodes([...playableDubLangs, ...officialDubLangs]);
+      const hasRequestedDub =
+        dubSources.some((source) => sourceHasAudioLanguage(source, effectiveDubLang)) ||
+        (!isAdult &&
+          officialDubLangs.some(
+            (language) => normalizeAudioLanguage(language) === effectiveDubLang
+          ) &&
+          adjustedServers.some((server) => server.healthy));
 
       const activeSources = audio === 'dub' ? dubSources : rawSources;
       const activeIntro = subHlsData.intro || dubHlsData.intro;
@@ -214,9 +227,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
       const audioAvailability = {
         sub: true,
-        dub:
-          dubSources.length > 0 ||
-          (!isAdult && adjustedServers.some((s) => s.healthy) && officialDubLangs.length > 0),
+        dub: hasRequestedDub,
         dubLangs: playableDubLangs,
         officialDubLangs: sortLangCodes(officialDubLangs),
         allDubInitials: hasAnyDub ? allDubInitials : []

@@ -61,7 +61,7 @@ export function ScheduleView({
   const [items, setItems] = useState<SerializedScheduleItem[]>(initialItems);
   const [loadingFallback, setLoadingFallback] = useState<boolean>(Boolean(initialFailed && initialItems.length === 0));
   const [fallbackError, setFallbackError] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'aired'>('all');
   const [myListOnly, setMyListOnly] = useState(false);
 
@@ -157,16 +157,18 @@ export function ScheduleView({
   }, [favs, continueMap, localStatuses, anilistLists]);
 
   useEffect(() => {
+    setNowMs(Date.now());
     const timer = setInterval(() => setNowMs(Date.now()), 60000);
     return () => clearInterval(timer);
   }, []);
 
   const days = useMemo(() => {
+    if (nowMs === null) return [];
     const list: { key: string; weekday: string; dateLabel: string }[] = [];
     const wdFmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
     const dtFmt = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' });
 
-    const base = new Date();
+    const base = new Date(nowMs);
     for (let i = 0; i < 7; i++) {
       const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -177,9 +179,15 @@ export function ScheduleView({
       });
     }
     return list;
-  }, [locale]);
+  }, [locale, nowMs]);
 
-  const [selectedDay, setSelectedDay] = useState<string>(days[0]?.key || '');
+  const [selectedDay, setSelectedDay] = useState('');
+
+  useEffect(() => {
+    if (days.length > 0 && !days.some((day) => day.key === selectedDay)) {
+      setSelectedDay(days[0].key);
+    }
+  }, [days, selectedDay]);
 
   const grouped = useMemo(() => {
     const map: Record<string, SerializedScheduleItem[]> = {};
@@ -196,7 +204,7 @@ export function ScheduleView({
   const activeItems = useMemo(() => {
     if (statusFilter === 'all') return dayItems;
     return dayItems.filter((it) => {
-      const isAired = it.airingAt * 1000 <= nowMs;
+      const isAired = nowMs !== null && it.airingAt * 1000 <= nowMs;
       return statusFilter === 'aired' ? isAired : !isAired;
     });
   }, [dayItems, statusFilter, nowMs]);
@@ -207,6 +215,7 @@ export function ScheduleView({
   );
 
   const topUpcoming = useMemo(() => {
+    if (nowMs === null) return [];
     return items
       .filter((it) => it.airingAt * 1000 > nowMs && (!myListOnly || myAnimeIds.has(it.mediaId)))
       .sort((a, b) => a.airingAt - b.airingAt)
@@ -250,7 +259,7 @@ export function ScheduleView({
                   <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] font-semibold tabular-nums text-accent-hi">
                     <span>{t('epLabel', { ep: it.episode })}</span>
                     <span className="text-muted/60">·</span>
-                    <span>{formatCountdown(it.airingAt, nowMs, t('aired'))}</span>
+                    <span>{formatCountdown(it.airingAt, nowMs ?? 0, t('aired'))}</span>
                   </p>
                 </div>
                 <button
@@ -373,9 +382,9 @@ export function ScheduleView({
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {activeItems.map((it) => {
-            const aired = it.airingAt * 1000 <= nowMs;
+            const aired = nowMs !== null && it.airingAt * 1000 <= nowMs;
             const timeStr = timeFmt.format(new Date(it.airingAt * 1000));
-            const statusText = formatCountdown(it.airingAt, nowMs, t('aired'));
+            const statusText = formatCountdown(it.airingAt, nowMs ?? 0, t('aired'));
 
             return (
               <div

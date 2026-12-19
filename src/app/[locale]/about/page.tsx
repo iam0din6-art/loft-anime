@@ -52,21 +52,17 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             <p className="text-sm text-muted">{t('hlsShowcaseBody')}</p>
             <div className="grid gap-2 text-xs sm:grid-cols-2">
               {[
-                { badge: 'HLS 1', desc: tp('hlsEnglish', { lang: locale.toUpperCase() }) },
-                { badge: 'HLS 2', desc: tp('hlsLocaleDub') },
-                { badge: 'HLS 3', desc: tp('hlsLocaleSub', { lang: locale === 'en' ? 'PT' : locale.toUpperCase() }) },
-                { badge: 'HLS 4', desc: tp('hlsRaw1') },
-                { badge: 'HLS 5', desc: tp('hlsRaw2') }
-              ].map((item) => (
+                tp('hlsEnglish', { lang: locale.toUpperCase() }),
+                tp('hlsLocaleDub'),
+                tp('hlsRaw1'),
+                tp('hlsRaw2')
+              ].map((description) => (
                 <div
-                  key={item.badge}
+                  key={description}
                   className="flex items-center gap-2.5 rounded-xl border border-line/15 bg-card/70 px-3 py-2"
                 >
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent/15 px-2 py-0.5 font-mono text-[11px] font-bold text-accent-hi">
-                    <Server className="h-3 w-3" aria-hidden="true" />
-                    {item.badge}
-                  </span>
-                  <span className="text-text/90">{item.desc}</span>
+                  <Server className="h-3.5 w-3.5 shrink-0 text-accent-hi" aria-hidden="true" />
+                  <span className="text-text/90">{description}</span>
                 </div>
               ))}
             </div>

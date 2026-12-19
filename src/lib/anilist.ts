@@ -108,6 +108,39 @@ const ALLOWED_SORTS = new Set([
   'FAVOURITES_DESC'
 ]);
 
+type LocaleDubMedia = Media & {
+  dubCast?: {
+    edges?: Array<{ voiceActors?: Array<{ id: number }> | null } | null> | null;
+  } | null;
+};
+
+function mediaFieldsForLocale(locale: string): { code: string; aniListLang: string; fields: string } | null {
+  const language = getDubLanguage(locale);
+  if (!language) return null;
+
+  return {
+    code: language.code,
+    aniListLang: language.aniListLang,
+    fields: `${MEDIA_FIELDS}
+      dubCast: characters(sort: [ROLE, RELEVANCE, ID], perPage: 8) {
+        edges {
+          voiceActors(language: ${language.aniListLang}, sort: RELEVANCE) { id }
+        }
+      }`
+  };
+}
+
+function addLocaleDubLanguages(media: LocaleDubMedia[], languageCode: string): Media[] {
+  return media.map((item) => {
+    const hasDub = (item.dubCast?.edges ?? []).some((edge) => (edge?.voiceActors?.length ?? 0) > 0);
+    const { dubCast: _dubCast, ...cleanMedia } = item;
+    return {
+      ...cleanMedia,
+      officialDubLangs: hasDub ? [languageCode] : []
+    };
+  });
+}
+
 /* --------------------- Fast Resilient In-Memory + Edge TTL Cache --------------------- */
 interface CacheBox<T> {
   data: T;
@@ -210,12 +243,13 @@ async function adultClause(): Promise<string> {
   return (await adultVar()) === false ? 'isAdult: false' : '';
 }
 
-export async function getHomeData(): Promise<HomeData> {
+export async function getHomeData(locale = 'en'): Promise<HomeData> {
   const { season, year } = currentSeason();
   const clause = await adultClause();
   const nsfw = clause === '' ? 'nsfw' : 'sfw';
   const dayKey = currentUtcDayKey();
-  const cacheKey = `home:${dayKey}:${nsfw}:${season}:${year}`;
+  const localeDub = mediaFieldsForLocale(locale);
+  const cacheKey = `home:${locale}:${dayKey}:${nsfw}:${season}:${year}`;
   const { hit, fresh } = getCached<HomeData>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -227,23 +261,29 @@ export async function getHomeData(): Promise<HomeData> {
 
   try {
     const d = await queryAniList<{
-      trending?: { media?: Media[] };
-      season?: { media?: Media[] };
-      airing?: { media?: Media[] };
-      top?: { media?: Media[] };
-      movies?: { media?: Media[] };
-      upcoming?: { media?: Media[] };
-      classics?: { media?: Media[] };
-    }>(HOME_QUERY.replace(/__ADULT__/g, clause), { season, year });
+      trending?: { media?: LocaleDubMedia[] };
+      season?: { media?: LocaleDubMedia[] };
+      airing?: { media?: LocaleDubMedia[] };
+      top?: { media?: LocaleDubMedia[] };
+      movies?: { media?: LocaleDubMedia[] };
+      upcoming?: { media?: LocaleDubMedia[] };
+      classics?: { media?: LocaleDubMedia[] };
+    }>(HOME_QUERY.replace(/__ADULT__/g, clause).replaceAll(MEDIA_FIELDS, localeDub?.fields ?? MEDIA_FIELDS), {
+      season,
+      year
+    });
+
+    const withLocaleDubs = (items: LocaleDubMedia[] = []) =>
+      localeDub ? addLocaleDubLanguages(items, localeDub.code) : items;
 
     const data: HomeData = {
-      trending: d.trending?.media ?? [],
-      season: d.season?.media ?? [],
-      airing: d.airing?.media ?? [],
-      top: d.top?.media ?? [],
-      movies: d.movies?.media ?? [],
-      upcoming: d.upcoming?.media ?? [],
-      classics: d.classics?.media ?? []
+      trending: withLocaleDubs(d.trending?.media),
+      season: withLocaleDubs(d.season?.media),
+      airing: withLocaleDubs(d.airing?.media),
+      top: withLocaleDubs(d.top?.media),
+      movies: withLocaleDubs(d.movies?.media),
+      upcoming: withLocaleDubs(d.upcoming?.media),
+      classics: withLocaleDubs(d.classics?.media)
     };
     setCached(cacheKey, data, 15 * 60 * 1000);
     await edgeCachePut(cacheKey, data, 15 * 60);
@@ -432,7 +472,7 @@ function matchesLength(episodes: number | null, length: string | null): boolean 
   return true;
 }
 
-export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
+export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<BrowseResult> {
   const clause = await adultClause();
   const allowAdult = clause === '';
   const cleanFormat = vars.format && ALLOWED_ANIME_FORMATS.has(vars.format) ? vars.format : null;
@@ -467,8 +507,9 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     year: validYear
   };
 
+  const localeDub = mediaFieldsForLocale(locale);
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `browse:${nsfw}:${JSON.stringify(normalizedVars)}`;
+  const cacheKey = `browse:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<BrowseResult>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -490,7 +531,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         id name
         media(page: $page, perPage: 50, sort: [${cleanSort}]) {
           pageInfo { hasNextPage total }
-          nodes { ${MEDIA_FIELDS} type season ${tagField} }
+          nodes { ${localeDub?.fields ?? MEDIA_FIELDS} type season ${tagField} }
         }
       }
     }`;
@@ -499,7 +540,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         Studio: {
           media: {
             pageInfo: { hasNextPage: boolean; total: number };
-            nodes: (Media & { type?: string; season?: string | null; tags?: { name: string }[] })[];
+            nodes: (LocaleDubMedia & { type?: string; season?: string | null; tags?: { name: string }[] })[];
           };
         } | null;
       }>(studioQuery, { studioId: normalizedVars.studio, page: normalizedVars.page });
@@ -522,7 +563,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
         return true;
       });
       const result: BrowseResult = {
-        media: filtered,
+        media: localeDub ? addLocaleDubLanguages(filtered, localeDub.code) : filtered,
         hasNext: Boolean(d.Studio?.media?.pageInfo?.hasNextPage),
         total: d.Studio?.media?.pageInfo?.total ?? filtered.length
       };
@@ -562,8 +603,17 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
     else if (normalizedVars.adultOnly) langArgs.push('isAdult: true');
 
     type DubScanMedia = Media & {
-      characters?: { edges?: Array<{ va?: Array<{ id: number }> | null } | null> | null } | null;
+      characters?: {
+        edges?: Array<{
+          va?: Array<{ id: number }> | null;
+          localeVa?: Array<{ id: number }> | null;
+        } | null> | null;
+      } | null;
     };
+    const localeVaField =
+      localeDub && localeDub.code !== dubInfo.code
+        ? `localeVa: voiceActors(language: ${localeDub.aniListLang}, sort: RELEVANCE) { id }`
+        : '';
 
     const scanQuery = `query($p: Int${normalizedVars.search ? ', $search: String' : ''}) {
       Page(page: $p, perPage: 36) {
@@ -573,6 +623,7 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
           characters(sort: [ROLE, RELEVANCE, ID], perPage: 8) {
             edges {
               va: voiceActors(language: ${dubInfo.aniListLang}, sort: RELEVANCE) { id }
+              ${localeVaField}
             }
           }
         }
@@ -632,11 +683,28 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
 
       const collectMatches = (items: DubScanMedia[]) => {
         for (const item of items) {
-          const hasDubVa = (item.characters?.edges ?? []).some((e) => (e?.va?.length ?? 0) > 0);
-          if (!hasDubVa || merged.has(item.id)) continue;
+          const edges = item.characters?.edges ?? [];
+          const hasDubVa = edges.some((e) => (e?.va?.length ?? 0) > 0);
+          if (!hasDubVa) continue;
+          const hasLocaleDub = localeDub
+            ? edges.some((e) => ((localeDub.code === dubInfo.code ? e?.va : e?.localeVa)?.length ?? 0) > 0)
+            : false;
           const { characters: _chars, ...cleanMedia } = item;
           void _chars;
-          merged.set(cleanMedia.id, cleanMedia);
+          const existing = merged.get(item.id);
+          if (existing) {
+            if (localeDub) {
+              merged.set(item.id, {
+                ...existing,
+                officialDubLangs: hasLocaleDub ? [localeDub.code] : []
+              });
+            }
+            continue;
+          }
+          merged.set(cleanMedia.id, {
+            ...cleanMedia,
+            ...(localeDub ? { officialDubLangs: hasLocaleDub ? [localeDub.code] : [] } : {})
+          });
         }
       };
 
@@ -802,19 +870,19 @@ export async function getBrowse(vars: BrowseVars): Promise<BrowseResult> {
   const query = `query($page: Int${normalizedVars.search ? ', $search: String' : ''}) {
     Page(page: $page, perPage: 30) {
       pageInfo { hasNextPage total }
-      media(${args.join(', ')}) { ${MEDIA_FIELDS} }
+      media(${args.join(', ')}) { ${localeDub?.fields ?? MEDIA_FIELDS} }
     }
   }`;
 
   try {
     const d = await queryAniList<{
-      Page: { pageInfo: { hasNextPage: boolean; total: number }; media: Media[] };
+      Page: { pageInfo: { hasNextPage: boolean; total: number }; media: LocaleDubMedia[] };
     }>(query, {
       page: normalizedVars.page,
       ...(normalizedVars.search ? { search: normalizedVars.search } : {})
     });
     const result: BrowseResult = {
-      media: d.Page.media ?? [],
+      media: localeDub ? addLocaleDubLanguages(d.Page.media ?? [], localeDub.code) : d.Page.media ?? [],
       hasNext: d.Page.pageInfo.hasNextPage,
       total: d.Page.pageInfo.total
     };
@@ -840,12 +908,13 @@ export async function getGenres(): Promise<string[]> {
 
 /* --------------------------------- Search --------------------------------- */
 
-export async function getSearch(q: string): Promise<Media[]> {
+export async function getSearch(q: string, locale = 'en'): Promise<Media[]> {
   const trimmed = q.trim();
   if (!trimmed) return [];
   const clause = await adultClause();
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `search:${nsfw}:${trimmed.toLowerCase()}`;
+  const localeDub = mediaFieldsForLocale(locale);
+  const cacheKey = `search:${locale}:${nsfw}:${trimmed.toLowerCase()}`;
   const { hit, fresh } = getCached<Media[]>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -856,11 +925,13 @@ export async function getSearch(q: string): Promise<Media[]> {
   }
 
   try {
-    const d = await queryAniList<{ Page: { media: Media[] } }>(
-      SEARCH_ANIME_QUERY.replace(/__ADULT__/g, clause),
+    const d = await queryAniList<{ Page: { media: LocaleDubMedia[] } }>(
+      SEARCH_ANIME_QUERY.replace(/__ADULT__/g, clause).replaceAll(MEDIA_FIELDS, localeDub?.fields ?? MEDIA_FIELDS),
       { q: trimmed }
     );
-    const list = d.Page.media ?? [];
+    const list = localeDub
+      ? addLocaleDubLanguages(d.Page.media ?? [], localeDub.code)
+      : d.Page.media ?? [];
     setCached(cacheKey, list, 3 * 60 * 1000);
     await edgeCachePut(cacheKey, list, 3 * 60);
     return list;

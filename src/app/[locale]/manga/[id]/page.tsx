@@ -28,8 +28,10 @@ export async function generateMetadata({
   params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
   const { locale, id } = await params;
-  const { manga } = await getMangaDetailStatus(Number(id));
-  if (!manga) return { title: 'Manga not found — Anime Loft' };
+  const { manga, unavailable } = await getMangaDetailStatus(Number(id));
+  if (!manga) {
+    return { title: unavailable ? 'Manga — Anime Loft' : 'Manga not found — Anime Loft' };
+  }
   const title = titleOf(manga, locale);
   const desc = cleanDescription(manga.description).slice(0, 160);
   const cover = coverOf(manga);

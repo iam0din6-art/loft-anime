@@ -87,6 +87,11 @@ export async function GET(req: NextRequest) {
           path: '/api/v1/trackers/sync',
           description: 'Read-only sync for MyAnimeList, Kitsu, and Simkl watchlists'
         },
+        leaderboard: {
+          method: 'GET | POST',
+          path: '/api/v1/leaderboard',
+          description: 'Public opt-in community ranking; Discord login required for participation'
+        },
         subtitleProxy: {
           method: 'GET',
           path: '/api/player/subtitles/vtt?url={encodedSubtitleUrl}'

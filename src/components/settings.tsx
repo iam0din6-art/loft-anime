@@ -57,6 +57,7 @@ import { SubtitleDemoStage } from './subtitle-demo-stage';
 import { GuardianTrigger } from './loft-guardian';
 import { PersonalStudioCard } from './personal-studio-card';
 import { QrCodeBox } from './qr-code-box';
+import { LeaderboardPanel } from './leaderboard-panel';
 import type { Theme } from './theme-toggle';
 import { SEASON_OPTIONS, type SeasonPref, applySeasonPref, getSavedSeasonPref, resolveSeason } from '@/lib/season';
 import { HOLIDAY_OPTIONS, type HolidayPref, applyHolidayPref, getSavedHolidayPref } from '@/lib/holidays';
@@ -1813,6 +1814,8 @@ setInterval(pollRelay, POLL_MS);
               )}
             </div>
           </Card>
+
+          <LeaderboardPanel />
 
           <Card title={t('trackersTitle')} Icon={Link2}>
             <p className="text-xs text-muted">{t('trackersSub')}</p>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getMangaDetail, serverAdultEnabled } from '@/lib/anilist';
+import { getMangaDetailStatus, serverAdultEnabled } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -923,9 +923,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const task = (async (): Promise<MangaRouteResult | { error: string; status: number }> => {
     try {
-      const manga = await getMangaDetail(anilistId);
+      const { manga, unavailable } = await getMangaDetailStatus(anilistId);
       if (!manga) {
-        return { error: 'Manga not found', status: 404 };
+        return unavailable
+          ? { error: 'Manga metadata temporarily unavailable', status: 503 }
+          : { error: 'Manga not found', status: 404 };
       }
       if (manga.isAdult && !allowAdult) {
         return { error: 'Adult filter enabled', status: 403 };

@@ -38,6 +38,7 @@ import {
   listOfflineMangaChaptersForSeries
 } from '@/lib/offline-manga';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
+import { LeaderboardClaimButton } from './leaderboard-panel';
 
 interface MangaChapterItem {
   id: string;
@@ -1418,6 +1419,13 @@ export function MangaReader({
 
             {/* Mode, Quality, Zoom & AniList Sync */}
             <div className="flex flex-wrap items-center gap-2">
+              {activeChapter && (
+                <LeaderboardClaimButton
+                  mediaType="manga"
+                  mediaId={mangaId}
+                  unitKey={`chapter:${activeChapter.id}`}
+                />
+              )}
               {isAniListConnected && (
                 <button
                   type="button"

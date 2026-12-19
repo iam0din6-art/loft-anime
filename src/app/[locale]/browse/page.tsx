@@ -65,7 +65,7 @@ export default async function BrowsePage({
         length: value.length || null,
         sort: value.sort,
         adultOnly: value.adult === '1'
-      })
+      }, locale)
     ]);
   } catch {
     failed = true;

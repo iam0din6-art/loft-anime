@@ -29,7 +29,7 @@ export default async function SearchPage({
 
   if (q) {
     const [animeRes, mangaRes] = await Promise.allSettled([
-      getSearch(q),
+      getSearch(q, locale),
       getMangaBrowse({ search: q, page: 1 })
     ]);
     if (animeRes.status === 'fulfilled') animeList = animeRes.value;

@@ -9,6 +9,7 @@ Anime Loft runs full Next.js 14 App Router (`next-intl`, `/api/v1/*` streaming p
    ```
 2. Build and deploy:
    ```bash
+   npx wrangler d1 migrations apply loft-anime-leaderboard --remote
    npm run cf:build
    npm run cf:deploy
    ```
@@ -16,6 +17,14 @@ Anime Loft runs full Next.js 14 App Router (`next-intl`, `/api/v1/*` streaming p
    - **Build command**: `npx @opennextjs/cloudflare build`
    - **Deploy command**: `npx wrangler deploy`
    - Works natively with **Private GitHub repositories** on the Cloudflare Free plan.
+
+The optional community ranking uses the `LEADERBOARD_DB` D1 binding in `wrangler.jsonc`.
+For a new Cloudflare account, create the `loft-anime-leaderboard` database and set its ID in
+that binding before applying the migration. Local development uses:
+
+```bash
+npx wrangler d1 migrations apply loft-anime-leaderboard --local
+```
 
 ## 2. Environment Variables (Cloudflare Worker Secrets / Vars)
 Configure in **Cloudflare Dashboard -> Worker -> Settings -> Variables & Secrets**:

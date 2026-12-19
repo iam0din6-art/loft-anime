@@ -196,6 +196,33 @@
     "compareRuntime": "Duración total",
     "compareDubPt": "Doblaje PT-BR"
   },
+  "leaderboard": {
+    "title": "Clasificación de la comunidad",
+    "description": "Participa opcionalmente en la clasificación global al completar episodios de anime y capítulos de manga.",
+    "privacy": "Solo serán públicos el apodo que elijas y tu puntuación. Tu identidad de Discord y tu actividad serán privadas. Al salir, se borrarán tus datos de la clasificación.",
+    "signInRequired": "Conecta Discord en Ajustes para participar.",
+    "loading": "Cargando clasificación…",
+    "nickname": "Apodo público",
+    "nicknamePlaceholder": "Elige un apodo (2–24 caracteres)",
+    "updateNickname": "Guardar apodo",
+    "join": "Unirme a la clasificación",
+    "leave": "Salir y borrar puntuación",
+    "yourPoints": "{count} puntos",
+    "confirmLeave": "¿Salir y borrar permanentemente tu puntuación y registros de finalización?",
+    "topPlayers": "Participantes destacados",
+    "empty": "Aún no hay participantes.",
+    "nicknameTaken": "Ese apodo ya está en uso.",
+    "invalidNickname": "Elige un apodo de entre 2 y 24 caracteres.",
+    "saved": "Preferencias de clasificación guardadas.",
+    "left": "Has salido; tus datos de clasificación se borraron.",
+    "unavailable": "La clasificación no está disponible temporalmente. Inténtalo de nuevo.",
+    "markEpisodeComplete": "Terminé este episodio",
+    "markChapterComplete": "Terminé este capítulo",
+    "claimed": "Punto añadido.",
+    "alreadyClaimed": "Este episodio o capítulo ya se contabilizó.",
+    "dailyLimit": "Límite diario alcanzado (20 puntos).",
+    "joinRequired": "Únete a la clasificación en Ajustes antes de reclamar puntos."
+  },
   "settings": {
     "appearance": "Apariencia",
     "language": "Idioma",
@@ -404,7 +431,7 @@
       "livePreviewTitle": "Vista previa en vivo"
     },
     "holidayLabel": "Fechas Conmemorativas y Eventos",
-    "holidayDesc": "Se activa automáticamente el 24/12 desde las 23h, Año Nuevo y fiestas.",
+    "holidayDesc": "Se activa automáticamente el 23/12 desde las 23h, Año Nuevo y fiestas.",
     "holidayOptions": {
       "auto": "Automático (Calendario local)",
       "christmas": "Vista previa: Navidad (Luces, Renos y Papá Noel)",

@@ -15,6 +15,60 @@ export function normalizeDubLanguage(value: string): string {
   return DUB_LANGUAGE_OPTIONS.some((option) => option.code === normalized) ? normalized : '';
 }
 
+export function normalizeAudioLanguage(value: string): string {
+  const code = value.trim().toLowerCase().replace('_', '-').split('-')[0];
+  const aliases: Record<string, string> = {
+    ara: 'ar',
+    ben: 'bn',
+    deu: 'de',
+    eng: 'en',
+    fas: 'fa',
+    fin: 'fi',
+    fra: 'fr',
+    fre: 'fr',
+    ger: 'de',
+    hin: 'hi',
+    hun: 'hu',
+    ita: 'it',
+    jpn: 'ja',
+    kor: 'ko',
+    pol: 'pl',
+    por: 'pt',
+    ron: 'ro',
+    rus: 'ru',
+    spa: 'es',
+    ukr: 'uk',
+    vie: 'vi',
+    zho: 'zh',
+    chi: 'zh'
+  };
+  const alias = aliases[code];
+  if (typeof alias === 'string') return alias;
+  return /^[a-z]{2,3}$/.test(code) ? code : '';
+}
+
+export function sourceHasAudioLanguage(
+  source: { audioLang?: string; audioLangs?: string[] },
+  language: string
+): boolean {
+  const target = normalizeAudioLanguage(language);
+  if (!target) return false;
+  return getAudioLanguageCodes(source).includes(target);
+}
+
+export function getAudioLanguageCodes(source: {
+  audioLang?: string;
+  audioLangs?: string[];
+}): string[] {
+  return Array.from(
+    new Set(
+      [source.audioLang, ...(source.audioLangs || [])]
+        .map((code) => (typeof code === 'string' ? normalizeAudioLanguage(code) : ''))
+        .filter(Boolean)
+    )
+  );
+}
+
 export function resolveDubLanguage(preference: string | null | undefined, locale: string): string {
   return normalizeDubLanguage(preference || '') || normalizeDubLanguage(locale) || 'en';
 }

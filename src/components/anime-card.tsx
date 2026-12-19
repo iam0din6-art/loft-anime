@@ -22,14 +22,15 @@ export function AnimeCard({
   const score = media.averageScore ? (media.averageScore / 10).toFixed(1) : null;
   const cover = coverOf(media);
   const activeDubInfo = activeDubLang ? getDubLanguage(activeDubLang) : null;
-  const dubBadgeText =
-    activeDubInfo && activeDubInfo.code !== 'pt'
-      ? `DUB ${activeDubInfo.code.toUpperCase()}`
-      : hasConfirmedPtBrDub(media.id)
-        ? 'DUB PT'
-        : activeDubInfo
-          ? `DUB ${activeDubInfo.code.toUpperCase()}`
-          : null;
+  const localeDub = getDubLanguage(locale);
+  const badgeLanguage =
+    activeDubInfo ||
+    (localeDub &&
+    (media.officialDubLangs?.includes(localeDub.code) ||
+      (localeDub.code === 'pt' && hasConfirmedPtBrDub(media.id)))
+      ? localeDub
+      : null);
+  const dubBadgeText = badgeLanguage ? `DUB ${badgeLanguage.code.toUpperCase()}` : null;
 
   return (
     <div className="group relative flex min-w-0 flex-col gap-2">

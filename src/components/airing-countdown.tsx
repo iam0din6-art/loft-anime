@@ -30,14 +30,15 @@ export function AiringCountdown({
   episode?: number;
   reminderLabel?: string;
 }) {
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
+    setNowMs(Date.now());
     const id = setInterval(() => setNowMs(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
 
-  const remaining = formatRemaining(airingAt, nowMs);
+  const remaining = nowMs === null ? '' : formatRemaining(airingAt, nowMs);
 
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">

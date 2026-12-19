@@ -437,7 +437,7 @@ export function AmbientBackdrop() {
     window.addEventListener('loft:replay-entrance', onReplayEntrance);
     window.addEventListener('loft:personalization-changed', onPersonalizationChanged);
 
-    // Re-evaluate Dec 24 23:00 rollover once per minute
+    // Re-evaluate the Dec 23 23:00 Christmas rollover once per minute
     const clockInterval = window.setInterval(() => {
       if (getSavedHolidayPref() === 'auto') {
         const nextHol = resolveHoliday('auto');
@@ -829,7 +829,7 @@ export function AmbientBackdrop() {
         )}
 
         {/* HOLIDAY OVERLAYS */}
-        {/* Christmas Eve (23h+) & Dec 25: Flying Santa & Reindeer Sleigh + Corner Tree & Gifts */}
+        {/* Dec 23 (23h+) through Dec 25: Flying Santa & Reindeer Sleigh + Corner Tree & Gifts */}
         {activeHoliday === 'christmas' && (
           <>
             <div className="loft-santa-flight pointer-events-none fixed top-20 start-0 h-16 w-48 opacity-45">

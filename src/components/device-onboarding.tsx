@@ -47,6 +47,9 @@ export function DeviceOnboarding() {
   const t = useTranslations('onboarding');
   const tHolidays = useTranslations('holidays');
   const prefersReducedMotion = useReducedMotion();
+  const reduceMotion =
+    Boolean(prefersReducedMotion) ||
+    (typeof document !== 'undefined' && document.documentElement.dataset.entrance === 'off');
   const [open, setOpen] = useState(false);
   const [season, setSeason] = useState<SeasonId>('winter');
   const [companionId, setCompanionId] = useState<CompanionId>('nagisa');
@@ -139,14 +142,14 @@ export function DeviceOnboarding() {
       data-loft-modal="true"
       role="dialog"
       aria-modal="true"
-      aria-label={t('title', { name: meta.name })}
+      aria-labelledby="onboarding-title"
       className="fixed inset-0 z-[90] grid place-items-center bg-black/75 p-4 backdrop-blur-md"
     >
       <motion.div
-        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 14 }}
+        initial={reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-        className="relative max-h-[92dvh] w-full max-w-[420px] overflow-y-auto rounded-3xl border border-line/25 bg-surface/95 text-center text-text shadow-[0_28px_80px_rgba(0,0,0,0.72)] sm:max-w-[600px]"
+        className="relative max-h-[92dvh] w-full max-w-[440px] overflow-y-auto rounded-[2rem] border border-line/30 bg-surface/95 text-center text-text shadow-[0_28px_100px_rgba(0,0,0,0.72)] sm:max-w-[640px]"
       >
         <button
           type="button"
@@ -158,7 +161,7 @@ export function DeviceOnboarding() {
         </button>
 
         {/* Frosted Seasonal Companion Welcome Stage */}
-        <div className="relative flex flex-col items-center justify-end overflow-hidden border-b border-line/15 bg-gradient-to-b from-card/95 via-surface to-surface px-6 pb-5 pt-6 sm:pt-7">
+        <div className="relative flex min-h-[224px] flex-col items-center justify-end overflow-hidden border-b border-line/15 bg-gradient-to-b from-card/95 via-surface to-surface px-6 pb-5 pt-6 sm:min-h-[250px] sm:pt-7">
           <div
             className={`pointer-events-none absolute inset-0 ${
               season === 'winter'
@@ -173,7 +176,7 @@ export function DeviceOnboarding() {
           />
 
           {/* Layered drifting seasonal flurry & winter blizzard streaks */}
-          {!prefersReducedMotion && (
+          {!reduceMotion && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
               {season === 'winter' &&
                 WINTER_GUST_LINES.map((gust, idx) => (
@@ -244,40 +247,64 @@ export function DeviceOnboarding() {
 
           {/* Soft aurora halo behind companion */}
           <motion.div
-            animate={prefersReducedMotion ? undefined : { opacity: [0.3, 0.52, 0.3], scale: [0.98, 1.05, 0.98] }}
+            animate={reduceMotion ? undefined : { opacity: [0.3, 0.52, 0.3], scale: [0.98, 1.05, 0.98] }}
             transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="pointer-events-none absolute top-9 h-32 w-32 rounded-full bg-accent/25 blur-2xl"
+            className="pointer-events-none absolute top-10 h-40 w-40 rounded-full bg-accent/25 blur-3xl"
             aria-hidden="true"
           />
 
-          {/* Clean unboxed typographic brand header (zero pill) */}
-          <div className="relative z-10 mb-2 flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted">
-            <span className="font-semibold text-accent-hi">Anime Loft</span>
-            <span aria-hidden="true">·</span>
+          <div className="relative z-10 mb-2 inline-flex items-center gap-2 rounded-full border border-accent-hi/20 bg-surface/65 px-3 py-1.5 text-xs font-medium tracking-wide text-muted shadow-lg shadow-black/10 backdrop-blur">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              {!reduceMotion && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-hi/70 motion-reduce:animate-none" />
+              )}
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-hi" />
+            </span>
+            <span className="font-semibold text-text">Anime Loft</span>
+            <span aria-hidden="true" className="text-accent-hi/70">·</span>
             <span>{meta.name}</span>
           </div>
 
-          <motion.div
-            animate={prefersReducedMotion ? undefined : { y: [0, -5, 0] }}
-            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="relative z-10 flex h-28 items-end justify-center sm:h-32"
-          >
+          <div className="relative z-10 flex h-28 w-full items-end justify-center sm:h-32">
+            <motion.div
+              animate={reduceMotion ? undefined : { rotate: 360 }}
+              transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+              className="pointer-events-none absolute bottom-0 h-28 w-28 rounded-full border border-dashed border-accent-hi/25 sm:h-32 sm:w-32"
+              aria-hidden="true"
+            >
+              <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-accent-hi/90 shadow-[0_0_12px_rgb(var(--c-accent-hi)/0.8)]" />
+            </motion.div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-1 h-3 w-20 rounded-full bg-black/40 blur-md"
+              className="pointer-events-none absolute bottom-1 h-24 w-24 rounded-full bg-accent/15 blur-xl"
             />
-            <NagisaChibi
-              companion={companionId}
-              accessory={kuboStyle}
-              size="xl"
-              className="drop-shadow-[0_14px_24px_rgba(0,0,0,0.48)]"
-            />
-          </motion.div>
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.86 }}
+              animate={reduceMotion ? undefined : { opacity: 1, y: [0, -5, 0], scale: 1 }}
+              transition={{
+                opacity: { duration: 0.45, delay: 0.12 },
+                scale: { duration: 0.55, delay: 0.12, ease: [0.16, 1, 0.3, 1] },
+                y: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }
+              }}
+              className="relative z-10 flex h-28 items-end justify-center sm:h-32"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-1 h-3 w-20 rounded-full bg-black/40 blur-md"
+              />
+              <NagisaChibi
+                companion={companionId}
+                accessory={kuboStyle}
+                size="xl"
+                className="drop-shadow-[0_14px_24px_rgba(0,0,0,0.48)]"
+              />
+            </motion.div>
+          </div>
         </div>
 
         {/* Greeting & Responsive Device Picker */}
         <div className="px-5 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-5">
-          <h2 className="text-balance font-display text-xl font-bold tracking-tight text-text sm:text-2xl">
+          <h2 id="onboarding-title" className="text-balance font-display text-xl font-bold tracking-tight text-text sm:text-2xl">
             {t('title', { name: meta.name })}
           </h2>
           <p className="mx-auto mt-1.5 max-w-[40ch] text-xs leading-relaxed text-muted sm:text-sm">
@@ -291,11 +318,11 @@ export function DeviceOnboarding() {
                 <motion.button
                   key={o.id}
                   type="button"
-                  initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.05 + i * 0.04, duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                  whileHover={reduceMotion ? undefined : { y: -2 }}
+                  whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                   onClick={() => choose(o.id)}
                   className="group flex min-h-[64px] items-center gap-3.5 rounded-2xl border border-line/20 bg-card/85 px-4 py-3 text-start transition-colors hover:border-accent-hi/70 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi sm:min-h-[132px] sm:flex-col sm:justify-center sm:gap-2.5 sm:p-4 sm:text-center"
                 >

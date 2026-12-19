@@ -35,7 +35,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   let trendingManga: MangaMedia[] = [];
   try {
     const [fetched, mangaRes] = await Promise.all([
-      getHomeData(),
+      getHomeData(locale),
       getMangaBrowse({ sort: 'TRENDING_DESC', page: 1 }).catch(() => ({ media: [] as MangaMedia[] }))
     ]);
     data = isEmpty(fetched) ? null : fetched;

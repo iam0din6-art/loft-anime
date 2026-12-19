@@ -56,6 +56,7 @@ import {
   listOfflineEpisodesForAnime
 } from '@/lib/offline-episodes';
 import { resolveClientFallbackStream } from '@/lib/client-hls';
+import { getAudioLanguageCodes, normalizeAudioLanguage, sourceHasAudioLanguage } from '@/lib/dubs';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import {
   type AudioBoostLevel,
@@ -78,6 +79,7 @@ import { AdblockTip } from './adblock-tip';
 import { CoverImage } from './cover-image';
 import { OfflineDownloadModal } from './offline-download-modal';
 import { QrCodeBox } from './qr-code-box';
+import { LeaderboardClaimButton } from './leaderboard-panel';
 
 export interface PlayerAnime {
   id: number;
@@ -408,16 +410,14 @@ export function Player({
   const playableDubCodes = useMemo(() => {
     const found = new Set<string>();
     for (const s of hlsDubSources) {
-      for (const l of s.audioLangs || (s.audioLang ? [s.audioLang] : [])) {
-        const up = l.trim().toUpperCase();
-        if (up && up !== 'JA') found.add(up);
+      for (const code of getAudioLanguageCodes(s)) {
+        if (code !== 'ja') found.add(code.toUpperCase());
       }
     }
     for (const l of audioAvailability?.dubLangs || []) {
-      const up = l.trim().toUpperCase();
-      if (up && up !== 'JA') found.add(up);
+      const code = normalizeAudioLanguage(l);
+      if (code && code !== 'ja') found.add(code.toUpperCase());
     }
-    if (found.size === 0 && hlsDubSources.length > 0) found.add('EN');
     const order = ['PT', 'EN', 'IT', 'ES', 'FR', 'DE', 'BN', 'HI', 'KO'];
     return Array.from(found).sort((a, b) => {
       const ia = order.indexOf(a);
@@ -427,10 +427,13 @@ export function Player({
   }, [hlsDubSources, audioAvailability?.dubLangs]);
 
   const activeDubCode = useMemo(() => {
-    const wanted = selectedDubLang.trim().toUpperCase();
-    if (wanted && playableDubCodes.includes(wanted)) return wanted;
-    return playableDubCodes[0] || wanted || 'EN';
-  }, [selectedDubLang, playableDubCodes]);
+    return normalizeAudioLanguage(selectedDubLang).toUpperCase() || 'EN';
+  }, [selectedDubLang]);
+
+  const selectedDubSources = useMemo(
+    () => hlsDubSources.filter((source) => sourceHasAudioLanguage(source, activeDubCode)),
+    [hlsDubSources, activeDubCode]
+  );
 
   const dubInitials = useMemo(() => {
     const raw =
@@ -441,7 +444,12 @@ export function Player({
             ...(audioAvailability?.officialDubLangs || [])
           ];
     const unique = Array.from(
-      new Set([...playableDubCodes, ...raw.map((c) => c.trim().toUpperCase())].filter((c) => c && c !== 'JA'))
+      new Set([
+        ...playableDubCodes,
+        ...raw
+          .map((code) => normalizeAudioLanguage(code).toUpperCase())
+          .filter((code) => code && code !== 'JA')
+      ])
     );
     return unique;
   }, [audioAvailability, playableDubCodes]);
@@ -458,7 +466,7 @@ export function Player({
   );
 
   const applyHlsPreset = useCallback(
-    (preset: 1 | 2 | 3 | 4) => {
+    (preset: 1 | 2 | 3 | 4, requestedDubLang = selectedDubLang) => {
       const curTime = videoStageRef.current?.querySelector('video')?.currentTime;
       if (typeof curTime === 'number' && Number.isFinite(curTime) && curTime > 1) {
         liveTimeRef.current = { ep, time: curTime };
@@ -472,8 +480,15 @@ export function Player({
       localStorage.setItem('loft_player_engine', 'hls');
 
       if (preset === 2) {
-        if (!hlsResolving && hlsDubSources.length === 0) {
-          if (audioAvailability?.dub && hasHealthyDubEmbed) {
+        const requestedLang = normalizeAudioLanguage(requestedDubLang);
+        const requestedSources = hlsDubSources.filter((source) =>
+          sourceHasAudioLanguage(source, requestedLang)
+        );
+        const requestedOfficialDub = (audioAvailability?.officialDubLangs || []).some(
+          (language) => normalizeAudioLanguage(language) === requestedLang
+        );
+        if (!hlsResolving && requestedSources.length === 0) {
+          if (requestedOfficialDub && hasHealthyDubEmbed) {
             setDubFallbackNotice(false);
             setManualOverride(false);
             setEngine('embed');
@@ -535,10 +550,11 @@ export function Player({
       autoSyncSubs,
       ep,
       hasHealthyDubEmbed,
-      hlsDubSources.length,
+      hlsDubSources,
       hlsRawSources.length,
       hlsResolving,
-      preferredSubLang
+      preferredSubLang,
+      selectedDubLang
     ]
   );
 
@@ -551,15 +567,10 @@ export function Player({
       localStorage.setItem('loft_pref_dub_lang', iso);
       writeAnimePref(anime.id, { audio: 'dub', dubLang: iso });
       setHlsSourceIdx(0);
-      if (engine === 'hls') {
-        applyHlsPreset(2);
-        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: iso } }));
-      } else {
-        setAudio('dub');
-        localStorage.setItem('loft_audio', 'dub');
-      }
+      applyHlsPreset(2, iso);
+      window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: iso } }));
     },
-    [anime.id, applyHlsPreset, engine]
+    [anime.id, applyHlsPreset]
   );
 
   useEffect(() => {
@@ -579,20 +590,11 @@ export function Player({
 
   const activePresetPool = useMemo(() => {
     if (hlsPreset === 2) {
-      if (hlsDubSources.length === 0) return [];
-      const targetIso = activeDubCode.toLowerCase();
-      const matched = hlsDubSources.filter(
-        (s) => s.audioLang === targetIso || (s.audioLangs || []).includes(targetIso)
-      );
-      if (matched.length > 0) {
-        const rest = hlsDubSources.filter((s) => !matched.includes(s));
-        return [...matched, ...rest];
-      }
-      return hlsDubSources;
+      return selectedDubSources;
     }
     if (hlsRawSources.length > 0) return hlsRawSources;
     return hlsSources;
-  }, [hlsPreset, hlsDubSources, hlsRawSources, hlsSources, activeDubCode]);
+  }, [hlsPreset, selectedDubSources, hlsRawSources, hlsSources]);
 
   const activeHlsMeta = useMemo<HlsSourceMeta | null>(() => {
     if (!activePresetPool.length) return null;
@@ -1360,25 +1362,34 @@ export function Player({
             }
           }
 
+          const fallbackDubLangs = Array.from(
+            new Set(
+              resolvedDub
+                .flatMap(getAudioLanguageCodes)
+                .filter((language) => language !== 'ja')
+            )
+          );
+          const requestedDubLang = normalizeAudioLanguage(selectedDubLangRef.current);
+          const hasRequestedFallbackDub = resolvedDub.some((source) =>
+            sourceHasAudioLanguage(source, requestedDubLang)
+          );
+
           if (d?.audioAvailability) {
-            const hasFallbackDub = resolvedDub.length > 0;
-            setAudioAvailability(
-              hasFallbackDub && !d.audioAvailability.dub
-                ? {
-                    ...d.audioAvailability,
-                    dub: true,
-                    dubLangs: Array.from(new Set([...(d.audioAvailability.dubLangs || []), 'en'])),
-                    allDubInitials: Array.from(new Set([...(d.audioAvailability.allDubInitials || []), 'en']))
-                  }
-                : d.audioAvailability
-            );
+            setAudioAvailability({
+              ...d.audioAvailability,
+              dub: d.audioAvailability.dub || hasRequestedFallbackDub,
+              dubLangs: Array.from(new Set([...(d.audioAvailability.dubLangs || []), ...fallbackDubLangs])),
+              allDubInitials: Array.from(
+                new Set([...(d.audioAvailability.allDubInitials || []), ...fallbackDubLangs])
+              )
+            });
           } else if (resolvedRaw.length > 0 || resolvedDub.length > 0) {
             setAudioAvailability({
               sub: true,
-              dub: resolvedDub.length > 0,
-              dubLangs: resolvedDub.length > 0 ? ['en'] : [],
+              dub: hasRequestedFallbackDub,
+              dubLangs: fallbackDubLangs,
               officialDubLangs: [],
-              allDubInitials: resolvedDub.length > 0 ? ['en'] : []
+              allDubInitials: fallbackDubLangs
             });
           }
 
@@ -1403,7 +1414,10 @@ export function Player({
           }
 
           // Honest auto-fallback when Dub is requested on load
-          if (audioRef.current === 'dub' && resolvedDub.length === 0) {
+          const hasResolvedRequestedDub = resolvedDub.some((source) =>
+            sourceHasAudioLanguage(source, selectedDubLangRef.current)
+          );
+          if (audioRef.current === 'dub' && !hasResolvedRequestedDub) {
             if (d?.audioAvailability?.dub && !anime.isAdult && anyHealthyEmbed && !manualOverrideRef.current) {
               setEngine('embed');
             } else if (d?.audioAvailability?.dub === false) {
@@ -1468,7 +1482,17 @@ export function Player({
     return () => {
       alive = false;
     };
-  }, [anime.id, anime.idMal, anime.title, anime.format, anime.isAdult, ep, locale, streamRefreshNonce]);
+  }, [
+    anime.id,
+    anime.idMal,
+    anime.title,
+    anime.format,
+    anime.isAdult,
+    ep,
+    locale,
+    selectedDubLang,
+    streamRefreshNonce
+  ]);
 
   // If user starts on Sub and toggles to Dub later without cached dubSources, try VidNest client dub fallback without wiping sub streams
   useEffect(() => {
@@ -1500,17 +1524,35 @@ export function Player({
       .then((fb) => {
         if (!alive) return;
         if (fb.dubSources.length > 0) {
+          const fallbackDubLangs = Array.from(
+            new Set(
+              fb.dubSources
+                .flatMap(getAudioLanguageCodes)
+                .filter((language) => language !== 'ja')
+            )
+          );
+          const hasRequestedFallbackDub = fb.dubSources.some((source) =>
+            sourceHasAudioLanguage(source, normalizeAudioLanguage(selectedDubLangRef.current))
+          );
           setHlsDubSources(fb.dubSources);
           setHlsSourceIdx(0);
           setAudioAvailability((prev) =>
             prev
               ? {
                   ...prev,
-                  dub: true,
-                  dubLangs: Array.from(new Set([...(prev.dubLangs || []), 'en'])),
-                  allDubInitials: Array.from(new Set([...(prev.allDubInitials || []), 'en']))
+                  dub: prev.dub || hasRequestedFallbackDub,
+                  dubLangs: Array.from(new Set([...(prev.dubLangs || []), ...fallbackDubLangs])),
+                  allDubInitials: Array.from(
+                    new Set([...(prev.allDubInitials || []), ...fallbackDubLangs])
+                  )
                 }
-              : { sub: true, dub: true, dubLangs: ['en'], officialDubLangs: [], allDubInitials: ['en'] }
+              : {
+                  sub: true,
+                  dub: hasRequestedFallbackDub,
+                  dubLangs: fallbackDubLangs,
+                  officialDubLangs: [],
+                  allDubInitials: fallbackDubLangs
+                }
           );
         } else if (audioAvailability !== null && !audioAvailability.dub) {
           setDubFallbackNotice(true);
@@ -1867,6 +1909,7 @@ export function Player({
                         localStorage.setItem('loft_audio', a);
                       }
                     }}
+                    disabled={dubUnavailable}
                     className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold uppercase transition-colors ${
                       audio === a
                         ? 'bg-accent text-white shadow-sm'
@@ -2617,6 +2660,7 @@ export function Player({
                           <button
                             key={preset.id}
                             type="button"
+                            disabled={dubDisabled}
                             onClick={() => {
                               applyHlsPreset(preset.id);
                               setShowServerMenu(false);
@@ -2776,6 +2820,7 @@ export function Player({
                       </button>
                       <button
                         type="button"
+                        disabled={Boolean(audioAvailability && !audioAvailability.dub)}
                         onClick={() => {
                           if (engine === 'hls') applyHlsPreset(2);
                           else {
@@ -3686,6 +3731,11 @@ export function Player({
                             <Check className="h-3.5 w-3.5 text-emerald-400" />
                             <span>{t('markWatched')}</span>
                           </button>
+                          <LeaderboardClaimButton
+                            mediaType="anime"
+                            mediaId={anime.id}
+                            unitKey={`episode:${n}`}
+                          />
                           <button
                             type="button"
                             onClick={() => {
