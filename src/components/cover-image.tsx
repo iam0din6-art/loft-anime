@@ -179,13 +179,24 @@ export function CoverImage({
     };
   }, [animeId, mediaType, isAdult, preferHighRes, loading, activeSrc, src, fallbackTitle]);
 
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && activeSrc && img.complete && img.naturalWidth === 0) {
+      void handleImgError();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSrc]);
+
   async function handleImgError() {
     if (activeSrc) triedSetRef.current.add(activeSrc);
 
+    const makeProxyUrl = (raw: string) =>
+      raw.includes('mangadex.org')
+        ? `/api/v1/manga/image?url=${encodeURIComponent(raw)}`
+        : `/api/v1/cover-proxy?url=${encodeURIComponent(raw)}`;
+
     if (activeSrc.startsWith('https://')) {
-      const proxied = activeSrc.includes('mangadex.org')
-        ? `/api/v1/manga/image?url=${encodeURIComponent(activeSrc)}`
-        : `/api/v1/cover-proxy?url=${encodeURIComponent(activeSrc)}`;
+      const proxied = makeProxyUrl(activeSrc);
       if (!triedSetRef.current.has(proxied)) {
         triedSetRef.current.add(proxied);
         setActiveSrc(proxied);
@@ -201,12 +212,20 @@ export function CoverImage({
 
     if (animeId) {
       const res = await fetchPosterResolution(animeId, mediaType, fallbackTitle);
-      const pool = [res?.poster, ...(res?.candidates || []), res?.fanart].filter(
-        (u): u is string => Boolean(u && !triedSetRef.current.has(u))
+      const rawPool = [res?.poster, ...(res?.candidates || []), res?.fanart].filter(
+        (u): u is string => Boolean(u)
       );
-      if (pool.length > 0) {
-        triedSetRef.current.add(pool[0]);
-        setActiveSrc(pool[0]);
+      const expanded: string[] = [];
+      for (const u of rawPool) {
+        if (!triedSetRef.current.has(u)) expanded.push(u);
+        if (u.startsWith('https://')) {
+          const proxied = makeProxyUrl(u);
+          if (!triedSetRef.current.has(proxied)) expanded.push(proxied);
+        }
+      }
+      if (expanded.length > 0) {
+        triedSetRef.current.add(expanded[0]);
+        setActiveSrc(expanded[0]);
         return;
       }
     }

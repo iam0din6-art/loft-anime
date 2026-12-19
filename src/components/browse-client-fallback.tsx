@@ -331,11 +331,18 @@ export function BrowseClientFallback({
     );
   }
 
+  const activeNormAudio = normalizeDubFilter(filter.audio, filter.dubLang);
+
   return (
     <>
       <div className="card-grid mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {media.map((m) => (
-          <AnimeCard key={m.id} media={m} locale={locale} />
+          <AnimeCard
+            key={m.id}
+            media={m}
+            locale={locale}
+            activeDubLang={activeNormAudio.audio === 'dub' ? activeNormAudio.dubLang || undefined : undefined}
+          />
         ))}
       </div>
       {(page > 1 || hasNext) && (

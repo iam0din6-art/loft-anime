@@ -700,6 +700,10 @@ export function HlsVideoPlayer({
         const modeRx = getLangRegex(mode);
         const modeHit = mapped.find((m) => modeRx.test(m.lang) || modeRx.test(m.name));
         if (modeHit) return modeHit.id;
+        const enHit = mapped.find((m) => LANG_MATCH_MAP.en.test(m.lang) || LANG_MATCH_MAP.en.test(m.name));
+        if (enHit) return enHit.id;
+        const anyNonJa = mapped.find((m) => !LANG_MATCH_MAP.ja.test(m.lang) && !LANG_MATCH_MAP.ja.test(m.name));
+        if (anyNonJa) return anyNonJa.id;
       }
 
       if (autoSyncDubRef.current) {
@@ -1113,6 +1117,9 @@ export function HlsVideoPlayer({
       };
 
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncHlsAudioTracks);
+      hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_evt, data) => {
+        if (typeof data.id === 'number') setActiveAudioTrack(data.id);
+      });
 
       hls.on(Hls.Events.LEVEL_SWITCHED, (_evt, data) => {
         const lvl = hls.levels?.[data.level];
@@ -1121,34 +1128,63 @@ export function HlsVideoPlayer({
       });
 
       hls.on(Hls.Events.MANIFEST_PARSED, (_evt, data) => {
-        const parsedLevels: QualityLevel[] = (data.levels || [])
-          .map((lv, index) => ({
-            index,
-            height: lv.height || 0,
-            label: lv.height ? `${lv.height}p` : `${Math.round((lv.bitrate || 0) / 1000)}k`
-          }))
-          .sort((a, b) => b.height - a.height || (data.levels[b.index]?.bitrate || 0) - (data.levels[a.index]?.bitrate || 0));
+        const rawLevels = (data.levels || []).map((lv, index) => ({
+          index,
+          width: lv.width || 0,
+          height: lv.height || 0,
+          bitrate: lv.bitrate || 0,
+          label: lv.height ? `${lv.height}p` : `${Math.round((lv.bitrate || 0) / 1000)}k`
+        }));
+
+        const best1080 = rawLevels
+          .filter((l) => l.height >= 900 || l.width >= 1700)
+          .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate)[0];
+        const best720 = rawLevels
+          .filter((l) => (l.height >= 650 && l.height < 900) || (l.width >= 1150 && l.width < 1700))
+          .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate)[0];
+
+        const parsedLevels: QualityLevel[] = [];
+        if (best1080) {
+          parsedLevels.push({ index: best1080.index, height: best1080.height || 1080, label: '1080p' });
+        }
+        if (best720) {
+          parsedLevels.push({ index: best720.index, height: best720.height || 720, label: '720p' });
+        }
+
+        // Safe fallback only if the upstream stream has no >=720p variant at all
+        if (parsedLevels.length === 0 && rawLevels.length > 0) {
+          const sortedFallback = [...rawLevels].sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
+          const seenLabels = new Set<string>();
+          for (const lv of sortedFallback) {
+            if (seenLabels.has(lv.label)) continue;
+            seenLabels.add(lv.label);
+            parsedLevels.push({ index: lv.index, height: lv.height, label: lv.label });
+            if (parsedLevels.length >= 2) break;
+          }
+        }
+
         setLevels(parsedLevels);
         if (parsedLevels[0]?.height) setMeasuredHeight(parsedLevels[0].height);
         syncHlsAudioTracks();
 
-        if (defaultQuality === 'highest' && parsedLevels.length > 0) {
-          const top = parsedLevels[0];
-          hls.startLevel = top.index;
-          hls.nextLevel = top.index;
-          hls.currentLevel = top.index;
-          setActiveLevel(top.index);
-          if (top.height > 0) setMeasuredHeight(top.height);
-        } else if (defaultQuality !== 'auto') {
-          const targetHeight = Number(defaultQuality.replace(/\D/g, ''));
-          const match = parsedLevels.find((l) => l.height === targetHeight) || parsedLevels[0];
-          if (match) {
-            hls.startLevel = match.index;
-            hls.nextLevel = match.index;
-            hls.currentLevel = match.index;
-            setActiveLevel(match.index);
-            if (match.height > 0) setMeasuredHeight(match.height);
+        if (parsedLevels.length > 0) {
+          let target = parsedLevels[0];
+          if (defaultQuality !== 'highest' && defaultQuality !== 'auto') {
+            const rawTargetHeight = Number(defaultQuality.replace(/\D/g, ''));
+            const clampedTarget = rawTargetHeight > 0 && rawTargetHeight < 720 ? 720 : rawTargetHeight;
+            if (clampedTarget >= 900) {
+              target = parsedLevels.find((l) => l.label === '1080p') || parsedLevels[0];
+            } else if (clampedTarget === 720) {
+              target = parsedLevels.find((l) => l.label === '720p') || parsedLevels[parsedLevels.length - 1];
+            } else {
+              target = parsedLevels.find((l) => l.height === clampedTarget) || parsedLevels[0];
+            }
           }
+          hls.startLevel = target.index;
+          hls.nextLevel = target.index;
+          hls.currentLevel = target.index;
+          setActiveLevel(target.index);
+          if (target.height > 0) setMeasuredHeight(target.height);
         }
 
         const qSeek = pendingQualitySeekRef.current;
@@ -1995,10 +2031,8 @@ export function HlsVideoPlayer({
 
   function changeQuality(levelIndex: number) {
     setActiveLevel(levelIndex);
-    localStorage.setItem(
-      'loft_hls_quality',
-      levelIndex === -1 ? 'auto' : levels.find((l) => l.index === levelIndex)?.label || 'auto'
-    );
+    const picked = levels.find((l) => l.index === levelIndex);
+    localStorage.setItem('loft_hls_quality', picked?.label || 'highest');
     if (hlsRef.current) {
       hlsRef.current.currentLevel = levelIndex;
     }
@@ -2937,11 +2971,10 @@ export function HlsVideoPlayer({
                 <label className="flex flex-col gap-1">
                   <span className="text-[10px] font-bold uppercase text-muted">{labels.quality}</span>
                   <select
-                    value={activeLevel}
+                    value={activeLevel >= 0 ? activeLevel : levels[0].index}
                     onChange={(e) => changeQuality(Number(e.target.value))}
                     className="min-h-[34px] rounded-lg border border-line/20 bg-card px-2 text-xs font-semibold text-text outline-none"
                   >
-                    <option value={-1}>{labels.auto}</option>
                     {levels.map((lv) => (
                       <option key={lv.index} value={lv.index}>
                         {lv.label}
@@ -3306,8 +3339,8 @@ export function HlsVideoPlayer({
         </div>
 
         {/* Single Clean Row on Mobile (< sm), Rich Ergonomic Controls on Tablet/Desktop/TV */}
-        <div className="flex items-center justify-between gap-1.5 text-white">
-          <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex items-center justify-between gap-2 text-white">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-1.5">
             {onPrevEp && (
               <button
                 type="button"
@@ -3315,7 +3348,7 @@ export function HlsVideoPlayer({
                 disabled={!hasPrevEp}
                 aria-label={labels.prevEp || 'Previous Episode'}
                 title={labels.prevEp || 'Previous Episode'}
-                className="hidden h-9 w-9 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35 sm:grid"
+                className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35 sm:grid"
               >
                 <SkipBack className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -3337,7 +3370,7 @@ export function HlsVideoPlayer({
                 disabled={!hasNextEp}
                 aria-label={labels.nextEp || 'Next Episode'}
                 title={labels.nextEp || 'Next Episode'}
-                className="hidden h-9 w-9 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35 sm:grid"
+                className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 disabled:opacity-35 sm:grid"
               >
                 <SkipForward className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -3348,7 +3381,7 @@ export function HlsVideoPlayer({
               onClick={() => seekBy(-15)}
               aria-label="-15s"
               title="-15s (←)"
-              className="relative hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 md:grid"
+              className="relative hidden h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/15 lg:grid"
             >
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
               <span className="pointer-events-none absolute mt-0.5 font-mono text-[8px] font-black leading-none tracking-tighter">
@@ -3360,7 +3393,7 @@ export function HlsVideoPlayer({
               onClick={() => seekBy(15)}
               aria-label="+15s"
               title="+15s (→)"
-              className="relative hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 md:grid"
+              className="relative hidden h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/15 lg:grid"
             >
               <RotateCw className="h-5 w-5" aria-hidden="true" />
               <span className="pointer-events-none absolute mt-0.5 font-mono text-[8px] font-black leading-none tracking-tighter">
@@ -3369,7 +3402,7 @@ export function HlsVideoPlayer({
             </button>
 
             {/* Mute + Desktop Volume Slider */}
-            <div className="flex items-center gap-1 rounded-lg px-0.5 py-0.5 hover:bg-white/10 sm:px-1">
+            <div className="flex shrink-0 items-center gap-1 rounded-lg px-0.5 py-0.5 hover:bg-white/10 sm:px-1">
               <button
                 type="button"
                 onClick={() => {
@@ -3381,7 +3414,7 @@ export function HlsVideoPlayer({
                   scheduleHide();
                 }}
                 aria-label={labels.volume || 'Volume'}
-                className="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/15"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/15"
               >
                 {muted || volume === 0 ? (
                   <VolumeX className="h-4 w-4" />
@@ -3399,14 +3432,14 @@ export function HlsVideoPlayer({
                 value={muted ? 0 : volume}
                 aria-label={labels.volume || 'Volume'}
                 onChange={(e) => changeVolume(Number(e.target.value))}
-                className="hidden h-1.5 w-16 cursor-pointer accent-[rgb(var(--c-accent-hi))] sm:block sm:w-20"
+                className="hidden h-1.5 w-14 shrink-0 cursor-pointer accent-[rgb(var(--c-accent-hi))] lg:block xl:w-20"
               />
             </div>
 
-            <span className="truncate px-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
+            <span className="min-w-0 truncate px-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
               {formatTime(currentTime)} / {formatTime(duration)}
               {measuredHeight > 0 && (
-                <span className="hidden text-white/60 md:inline">
+                <span className="hidden text-white/60 xl:inline">
                   {' · '}
                   {measuredHeight}p{measuredHeight >= 720 ? ' HD' : ''}
                 </span>
@@ -3421,7 +3454,7 @@ export function HlsVideoPlayer({
                 type="button"
                 onClick={() => setShowMobileGear((v) => !v)}
                 aria-label={labels.subtitles}
-                className={`grid h-9 w-9 place-items-center rounded-lg sm:hidden ${
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg sm:hidden ${
                   activeTrack >= 0 ? 'bg-accent/35 text-accent-hi' : 'bg-white/10 text-white/85'
                 }`}
               >
@@ -3435,7 +3468,7 @@ export function HlsVideoPlayer({
               onClick={() => setShowMobileGear((v) => !v)}
               aria-label={labels.quality}
               aria-expanded={showMobileGear}
-              className={`grid h-9 w-9 place-items-center rounded-lg sm:hidden ${
+              className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg sm:hidden ${
                 showMobileGear ? 'bg-accent text-white' : 'bg-white/10 text-white'
               }`}
             >
@@ -3443,13 +3476,13 @@ export function HlsVideoPlayer({
             </button>
 
             {/* Desktop/Tablet Inline Controls */}
-            <label className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold sm:inline-flex">
-              <Gauge className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+            <label className="hidden min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold transition-colors hover:bg-white/15 md:inline-flex">
+              <Gauge className="h-3.5 w-3.5 shrink-0 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
               <select
                 value={speed}
                 aria-label={labels.speed}
                 onChange={(e) => changeSpeed(Number(e.target.value))}
-                className="bg-transparent text-xs font-semibold text-white outline-none"
+                className="cursor-pointer bg-transparent text-xs font-semibold text-white outline-none"
               >
                 {SPEED_OPTIONS.map((sp) => (
                   <option key={sp} value={sp} className="bg-[#0d101c] text-white">
@@ -3460,13 +3493,13 @@ export function HlsVideoPlayer({
             </label>
 
             {audioTracks.length > 1 && (
-              <label className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold sm:inline-flex">
-                <AudioLines className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+              <label className="hidden min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold transition-colors hover:bg-white/15 sm:inline-flex">
+                <AudioLines className="h-3.5 w-3.5 shrink-0 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                 <select
                   value={activeAudioTrack}
                   aria-label={labels.audioTrack || 'Audio'}
                   onChange={(e) => changeAudioTrack(Number(e.target.value))}
-                  className="max-w-[110px] bg-transparent text-xs font-semibold text-white outline-none"
+                  className="max-w-[92px] cursor-pointer bg-transparent text-xs font-semibold text-white outline-none xl:max-w-[120px]"
                 >
                   {audioTracks.map((tr) => (
                     <option key={tr.id} value={tr.id} className="bg-[#0d101c] text-white">
@@ -3477,18 +3510,15 @@ export function HlsVideoPlayer({
               </label>
             )}
 
-            {levels.length > 0 ? (
-              <label className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold sm:inline-flex">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+            {levels.length > 1 ? (
+              <label className="hidden min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold transition-colors hover:bg-white/15 sm:inline-flex">
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                 <select
-                  value={activeLevel}
+                  value={activeLevel >= 0 ? activeLevel : levels[0].index}
                   aria-label={labels.quality}
                   onChange={(e) => changeQuality(Number(e.target.value))}
-                  className="bg-transparent text-xs font-semibold text-white outline-none"
+                  className="cursor-pointer bg-transparent text-xs font-semibold text-white outline-none"
                 >
-                  <option value={-1} className="bg-[#0d101c] text-white">
-                    {labels.auto}
-                  </option>
                   {levels.map((lv) => (
                     <option key={lv.index} value={lv.index} className="bg-[#0d101c] text-white">
                       {lv.label}
@@ -3496,9 +3526,14 @@ export function HlsVideoPlayer({
                   ))}
                 </select>
               </label>
+            ) : levels.length === 1 ? (
+              <span className="hidden min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-white sm:inline-flex">
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+                <span>{levels[0].label}</span>
+              </span>
             ) : mp4QualityOptions.length > 1 && onSelectMp4Quality ? (
-              <label className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold sm:inline-flex">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+              <label className="hidden min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold transition-colors hover:bg-white/15 sm:inline-flex">
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                 <select
                   value={src}
                   aria-label={labels.quality}
@@ -3506,7 +3541,7 @@ export function HlsVideoPlayer({
                     pendingQualitySeekRef.current = videoRef.current?.currentTime || 0;
                     onSelectMp4Quality(e.target.value);
                   }}
-                  className="bg-transparent text-xs font-semibold text-white outline-none"
+                  className="cursor-pointer bg-transparent text-xs font-semibold text-white outline-none"
                 >
                   {mp4QualityOptions.map((opt) => (
                     <option key={opt.url} value={opt.url} className="bg-[#0d101c] text-white">
@@ -3516,16 +3551,16 @@ export function HlsVideoPlayer({
                 </select>
               </label>
             ) : mp4QualityOptions.length === 1 ? (
-              <span className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-white sm:inline-flex">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+              <span className="hidden min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-white sm:inline-flex">
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                 <span>{mp4QualityOptions[0].label}</span>
               </span>
             ) : null}
 
             {orderedTracks.length > 0 && (
-              <div className="hidden items-center gap-1 sm:inline-flex">
-                <label className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
-                  <Captions className="h-3.5 w-3.5 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
+              <div className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+                <label className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold transition-colors hover:bg-white/15">
+                  <Captions className="h-3.5 w-3.5 shrink-0 text-[rgb(var(--c-accent-hi))]" aria-hidden="true" />
                   <select
                     value={activeTrack}
                     aria-label={labels.subtitles}
@@ -3535,7 +3570,7 @@ export function HlsVideoPlayer({
                       const picked = orderedTracks[nextIdx];
                       if (picked?.lang) onSelectSubLang?.(picked.lang);
                     }}
-                    className="max-w-[130px] bg-transparent text-xs font-semibold text-white outline-none"
+                    className="max-w-[96px] cursor-pointer bg-transparent text-xs font-semibold text-white outline-none xl:max-w-[125px]"
                   >
                     <option value={-1} className="bg-[#0d101c] text-white">
                       {labels.subtitlesOff}
@@ -3549,7 +3584,7 @@ export function HlsVideoPlayer({
                 </label>
 
                 {activeTrack >= 0 && (
-                  <>
+                  <div className="hidden items-center gap-1 xl:inline-flex">
                     <button
                       type="button"
                       onClick={cycleSubStyle}
@@ -3593,7 +3628,7 @@ export function HlsVideoPlayer({
                     >
                       <Layers className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             )}
@@ -3604,7 +3639,7 @@ export function HlsVideoPlayer({
                 onClick={() => onQuickBookmark(videoRef.current?.currentTime || 0)}
                 aria-label={labels.bookmarkScene || 'Bookmark scene'}
                 title={labels.bookmarkScene || 'Bookmark scene'}
-                className="hidden h-9 w-9 place-items-center rounded-lg hover:bg-white/15 sm:grid"
+                className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/15 sm:grid"
               >
                 <Bookmark className="h-4 w-4 text-amber-400" aria-hidden="true" />
               </button>

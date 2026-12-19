@@ -148,7 +148,12 @@ export default async function BrowsePage({
             <>
               <div className="card-grid mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {result.media.map((m) => (
-                  <AnimeCard key={m.id} media={m} locale={locale} />
+                  <AnimeCard
+                    key={m.id}
+                    media={m}
+                    locale={locale}
+                    activeDubLang={normAudio.audio === 'dub' ? normAudio.dubLang || undefined : undefined}
+                  />
                 ))}
               </div>
               {(page > 1 || result.hasNext) && (

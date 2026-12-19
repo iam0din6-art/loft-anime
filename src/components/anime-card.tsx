@@ -1,7 +1,7 @@
 import { Play } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Media, coverOf, titleOf } from '@/lib/anilist-helpers';
-import { hasConfirmedPtBrDub } from '@/lib/dubs';
+import { getDubLanguage, hasConfirmedPtBrDub } from '@/lib/dubs';
 import { CardFav } from './card-fav';
 import { CardMenu } from './card-menu';
 import { CoverImage } from './cover-image';
@@ -9,16 +9,27 @@ import { CoverImage } from './cover-image';
 export function AnimeCard({
   media,
   locale,
-  airingLabel
+  airingLabel,
+  activeDubLang
 }: {
   media: Media;
   locale: string;
   airingLabel?: string;
+  activeDubLang?: string;
 }) {
   const title = titleOf(media, locale);
   const year = media.seasonYear;
   const score = media.averageScore ? (media.averageScore / 10).toFixed(1) : null;
   const cover = coverOf(media);
+  const activeDubInfo = activeDubLang ? getDubLanguage(activeDubLang) : null;
+  const dubBadgeText =
+    activeDubInfo && activeDubInfo.code !== 'pt'
+      ? `DUB ${activeDubInfo.code.toUpperCase()}`
+      : hasConfirmedPtBrDub(media.id)
+        ? 'DUB PT'
+        : activeDubInfo
+          ? `DUB ${activeDubInfo.code.toUpperCase()}`
+          : null;
 
   return (
     <div className="group relative flex min-w-0 flex-col gap-2">
@@ -52,9 +63,9 @@ export function AnimeCard({
               18+
             </span>
           )}
-          {!media.isAdult && hasConfirmedPtBrDub(media.id) && (
+          {!media.isAdult && dubBadgeText && (
             <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md border border-sky-300/30 bg-sky-700/90 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow backdrop-blur-sm">
-              DUB PT
+              {dubBadgeText}
             </span>
           )}
           {airingLabel && media.status === 'RELEASING' && !media.isAdult && (

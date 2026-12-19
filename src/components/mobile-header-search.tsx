@@ -14,7 +14,7 @@ export function MobileSearchButton({ onToggle, open }: { onToggle: () => void; o
       onClick={onToggle}
       aria-label={t('search')}
       aria-expanded={open}
-      className="grid h-10 w-10 place-items-center rounded-xl bg-raised/80 text-text transition-colors hover:bg-accent/20 lg:hidden"
+      className="grid h-9 w-9 place-items-center rounded-xl bg-raised/80 text-text transition-colors hover:bg-accent/20 lg:hidden"
     >
       {open ? <X className="h-4 w-4" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
     </button>
@@ -47,7 +47,7 @@ export function MobileHeaderSearch({ children }: { children?: React.ReactNode })
 
   return (
     <>
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
         <MobileSearchButton open={open} onToggle={() => setOpen((v) => !v)} />
         {children}
       </div>

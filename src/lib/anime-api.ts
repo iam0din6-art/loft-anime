@@ -952,11 +952,27 @@ function cleanExternalSearchQueries(primary: string, altTitles?: string[]): stri
     }
   };
 
+  const pushSeasonShorthand = (val: string) => {
+    const m =
+      val.match(/^(.*?)\s+(?:season|temporada)\s*(\d+)\b/i) ||
+      val.match(/^(.*?)\s+(\d+)(?:st|nd|rd|th)\s+season\b/i);
+    if (m?.[1] && (m[2] || m[3])) {
+      const stem = m[1].replace(/[:\-–—]+\s*$/, '').trim();
+      const num = m[2] || m[3];
+      if (stem.length >= 2) pushUnique(`${stem} ${num}`);
+    }
+  };
+
   // Interleave concise stem queries right after each primary title so WordPress ?s= searches
   // still find punctuated or hyphenated subtitles like "Backwasher! -Her and I...-" cleanly.
   for (const t of rawList) {
+    pushSeasonShorthand(t);
     pushUnique(t);
-    if (t.includes(':')) pushUnique(t.split(':')[0]);
+    if (t.includes(':')) {
+      const colonStem = t.split(':')[0];
+      pushSeasonShorthand(colonStem);
+      pushUnique(colonStem);
+    }
     const dashStem = t.split(/\s-\s|\s-|-\s/)[0];
     if (dashStem && dashStem.length >= 4 && dashStem !== t) pushUnique(dashStem);
     const punctStem = t.split(/[!?]/)[0];
@@ -980,6 +996,12 @@ function cleanMatchTargets(primary: string, altTitles?: string[]): string[] {
   };
   for (const t of rawList) {
     push(t);
+    const sm =
+      t.match(/^(.*?)\s+(?:season|temporada)\s*(\d+)\b/i) ||
+      t.match(/^(.*?)\s+(\d+)(?:st|nd|rd|th)\s+season\b/i);
+    if (sm?.[1] && sm[2]) {
+      push(`${sm[1].replace(/[:\-–—]+\s*$/, '').trim()} ${sm[2]}`);
+    }
     if (t.includes(':')) push(t.split(':')[0]);
     const dashStem = t.split(/\s-\s|\s-|-\s/)[0];
     if (dashStem && dashStem.length >= 4) push(dashStem);
@@ -1058,7 +1080,7 @@ async function resolveAnimesDigitalStreams(opts: {
 
   try {
     let bestShow: { url: string; score: number } | null = null;
-    for (const q of targetList.slice(0, 2)) {
+    for (const q of targetList.slice(0, 4)) {
       const res = await fetchWithTimeout(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, { headers: ua }, 4500);
       if (!res.ok) continue;
       const html = await res.text();
@@ -1133,6 +1155,109 @@ async function resolveAnimesDigitalStreams(opts: {
 
     const byItag = new Map<string, { url: string; quality?: string; prio: number }>();
 
+    const extractFromAnivideoPlayer = async (): Promise<HlsSourceItem[]> => {
+      const iframeMatch = epHtml.match(/https:\/\/api\.anivideo\.net\/cdn\/[^"'\s<>\\]+/i);
+      if (!iframeMatch?.[0]) return [];
+      const iframeUrl = decodeBasicHtmlEntities(iframeMatch[0]);
+      if (!isSafeExternalHttpsUrl(iframeUrl)) return [];
+
+      try {
+        const aRes = await fetchWithTimeout(
+          iframeUrl,
+          {
+            headers: {
+              'User-Agent': ua['User-Agent'],
+              Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              Referer: 'https://animesdigital.org/',
+              'Sec-Fetch-Dest': 'iframe',
+              'Sec-Fetch-Mode': 'navigate',
+              'Sec-Fetch-Site': 'cross-site'
+            }
+          },
+          5500
+        );
+        if (!aRes.ok) return [];
+        const aHtml = decodeBasicHtmlEntities(await aRes.text()).replace(/\\\//g, '/');
+        const m3u8Matches = Array.from(
+          new Set(
+            Array.from(aHtml.matchAll(/https?:\/\/[^"'\s<>\\]+?\.m3u8[^"'\s<>\\]*/gi), (m) => m[0])
+          )
+        );
+        if (!m3u8Matches.length) return [];
+
+        const found: HlsSourceItem[] = [];
+        for (const rawM3u8 of m3u8Matches.slice(0, 2)) {
+          if (!isSafeExternalHttpsUrl(rawM3u8)) continue;
+          let finalM3u8 = rawM3u8;
+          let quality: string | undefined;
+
+          // Probe master.m3u8 when player gives index.m3u8 to unlock real native 1080p/720p metadata
+          const candidateMaster = /\/index\.m3u8(\?|$)/i.test(rawM3u8)
+            ? rawM3u8.replace(/\/index\.m3u8(\?|$)/i, '/master.m3u8$1')
+            : '';
+
+          if (candidateMaster && isSafeExternalHttpsUrl(candidateMaster)) {
+            try {
+              const masterRes = await fetchWithTimeout(
+                candidateMaster,
+                { headers: { 'User-Agent': ua['User-Agent'], Referer: 'https://api.anivideo.net/' } },
+                3500
+              );
+              if (masterRes.ok) {
+                const masterText = await masterRes.text();
+                if (masterText.includes('#EXT-X-STREAM-INF')) {
+                  finalM3u8 = candidateMaster;
+                  const resMatches = Array.from(masterText.matchAll(/RESOLUTION=(\d+)x(\d+)/gi));
+                  let maxEff = 0;
+                  for (const rm of resMatches) {
+                    const w = Number(rm[1] || 0);
+                    const h = Number(rm[2] || 0);
+                    const eff = h >= 900 || w >= 1700 ? 1080 : h >= 650 || w >= 1150 ? 720 : h;
+                    if (eff > maxEff) maxEff = eff;
+                  }
+                  if (maxEff >= 1080) quality = '1080p';
+                  else if (maxEff >= 720) quality = '720p';
+                }
+              }
+            } catch {
+              // fall back to index.m3u8
+            }
+          }
+
+          if (!quality && finalM3u8 === rawM3u8) {
+            try {
+              const idxRes = await fetchWithTimeout(
+                rawM3u8,
+                { headers: { 'User-Agent': ua['User-Agent'], Referer: 'https://api.anivideo.net/' } },
+                3500
+              );
+              if (!idxRes.ok) continue;
+              const idxText = await idxRes.text();
+              if (!idxText.includes('#EXTM3U')) continue;
+              if (/1920x1080|1080p/i.test(idxText)) quality = '1080p';
+              else if (/1280x720|720p/i.test(idxText)) quality = '720p';
+            } catch {
+              continue;
+            }
+          }
+
+          found.push({
+            url: buildStreamProxyUrl(finalM3u8, 'https://api.anivideo.net/'),
+            isM3U8: true,
+            provider: 'animesdigital' as const,
+            cleanRaw: true,
+            quality,
+            audioLang: opts.mode === 'dub' ? 'pt' : 'ja',
+            audioLangs: [opts.mode === 'dub' ? 'pt' : 'ja'],
+            hasMultiAudio: false
+          });
+        }
+        return found;
+      } catch {
+        return [];
+      }
+    };
+
     const extractFromBloggerPlayer = async (bloggerUrl: string, referer: string) => {
       if (!isSafeExternalHttpsUrl(bloggerUrl)) return;
       const vidRes = await fetchWithTimeout(bloggerUrl, { headers: { ...ua, Referer: referer } }, 4500);
@@ -1161,52 +1286,57 @@ async function resolveAnimesDigitalStreams(opts: {
       }
     };
 
-    const bgMatch = epHtml.match(/animesdigital\.org\/([A-Za-z0-9+/_=-]{20,})\/(\d+)\/bg\.mp4/);
-    if (bgMatch?.[1]) {
-      let blogUrl = '';
-      try {
-        blogUrl = Buffer.from(bgMatch[1], 'base64').toString('utf8').trim();
-      } catch {
-        blogUrl = '';
-      }
-      const tokenIdx = Number(bgMatch[2] || 0);
-      if (blogUrl && isSafeExternalHttpsUrl(blogUrl)) {
-        const blogRes = await fetchWithTimeout(blogUrl, { headers: ua }, 4500);
-        if (blogRes.ok) {
-          const blogHtml = await blogRes.text();
-          const bloggerLinks = Array.from(
-            new Set(
-              Array.from(
-                blogHtml.matchAll(/https:\/\/www\.blogger\.com\/video\.g\?token=[^"'\s<>\\]+/g),
-                (m) => decodeBasicHtmlEntities(m[0])
+    const extractBloggerAll = async (): Promise<void> => {
+      const bgMatch = epHtml.match(/animesdigital\.org\/([A-Za-z0-9+/_=-]{20,})\/(\d+)\/bg\.mp4/);
+      if (bgMatch?.[1]) {
+        let blogUrl = '';
+        try {
+          blogUrl = Buffer.from(bgMatch[1], 'base64').toString('utf8').trim();
+        } catch {
+          blogUrl = '';
+        }
+        const tokenIdx = Number(bgMatch[2] || 0);
+        if (blogUrl && isSafeExternalHttpsUrl(blogUrl)) {
+          const blogRes = await fetchWithTimeout(blogUrl, { headers: ua }, 4500);
+          if (blogRes.ok) {
+            const blogHtml = await blogRes.text();
+            const bloggerLinks = Array.from(
+              new Set(
+                Array.from(
+                  blogHtml.matchAll(/https:\/\/www\.blogger\.com\/video\.g\?token=[^"'\s<>\\]+/g),
+                  (m) => decodeBasicHtmlEntities(m[0])
+                )
               )
-            )
-          );
-          // Inspect strictly the matching tokenIdx for this episode so we never cross-load a sibling episode from the same Blogger post
-          const candidateLinks: string[] = bloggerLinks[tokenIdx]
-            ? [bloggerLinks[tokenIdx]]
-            : bloggerLinks.length === 1
-              ? [bloggerLinks[0]]
-              : [];
-          for (const lk of candidateLinks) {
-            await extractFromBloggerPlayer(lk, blogUrl);
+            );
+            // Inspect strictly the matching tokenIdx for this episode so we never cross-load a sibling episode from the same Blogger post
+            const candidateLinks: string[] = bloggerLinks[tokenIdx]
+              ? [bloggerLinks[tokenIdx]]
+              : bloggerLinks.length === 1
+                ? [bloggerLinks[0]]
+                : [];
+            for (const lk of candidateLinks) {
+              await extractFromBloggerPlayer(lk, blogUrl);
+            }
           }
         }
       }
-    }
 
-    if (byItag.size === 0) {
-      const directBlogger = epHtml.match(/https:\/\/www\.blogger\.com\/video\.g\?token=[^"'\s<>\\]+/);
-      if (directBlogger?.[0]) {
-        await extractFromBloggerPlayer(decodeBasicHtmlEntities(directBlogger[0]), targetEpUrl);
+      if (byItag.size === 0) {
+        const directBlogger = epHtml.match(/https:\/\/www\.blogger\.com\/video\.g\?token=[^"'\s<>\\]+/);
+        if (directBlogger?.[0]) {
+          await extractFromBloggerPlayer(decodeBasicHtmlEntities(directBlogger[0]), targetEpUrl);
+        }
       }
-    }
+    };
 
-    const sortedItems = Array.from(byItag.values())
-      .sort((a, b) => a.prio - b.prio)
-      .slice(0, 3);
+    const [anivideoSources] = await Promise.all([extractFromAnivideoPlayer(), extractBloggerAll()]);
 
-    return sortedItems.map((item) => ({
+    // Enforce max 2 qualities: prefer 1080p (itag=37) and 720p (itag=22); drop 480p/360p whenever HD is available
+    const allBlogger = Array.from(byItag.values()).sort((a, b) => a.prio - b.prio);
+    const hdBlogger = allBlogger.filter((item) => item.quality === '1080p' || item.quality === '720p');
+    const selectedBlogger = (hdBlogger.length > 0 ? hdBlogger : allBlogger).slice(0, 2);
+
+    const bloggerSources: HlsSourceItem[] = selectedBlogger.map((item) => ({
       url: buildStreamProxyUrl(item.url, null, 'mp4'),
       isM3U8: false,
       provider: 'animesdigital' as const,
@@ -1216,6 +1346,8 @@ async function resolveAnimesDigitalStreams(opts: {
       audioLangs: [opts.mode === 'dub' ? 'pt' : 'ja'],
       hasMultiAudio: false
     }));
+
+    return [...anivideoSources, ...bloggerSources];
   } catch {
     return [];
   }
@@ -2476,7 +2608,7 @@ export async function resolveHlsFromEndpoints(opts: {
   const inflight = hlsInflight.get(cacheKey);
   if (inflight) return inflight;
 
-  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v2:${cacheKey}`);
+  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v3:${cacheKey}`);
   if (edgeHit && edgeHit.sources.length > 0) {
     capMap(hlsCache, 220);
     hlsCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 4 * 60 * 1000 });
@@ -2488,7 +2620,7 @@ export async function resolveHlsFromEndpoints(opts: {
       capMap(hlsCache, 220);
       hlsCache.set(cacheKey, { data: result, expiresAt: Date.now() + (result.sources.length > 0 ? 4 : 1) * 60 * 1000 });
       if (result.sources.length > 0) {
-        await edgeCachePut(`hls-v2:${cacheKey}`, result, 4 * 60);
+        await edgeCachePut(`hls-v3:${cacheKey}`, result, 4 * 60);
       }
       return result;
     })

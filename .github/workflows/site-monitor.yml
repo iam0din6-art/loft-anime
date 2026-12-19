@@ -19,7 +19,7 @@ jobs:
     name: Hourly Autonomous Site & API Audit
     runs-on: ubuntu-latest
     env:
-      TARGET_URL: ${{ inputs.site_url || vars.ANIMELOFT_SITE_URL || '' }}
+      TARGET_URL: ${{ inputs.site_url || vars.ANIMELOFT_SITE_URL || 'https://loft-anime.iam0din6.workers.dev' }}
 
     steps:
       - name: Check target URL configuration

@@ -100,7 +100,7 @@ const THEME_OPTIONS: { id: Theme; bg: string; accent: string }[] = [
   { id: 'light', bg: '#f5f7fb', accent: '#4f46e5' }
 ];
 
-const QUALITY_OPTIONS = ['highest', 'auto', '1080p', '720p', '480p', '360p'];
+const QUALITY_OPTIONS = ['highest', 'auto', '1080p', '720p'];
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
 export function Settings() {
@@ -247,7 +247,10 @@ export function Settings() {
     const savedBst = Number(localStorage.getItem('loft_audio_boost'));
     if (savedBst === 1 || savedBst === 1.25 || savedBst === 1.5) setAudioBoost(savedBst);
     setNightMode(localStorage.getItem('loft_audio_night') === '1');
-    setHlsQuality(localStorage.getItem('loft_hls_quality') || 'highest');
+    const savedQ = localStorage.getItem('loft_hls_quality') || 'highest';
+    const normalizedQ = savedQ === '480p' || savedQ === '360p' ? '720p' : savedQ;
+    setHlsQuality(normalizedQ);
+    if (normalizedQ !== savedQ) localStorage.setItem('loft_hls_quality', normalizedQ);
     const spd = Number(localStorage.getItem('loft_hls_speed'));
     setHlsSpeed(spd >= 0.5 && spd <= 2 ? spd : 1);
     const skip = localStorage.getItem('loft_aniskip');

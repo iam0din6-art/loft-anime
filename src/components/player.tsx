@@ -626,7 +626,7 @@ export function Player({
     const samePool = activePresetPool.filter((s) => !s.isM3U8 && (!lang || s.audioLang === lang));
     if (!samePool.length) return [];
     const seen = new Set<string>();
-    const opts: Array<{ label: string; url: string }> = [];
+    const rawOpts: Array<{ label: string; url: string; height: number }> = [];
     for (const s of samePool) {
       let lbl = s.quality || '';
       if (!lbl) {
@@ -641,11 +641,15 @@ export function Player({
           lbl = 'HD';
         }
       }
-      if (seen.has(lbl)) continue;
-      seen.add(lbl);
-      opts.push({ label: lbl, url: s.url });
+      const height = Number(lbl.replace(/\D/g, '')) || 0;
+      const normLabel = height >= 900 ? '1080p' : height >= 650 ? '720p' : lbl;
+      if (seen.has(normLabel)) continue;
+      seen.add(normLabel);
+      rawOpts.push({ label: normLabel, url: s.url, height: normLabel === '1080p' ? 1080 : normLabel === '720p' ? 720 : height });
     }
-    return opts;
+    rawOpts.sort((a, b) => b.height - a.height);
+    const hdOnly = rawOpts.filter((o) => o.height >= 720);
+    return (hdOnly.length > 0 ? hdOnly : rawOpts).slice(0, 2).map(({ label, url }) => ({ label, url }));
   }, [activePresetPool, activeHlsMeta, customStreamUrl]);
 
   const directCastStreamUrl = useMemo(() => {
@@ -866,7 +870,11 @@ export function Player({
     if (savedEng === 'embed') setEngine('embed');
     else setEngine('hls');
     const savedQ = localStorage.getItem('loft_hls_quality');
-    if (savedQ) setHlsQuality(savedQ);
+    if (savedQ) {
+      const normalizedQ = savedQ === '480p' || savedQ === '360p' ? '720p' : savedQ;
+      setHlsQuality(normalizedQ);
+      if (normalizedQ !== savedQ) localStorage.setItem('loft_hls_quality', normalizedQ);
+    }
     const savedSpd = animePref.speed ?? Number(localStorage.getItem('loft_hls_speed'));
     if (savedSpd >= 0.5 && savedSpd <= 2) setHlsSpeed(savedSpd);
     const savedSubSize = localStorage.getItem('loft_sub_size');
@@ -2383,6 +2391,17 @@ export function Player({
 
                       <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
                         {anime.isAdult && (
+                          <a
+                            href={`/api/v1/hentai?id=${anime.id}&ep=${ep}&audio=${audio}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-red-300 underline-offset-2 hover:text-red-200 hover:underline"
+                          >
+                            <span>{t('adultApiOpen')}</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )}
+                        {anime.isAdult && (
                           <button
                             type="button"
                             onClick={() => setShowManualHlsForm((v) => !v)}
@@ -3380,7 +3399,7 @@ export function Player({
           {engine === 'embed' && <AdblockTip variant="player" dismissible />}
 
           {/* Dedicated 18+ Integrated API & External Fallback Bar */}
-          {anime.isAdult && (
+          {anime.isAdult && !(engine === 'hls' && !activeHlsUrl && !hlsResolving) && (
             <div className="rounded-2xl border border-red-500/30 bg-red-950/30 p-3.5 text-xs text-text">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2">
@@ -3461,8 +3480,7 @@ export function Player({
                 <ListVideo className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                 <span>{tt('episodes')}</span>
                 <span className="text-xs font-medium tabular-nums text-muted">
-                  ({ep}
-                  {!unknownEpisodes && total > 1 ? `/${total}` : ''})
+                  {unknownEpisodes ? `(EP ${ep})` : `(${ep}${total > 1 ? `/${total}` : ''})`}
                 </span>
               </h2>
 
@@ -3534,7 +3552,7 @@ export function Player({
 
           {/* Clean Bordered Number Grid or Thumbnail List */}
           {epView === 'list' ? (
-            <div className="no-scrollbar flex max-h-[360px] flex-col divide-y divide-line/10 overflow-y-auto lg:max-h-[520px]">
+            <div className="no-scrollbar flex max-h-[360px] scroll-pt-1 flex-col divide-y divide-line/10 overflow-y-auto border-t border-line/10 lg:max-h-[520px]">
               {visibleSidebarEpisodes.map((n, idx) => {
                 const active = n === ep;
                 const watched = watchedUpTo > 0 && n <= watchedUpTo;
@@ -3688,7 +3706,7 @@ export function Player({
               })}
             </div>
           ) : (
-            <div className="no-scrollbar grid max-h-[320px] grid-cols-5 gap-2 overflow-y-auto p-3.5 sm:grid-cols-8 lg:max-h-[500px] lg:grid-cols-4">
+            <div className="no-scrollbar grid max-h-[320px] scroll-pt-1 grid-cols-5 gap-2 overflow-y-auto border-t border-line/10 p-3.5 sm:grid-cols-8 lg:max-h-[500px] lg:grid-cols-4">
               {visibleSidebarEpisodes.map((n) => {
                 const active = n === ep;
                 const watched = watchedUpTo > 0 && n <= watchedUpTo;
