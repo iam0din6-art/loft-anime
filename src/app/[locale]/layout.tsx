@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { isLocale, rtlLocales, locales } from '@/i18n/config';
 import { AuthProvider } from '@/components/auth-provider';
@@ -65,7 +65,7 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
 
   const dir = rtlLocales.includes(locale) ? 'rtl' : 'ltr';
   const messages = await getMessages();

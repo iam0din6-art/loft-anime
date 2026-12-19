@@ -176,6 +176,7 @@ export async function downloadMangaChapterOffline(options: {
   chapterTitle: string | null;
   cover: string;
   lang: string;
+  isAdult?: boolean;
   signal?: AbortSignal;
   onProgress?: (percent: number, done: number, total: number) => void;
 }): Promise<OfflineMangaChapterRecord> {
@@ -187,12 +188,16 @@ export async function downloadMangaChapterOffline(options: {
     chapterTitle,
     cover,
     lang,
+    isAdult = false,
     signal,
     onProgress
   } = options;
 
   onProgress?.(2, 0, 0);
-  const res = await fetch(`/api/v1/manga/chapter/${encodeURIComponent(chapterId)}`, { signal });
+  const res = await fetch(
+    `/api/v1/manga/chapter/${encodeURIComponent(chapterId)}?anilistId=${mangaId}${isAdult ? '&adult=1' : ''}`,
+    { signal }
+  );
   if (!res.ok) throw new Error('CHAPTER_FETCH_FAILED');
   const data = (await res.json()) as { pages?: string[]; dataSaverPages?: string[] };
   const pageUrls = (data.pages && data.pages.length ? data.pages : data.dataSaverPages) || [];

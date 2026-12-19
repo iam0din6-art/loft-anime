@@ -282,10 +282,10 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
         <div className="inline-flex flex-wrap overflow-hidden rounded-xl border border-line/20 bg-surface p-0.5">
           {(
             [
-              { id: 1 as const, label: `HLS 1 · JP+${locale.toUpperCase()}` },
+              { id: 1 as const, label: 'HLS 1 · RAW 1' },
               { id: 2 as const, label: 'HLS 2 · DUB' },
-              { id: 3 as const, label: 'HLS 3 · EN' },
-              { id: 4 as const, label: 'HLS 4 · RAW' }
+              { id: 3 as const, label: 'HLS 3 · RAW 2' },
+              { id: 4 as const, label: 'HLS 4 · RAW 3' }
             ]
           ).map((p) => (
             <button

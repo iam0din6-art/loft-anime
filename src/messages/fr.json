@@ -109,7 +109,7 @@
     "dubLangBtn": "Langue de doublage",
     "dubLangAll": "Toutes les langues doublées",
     "chooseDubLang": "Choisir la langue de doublage",
-    "timeMachine": "Machine à remonter le temps"
+    "timeMachine": "Voyage dans le temps"
   },
   "search": {
     "title": "Recherche",
@@ -265,7 +265,7 @@
       "auto": "Auto-Passer"
     },
     "hlsEndpoint": "URL API AniWatch / Consumet optionnelle",
-    "hlsEndpointSub": "Collez une URL d’API personnalisée pour résoudre les flux .m3u8, ou collez un lien .m3u8 dans le lecteur.",
+    "hlsEndpointSub": "Utilisez l’URL de base publique d’une API compatible AniWatch v2 ; les sources varient selon le titre et l’épisode. Laissez vide pour utiliser les sources intégrées.",
     "syncCodeSub": "Copiez votre Code de Synchro pour transférer favoris et historique vers un autre appareil.",
     "copySyncCode": "Copier Code Synchro",
     "syncCodeCopied": "Code copié",
@@ -509,12 +509,12 @@
     "partyChatPlaceholder": "Envoyer un message au salon…",
     "partyChatEmpty": "Aucun message pour l’instant. Dites bonjour !",
     "partyChatSend": "Envoyer",
-    "hlsEnglish": "HLS 1 · Japonais Propre + Sous-titres ({lang})",
+    "hlsEnglish": "HLS 1 · Japonais Pur (Sans Sous-titres)",
     "hlsLocaleDub": "HLS 2 · Doublage Anglais (Sans Sous-titres)",
-    "hlsLocaleSub": "HLS 3 · Japonais Propre + {lang} VTT",
+    "hlsLocaleSub": "HLS 3 · Japonais Pur 2 (Source secondaire)",
     "markWatched": "Marquer comme vu",
-    "hlsRaw1": "HLS 4 · Japonais Brut 1 (Sans Sous-titres)",
-    "hlsRaw2": "HLS 5 · Japonais Brut 2 (Miroir Propre)",
+    "hlsRaw1": "HLS 3 · Japonais Brut 2 (Source secondaire)",
+    "hlsRaw2": "HLS 4 · Japonais Brut 3 (Troisième source)",
     "subLangUnavailable": "Sous-titres {lang} indisponibles pour cet épisode — choisissez une autre langue ou importez un .SRT/.VTT.",
     "hlsRawClean": "HLS 1 · Japonais Pur (Sans Sous-titres)",
     "moreTools": "Plus",
@@ -571,7 +571,8 @@
     "touchLock": "Verrou tactile",
     "touchUnlockHint": "Appuyez deux fois pour déverrouiller",
     "nextEpCountdown": "À suivre",
-    "castQrHint": "Scannez avec votre téléphone pour ouvrir sur mobile ou TV"
+    "castQrHint": "Scannez avec votre téléphone pour ouvrir sur mobile ou TV",
+    "embedUnavailable": "Tous les serveurs intégrés ont expiré. Choisissez-en un manuellement ou réessayez."
   },
   "sorts": {
     "popular": "Populaires",
@@ -956,7 +957,7 @@
     "maintenanceActiveTab": "Maintenance sur cet onglet ({sections}).",
     "changelogTitle": "État & Nouveautés v{v}",
     "maintenanceTitle": "Maintenance par Onglet (Aperçu)",
-    "maintenanceDesc": "Prévisualisez les bannières de maintenance localement ou copiez la variable d’environnement pour Cloudflare.",
+    "maintenanceDesc": "Simulez les bannières par onglet ou copiez la variable pour Cloudflare Workers.",
     "repairTitle": "Réparation en 1 Clic",
     "clearCaches": "Vider Cache & SW",
     "resetPlayer": "Réinit. Lecteur/HLS",

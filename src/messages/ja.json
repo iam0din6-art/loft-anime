@@ -265,7 +265,7 @@
       "auto": "自動スキップ"
     },
     "hlsEndpoint": "カスタム AniWatch / Consumet API URL（任意）",
-    "hlsEndpointSub": "独自の API URL を入力して .m3u8 を自動取得するか、プレイヤーへ直接 .m3u8 を貼り付けてください。",
+    "hlsEndpointSub": "AniWatch v2互換APIの公開ベースURLを入力してください。ソースの有無は作品・話数によって異なります。内蔵ソースを使う場合は空欄にしてください。",
     "syncCodeSub": "同期コードをコピーすると、スマホ・PC・TV間でお気に入りや視聴履歴をすぐ移行できます。",
     "copySyncCode": "同期コードをコピー",
     "syncCodeCopied": "コピーしました",
@@ -509,12 +509,12 @@
     "partyChatPlaceholder": "メッセージを送信…",
     "partyChatEmpty": "まだメッセージはありません。",
     "partyChatSend": "送信",
-    "hlsEnglish": "HLS 1 · クリーン日本語 + {lang}字幕",
+    "hlsEnglish": "HLS 1 · 日本語原音（字幕なし）",
     "hlsLocaleDub": "HLS 2 · 英語吹替（字幕なし）",
-    "hlsLocaleSub": "HLS 3 · クリーン日本語 + {lang} VTT",
+    "hlsLocaleSub": "HLS 3 · 日本語原音 2（第2ソース）",
     "markWatched": "視聴済みにする",
-    "hlsRaw1": "HLS 4 · 純粋日本語 Raw 1（字幕なし）",
-    "hlsRaw2": "HLS 5 · 純粋日本語 Raw 2（ミラー）",
+    "hlsRaw1": "HLS 3 · 日本語原音 2（第2ソース）",
+    "hlsRaw2": "HLS 4 · 日本語原音 3（第3ソース）",
     "subLangUnavailable": "このエピソードでは {lang} 字幕が見つかりませんでした。別の言語を選択するか .SRT/.VTT を読み込んでください。",
     "hlsRawClean": "HLS 1 · 日本語原音（字幕なし）",
     "moreTools": "その他",
@@ -571,7 +571,8 @@
     "touchLock": "画面ロック",
     "touchUnlockHint": "2回タップしてロック解除",
     "nextEpCountdown": "次のエピソード",
-    "castQrHint": "スマホカメラでスキャンして開く"
+    "castQrHint": "スマホカメラでスキャンして開く",
+    "embedUnavailable": "すべての埋め込みサーバーがタイムアウトしました。サーバーを手動で選ぶか、再試行してください。"
   },
   "sorts": {
     "popular": "人気順",

@@ -1,6 +1,6 @@
 {
   "packageId": "app.animeloft.twa",
-  "host": "loft-anime.vercel.app",
+  "host": "loft-anime.iam0din6.workers.dev",
   "name": "Anime Loft",
   "launcherName": "Anime Loft",
   "display": "standalone",

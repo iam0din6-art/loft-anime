@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AlertTriangle, Compass, ExternalLink, GitBranch, Play } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
@@ -79,7 +79,7 @@ export default async function AnimePage({
   params: Promise<{ locale: string; id: string }>;
 }) {
   const { locale, id } = await params;
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const t = await getTranslations('hero');
   const tt = await getTranslations();
   const numId = Number(id);

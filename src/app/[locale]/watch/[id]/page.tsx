@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { unstable_setRequestLocale } from 'next-intl/server';
+import { setRequestLocale } from 'next-intl/server';
 import { Player, type PlayerEpisodeMeta } from '@/components/player';
 import { WatchClientFallback } from '@/components/watch-client-fallback';
 import { getMedia, getMediaStatus, titleOf, coverOf, resolveHighResArtwork, serverAdultEnabled } from '@/lib/anilist';
@@ -35,7 +35,7 @@ export default async function WatchPage({
 }) {
   const { locale, id } = await params;
   const sp = (await searchParams) || {};
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const numId = Number(id);
   if (!Number.isInteger(numId) || numId <= 0) notFound();
   const initialEp = Number(sp.ep) || 1;

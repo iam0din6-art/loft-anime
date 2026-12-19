@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { FilterBar, FilterState } from '@/components/filter-bar';
@@ -21,7 +21,7 @@ export default async function BrowsePage({
 }) {
   const { locale } = await params;
   const sp = (await searchParams) || {};
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const t = await getTranslations('browse');
   const adultEnabled = await serverAdultEnabled();
   const isAdultOn = adultEnabled && sp.adult === '1';

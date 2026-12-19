@@ -1,4 +1,24 @@
 // Curated AniList IDs confirmed to carry Brazilian Portuguese (PT-BR) official dubs & streams
+export const DUB_LANGUAGE_OPTIONS = [
+  { code: 'pt', label: 'PT-BR' },
+  { code: 'en', label: 'EN' },
+  { code: 'es', label: 'ES' },
+  { code: 'fr', label: 'FR' },
+  { code: 'de', label: 'DE' },
+  { code: 'it', label: 'IT' },
+  { code: 'ko', label: 'KO' }
+] as const;
+
+export function normalizeDubLanguage(value: string): string {
+  const code = value.trim().toLowerCase().replace('_', '-');
+  const normalized = code === 'pt-br' ? 'pt' : code.split('-')[0];
+  return DUB_LANGUAGE_OPTIONS.some((option) => option.code === normalized) ? normalized : '';
+}
+
+export function resolveDubLanguage(preference: string | null | undefined, locale: string): string {
+  return normalizeDubLanguage(preference || '') || normalizeDubLanguage(locale) || 'en';
+}
+
 export const PT_BR_DUB_IDS: number[] = [
   154587, // Frieren: Beyond Journey's End
   151807, // Solo Leveling

@@ -54,7 +54,7 @@ export function MangaCard({
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
-        {adultEnabled && media.isAdult && (
+        {adultEnabled && media.isAdult && media.genres.includes('Hentai') && (
           <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600/95 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow">
             18+
           </span>

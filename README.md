@@ -6,9 +6,9 @@
 
 **Every season, every story. A quiet, personal loft to watch anime, read manga, and share Watch Parties.**
 
-[![Live Site](https://img.shields.io/badge/Live-loft--anime.vercel.app-0193e9.svg)](https://loft-anime.vercel.app)
+[![Live Site](https://img.shields.io/badge/Live-Cloudflare%20Workers-0193e9.svg)](https://loft-anime.iam0din6.workers.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0193e9.svg)](./LICENSE)
-[![Next.js 14](https://img.shields.io/badge/Next.js-14-000000.svg)](https://nextjs.org/)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000.svg)](https://nextjs.org/)
 [![Languages](https://img.shields.io/badge/Languages-12%20Locales-0193e9.svg)](./docs/ARCHITECTURE.md)
 [![Universal APK](https://img.shields.io/badge/Android%20%26%20TV-Universal%20APK-10b981.svg)](./.github/workflows/build-shells.yml)
 [![24/7 Site Monitor](https://img.shields.io/badge/Loft%20Guardian-24%2F7%20Supervisor-10b981.svg)](./.github/workflows/site-monitor.yml)
@@ -60,7 +60,18 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open **[http://localhost:3000](http://localhost:3000)** locally, or visit **[loft-anime.vercel.app](https://loft-anime.vercel.app)**.
+Open **[http://localhost:3000](http://localhost:3000)** locally, or visit **[Anime Loft on Cloudflare Workers](https://loft-anime.iam0din6.workers.dev)**.
+
+### Cloudflare Workers
+
+The app uses OpenNext to build for Cloudflare Workers. With Node.js 22.19 or newer, copy `.dev.vars.example` to `.dev.vars` for local preview, then run:
+
+```bash
+npm ci --legacy-peer-deps
+npm run cf:preview
+```
+
+To deploy, authenticate Wrangler with the Cloudflare account that owns the `loft-anime` Worker, configure production variables/secrets, then run `npm run cf:deploy`.
 
 ### Verification Commands
 
@@ -71,7 +82,7 @@ npm run lint         # ESLint / Next.js audit
 npm run build        # Production Next.js bundle
 ```
 
-For OAuth, Vercel deployment, and Android keystore secrets, see **[`docs/ENV_SETUP.md`](./docs/ENV_SETUP.md)**.
+For OAuth, production environment variables, and Android keystore secrets, see **[`docs/ENV_SETUP.md`](./docs/ENV_SETUP.md)**.
 
 ---
 

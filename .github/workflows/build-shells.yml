@@ -16,19 +16,19 @@ permissions:
 
 jobs:
   verify-web:
-    name: Typecheck, Lint & Next.js Build
+    name: Typecheck, Lint & Cloudflare Worker Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22.19.0'
           cache: 'npm'
-      - run: npm install --no-audit --no-fund --legacy-peer-deps
+      - run: npm ci --no-audit --no-fund --legacy-peer-deps
       - run: npm run check:i18n
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run build
+      - run: npm run cf:build
         env:
           NODE_ENV: production
 
@@ -41,7 +41,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22.19.0'
           cache: 'npm'
 
       - uses: actions/setup-java@v4
@@ -205,7 +205,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22.19.0'
 
       - name: Install Linux packaging dependencies
         if: matrix.os == 'ubuntu-latest'

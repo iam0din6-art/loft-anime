@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ArrowLeft, BookOpen, Star, User } from 'lucide-react';
-import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CoverImage } from '@/components/cover-image';
@@ -53,7 +53,7 @@ export default async function MangaDetailPage({
 }) {
   const { locale, id } = await params;
   const sp = (await searchParams) || {};
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const t = await getTranslations('manga');
   const numId = Number(id);
   const { manga, unavailable } = await getMangaDetailStatus(numId);

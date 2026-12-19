@@ -109,7 +109,7 @@
     "dubLangBtn": "Synchronsprache",
     "dubLangAll": "Alle Synchronsprachen",
     "chooseDubLang": "Synchronsprache wählen",
-    "timeMachine": "Zeitmaschine"
+    "timeMachine": "Zeitreise"
   },
   "search": {
     "title": "Suche",
@@ -265,7 +265,7 @@
       "auto": "Auto-Skip"
     },
     "hlsEndpoint": "Optionale AniWatch / Consumet API-URL",
-    "hlsEndpointSub": "Eigene API-URL einfügen, um .m3u8 automatisch zu laden, oder direkt einen .m3u8-Link im Player nutzen.",
+    "hlsEndpointSub": "Öffentliche Basis-URL einer AniWatch-v2-kompatiblen API verwenden; Quellen variieren je nach Titel und Folge. Für integrierte Quellen leer lassen.",
     "syncCodeSub": "Kopiere deinen Sync-Code, um Favoriten und Verlauf in Sekunden auf jedes Handy, PC oder TV zu übertragen.",
     "copySyncCode": "Sync-Code kopieren",
     "syncCodeCopied": "Sync-Code kopiert",
@@ -509,12 +509,12 @@
     "partyChatPlaceholder": "Nachricht an den Raum senden…",
     "partyChatEmpty": "Noch keine Nachrichten. Sag Hallo!",
     "partyChatSend": "Senden",
-    "hlsEnglish": "HLS 1 · Sauberes Japanisch + {lang} Untertitel",
+    "hlsEnglish": "HLS 1 · Reines Japanisch (Ohne Untertitel)",
     "hlsLocaleDub": "HLS 2 · Englische Synchro (Ohne Untertitel)",
-    "hlsLocaleSub": "HLS 3 · Sauberes Japanisch + {lang} VTT",
+    "hlsLocaleSub": "HLS 3 · Reines Japanisch 2 (Sekundärquelle)",
     "markWatched": "Als gesehen markieren",
-    "hlsRaw1": "HLS 4 · Japanisch Raw 1 (Ohne Untertitel)",
-    "hlsRaw2": "HLS 5 · Japanisch Raw 2 (Sauberer Mirror)",
+    "hlsRaw1": "HLS 3 · Japanisch Raw 2 (Sekundärquelle)",
+    "hlsRaw2": "HLS 4 · Japanisch Raw 3 (Dritte Quelle)",
     "subLangUnavailable": "{lang}-Untertitel für diese Folge nicht verfügbar — wähle eine andere Sprache oder lade eine .SRT/.VTT-Datei hoch.",
     "hlsRawClean": "HLS 1 · Japanisch Pur (Ohne Untertitel)",
     "moreTools": "Mehr",
@@ -571,7 +571,8 @@
     "touchLock": "Touch-Sperre",
     "touchUnlockHint": "Zum Entsperren zweimal tippen",
     "nextEpCountdown": "Nächste Folge",
-    "castQrHint": "Mit der Handykamera scannen zum Öffnen"
+    "castQrHint": "Mit der Handykamera scannen zum Öffnen",
+    "embedUnavailable": "Alle Embed-Server haben das Zeitlimit überschritten. Wähle einen manuell aus oder versuche es erneut."
   },
   "sorts": {
     "popular": "Beliebt",

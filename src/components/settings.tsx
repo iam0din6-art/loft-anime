@@ -1137,7 +1137,7 @@ setInterval(pollRelay, POLL_MS);
                   setHlsEndpoint(val);
                   localStorage.setItem('loft_hls_api', val.trim());
                 }}
-                placeholder="https://your-aniwatch-api.workers.dev"
+                placeholder="https://aniwatch-api.example"
                 className={field}
               />
               <span className="text-xs text-muted">{t('hlsEndpointSub')}</span>

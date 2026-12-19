@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getMedia, titleOf } from '@/lib/anilist';
+import { getMedia, serverAdultEnabled, titleOf } from '@/lib/anilist';
 import { extractCrossIds, fetchAniZipRaw, fetchKitsuEpisodesFallback, type UnifiedEpisodeItem } from '@/lib/anime-api';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 
@@ -18,6 +18,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const [media, aniZip] = await Promise.all([getMedia(id), fetchAniZipRaw(id)]);
     if (!media) {
       return NextResponse.json({ error: 'Anime not found' }, { status: 404 });
+    }
+    if (media.isAdult && (!(await serverAdultEnabled()) || req.nextUrl.searchParams.get('adult') !== '1')) {
+      return NextResponse.json({ error: 'Adult content requires the +18 filter' }, { status: 403 });
     }
 
     const crossIds = extractCrossIds(id, aniZip);
@@ -43,8 +46,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         thumbnail: zipMeta?.thumbnail || kitMeta?.thumbnail || null,
         durationMinutes: zipMeta?.length || kitMeta?.durationMinutes || media.duration || null,
         overview: zipMeta?.overview || kitMeta?.overview || null,
-        streamApi: `/api/v1/stream/${id}/${ep}`,
-        subtitlesApi: `/api/player/subtitles?anilistId=${id}&ep=${ep}`
+        streamApi: `/api/v1/stream/${id}/${ep}${media.isAdult ? '?adult=1' : ''}`,
+        subtitlesApi: `/api/player/subtitles?anilistId=${id}&ep=${ep}${media.isAdult ? '&adult=1' : ''}`
       });
     }
 
@@ -58,7 +61,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         episodes
       },
       {
-        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' }
+        headers: {
+          'Cache-Control': media.isAdult ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=900'
+        }
       }
     );
   } catch {

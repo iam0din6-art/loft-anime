@@ -397,11 +397,12 @@ export async function resolveSubtitlesForEpisode(
   ep: number,
   format?: string | null,
   preferredLang?: string | null,
-  fallbackTitle?: string | null
+  fallbackTitle?: string | null,
+  adultMedia = false
 ): Promise<{ imdbId: string | null; tracks: ResolvedSubtitleTrack[] }> {
   const cleanFormat = (format || '').toUpperCase();
   const prefIso = (preferredLang || '').toLowerCase().trim().slice(0, 2);
-  const cacheKey = `${anilistId}:${ep}:${cleanFormat}:${prefIso || 'default'}`;
+  const cacheKey = `${anilistId}:${ep}:${cleanFormat}:${prefIso || 'default'}:${adultMedia ? '18' : 'sfw'}`;
   const cached = subCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt) {
     return { imdbId: cached.imdbId, tracks: cached.tracks };
@@ -467,6 +468,11 @@ export async function resolveSubtitlesForEpisode(
     }
 
     const tracks: ResolvedSubtitleTrack[] = [];
+    const buildVttUrl = (rawUrl: string) => {
+      const params = new URLSearchParams({ url: rawUrl, anilistId: String(anilistId) });
+      if (adultMedia) params.set('adult', '1');
+      return `/api/player/subtitles/vtt?${params.toString()}`;
+    };
     if (rawSubs.length > 0) {
       const seenIso = new Map<string, number>();
 
@@ -501,7 +507,7 @@ export async function resolveSubtitlesForEpisode(
           seenIso.set(item.iso, 1);
           tracks.push({
             id: item.id,
-            url: `/api/player/subtitles/vtt?url=${encodeURIComponent(item.rawUrl)}`,
+            url: buildVttUrl(item.rawUrl),
             rawUrl: item.rawUrl,
             label: item.label,
             lang: item.iso,
@@ -520,7 +526,7 @@ export async function resolveSubtitlesForEpisode(
         seenIso.set(item.iso, count + 1);
         tracks.push({
           id: item.id,
-          url: `/api/player/subtitles/vtt?url=${encodeURIComponent(item.rawUrl)}`,
+          url: buildVttUrl(item.rawUrl),
           rawUrl: item.rawUrl,
           label: `${item.label} (${count + 1})`,
           lang: item.iso,

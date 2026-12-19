@@ -378,7 +378,7 @@ async function fetchWeebCentralChapters(searchQueries: string[]): Promise<RawCha
       const rawLabel = (labelMatch?.[1] || block.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 
       // Detect seasonal prefixes like "S3 - Chapter 235" or "Season 2 Episode 40" so we don't extract "3" instead of "235"
-      const seasonMatch = rawLabel.match(/^(?:S|Season|Part)\s*(\d+)\s*[-:—–]?\s*(.+)$/i);
+      const seasonMatch = rawLabel.match(/^(?:S|Season|Part)\s*(\d+)\s*(?:-|:|—|–)?\s*(.+)$/i);
       const seasonPrefix = seasonMatch ? `S${seasonMatch[1]}` : null;
       const bodyLabel = seasonMatch ? seasonMatch[2].trim() : rawLabel;
 
@@ -391,7 +391,7 @@ async function fetchWeebCentralChapters(searchQueries: string[]): Promise<RawCha
       if (chosenMatch) {
         localChapNum = chosenMatch[1];
         const cleanedTitle = bodyLabel
-          .replace(/^(chapter|ch\.?|episode|ep\.?)\s*#?\s*\d+(?:\.\d+)?\s*[-:—–]?\s*/i, '')
+          .replace(/^(chapter|ch\.?|episode|ep\.?)\s*#?\s*\d+(?:\.\d+)?\s*(?:-|:|—|–)?\s*/i, '')
           .trim();
         if (cleanedTitle && !/^\d+(?:\.\d+)?$/.test(cleanedTitle)) {
           extraTitle = cleanedTitle;
@@ -745,7 +745,7 @@ async function fetchMangaKatanaChapters(searchQueries: string[]): Promise<RawCha
       seen.add(`en:${chapterStr}`);
 
       const cleanTitle = rawText
-        .replace(/^(?:chapter|ch\.?)\s*#?\s*\d+(?:\.\d+)?\s*(?:\[[^\]]+\])?\s*[-:—–]?\s*/i, '')
+        .replace(/^(?:chapter|ch\.?)\s*#?\s*\d+(?:\.\d+)?\s*(?:\[[^\]]+\])?\s*(?:-|:|—|–)?\s*/i, '')
         .trim();
 
       rows.push({
@@ -856,7 +856,7 @@ async function fetchMangakakalotGgChapters(searchQueries: string[]): Promise<Raw
       seen.add(key);
 
       const cleanTitle = (ch.chapter_name || '')
-        .replace(/^(?:chapter|ch\.?)\s*#?\s*\d+(?:\.\d+)?\s*[-:—–]?\s*/i, '')
+        .replace(/^(?:chapter|ch\.?)\s*#?\s*\d+(?:\.\d+)?\s*(?:-|:|—|–)?\s*/i, '')
         .trim();
 
       rows.push({

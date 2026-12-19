@@ -109,7 +109,7 @@
     "dubLangBtn": "Idioma de doblaje",
     "dubLangAll": "Todos los doblajes",
     "chooseDubLang": "Elegir idioma de doblaje",
-    "timeMachine": "Máquina del Tiempo"
+    "timeMachine": "Máquina del tiempo"
   },
   "search": {
     "title": "Buscar",
@@ -265,7 +265,7 @@
       "auto": "Salto Automático"
     },
     "hlsEndpoint": "URL opcional de API AniWatch / Consumet",
-    "hlsEndpointSub": "Pega una URL de API propia para resolver .m3u8 automáticamente, o pega un enlace .m3u8 en el reproductor.",
+    "hlsEndpointSub": "Usa la URL base pública de una API compatible con AniWatch v2; las fuentes varían según el título y el episodio. Déjala vacía para usar las fuentes integradas.",
     "syncCodeSub": "Copia tu Código de Sincronización para pasar favoritos e historial a otro móvil, PC o TV.",
     "copySyncCode": "Copiar Código Sync",
     "syncCodeCopied": "Código copiado",
@@ -509,12 +509,12 @@
     "partyChatPlaceholder": "Escribe un mensaje a la sala…",
     "partyChatEmpty": "Sin mensajes aún. ¡Saluda o envía una reacción!",
     "partyChatSend": "Enviar mensaje",
-    "hlsEnglish": "HLS 1 · Japonés Limpio + Sub ({lang})",
+    "hlsEnglish": "HLS 1 · Japonés Puro (Sin Subtítulos)",
     "hlsLocaleDub": "HLS 2 · Doblado al Inglés (Sin Sub)",
-    "hlsLocaleSub": "HLS 3 · Japonés Limpio + {lang} VTT",
+    "hlsLocaleSub": "HLS 3 · Japonés Puro 2 (Fuente Secundaria)",
     "markWatched": "Marcar como visto",
-    "hlsRaw1": "HLS 4 · Japonés Puro 1 (Sin Sub)",
-    "hlsRaw2": "HLS 5 · Japonés Puro 2 (Espejo Limpio)",
+    "hlsRaw1": "HLS 3 · Japonés Puro 2 (Fuente Secundaria)",
+    "hlsRaw2": "HLS 4 · Japonés Puro 3 (Tercera Fuente)",
     "subLangUnavailable": "Subtítulos {lang} no disponibles para este episodio — elige otro idioma o sube un .SRT/.VTT.",
     "hlsRawClean": "HLS 1 · Japonés Puro (Sin Subtítulos)",
     "moreTools": "Más",
@@ -571,7 +571,8 @@
     "touchLock": "Bloqueo táctil",
     "touchUnlockHint": "Toca dos veces para desbloquear",
     "nextEpCountdown": "Siguiente",
-    "castQrHint": "Escanea con tu cámara para abrir en el móvil o TV"
+    "castQrHint": "Escanea con tu cámara para abrir en el móvil o TV",
+    "embedUnavailable": "Todos los servidores integrados agotaron el tiempo. Elige uno manualmente o vuelve a intentarlo."
   },
   "sorts": {
     "popular": "Popular",
@@ -956,7 +957,7 @@
     "maintenanceActiveTab": "Aviso de mantenimiento en esta pestaña ({sections}).",
     "changelogTitle": "Qué funciona y Novedades v{v}",
     "maintenanceTitle": "Mantenimiento por Pestaña (Vista previa)",
-    "maintenanceDesc": "Previsualiza avisos de mantenimiento por pestaña localmente o copia la variable de entorno para Cloudflare.",
+    "maintenanceDesc": "Prueba avisos por pestaña localmente o copia la variable para Cloudflare Workers.",
     "repairTitle": "Autoreparación en 1 Clic",
     "clearCaches": "Limpiar Caché y SW",
     "resetPlayer": "Reiniciar Player/HLS",

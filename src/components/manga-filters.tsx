@@ -78,7 +78,8 @@ export function MangaFilters({
     go({ q: searchText.trim() });
   }
 
-  const visibleGenres = genres.filter((g) => (adultEnabled ? true : g !== 'Hentai' && g !== 'Ecchi'));
+  const isAdultFilter = adultEnabled && value.adult === '1';
+  const visibleGenres = genres.filter((g) => g !== 'Hentai' || isAdultFilter);
   const hasFilters = Boolean(
     value.country ||
       value.format ||
@@ -125,7 +126,12 @@ export function MangaFilters({
               onClick={() =>
                 go({
                   adult: value.adult === '1' ? '' : '1',
-                  genre: value.adult === '1' ? '' : value.genre,
+                  genre:
+                    value.adult === '1'
+                      ? value.genre === 'Hentai'
+                        ? ''
+                        : value.genre
+                      : 'Hentai',
                   tag: value.adult === '1' ? '' : value.tag || ''
                 })
               }
@@ -171,7 +177,7 @@ export function MangaFilters({
               <span className="text-muted">{t('hentaiApiActiveSub')}</span>
             </div>
             <a
-              href="/api/v1/hentai?genre=Hentai"
+              href="/api/v1/hentai?adult=1"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-3 py-1.5 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
@@ -384,8 +390,7 @@ export function MangaFilters({
                 </button>
               );
             })}
-            {adultEnabled &&
-              ['Ecchi', 'Hentai'].map((g) => {
+            {['Ecchi', ...(isAdultFilter ? ['Hentai'] : [])].map((g) => {
                 const active = value.genre === g;
                 return (
                   <button
@@ -404,7 +409,7 @@ export function MangaFilters({
                         : 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
                     }`}
                   >
-                    +18 · {g}
+                    {g === 'Hentai' ? '+18 · Hentai' : 'Ecchi'}
                   </button>
                 );
               })}

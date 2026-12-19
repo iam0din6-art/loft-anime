@@ -6,6 +6,8 @@
 # next.js
 /.next/
 /out/
+/.open-next/
+/.wrangler/
 
 # production
 /build
@@ -21,6 +23,7 @@ yarn-error.log*
 
 # local env
 .env*.local
+.dev.vars
 
 # typescript
 *.tsbuildinfo

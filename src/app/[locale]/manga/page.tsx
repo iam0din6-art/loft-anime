@@ -1,5 +1,5 @@
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
-import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { MangaCard } from '@/components/manga-card';
@@ -20,7 +20,7 @@ export default async function MangaBrowsePage({
 }) {
   const { locale } = await params;
   const sp = (await searchParams) || {};
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const t = await getTranslations('manga');
   const tb = await getTranslations('browse');
   const adultEnabled = await serverAdultEnabled();

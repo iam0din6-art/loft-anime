@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Heart, MapPin, Mic, Sparkles } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CoverImage } from '@/components/cover-image';
@@ -43,7 +43,7 @@ export default async function PersonPage({
   params: Promise<{ locale: string; id: string }>;
 }) {
   const { locale, id } = await params;
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const t = await getTranslations('people');
   const numId = Number(id);
   const [{ person, unavailable }, adultEnabled] = await Promise.all([

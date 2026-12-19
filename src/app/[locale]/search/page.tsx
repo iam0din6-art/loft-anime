@@ -1,4 +1,4 @@
-import { unstable_setRequestLocale, getTranslations } from 'next-intl/server';
+import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { AnimeCard } from '@/components/anime-card';
@@ -17,7 +17,7 @@ export default async function SearchPage({
 }) {
   const { locale } = await params;
   const sp = (await searchParams) || {};
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const t = await getTranslations('search');
   const tb = await getTranslations('browse');
   const q = (sp.q || '').trim();

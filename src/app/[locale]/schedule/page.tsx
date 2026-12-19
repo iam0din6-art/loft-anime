@@ -1,5 +1,5 @@
 import { CalendarDays } from 'lucide-react';
-import { getTranslations, unstable_setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { ScheduleView, SerializedScheduleItem } from '@/components/schedule-view';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function SchedulePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const t = await getTranslations('schedule');
   const { entries, unavailable } = await getWeeklyScheduleWithStatus();
 

@@ -48,7 +48,7 @@ export function OfflineDownloadModal({
 }: {
   open: boolean;
   onClose: () => void;
-  anime: { id: number; title: string; cover: string; format?: string | null };
+  anime: { id: number; title: string; cover: string; format?: string | null; isAdult?: boolean };
   currentEp: number;
   totalEpisodes: number;
   episodeMeta: Record<number, { title: string | null }>;
@@ -94,6 +94,7 @@ export function OfflineDownloadModal({
       mode: 'hls',
       withSubs: '1'
     });
+    if (anime.isAdult) params.set('adult', '1');
     if (anime.format) params.set('format', anime.format);
     if (customEndpoint.trim()) params.set('endpoint', customEndpoint.trim());
 
@@ -112,7 +113,7 @@ export function OfflineDownloadModal({
     return () => {
       alive = false;
     };
-  }, [open, activeHlsUrl, anime.id, anime.title, anime.format, currentEp, audio]);
+  }, [open, activeHlsUrl, anime.id, anime.title, anime.format, anime.isAdult, currentEp, audio]);
 
   useEffect(() => {
     setRangeStart(currentEp);
@@ -230,6 +231,7 @@ export function OfflineDownloadModal({
           mode: 'hls',
           withSubs: '1'
         });
+        if (anime.isAdult) params.set('adult', '1');
         if (anime.format) params.set('format', anime.format);
         if (customEndpoint.trim()) params.set('endpoint', customEndpoint.trim());
 

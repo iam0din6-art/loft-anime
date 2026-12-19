@@ -8,11 +8,13 @@ export function AnimeDubBadges({
   animeId,
   title,
   format,
+  isAdult = false,
   officialDubLangs = []
 }: {
   animeId: number;
   title: string;
   format?: string | null;
+  isAdult?: boolean;
   officialDubLangs?: string[];
 }) {
   const locale = useLocale();
@@ -30,6 +32,7 @@ export function AnimeDubBadges({
       mode: 'hls'
     });
     if (format) qs.set('format', format);
+    if (isAdult) qs.set('adult', '1');
 
     fetch(`/api/v1/stream/${animeId}/1?${qs.toString()}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
@@ -58,7 +61,7 @@ export function AnimeDubBadges({
       alive = false;
       controller.abort();
     };
-  }, [animeId, title, format, locale]);
+  }, [animeId, title, format, isAdult, locale]);
 
   const combined = useMemo(() => {
     const out: string[] = [];
