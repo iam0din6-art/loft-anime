@@ -104,16 +104,19 @@ export function ContinueReadingManga({ className = '' }: { className?: string })
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   {chText && (
-                    <span className="absolute bottom-2 start-2 rounded-md bg-black/80 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white backdrop-blur-sm">
-                      {chText}
-                    </span>
+                    <>
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                      <span className="pointer-events-none absolute bottom-2 start-2 z-10 rounded-md bg-black/80 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white backdrop-blur-sm">
+                        {chText}
+                      </span>
+                    </>
                   )}
                 </Link>
                 <button
                   type="button"
                   onClick={() => removeEntry(item.mangaId)}
                   aria-label={`Remover ${item.title}`}
-                  className="absolute end-1.5 top-1.5 z-10 grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white opacity-90 backdrop-blur transition-all hover:bg-red-500 md:opacity-0 md:group-hover:opacity-100"
+                  className="absolute end-1.5 top-1.5 z-20 grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white opacity-90 backdrop-blur transition-all hover:bg-red-500 md:opacity-0 md:group-hover:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

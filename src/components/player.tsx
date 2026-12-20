@@ -1271,7 +1271,9 @@ export function Player({
       updated: Date.now(),
       format: anime.format ?? null,
       year: anime.year ?? null,
-      score: anime.score ?? null
+      score: anime.score ?? null,
+      totalEpisodes: unknownEpisodes ? null : total,
+      epTitle: activeEpTitle || null
     });
     const sessionKey = `${anime.id}:${ep}`;
     if (!loggedWatchRef.current.has(sessionKey)) {
@@ -1288,7 +1290,7 @@ export function Player({
   recordMediaGenres(anime.id, anime.genres);
 }
     }
-  }, [anime.id, anime.title, anime.cover, anime.format, anime.year, anime.score, anime.genres, ep, activeEpTitle, saveContinue]);
+  }, [anime.id, anime.title, anime.cover, anime.format, anime.year, anime.score, anime.genres, ep, activeEpTitle, unknownEpisodes, total, saveContinue]);
 
   // Live Discord Rich Presence while watching
   useEffect(() => {
@@ -1755,7 +1757,12 @@ export function Player({
             ep,
             time: curTime,
             duration: dur,
-            updated: Date.now()
+            updated: Date.now(),
+            format: anime.format ?? null,
+            year: anime.year ?? null,
+            score: anime.score ?? null,
+            totalEpisodes: unknownEpisodes ? null : total,
+            epTitle: activeEpTitle || null
           });
         }
       }
@@ -1765,7 +1772,7 @@ export function Player({
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [anime.id, anime.title, anime.cover, ep, maxEp, saveContinue, autoNext]);
+  }, [anime.id, anime.title, anime.cover, anime.format, anime.year, anime.score, ep, maxEp, total, unknownEpisodes, activeEpTitle, saveContinue, autoNext]);
 
   const go = useCallback((delta: number) => setEp((e) => Math.min(maxEp, Math.max(1, e + delta))), [maxEp]);
 
@@ -2263,7 +2270,12 @@ export function Player({
                     ep,
                     time,
                     duration: dur,
-                    updated: Date.now()
+                    updated: Date.now(),
+                    format: anime.format ?? null,
+                    year: anime.year ?? null,
+                    score: anime.score ?? null,
+                    totalEpisodes: unknownEpisodes ? null : total,
+                    epTitle: activeEpTitle || null
                   });
                 }}
                 onPlaybackSync={pushPlaybackToParty}
@@ -2419,7 +2431,12 @@ export function Player({
                       ep,
                       time,
                       duration: dur,
-                      updated: Date.now()
+                      updated: Date.now(),
+                      format: anime.format ?? null,
+                      year: anime.year ?? null,
+                      score: anime.score ?? null,
+                      totalEpisodes: unknownEpisodes ? null : total,
+                      epTitle: activeEpTitle || null
                     });
                     if (hasNextEp && dur > 60 && (time / dur >= 0.72 || dur - time <= 180)) {
                       const customEndpoint = (localStorage.getItem('loft_hls_api') || '').trim();
@@ -3839,7 +3856,12 @@ export function Player({
                                 ep: n,
                                 time: 0,
                                 duration: 0,
-                                updated: Date.now()
+                                updated: Date.now(),
+                                format: anime.format ?? null,
+                                year: anime.year ?? null,
+                                score: anime.score ?? null,
+                                totalEpisodes: unknownEpisodes ? null : total,
+                                epTitle: episodeMeta[n]?.title || episodeTitles?.[n] || null
                               });
                               if (token) await syncAniListProgress(anime.id, n);
                               setEpMenuOpen(null);

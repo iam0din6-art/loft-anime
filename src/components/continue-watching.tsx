@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Play, X } from 'lucide-react';
+import { Clock, Play, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ANILIST_API } from '@/lib/anilist-helpers';
@@ -12,15 +12,32 @@ import { RailScroller } from './rail-scroller';
 function fmtTimestamp(sec?: number): string | null {
   if (!sec || !Number.isFinite(sec) || sec < 10) return null;
   const total = Math.floor(sec);
-  const m = Math.floor(total / 60);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function fmtRemaining(time?: number, duration?: number): string | null {
+  if (!time || !duration || !Number.isFinite(time) || !Number.isFinite(duration)) return null;
+  const left = Math.max(0, Math.floor(duration - time));
+  if (left < 5) return null;
+  if (left < 60) return `-${left}s`;
+  const totalMin = Math.ceil(left / 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h > 0) return `-${h}h${m > 0 ? `${m}m` : ''}`;
+  return `-${totalMin}m`;
 }
 
 interface HydratedMeta {
   format?: string | null;
   year?: number | null;
   score?: number | null;
+  totalEpisodes?: number | null;
 }
 
 export function ContinueWatching() {
@@ -54,7 +71,7 @@ export function ContinueWatching() {
     const missing = items.filter(
       (c) =>
         !fetchedIdsRef.current.has(c.id) &&
-        (!c.year || typeof c.score !== 'number' || !c.format)
+        (!c.year || typeof c.score !== 'number' || !c.format || typeof c.totalEpisodes !== 'number')
     );
     if (!missing.length) return;
     const ids = missing.map((c) => c.id);
@@ -70,7 +87,7 @@ export function ContinueWatching() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
-            query: `query($ids:[Int]){Page(page:1,perPage:20){media(id_in:$ids,type:ANIME){id format seasonYear averageScore}}}`,
+            query: `query($ids:[Int]){Page(page:1,perPage:20){media(id_in:$ids,type:ANIME){id format seasonYear averageScore episodes}}}`,
             variables: { ids }
           })
         });
@@ -83,6 +100,7 @@ export function ContinueWatching() {
                   format?: string | null;
                   seasonYear?: number | null;
                   averageScore?: number | null;
+                  episodes?: number | null;
                 }>;
               };
             };
@@ -91,7 +109,8 @@ export function ContinueWatching() {
             updates[m.id] = {
               format: m.format ?? null,
               year: m.seasonYear ?? null,
-              score: typeof m.averageScore === 'number' ? m.averageScore : null
+              score: typeof m.averageScore === 'number' ? m.averageScore : null,
+              totalEpisodes: typeof m.episodes === 'number' && m.episodes > 0 ? m.episodes : null
             };
           }
         }
@@ -111,12 +130,14 @@ export function ContinueWatching() {
                 format?: string | null;
                 year?: number | null;
                 score?: number | null;
+                episodes?: number | null;
               };
-              if (d.format || d.year || typeof d.score === 'number') {
+              if (d.format || d.year || typeof d.score === 'number' || typeof d.episodes === 'number') {
                 updates[id] = {
                   format: d.format ?? null,
                   year: d.year ?? null,
-                  score: typeof d.score === 'number' ? d.score : null
+                  score: typeof d.score === 'number' ? d.score : null,
+                  totalEpisodes: typeof d.episodes === 'number' && d.episodes > 0 ? d.episodes : null
                 };
               }
             } catch {
@@ -136,7 +157,11 @@ export function ContinueWatching() {
           ...item,
           format: meta.format ?? item.format ?? null,
           year: typeof meta.year === 'number' ? meta.year : item.year ?? null,
-          score: typeof meta.score === 'number' ? meta.score : item.score ?? null
+          score: typeof meta.score === 'number' ? meta.score : item.score ?? null,
+          totalEpisodes:
+            typeof meta.totalEpisodes === 'number' && meta.totalEpisodes > 0
+              ? meta.totalEpisodes
+              : item.totalEpisodes ?? null
         });
       }
     })();
@@ -158,21 +183,34 @@ export function ContinueWatching() {
       </div>
       <RailScroller>
         {items.map((c) => {
-          const pct = c.duration && c.time ? Math.min(100, Math.round((c.time / c.duration) * 100)) : 20;
+          const hasDuration = typeof c.duration === 'number' && Number.isFinite(c.duration) && c.duration > 0;
           const timeStamp = fmtTimestamp(c.time);
+          const durStamp = hasDuration ? fmtTimestamp(c.duration) : null;
+          const hasProgress = Boolean(hasDuration && typeof c.time === 'number' && c.time >= 10);
+          const pct = hasProgress
+            ? Math.min(100, Math.max(4, Math.round(((c.time as number) / (c.duration as number)) * 100)))
+            : 0;
+          const remaining = hasProgress ? fmtRemaining(c.time, c.duration) : null;
           const meta = hydratedMeta[c.id];
           const fmt = c.format ?? meta?.format ?? null;
           const year = c.year ?? meta?.year ?? null;
+          const totalEps =
+            typeof c.totalEpisodes === 'number' && c.totalEpisodes > 0
+              ? c.totalEpisodes
+              : typeof meta?.totalEpisodes === 'number' && meta.totalEpisodes > 0
+                ? meta.totalEpisodes
+                : null;
           const rawScore = typeof c.score === 'number' ? c.score : meta?.score;
           const score = typeof rawScore === 'number' && rawScore > 0 ? (rawScore / 10).toFixed(1) : null;
           const metaLine = [fmt, year].filter(Boolean).join(' · ');
+          const epLabel = totalEps ? `EP ${c.ep}/${totalEps}` : `EP ${c.ep}`;
 
           return (
             <div key={c.id} className="group relative flex w-[148px] shrink-0 snap-start flex-col gap-1.5 sm:w-[172px] md:w-[188px]">
-              <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1">
+              <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-hover:shadow-[0_16px_36px_rgb(var(--c-accent)/0.22)]">
                 <Link
                   href={`/watch/${c.id}?ep=${c.ep}`}
-                  aria-label={`${c.title} EP ${c.ep}`}
+                  aria-label={`${c.title} ${epLabel}${timeStamp ? ` · ${timeStamp}` : ''}`}
                   data-nav-card="true"
                   className="block h-full w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
@@ -182,23 +220,54 @@ export function ContinueWatching() {
                     fallbackTitle={c.title}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                    <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white shadow-lg">
+
+                  {/* Top subtle scrim for crisp EP badge */}
+                  <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-14 bg-gradient-to-b from-black/65 via-black/25 to-transparent" />
+
+                  {/* Episode / Total badge (always visible above poster) */}
+                  <span className="pointer-events-none absolute start-2 top-2 z-10 inline-flex items-center gap-1 rounded-md border border-white/15 bg-black/75 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white shadow-md backdrop-blur-sm">
+                    <span className="text-accent-hi">EP {c.ep}</span>
+                    {totalEps && <span className="text-white/65">/ {totalEps}</span>}
+                  </span>
+
+                  {/* Hover play overlay */}
+                  <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-black/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+                    <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white shadow-[0_8px_28px_rgb(var(--c-accent)/0.65)] transition-transform duration-200 group-hover:scale-105">
                       <Play className="h-5 w-5 fill-current ps-0.5" aria-hidden="true" />
                     </span>
                   </div>
-                  <span className="absolute bottom-2 start-2 rounded-md bg-black/80 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
-                    EP {c.ep}{timeStamp ? ` · ${timeStamp}` : ''}
-                  </span>
-                  <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
-                    <div className="h-full bg-accent-hi" style={{ width: `${pct}%` }} />
-                  </div>
+
+                  {/* Bottom scrim + scene timestamp + remaining time + progress bar */}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-20 bg-gradient-to-t from-black/95 via-black/60 to-transparent" />
+
+                  {timeStamp && (
+                    <div className="pointer-events-none absolute inset-x-2 bottom-2.5 z-10 flex items-center justify-between gap-1 font-mono text-[11px] font-semibold tabular-nums text-white drop-shadow">
+                      <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                        <Clock className="h-3 w-3 shrink-0 text-accent-hi" aria-hidden="true" />
+                        <span className="truncate">
+                          {timeStamp}
+                          {durStamp && <span className="hidden font-normal text-white/65 sm:inline"> / {durStamp}</span>}
+                        </span>
+                      </span>
+                      {remaining && (
+                        <span className="shrink-0 rounded bg-black/55 px-1 py-0.5 text-[10px] font-semibold text-white/85">
+                          {remaining}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {hasProgress && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-white/25">
+                      <div className="h-full bg-accent-hi transition-[width] duration-300" style={{ width: `${pct}%` }} />
+                    </div>
+                  )}
                 </Link>
                 <button
                   type="button"
                   onClick={() => removeContinue(c.id)}
                   aria-label={tList('remove', { title: c.title })}
-                  className="absolute end-1.5 top-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white opacity-90 backdrop-blur transition-all hover:bg-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                  className="absolute end-1.5 top-1.5 z-20 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white opacity-90 backdrop-blur transition-all hover:bg-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -207,6 +276,11 @@ export function ContinueWatching() {
                 <span className="clamp-2 text-[13px] font-semibold leading-snug text-text transition-colors group-hover:text-accent-hi md:text-sm">
                   {c.title}
                 </span>
+                {c.epTitle && (
+                  <span className="truncate text-[11px] font-medium text-text/75">
+                    {c.epTitle}
+                  </span>
+                )}
                 {(metaLine || score) && (
                   <span className="flex items-center gap-1 truncate font-mono text-[11px] font-medium tabular-nums text-muted md:text-xs">
                     <span className="truncate">{metaLine}</span>

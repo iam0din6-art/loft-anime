@@ -74,7 +74,7 @@ export function AnimeCard({
               {airingLabel}
             </span>
           )}
-          <div className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 md:flex">
+          <div className="pointer-events-none absolute inset-0 z-10 hidden items-center justify-center bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 md:flex">
             <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white shadow-[0_8px_28px_rgb(var(--c-accent)/0.6)] transition-transform duration-300 group-hover:scale-105">
               <Play className="h-5 w-5 fill-current ps-0.5" aria-hidden="true" />
             </span>

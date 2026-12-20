@@ -1322,6 +1322,19 @@ export function MyList() {
                   ? Math.min(100, Math.round((c.time / c.duration) * 100))
                   : 0;
               const myScore = personalRatings[`anime:${c.id}`] || 0;
+              const timeStr =
+                typeof c.time === 'number' && Number.isFinite(c.time) && c.time >= 10
+                  ? (() => {
+                      const tot = Math.floor(c.time);
+                      const h = Math.floor(tot / 3600);
+                      const m = Math.floor((tot % 3600) / 60);
+                      const s = tot % 60;
+                      return h > 0
+                        ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+                        : `${m}:${String(s).padStart(2, '0')}`;
+                    })()
+                  : null;
+              const epBadge = c.totalEpisodes && c.totalEpisodes > 0 ? `EP ${c.ep}/${c.totalEpisodes}` : `EP ${c.ep}`;
               return (
                 <div key={c.id} className="group relative flex min-w-0 flex-col gap-1.5">
                   <Link
@@ -1338,15 +1351,21 @@ export function MyList() {
                         fallbackTitle={c.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute start-2 top-2 rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold tabular-nums text-white shadow">
-                        EP {c.ep}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                      <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-accent px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white shadow">
+                        {epBadge}
                       </span>
-                      <span className="absolute bottom-2 end-2 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur transition-colors group-hover:bg-accent">
+                      {timeStr && (
+                        <span className="pointer-events-none absolute bottom-2.5 start-2 z-10 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-white backdrop-blur-sm">
+                          {timeStr}
+                        </span>
+                      )}
+                      <span className="pointer-events-none absolute bottom-2 end-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur transition-colors group-hover:bg-accent">
                         <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                       </span>
                       {pct > 0 && (
-                        <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
-                          <div className="h-full bg-accent-hi" style={{ width: `${pct}%` }} />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-white/25">
+                          <div className="h-full bg-accent-hi" style={{ width: `${Math.max(4, pct)}%` }} />
                         </div>
                       )}
                     </div>
@@ -1388,7 +1407,7 @@ export function MyList() {
                     type="button"
                     onClick={() => removeContinue(c.id)}
                     aria-label={t('remove', { title: c.title })}
-                    className="absolute end-1.5 top-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
+                    className="absolute end-1.5 top-1.5 z-20 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-red-500"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -1430,10 +1449,10 @@ export function MyList() {
                         fallbackTitle={m.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute start-2 top-2 rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold tabular-nums text-white shadow">
+                      <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold tabular-nums text-white shadow">
                         {tAl('readChProgress', { ch: m.chapterNum })}
                       </span>
-                      <span className="absolute bottom-2 end-2 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur transition-colors group-hover:bg-accent">
+                      <span className="pointer-events-none absolute bottom-2 end-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur transition-colors group-hover:bg-accent">
                         <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </div>
