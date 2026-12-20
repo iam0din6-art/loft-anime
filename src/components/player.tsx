@@ -104,6 +104,27 @@ interface AnimePerPref {
   dubLang?: string;
   subLang?: string;
   speed?: number;
+  hlsPreset?: 1 | 2 | 3 | 4;
+  engine?: 'hls' | 'embed';
+  serverId?: string;
+}
+
+function readSavedHlsPreset(animePref: AnimePerPref): 1 | 2 | 3 | 4 {
+  if (animePref.hlsPreset === 1 || animePref.hlsPreset === 2 || animePref.hlsPreset === 3 || animePref.hlsPreset === 4) {
+    return animePref.hlsPreset;
+  }
+  if (animePref.audio === 'dub') return 2;
+  if (animePref.audio === 'sub') return 1;
+  try {
+    const rawGlobal = localStorage.getItem('loft_hls_preset');
+    if (rawGlobal === '1' || rawGlobal === '2' || rawGlobal === '3' || rawGlobal === '4') {
+      return Number(rawGlobal) as 1 | 2 | 3 | 4;
+    }
+    if (localStorage.getItem('loft_audio') === 'dub') return 2;
+  } catch {
+    // ignore storage errors
+  }
+  return 1;
 }
 
 interface SceneBookmark {
@@ -518,6 +539,7 @@ export function Player({
       setSubNoticeDismissed(false);
       setEngine('hls');
       localStorage.setItem('loft_player_engine', 'hls');
+      localStorage.setItem('loft_hls_preset', String(preset));
 
       if (preset === 2) {
         const requestedLang = normalizeAudioLanguage(requestedDubLang);
@@ -529,14 +551,15 @@ export function Player({
         );
         const embeddedHasRequested =
           embeddedDubLangs.includes(requestedLang.toUpperCase()) || embeddedDubLangs.length > 0;
-        if (!hlsResolving && requestedSources.length === 0 && !embeddedHasRequested) {
+        const hasAnyHlsRaw = hlsRawSources.length > 0 || hlsSources.length > 0;
+        if (!hlsResolving && requestedSources.length === 0 && !embeddedHasRequested && !hasAnyHlsRaw) {
           if (requestedOfficialDub && hasHealthyDubEmbed) {
             setDubFallbackNotice(false);
             setManualOverride(false);
             setEngine('embed');
             setAudio('dub');
             localStorage.setItem('loft_audio', 'dub');
-            writeAnimePref(anime.id, { audio: 'dub' });
+            writeAnimePref(anime.id, { audio: 'dub', engine: 'embed', hlsPreset: 2 });
             return;
           }
           if (audioAvailability !== null && hlsDubSources.length === 0) {
@@ -545,6 +568,8 @@ export function Player({
             setAudio('sub');
             setHlsSourceIdx(0);
             localStorage.setItem('loft_audio', 'sub');
+            localStorage.setItem('loft_hls_preset', '1');
+            writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 1 });
             return;
           }
         }
@@ -555,7 +580,7 @@ export function Player({
         setAutoSyncSubs(false);
         localStorage.setItem('loft_audio', 'dub');
         localStorage.setItem('loft_auto_sync_dub', '1');
-        writeAnimePref(anime.id, { audio: 'dub' });
+        writeAnimePref(anime.id, { audio: 'dub', engine: 'hls', hlsPreset: 2 });
         window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: requestedLang } }));
         window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
       } else if (preset === 1) {
@@ -565,7 +590,7 @@ export function Player({
         setAutoSyncSubs(true);
         localStorage.setItem('loft_audio', 'sub');
         localStorage.setItem('loft_auto_sync_subs', '1');
-        writeAnimePref(anime.id, { audio: 'sub' });
+        writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 1 });
         window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: 'ja' } }));
         window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
       } else if (preset === 3) {
@@ -573,7 +598,7 @@ export function Player({
         setHlsSourceIdx(hlsRawSources.length > 1 ? 1 : 0);
         setAudio('sub');
         localStorage.setItem('loft_audio', 'sub');
-        writeAnimePref(anime.id, { audio: 'sub' });
+        writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 3 });
         window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: 'ja' } }));
         if (autoSyncSubs) {
           window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
@@ -583,7 +608,7 @@ export function Player({
         setHlsSourceIdx(hlsRawSources.length > 2 ? 2 : hlsRawSources.length > 1 ? 1 : 0);
         setAudio('sub');
         localStorage.setItem('loft_audio', 'sub');
-        writeAnimePref(anime.id, { audio: 'sub' });
+        writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 4 });
         window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: 'ja' } }));
         if (autoSyncSubs) {
           window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
@@ -599,6 +624,7 @@ export function Player({
       hasHealthyDubEmbed,
       hlsDubSources,
       hlsRawSources.length,
+      hlsSources.length,
       hlsResolving,
       preferredSubLang,
       selectedDubLang
@@ -908,20 +934,21 @@ export function Player({
 
   useEffect(() => {
     const animePref = readAnimePref(anime.id);
-    const def = localStorage.getItem('loft_default_server');
+    const def = animePref.serverId || localStorage.getItem('loft_default_server');
     if (def && DEFAULT_SERVERS.some((s) => s.id === def)) setServerId(def);
-    const savedAudio = animePref.audio || localStorage.getItem('loft_audio');
-    if (savedAudio === 'dub' || savedAudio === 'sub') {
-      setAudio(savedAudio);
-      setHlsPreset(savedAudio === 'dub' ? 2 : 1);
-    }
+    const savedPreset = readSavedHlsPreset(animePref);
+    setHlsPreset(savedPreset);
+    setAudio(savedPreset === 2 ? 'dub' : 'sub');
     const savedAuto = localStorage.getItem('loft_auto_switch');
     if (savedAuto === '0') setAuto(false);
     const savedNext = localStorage.getItem('loft_autonext');
     if (savedNext === '0') setAutoNext(false);
-    const savedEng = localStorage.getItem('loft_player_engine');
-    if (savedEng === 'embed') setEngine('embed');
-    else setEngine('hls');
+    if (animePref.engine === 'embed') {
+      setEngine('embed');
+      setManualOverride(true);
+    } else {
+      setEngine('hls');
+    }
     const savedQ = localStorage.getItem('loft_hls_quality');
     if (savedQ) {
       const normalizedQ = savedQ === '480p' || savedQ === '360p' ? '720p' : savedQ;
@@ -1281,14 +1308,23 @@ export function Player({
     setEmbeddedAudioTracks([]);
     setActiveEmbeddedAudioId(-1);
     const animePref = readAnimePref(anime.id);
-    const savedAudio = animePref.audio || localStorage.getItem('loft_audio');
-    if (savedAudio === 'dub') {
+    const savedPreset = readSavedHlsPreset(animePref);
+    setHlsPreset(savedPreset);
+    if (savedPreset === 2) {
       setAudio('dub');
-      setHlsPreset(2);
       setAutoSyncSubs(false);
     } else {
       setAudio('sub');
-      setHlsPreset((cur) => (cur === 2 ? 1 : cur));
+    }
+    if (animePref.engine === 'embed') {
+      setEngine('embed');
+      setManualOverride(true);
+    } else {
+      setEngine('hls');
+      setManualOverride(false);
+    }
+    if (animePref.serverId && DEFAULT_SERVERS.some((s) => s.id === animePref.serverId)) {
+      setServerId(animePref.serverId);
     }
     if (animePref.dubLang) {
       setSelectedDubLang(animePref.dubLang);
@@ -1466,12 +1502,16 @@ export function Player({
             }
           }
 
-          // Honest auto-fallback when Dub is requested on load
+          // Honest auto-fallback when Dub is requested on load — stay on HLS whenever any HLS stream exists (multi-audio .m3u8!)
+          const hasAnyHlsStream = resolvedRaw.length > 0 || resolvedDub.length > 0 || resolvedList.length > 0;
           const hasResolvedRequestedDub = resolvedDub.some((source) =>
             sourceHasAudioLanguage(source, selectedDubLangRef.current)
           );
           if (audioRef.current === 'dub' && !hasResolvedRequestedDub && !hasEmbeddedDubRef.current) {
-            if (d?.audioAvailability?.dub && !anime.isAdult && anyHealthyEmbed && !manualOverrideRef.current) {
+            if (hasAnyHlsStream) {
+              // Stay on HLS 2 so HlsVideoPlayer can load the manifest and select the embedded dub track
+              setEngine('hls');
+            } else if (d?.audioAvailability?.dub && !anime.isAdult && anyHealthyEmbed && !manualOverrideRef.current) {
               setEngine('embed');
             } else if (d?.audioAvailability?.dub === false) {
               setDubFallbackNotice(true);
@@ -1505,18 +1545,17 @@ export function Player({
             setCustomStreamInput((resolvedRaw[0] || resolvedList[0]).url);
           }
 
-          const postAudio = audioRef.current;
-          const activeAudioList = postAudio === 'dub' ? resolvedDub : resolvedRaw;
-          const anyHlsAvailable = activeAudioList.length > 0 || (postAudio === 'sub' && resolvedList.length > 0);
-          if (!manualOverrideRef.current && !anyHlsAvailable) {
+          const animePrefAfter = readAnimePref(anime.id);
+          if (!manualOverrideRef.current && !hasAnyHlsStream) {
             if (!anime.isAdult || anyHealthyEmbed) {
               setEngine('embed');
             } else {
               setEngine('hls');
             }
-          } else if (!manualOverrideRef.current && anyHlsAvailable) {
-            const savedEng = localStorage.getItem('loft_player_engine');
-            if (savedEng !== 'embed' || anime.isAdult) setEngine('hls');
+          } else if (!manualOverrideRef.current && hasAnyHlsStream) {
+            if (animePrefAfter.engine !== 'embed' || anime.isAdult) {
+              setEngine('hls');
+            }
           }
         }
       )
@@ -2146,6 +2185,8 @@ export function Player({
                   onClick={() => {
                     setOfflineMode(false);
                     setEngine('embed');
+                    localStorage.setItem('loft_player_engine', 'embed');
+                    writeAnimePref(anime.id, { engine: 'embed', serverId: s.id });
                     setManualOverride(true);
                     setServerId(s.id);
                     setShowSettings(false);
@@ -2763,6 +2804,7 @@ export function Player({
                               setOfflineMode(false);
                               setEngine('embed');
                               localStorage.setItem('loft_player_engine', 'embed');
+                              writeAnimePref(anime.id, { engine: 'embed', serverId: s.id });
                               setManualOverride(true);
                               setServerId(s.id);
                               setShowServerMenu(false);
@@ -2875,6 +2917,7 @@ export function Player({
                           else {
                             setAudio('sub');
                             localStorage.setItem('loft_audio', 'sub');
+                            writeAnimePref(anime.id, { audio: 'sub', hlsPreset: 1 });
                           }
                         }}
                         className={`min-h-[32px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
@@ -2885,19 +2928,20 @@ export function Player({
                       </button>
                       <button
                         type="button"
-                        disabled={Boolean(audioAvailability && !audioAvailability.dub)}
+                        disabled={Boolean(audioAvailability && !hasAnyDub)}
                         onClick={() => {
                           if (engine === 'hls') applyHlsPreset(2);
                           else {
                             setAudio('dub');
                             localStorage.setItem('loft_audio', 'dub');
+                            writeAnimePref(anime.id, { audio: 'dub', hlsPreset: 2 });
                           }
                         }}
-                        title={audioAvailability && !audioAvailability.dub ? t('dubUnavailable') : undefined}
+                        title={audioAvailability && !hasAnyDub ? t('dubUnavailable') : undefined}
                         className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
                           audio === 'dub'
                             ? 'bg-accent text-white shadow-sm'
-                            : audioAvailability && !audioAvailability.dub
+                            : audioAvailability && !hasAnyDub
                               ? 'text-muted/45 hover:text-muted'
                               : 'text-muted hover:text-text'
                         }`}
@@ -2907,7 +2951,7 @@ export function Player({
                             ? `Dub · ${playableDubCodes.slice(0, 6).join(' · ')}`
                             : 'Dub'}
                         </span>
-                        {audioAvailability?.dub && (
+                        {hasAnyDub && (
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                         )}
                       </button>
