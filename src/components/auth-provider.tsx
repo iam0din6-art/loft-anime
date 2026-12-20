@@ -68,6 +68,9 @@ export interface ContinueItem {
   time?: number;
   duration?: number;
   updated: number;
+  format?: string | null;
+  year?: number | null;
+  score?: number | null;
 }
 
 export interface LocalStatusEntry {
@@ -1377,7 +1380,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const merged: ContinueItem = {
       ...item,
       time: typeof item.time === 'number' ? item.time : sameEpisode ? prev.time : undefined,
-      duration: typeof item.duration === 'number' ? item.duration : sameEpisode ? prev.duration : undefined
+      duration: typeof item.duration === 'number' ? item.duration : sameEpisode ? prev.duration : undefined,
+      format: item.format ?? prev?.format ?? null,
+      year: typeof item.year === 'number' ? item.year : prev?.year ?? null,
+      score: typeof item.score === 'number' ? item.score : prev?.score ?? null
     };
     const next = { ...continueRef.current, [String(item.id)]: merged };
     continueRef.current = next;

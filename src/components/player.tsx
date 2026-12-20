@@ -89,6 +89,8 @@ export interface PlayerAnime {
   cover: string;
   banner?: string | null;
   format?: string | null;
+  year?: number | null;
+  score?: number | null;
   isAdult?: boolean;
   genres?: string[];
 }
@@ -1266,7 +1268,10 @@ export function Player({
       title: anime.title,
       cover: anime.cover,
       ep,
-      updated: Date.now()
+      updated: Date.now(),
+      format: anime.format ?? null,
+      year: anime.year ?? null,
+      score: anime.score ?? null
     });
     const sessionKey = `${anime.id}:${ep}`;
     if (!loggedWatchRef.current.has(sessionKey)) {
@@ -1283,7 +1288,7 @@ export function Player({
   recordMediaGenres(anime.id, anime.genres);
 }
     }
-  }, [anime.id, anime.title, anime.cover, anime.genres, ep, activeEpTitle, saveContinue]);
+  }, [anime.id, anime.title, anime.cover, anime.format, anime.year, anime.score, anime.genres, ep, activeEpTitle, saveContinue]);
 
   // Live Discord Rich Presence while watching
   useEffect(() => {

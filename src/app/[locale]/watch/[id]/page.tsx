@@ -89,6 +89,8 @@ export default async function WatchPage({
         cover: artwork.poster || coverOf(m),
         banner: artwork.fanart || m.bannerImage || null,
         format: m.format,
+        year: m.seasonYear,
+        score: m.averageScore,
         genres: m.genres,
         isAdult: m.isAdult
       }}

@@ -139,6 +139,8 @@ export function WatchClientFallback({
         cover: coverOf(media),
         banner: media.bannerImage || null,
         format: media.format,
+        year: media.seasonYear,
+        score: media.averageScore,
         genres: media.genres,
         isAdult: media.isAdult
       }}

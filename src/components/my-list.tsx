@@ -1351,6 +1351,22 @@ export function MyList() {
                       )}
                     </div>
                     <span className="clamp-2 text-sm font-medium leading-snug text-text">{c.title}</span>
+                    {(() => {
+                      const metaLine = [c.format, c.year].filter(Boolean).join(' · ');
+                      const score = typeof c.score === 'number' && c.score > 0 ? (c.score / 10).toFixed(1) : null;
+                      if (!metaLine && !score) return null;
+                      return (
+                        <span className="flex items-center gap-1 truncate font-mono text-[11px] font-medium tabular-nums text-muted">
+                          <span className="truncate">{metaLine}</span>
+                          {score && (
+                            <>
+                              {metaLine && <span aria-hidden="true">·</span>}
+                              <span className="shrink-0 font-semibold text-amber-400">★ {score}</span>
+                            </>
+                          )}
+                        </span>
+                      );
+                    })()}
                   </Link>
                   <label className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted">
                     <Star className={`h-3 w-3 ${myScore > 0 ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} aria-hidden="true" />
