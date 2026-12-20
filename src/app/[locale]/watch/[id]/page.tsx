@@ -87,6 +87,7 @@ export default async function WatchPage({
         idMal: m.idMal,
         title: titleOf(m, locale),
         cover: artwork.poster || coverOf(m),
+        banner: artwork.fanart || m.bannerImage || null,
         format: m.format,
         genres: m.genres,
         isAdult: m.isAdult

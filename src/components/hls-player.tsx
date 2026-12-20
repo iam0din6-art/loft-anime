@@ -406,6 +406,9 @@ export function HlsVideoPlayer({
   src,
   forceHls = false,
   poster,
+  backdropArt,
+  mediaTitle,
+  episodeLabel,
   previewFallback,
   tracks = [],
   skipIntervals = [],
@@ -443,6 +446,9 @@ export function HlsVideoPlayer({
   src: string;
   forceHls?: boolean;
   poster?: string;
+  backdropArt?: string;
+  mediaTitle?: string;
+  episodeLabel?: string;
   previewFallback?: string;
   tracks?: HlsSubtitleTrack[];
   skipIntervals?: HlsSkipInterval[];
@@ -548,6 +554,9 @@ export function HlsVideoPlayer({
   const controlsHoverRef = useRef<boolean>(false);
 
   const [playing, setPlaying] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
+  const [backdropFailed, setBackdropFailed] = useState(false);
+  const [backdropIsPortrait, setBackdropIsPortrait] = useState(false);
   const [showMobileGear, setShowMobileGear] = useState(false);
   const mobileGearRef = useRef<boolean>(false);
   const [muted, setMuted] = useState(false);
@@ -1845,9 +1854,16 @@ export function HlsVideoPlayer({
   const showFallbackSkipIntro =
     aniSkipMode !== 'off' &&
     !activeSkip &&
+    (hasStarted || currentTime > 1) &&
     currentTime < 180 &&
     (duration === 0 || duration > 120) &&
     (showControls || !playing);
+
+  useEffect(() => {
+    setHasStarted(false);
+    setBackdropFailed(false);
+    setBackdropIsPortrait(false);
+  }, [src, backdropArt]);
 
   useEffect(() => {
     if (aniSkipMode !== 'auto' || !activeSkip || !videoRef.current) return;
@@ -2364,7 +2380,6 @@ export function HlsVideoPlayer({
     >
       <video
         ref={videoRef}
-        poster={poster || previewFallback || undefined}
         playsInline
         preload="auto"
         x-webkit-airplay="allow"
@@ -2393,6 +2408,7 @@ export function HlsVideoPlayer({
         }}
         onPlay={() => {
           setPlaying(true);
+          setHasStarted(true);
           const v = videoRef.current;
           if (v && Date.now() > remoteApplyingUntilRef.current) {
             onPlaybackSyncRef.current?.(v.currentTime, true);
@@ -2634,8 +2650,128 @@ export function HlsVideoPlayer({
         </div>
       )}
 
-      {/* Center Play Overlay Button (only shown when paused so mobile video taps never mis-pause!) */}
-      {!errorText && !playing && (
+      {/* Cinematic Full-Bleed Start Overlay (eliminates ugly black pillarbox bars from vertical covers) */}
+      {!errorText && !playing && !hasStarted && (
+        <div
+          onTouchStart={(e) => {
+            lastTouchTimeRef.current = Date.now();
+            e.stopPropagation();
+          }}
+          onTouchEnd={(e) => {
+            lastTouchTimeRef.current = Date.now();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            togglePlay();
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label="Play"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              e.stopPropagation();
+              togglePlay();
+            }
+          }}
+          className="group/start absolute inset-0 z-[15] cursor-pointer overflow-hidden bg-[#060912]"
+        >
+          {(() => {
+            const artUrl = !backdropFailed && backdropArt ? backdropArt : poster || previewFallback || '';
+            const useCoverEdge = Boolean(!backdropFailed && backdropArt && !backdropIsPortrait && backdropArt !== poster);
+            if (!artUrl) {
+              return (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(var(--c-accent),0.28),transparent_65%)]"
+                />
+              );
+            }
+            return (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={artUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={() => {
+                    if (!backdropFailed && backdropArt) {
+                      setBackdropFailed(true);
+                    }
+                  }}
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                      setBackdropIsPortrait(img.naturalWidth < img.naturalHeight * 1.18);
+                    }
+                  }}
+                  className={`h-full w-full transition-transform duration-700 ${
+                    useCoverEdge
+                      ? 'scale-[1.01] object-cover opacity-90 group-hover/start:scale-[1.04]'
+                      : 'scale-110 object-cover opacity-50 blur-2xl brightness-75'
+                  }`}
+                />
+                {!useCoverEdge && (poster || artUrl) && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(var(--c-accent),0.18),transparent_62%)]"
+                  />
+                )}
+              </>
+            );
+          })()}
+
+          {/* Cinematic vignette & bottom gradient scrim */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/25"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/65 via-transparent to-black/25"
+          />
+
+          {/* Centered Luminous Play Button */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-6">
+            <span className="grid h-16 w-16 place-items-center rounded-full border border-white/30 bg-[rgb(var(--c-accent))]/90 text-white shadow-[0_12px_40px_rgba(var(--c-accent),0.55),0_0_0_8px_rgba(255,255,255,0.08)] backdrop-blur-md transition-all duration-300 group-hover/start:scale-110 group-hover/start:bg-[rgb(var(--c-accent-hi))] group-hover/start:shadow-[0_16px_48px_rgba(var(--c-accent),0.7),0_0_0_12px_rgba(255,255,255,0.12)] sm:h-20 sm:w-20">
+              <Play className="h-7 w-7 fill-current ps-1 sm:h-8 sm:w-8" aria-hidden="true" />
+            </span>
+          </div>
+
+          {/* Crisp Episode Metadata above bottom controls */}
+          {(episodeLabel || mediaTitle) && (
+            <div className="pointer-events-none absolute inset-x-4 bottom-16 flex items-end gap-3.5 sm:inset-x-6 sm:bottom-[4.75rem]">
+              {poster && (backdropFailed || backdropIsPortrait || !backdropArt || backdropArt === poster) && (
+                <div className="hidden aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-black/40 shadow-2xl sm:block md:w-20">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={poster}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="min-w-0 max-w-xl">
+                {episodeLabel && (
+                  <p className="truncate font-mono text-[11px] font-bold uppercase tracking-wider text-[rgb(var(--c-accent-hi))] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] sm:text-xs">
+                    {episodeLabel}
+                  </p>
+                )}
+                {mediaTitle && (
+                  <p className="mt-0.5 line-clamp-1 text-base font-bold leading-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-xl md:text-2xl">
+                    {mediaTitle}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Center Resume Overlay Button when paused mid-episode */}
+      {!errorText && !playing && hasStarted && (
         <button
           type="button"
           onTouchStart={(e) => {
@@ -2651,7 +2787,7 @@ export function HlsVideoPlayer({
             togglePlay();
           }}
           aria-label="Play"
-          className="absolute left-1/2 top-1/2 z-20 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/65 text-white shadow-2xl backdrop-blur-md transition-transform hover:scale-105 hover:bg-accent sm:h-16 sm:w-16"
+          className="absolute left-1/2 top-1/2 z-20 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-[rgb(var(--c-accent))]/85 text-white shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-md transition-transform hover:scale-105 hover:bg-[rgb(var(--c-accent-hi))] sm:h-16 sm:w-16"
         >
           <Play className="h-6 w-6 fill-current ps-0.5" />
         </button>
@@ -3339,8 +3475,8 @@ export function HlsVideoPlayer({
         </div>
 
         {/* Single Clean Row on Mobile (< sm), Rich Ergonomic Controls on Tablet/Desktop/TV */}
-        <div className="flex items-center justify-between gap-2 text-white">
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-1.5">
+        <div className="flex items-center justify-between gap-1.5 text-white sm:gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-1.5">
             {onPrevEp && (
               <button
                 type="button"
@@ -3381,7 +3517,7 @@ export function HlsVideoPlayer({
               onClick={() => seekBy(-15)}
               aria-label="-15s"
               title="-15s (←)"
-              className="relative hidden h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/15 lg:grid"
+              className="relative hidden h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/15 xl:grid"
             >
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
               <span className="pointer-events-none absolute mt-0.5 font-mono text-[8px] font-black leading-none tracking-tighter">
@@ -3393,7 +3529,7 @@ export function HlsVideoPlayer({
               onClick={() => seekBy(15)}
               aria-label="+15s"
               title="+15s (→)"
-              className="relative hidden h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/15 lg:grid"
+              className="relative hidden h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/15 xl:grid"
             >
               <RotateCw className="h-5 w-5" aria-hidden="true" />
               <span className="pointer-events-none absolute mt-0.5 font-mono text-[8px] font-black leading-none tracking-tighter">
@@ -3401,7 +3537,7 @@ export function HlsVideoPlayer({
               </span>
             </button>
 
-            {/* Mute + Desktop Volume Slider */}
+            {/* Mute + Desktop Volume Slider (hidden on tight widths to prevent overlapping controls) */}
             <div className="flex shrink-0 items-center gap-1 rounded-lg px-0.5 py-0.5 hover:bg-white/10 sm:px-1">
               <button
                 type="button"
@@ -3432,14 +3568,14 @@ export function HlsVideoPlayer({
                 value={muted ? 0 : volume}
                 aria-label={labels.volume || 'Volume'}
                 onChange={(e) => changeVolume(Number(e.target.value))}
-                className="hidden h-1.5 w-14 shrink-0 cursor-pointer accent-[rgb(var(--c-accent-hi))] lg:block xl:w-20"
+                className="hidden h-1.5 w-16 shrink-0 cursor-pointer accent-[rgb(var(--c-accent-hi))] xl:block"
               />
             </div>
 
             <span className="min-w-0 truncate px-1 text-[11px] font-medium tabular-nums text-white/85 sm:text-xs">
               {formatTime(currentTime)} / {formatTime(duration)}
               {measuredHeight > 0 && (
-                <span className="hidden text-white/60 xl:inline">
+                <span className="hidden text-white/60 2xl:inline">
                   {' · '}
                   {measuredHeight}p{measuredHeight >= 720 ? ' HD' : ''}
                 </span>
@@ -3499,7 +3635,7 @@ export function HlsVideoPlayer({
                   value={activeAudioTrack}
                   aria-label={labels.audioTrack || 'Audio'}
                   onChange={(e) => changeAudioTrack(Number(e.target.value))}
-                  className="max-w-[92px] cursor-pointer bg-transparent text-xs font-semibold text-white outline-none xl:max-w-[120px]"
+                  className="max-w-[125px] cursor-pointer bg-transparent pr-1 text-xs font-semibold text-white outline-none xl:max-w-[155px]"
                 >
                   {audioTracks.map((tr) => (
                     <option key={tr.id} value={tr.id} className="bg-[#0d101c] text-white">
@@ -3570,7 +3706,7 @@ export function HlsVideoPlayer({
                       const picked = orderedTracks[nextIdx];
                       if (picked?.lang) onSelectSubLang?.(picked.lang);
                     }}
-                    className="max-w-[96px] cursor-pointer bg-transparent text-xs font-semibold text-white outline-none xl:max-w-[125px]"
+                    className="max-w-[152px] cursor-pointer bg-transparent pr-1 text-xs font-semibold text-white outline-none xl:max-w-[180px]"
                   >
                     <option value={-1} className="bg-[#0d101c] text-white">
                       {labels.subtitlesOff}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Film } from 'lucide-react';
+import { BookOpen, Film } from 'lucide-react';
 
 interface PosterResolution {
   poster: string | null;
@@ -11,6 +11,12 @@ interface PosterResolution {
 
 const posterClientCache = new Map<string, PosterResolution>();
 const posterInFlight = new Map<string, Promise<PosterResolution | null>>();
+
+function makeCoverProxyUrl(raw: string): string {
+  return raw.includes('mangadex.org')
+    ? `/api/v1/manga/image?url=${encodeURIComponent(raw)}`
+    : `/api/v1/cover-proxy?url=${encodeURIComponent(raw)}`;
+}
 
 function fetchPosterResolution(
   mediaId: number,
@@ -70,15 +76,35 @@ export function CoverImage({
   loading?: 'lazy' | 'eager';
 }) {
   const [activeSrc, setActiveSrc] = useState(src || fallbackSrc || '');
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(!src && !fallbackSrc && !animeId);
   const triedSetRef = useRef<Set<string>>(new Set());
+  const retriedOnceRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const upgradedRef = useRef(false);
+  const prevKeyRef = useRef(`${src}|${fallbackSrc || ''}|${animeId || ''}|${mediaType}`);
 
   useEffect(() => {
+    return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const nextKey = `${src}|${fallbackSrc || ''}|${animeId || ''}|${mediaType}`;
+    if (prevKeyRef.current === nextKey) return;
+    prevKeyRef.current = nextKey;
+
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
     triedSetRef.current = new Set();
+    retriedOnceRef.current = false;
     upgradedRef.current = false;
+    setLoaded(false);
     if (src) {
       setActiveSrc(src);
       setFailed(false);
@@ -132,8 +158,8 @@ export function CoverImage({
           const pre = new window.Image();
           pre.referrerPolicy = 'no-referrer';
           pre.onload = () => {
-            const isPortrait = pre.naturalHeight >= pre.naturalWidth * 1.12;
-            const isCrisp = pre.naturalWidth >= minWidth && pre.naturalHeight >= 680;
+            const isPortrait = pre.naturalHeight >= pre.naturalWidth * 1.08;
+            const isCrisp = pre.naturalWidth >= minWidth && pre.naturalHeight >= 640;
             resolve(isPortrait && isCrisp);
           };
           pre.onerror = () => resolve(false);
@@ -148,7 +174,7 @@ export function CoverImage({
     };
 
     if (loading === 'eager' || isMissingCover) {
-      tryResolvePoster();
+      void tryResolvePoster();
       return () => {
         cancelled = true;
       };
@@ -156,7 +182,7 @@ export function CoverImage({
 
     const node = imgRef.current || containerRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
-      tryResolvePoster();
+      void tryResolvePoster();
       return () => {
         cancelled = true;
       };
@@ -166,10 +192,10 @@ export function CoverImage({
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();
-          tryResolvePoster();
+          void tryResolvePoster();
         }
       },
-      { rootMargin: '260px' }
+      { rootMargin: '320px' }
     );
     io.observe(node);
 
@@ -181,81 +207,112 @@ export function CoverImage({
 
   useEffect(() => {
     const img = imgRef.current;
-    if (img && activeSrc && img.complete && img.naturalWidth === 0) {
-      void handleImgError();
+    if (!img || !activeSrc) return;
+    if (img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSrc]);
 
   async function handleImgError() {
     if (activeSrc) triedSetRef.current.add(activeSrc);
 
-    const makeProxyUrl = (raw: string) =>
-      raw.includes('mangadex.org')
-        ? `/api/v1/manga/image?url=${encodeURIComponent(raw)}`
-        : `/api/v1/cover-proxy?url=${encodeURIComponent(raw)}`;
+    const tryNext = (url: string): boolean => {
+      if (!url || triedSetRef.current.has(url)) return false;
+      triedSetRef.current.add(url);
+      setLoaded(false);
+      setActiveSrc(url);
+      return true;
+    };
 
+    // 1. Proxy the failed external URL via our same-origin cover/manga proxy
     if (activeSrc.startsWith('https://')) {
-      const proxied = makeProxyUrl(activeSrc);
-      if (!triedSetRef.current.has(proxied)) {
-        triedSetRef.current.add(proxied);
-        setActiveSrc(proxied);
-        return;
-      }
+      if (tryNext(makeCoverProxyUrl(activeSrc))) return;
     }
 
-    if (fallbackSrc && !triedSetRef.current.has(fallbackSrc)) {
-      triedSetRef.current.add(fallbackSrc);
-      setActiveSrc(fallbackSrc);
-      return;
+    // 2. Try fallbackSrc directly and then proxied
+    if (fallbackSrc) {
+      if (tryNext(fallbackSrc)) return;
+      if (fallbackSrc.startsWith('https://') && tryNext(makeCoverProxyUrl(fallbackSrc))) return;
     }
 
+    // 3. Resolve additional artwork candidates from AniList/Kitsu/MangaDex/Jikan/AniZip
     if (animeId) {
       const res = await fetchPosterResolution(animeId, mediaType, fallbackTitle);
       const rawPool = [res?.poster, ...(res?.candidates || []), res?.fanart].filter(
         (u): u is string => Boolean(u)
       );
-      const expanded: string[] = [];
       for (const u of rawPool) {
-        if (!triedSetRef.current.has(u)) expanded.push(u);
-        if (u.startsWith('https://')) {
-          const proxied = makeProxyUrl(u);
-          if (!triedSetRef.current.has(proxied)) expanded.push(proxied);
-        }
+        if (tryNext(u)) return;
+        if (u.startsWith('https://') && tryNext(makeCoverProxyUrl(u))) return;
       }
-      if (expanded.length > 0) {
-        triedSetRef.current.add(expanded[0]);
-        setActiveSrc(expanded[0]);
-        return;
-      }
+    }
+
+    // 4. One graceful delayed retry against proxied primary URL for transient rate limits / drops
+    if (!retriedOnceRef.current && (src || fallbackSrc)) {
+      retriedOnceRef.current = true;
+      const base = src || fallbackSrc || '';
+      const retryUrl = base.startsWith('https://')
+        ? `${makeCoverProxyUrl(base)}&_r=1`
+        : base;
+      retryTimerRef.current = setTimeout(() => {
+        setLoaded(false);
+        setActiveSrc(retryUrl);
+      }, 900);
+      return;
     }
 
     setFailed(true);
   }
 
   if (failed || !activeSrc) {
+    const initial = (fallbackTitle || alt || '?').trim().charAt(0).toUpperCase();
+    const Icon = mediaType === 'manga' ? BookOpen : Film;
     return (
       <div
         ref={containerRef}
-        className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-raised via-card to-surface p-3 text-center text-muted"
+        className="relative flex h-full w-full flex-col items-center justify-center gap-2 overflow-hidden bg-gradient-to-br from-raised via-surface to-card p-3 text-center text-muted"
       >
-        <Film className="h-7 w-7 opacity-60" aria-hidden="true" />
-        {fallbackTitle && <span className="clamp-2 text-xs font-medium text-text/80">{fallbackTitle}</span>}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(var(--c-accent)/0.22),transparent_65%)]"
+        />
+        <span className="relative grid h-11 w-11 place-items-center rounded-2xl border border-line/20 bg-card/80 text-accent-hi shadow-inner">
+          {initial && initial !== '?' ? (
+            <span className="font-display text-lg font-extrabold">{initial}</span>
+          ) : (
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          )}
+        </span>
+        <Icon className="relative h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+        {fallbackTitle && (
+          <span className="clamp-2 relative text-xs font-semibold leading-snug text-text/85">
+            {fallbackTitle}
+          </span>
+        )}
       </div>
     );
   }
 
   return (
-    /* eslint-disable-next-line @next/next/no-img-element */
-    <img
-      ref={imgRef}
-      src={activeSrc}
-      alt={alt}
-      loading={loading}
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={handleImgError}
-      className={className}
-    />
+    <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-card">
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="skeleton pointer-events-none absolute inset-0 z-0 !rounded-none opacity-75"
+        />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={imgRef}
+        src={activeSrc}
+        alt={alt}
+        loading={loading}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
+        onError={handleImgError}
+        className={`relative z-[1] ${className}`}
+      />
+    </div>
   );
 }

@@ -87,6 +87,7 @@ export interface PlayerAnime {
   idMal: number | null;
   title: string;
   cover: string;
+  banner?: string | null;
   format?: string | null;
   isAdult?: boolean;
   genres?: string[];
@@ -2132,7 +2133,10 @@ export function Player({
                 src={offlinePlayable.playUrl}
                 forceHls={offlinePlayable.isHls}
                 poster={anime.cover}
-                previewFallback={episodeMeta[ep]?.thumbnail || anime.cover}
+                backdropArt={episodeMeta[ep]?.thumbnail || anime.banner || undefined}
+                mediaTitle={anime.title}
+                episodeLabel={`EP ${String(ep).padStart(2, '0')}${episodeMeta[ep]?.title ? ` · ${episodeMeta[ep].title}` : ''}`}
+                previewFallback={episodeMeta[ep]?.thumbnail || anime.banner || anime.cover}
                 tracks={combinedTracks}
                 skipIntervals={skipIntervals}
                 aniSkipMode={aniSkipMode}
@@ -2226,7 +2230,10 @@ export function Player({
                   src={activeHlsUrl}
                   forceHls={activeHlsMeta?.isM3U8 !== false}
                   poster={anime.cover}
-                  previewFallback={episodeMeta[ep]?.thumbnail || anime.cover}
+                  backdropArt={episodeMeta[ep]?.thumbnail || anime.banner || undefined}
+                  mediaTitle={anime.title}
+                  episodeLabel={`EP ${String(ep).padStart(2, '0')}${episodeMeta[ep]?.title ? ` · ${episodeMeta[ep].title}` : ''}`}
+                  previewFallback={episodeMeta[ep]?.thumbnail || anime.banner || anime.cover}
                   tracks={combinedTracks}
                   skipIntervals={skipIntervals}
                   aniSkipMode={aniSkipMode}
@@ -3535,7 +3542,11 @@ export function Player({
                 <ListVideo className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                 <span>{tt('episodes')}</span>
                 <span className="text-xs font-medium tabular-nums text-muted">
-                  {unknownEpisodes ? `(EP ${ep})` : `(${ep}${total > 1 ? `/${total}` : ''})`}
+                  {unknownEpisodes
+                    ? visibleSidebarEpisodes.length > 1
+                      ? `(EP ${ep} · ${visibleSidebarEpisodes.length})`
+                      : `(EP ${ep})`
+                    : `(${ep}${total > 1 ? `/${total}` : ''})`}
                 </span>
               </h2>
 

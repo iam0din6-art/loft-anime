@@ -2,6 +2,7 @@ import { BookOpen, CalendarClock, ChevronRight, Headphones, Play, Zap } from 'lu
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Media, coverOf, resolveHighResArtwork, titleOf } from '@/lib/anilist';
+import { CoverImage } from './cover-image';
 
 function cleanDescription(html?: string | null): string {
   if (!html) return '';
@@ -76,15 +77,18 @@ export async function HomeSpotlightStrip({
       <div className="grid gap-4 lg:grid-cols-12 lg:items-stretch">
         <article className="group relative flex min-h-[240px] flex-col justify-end overflow-hidden rounded-2xl border border-line/20 bg-surface p-5 shadow-lg sm:min-h-[270px] sm:p-6 lg:col-span-7">
           {backdrop && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={backdrop}
-              alt={title}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-            />
+            <div className="pointer-events-none absolute inset-0">
+              <CoverImage
+                src={backdrop}
+                fallbackSrc={baseCover}
+                animeId={item.id}
+                isAdult={item.isAdult}
+                alt={title}
+                fallbackTitle={title}
+                preferHighRes={false}
+                className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            </div>
           )}
           <div
             aria-hidden="true"

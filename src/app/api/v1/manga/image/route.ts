@@ -77,6 +77,14 @@ function isAllowedMangaImageHost(host: string): boolean {
     isMangaKatanaHost(lower) ||
     isMangakakalotHost(lower) ||
     lower.endsWith('.anilist.co') ||
+    lower === 'anilist.co' ||
+    lower === 'media.kitsu.io' ||
+    lower === 'media.kitsu.app' ||
+    lower.endsWith('.kitsu.io') ||
+    lower.endsWith('.kitsu.app') ||
+    lower === 'cdn.myanimelist.net' ||
+    lower.endsWith('.myanimelist.net') ||
+    lower === 'img1.ak.crunchyroll.com' ||
     lower === 'weebcentral.com' ||
     lower.endsWith('.weebcentral.com') ||
     lower === 'planeptune.us' ||
@@ -102,17 +110,24 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Blocked or invalid image URL' }, { status: 400 });
   }
 
-  const referer = isMangaDexHost(parsed.hostname)
+  const hostLower = parsed.hostname.toLowerCase();
+  const referer = isMangaDexHost(hostLower)
     ? 'https://mangadex.org/'
-    : isMangaPillHost(parsed.hostname)
+    : isMangaPillHost(hostLower)
       ? 'https://mangapill.com/'
-      : isAsuraHost(parsed.hostname)
+      : isAsuraHost(hostLower)
         ? 'https://asurascans.com/'
-        : isMangaKatanaHost(parsed.hostname)
+        : isMangaKatanaHost(hostLower)
           ? 'https://mangakatana.com/'
-          : isMangakakalotHost(parsed.hostname)
+          : isMangakakalotHost(hostLower)
             ? 'https://www.mangakakalot.gg/'
-            : 'https://weebcentral.com/';
+            : hostLower.endsWith('anilist.co')
+              ? 'https://anilist.co/'
+              : hostLower.endsWith('kitsu.io') || hostLower.endsWith('kitsu.app')
+                ? 'https://kitsu.io/'
+                : hostLower.endsWith('myanimelist.net')
+                  ? 'https://myanimelist.net/'
+                  : 'https://weebcentral.com/';
 
   try {
     const upstream = await fetchWithTimeout(

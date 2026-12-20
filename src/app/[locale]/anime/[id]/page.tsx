@@ -25,6 +25,7 @@ import { AnimePresenceBridge } from '@/components/discord-presence-tracker';
 import { AnimeDubBadges } from '@/components/anime-dub-badges';
 import { AiringCountdown } from '@/components/airing-countdown';
 import { AnimeDetailClientFallback } from '@/components/anime-detail-client-fallback';
+import { ArtworkLightbox } from '@/components/artwork-lightbox';
 
 export const dynamic = 'force-dynamic';
 
@@ -278,7 +279,17 @@ export default async function AnimePage({
         <div className="wrap relative z-10 -mt-20 md:-mt-28">
           <div className="flex flex-col gap-6 md:flex-row md:items-end">
             <div className="aspect-[2/3] w-32 shrink-0 overflow-hidden rounded-2xl border border-line/30 bg-card shadow-2xl md:w-48">
-              <CoverImage src={cover} fallbackSrc={baseCover} animeId={m.id} isAdult={m.isAdult} alt={title} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
+              <ArtworkLightbox
+                poster={cover}
+                banner={banner}
+                title={title}
+                animeId={m.id}
+                mediaType="anime"
+                isAdult={m.isAdult}
+                className="h-full w-full"
+              >
+                <CoverImage src={cover} fallbackSrc={baseCover} animeId={m.id} isAdult={m.isAdult} alt={title} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
+              </ArtworkLightbox>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-2.5 pb-2">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">

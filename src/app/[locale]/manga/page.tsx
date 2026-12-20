@@ -5,6 +5,7 @@ import { Footer } from '@/components/footer';
 import { MangaCard } from '@/components/manga-card';
 import { MangaClientFallback } from '@/components/manga-client-fallback';
 import { MangaFilters, type MangaFilterState } from '@/components/manga-filters';
+import { ContinueReadingManga } from '@/components/continue-reading-manga';
 import { getGenres, getMangaBrowse, sanitizeAdultTag, serverAdultEnabled } from '@/lib/anilist';
 import { ALL_ANILIST_GENRES } from '@/lib/anilist-helpers';
 import { Link } from '@/i18n/navigation';
@@ -109,6 +110,8 @@ export default async function MangaBrowsePage({
               </span>
             )}
           </div>
+
+          <ContinueReadingManga className="mb-8" />
 
           <MangaFilters
             genres={genres.length ? genres : adultEnabled ? ALL_ANILIST_GENRES : ALL_ANILIST_GENRES.filter((g) => g !== 'Hentai')}

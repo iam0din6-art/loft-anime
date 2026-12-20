@@ -1,0 +1,332 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, CalendarDays, Compass, List, Search, Settings, Shuffle, Tv, X } from 'lucide-react';
+import { useLocale } from 'next-intl';
+import { useRouter } from '@/i18n/navigation';
+import { CoverImage } from './cover-image';
+
+interface QuickHit {
+  id: number;
+  type: 'ANIME' | 'MANGA';
+  title: string;
+  cover: string;
+  year: number | null;
+  score: string | null;
+}
+
+const ANILIST_QUICK_QUERY = `query($q: String) {
+  anime: Page(perPage: 5) {
+    media(type: ANIME, search: $q, isAdult: false, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
+      id seasonYear averageScore title { english romaji } coverImage { large medium }
+    }
+  }
+  manga: Page(perPage: 5) {
+    media(type: MANGA, search: $q, isAdult: false, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
+      id startDate { year } averageScore title { english romaji } coverImage { large medium }
+    }
+  }
+}`;
+
+export function CommandPalette() {
+  const locale = useLocale();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<QuickHit[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const isPt = locale.startsWith('pt');
+  const isEs = locale.startsWith('es');
+
+  const quickActions = useMemo(
+    () => [
+      {
+        label: isPt ? 'Explorar Animes Dublados' : isEs ? 'Explorar Doblados' : 'Explore Dubbed Anime',
+        href: '/browse?audio=dub&sort=POPULARITY_DESC',
+        Icon: Tv
+      },
+      {
+        label: isPt ? 'Mangás & Manhwas em Alta' : isEs ? 'Mangas y Manhwas' : 'Trending Manga & Manhwa',
+        href: '/manga?sort=TRENDING_DESC',
+        Icon: BookOpen
+      },
+      {
+        label: isPt ? 'Calendário de Lançamentos' : isEs ? 'Calendario' : 'Release Schedule',
+        href: '/schedule',
+        Icon: CalendarDays
+      },
+      {
+        label: isPt ? 'Minha Lista' : isEs ? 'Mi Lista' : 'My List',
+        href: '/list',
+        Icon: List
+      },
+      {
+        label: isPt ? 'Explorar Catálogo Completo' : isEs ? 'Explorar Catálogo' : 'Browse All Anime',
+        href: '/browse',
+        Icon: Compass
+      },
+      {
+        label: isPt ? 'Anime Aleatório (Me Surpreenda)' : isEs ? 'Sorpréndeme' : 'Surprise Me',
+        href: '/browse?sort=SCORE_DESC',
+        Icon: Shuffle
+      },
+      {
+        label: isPt ? 'Configurações & Temas' : isEs ? 'Ajustes y Temas' : 'Settings & Themes',
+        href: '/settings',
+        Icon: Settings
+      }
+    ],
+    [isPt, isEs]
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setOpen((v) => !v);
+      } else if (e.key === 'Escape' && open) {
+        e.preventDefault();
+        setOpen(false);
+      }
+    };
+    const onTrigger = () => setOpen(true);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('loft:open-command', onTrigger);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('loft:open-command', onTrigger);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      setHits([]);
+      setActiveIdx(0);
+      return;
+    }
+    const timer = setTimeout(() => inputRef.current?.focus(), 40);
+    return () => clearTimeout(timer);
+  }, [open]);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!open || trimmed.length < 2) {
+      setHits([]);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch('https://graphql.anilist.co', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ query: ANILIST_QUICK_QUERY, variables: { q: trimmed } })
+        });
+        if (!res.ok || cancelled) return;
+        const j = (await res.json()) as {
+          data?: {
+            anime?: {
+              media?: Array<{
+                id: number;
+                seasonYear?: number | null;
+                averageScore?: number | null;
+                title?: { english?: string | null; romaji?: string | null };
+                coverImage?: { large?: string | null; medium?: string | null };
+              }>;
+            };
+            manga?: {
+              media?: Array<{
+                id: number;
+                startDate?: { year?: number | null } | null;
+                averageScore?: number | null;
+                title?: { english?: string | null; romaji?: string | null };
+                coverImage?: { large?: string | null; medium?: string | null };
+              }>;
+            };
+          };
+        };
+        if (cancelled) return;
+        const next: QuickHit[] = [];
+        for (const a of j.data?.anime?.media || []) {
+          next.push({
+            id: a.id,
+            type: 'ANIME',
+            title: a.title?.english || a.title?.romaji || 'Untitled',
+            cover: a.coverImage?.large || a.coverImage?.medium || '',
+            year: a.seasonYear ?? null,
+            score: a.averageScore ? (a.averageScore / 10).toFixed(1) : null
+          });
+        }
+        for (const m of j.data?.manga?.media || []) {
+          next.push({
+            id: m.id,
+            type: 'MANGA',
+            title: m.title?.english || m.title?.romaji || 'Untitled',
+            cover: m.coverImage?.large || m.coverImage?.medium || '',
+            year: m.startDate?.year ?? null,
+            score: m.averageScore ? (m.averageScore / 10).toFixed(1) : null
+          });
+        }
+        setHits(next);
+        setActiveIdx(0);
+      } catch {
+        if (!cancelled) setHits([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [query, open]);
+
+  if (!open) return null;
+
+  const isSearching = query.trim().length >= 2;
+  const totalCount = isSearching ? hits.length : quickActions.length;
+
+  function goToHref(href: string) {
+    setOpen(false);
+    router.push(href);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'ArrowDown' && totalCount > 0) {
+      e.preventDefault();
+      setActiveIdx((i) => (i + 1) % totalCount);
+    } else if (e.key === 'ArrowUp' && totalCount > 0) {
+      e.preventDefault();
+      setActiveIdx((i) => (i - 1 + totalCount) % totalCount);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (isSearching && hits[activeIdx]) {
+        const h = hits[activeIdx];
+        goToHref(h.type === 'ANIME' ? `/anime/${h.id}` : `/manga/${h.id}`);
+      } else if (!isSearching && quickActions[activeIdx]) {
+        goToHref(quickActions[activeIdx].href);
+      } else if (query.trim()) {
+        goToHref(`/search?q=${encodeURIComponent(query.trim())}`);
+      }
+    }
+  }
+
+  return (
+    <div
+      data-loft-modal="true"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isPt ? 'Busca rápida' : 'Quick search'}
+      onClick={() => setOpen(false)}
+      className="fixed inset-0 z-[120] flex items-start justify-center bg-black/75 px-3 pt-[12vh] backdrop-blur-sm sm:px-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={handleKeyDown}
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-line/25 bg-surface shadow-[0_28px_80px_rgba(0,0,0,0.8)]"
+      >
+        <div className="flex items-center gap-2.5 border-b border-line/15 px-4 py-3">
+          <Search className="h-[18px] w-[18px] shrink-0 text-accent-hi" aria-hidden="true" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              isPt
+                ? 'Buscar anime, mangá, manhwa ou comando...'
+                : isEs
+                  ? 'Buscar anime, manga, manhwa...'
+                  : 'Search anime, manga, manhwa or jump...'
+            }
+            className="w-full bg-transparent text-sm text-text placeholder:text-muted outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted hover:bg-raised hover:text-text"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="max-h-[60vh] overflow-y-auto p-2">
+          {isSearching ? (
+            loading ? (
+              <div className="space-y-2 p-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="skeleton h-14 w-full rounded-xl" />
+                ))}
+              </div>
+            ) : hits.length > 0 ? (
+              <div className="space-y-1">
+                {hits.map((h, idx) => (
+                  <button
+                    key={`${h.type}-${h.id}`}
+                    type="button"
+                    onClick={() => goToHref(h.type === 'ANIME' ? `/anime/${h.id}` : `/manga/${h.id}`)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start transition-colors ${
+                      idx === activeIdx ? 'bg-raised text-text' : 'text-text/90 hover:bg-raised/70'
+                    }`}
+                  >
+                    <div className="h-12 w-8 shrink-0 overflow-hidden rounded-md bg-card">
+                      <CoverImage
+                        src={h.cover}
+                        animeId={h.id}
+                        mediaType={h.type === 'MANGA' ? 'manga' : 'anime'}
+                        alt={h.title}
+                        fallbackTitle={h.title}
+                        loading="eager"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{h.title}</p>
+                      <p className="text-xs tabular-nums text-muted">
+                        {h.type === 'MANGA' ? 'Mangá / Manhwa' : 'Anime'}
+                        {h.year ? ` · ${h.year}` : ''}
+                        {h.score ? ` · ★ ${h.score}` : ''}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-xs text-muted">
+                {isPt ? 'Nenhum título encontrado.' : 'No matching titles.'}
+              </div>
+            )
+          ) : (
+            <div className="space-y-0.5">
+              {quickActions.map(({ label, href, Icon }, idx) => (
+                <button
+                  key={href}
+                  type="button"
+                  onClick={() => goToHref(href)}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                    idx === activeIdx ? 'bg-raised text-accent-hi' : 'text-text hover:bg-raised/70'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
+                  <span className="truncate">{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-line/15 px-4 py-2 text-[11px] text-muted">
+          <span>↑ ↓ {isPt ? 'navegar · Enter abrir' : 'navigate · Enter open'}</span>
+          <span className="font-mono">Ctrl+K / Esc</span>
+        </div>
+      </div>
+    </div>
+  );
+}

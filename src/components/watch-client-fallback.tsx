@@ -137,6 +137,7 @@ export function WatchClientFallback({
         idMal: media.idMal,
         title: titleOf(media, locale),
         cover: coverOf(media),
+        banner: media.bannerImage || null,
         format: media.format,
         genres: media.genres,
         isAdult: media.isAdult

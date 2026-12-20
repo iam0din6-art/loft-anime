@@ -16,8 +16,12 @@ function jsonError(error: string, status: number) {
 }
 
 async function getDatabase(): Promise<LeaderboardD1Database | null> {
-  const { env } = await getCloudflareContext({ async: true });
-  return env.LEADERBOARD_DB ?? null;
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    return env.LEADERBOARD_DB ?? null;
+  } catch {
+    return null;
+  }
 }
 
 async function getPublicBoard(db: LeaderboardD1Database): Promise<LeaderboardRow[]> {

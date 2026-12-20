@@ -146,24 +146,48 @@ async function resolveMangaPosterBundle(
   }
 
   if (searchTitle) {
+    const shortStem = searchTitle.split(/\s*[:–—-]\s*/)[0]?.trim();
+    const queryTitles =
+      shortStem && shortStem.length >= 4 && shortStem !== searchTitle
+        ? [searchTitle, shortStem]
+        : [searchTitle];
+
     const [kitsuResult, mdResult] = await Promise.allSettled([
       isAdult
         ? Promise.resolve(null)
-        : fetchWithTimeout(
-            `https://kitsu.io/api/edge/manga?filter[text]=${encodeURIComponent(searchTitle.slice(0, 72))}&page[limit]=3`,
-            { headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/1.0' } },
+        : (async () => {
+            for (const qt of queryTitles) {
+              const r = await fetchWithTimeout(
+                `https://kitsu.io/api/edge/manga?filter[text]=${encodeURIComponent(qt.slice(0, 72))}&page[limit]=4`,
+                { headers: { Accept: 'application/vnd.api+json', 'User-Agent': 'AnimeLoft/2.9' } },
+                3500
+              );
+              if (!r.ok) continue;
+              const kj = (await r.json()) as { data?: Array<{ attributes?: KitsuAttr }> };
+              if (kj.data?.length) return { kj, qt };
+            }
+            return null;
+          })(),
+      (async () => {
+        for (const qt of queryTitles) {
+          const r = await fetchWithTimeout(
+            `https://api.mangadex.org/manga?title=${encodeURIComponent(qt.slice(0, 80))}&includes[]=cover_art&limit=5`,
+            { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/2.9' } },
             3500
-          ).then((r) => (r.ok ? r.json() : null)),
-      fetchWithTimeout(
-        `https://api.mangadex.org/manga?title=${encodeURIComponent(searchTitle.slice(0, 80))}&includes[]=cover_art&limit=5`,
-        { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/1.0' } },
-        3500
-      ).then((r) => (r.ok ? r.json() : null))
+          );
+          if (!r.ok) continue;
+          const mj = await r.json();
+          if (Array.isArray(mj?.data) && mj.data.length > 0) return mj;
+        }
+        return null;
+      })()
     ]);
 
     if (kitsuResult.status === 'fulfilled' && kitsuResult.value) {
-      const kj = kitsuResult.value as { data?: Array<{ attributes?: KitsuAttr }> };
-      const matchItem = (kj.data || []).find((item) => kitsuTitleMatches(item.attributes, searchTitle!));
+      const { kj, qt } = kitsuResult.value;
+      const matchItem = (kj.data || []).find(
+        (item) => kitsuTitleMatches(item.attributes, searchTitle!) || kitsuTitleMatches(item.attributes, qt)
+      );
       const attr = matchItem?.attributes;
       const kPoster = attr?.posterImage?.original || attr?.posterImage?.large || attr?.posterImage?.medium;
       const kBanner = attr?.coverImage?.original || attr?.coverImage?.large;
@@ -188,16 +212,20 @@ async function resolveMangaPosterBundle(
         const coverRel = exact.relationships?.find((r) => r.type === 'cover_art');
         const fileName = coverRel?.attributes?.fileName;
         if (fileName) {
-          const mdCover = `https://uploads.mangadex.org/covers/${exact.id}/${fileName}.512.jpg`;
-          if (isUsableArtUrl(mdCover)) {
-            pushCandidate(`/api/v1/manga/image?url=${encodeURIComponent(mdCover)}`);
+          const mdCoverFull = `https://uploads.mangadex.org/covers/${exact.id}/${fileName}`;
+          const mdCover512 = `${mdCoverFull}.512.jpg`;
+          if (isUsableArtUrl(mdCoverFull)) {
+            pushCandidate(`/api/v1/manga/image?url=${encodeURIComponent(mdCoverFull)}`);
+          }
+          if (isUsableArtUrl(mdCover512)) {
+            pushCandidate(`/api/v1/manga/image?url=${encodeURIComponent(mdCover512)}`);
           }
         }
       }
     }
   }
 
-  if (!poster && malId && !isAdult) {
+  if ((!poster || candidates.length < 2) && malId && !isAdult) {
     const jikanPoster = await fetchJikanPoster('manga', malId);
     if (jikanPoster) pushCandidate(jikanPoster);
   }
@@ -220,7 +248,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const mediaType = req.nextUrl.searchParams.get('type') === 'manga' ? 'manga' : 'anime';
   const titleHint = (req.nextUrl.searchParams.get('title') || '').trim().slice(0, 120);
   const allowAdult = await serverAdultEnabled();
-  const cacheKey = `poster-v3:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
+  const cacheKey = `poster-v4:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
 
   const cached = posterCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt && (cached.poster || !titleHint)) {

@@ -14,6 +14,13 @@ const nextConfig = {
   }
 };
 
-initOpenNextCloudflareForDev();
+// Guard local workerd initialization: some container/VM CPUs trigger SIGILL inside workerd
+// and crash `next dev` with an unhandled MiniflareCoreError. Cloudflare production builds
+// (`cf:build` / `cf:deploy`) do not use this hook, and local D1 dev can opt in with ENABLE_CF_DEV=1.
+if (process.env.NODE_ENV === 'development' && process.env.ENABLE_CF_DEV === '1') {
+  initOpenNextCloudflareForDev().catch((err) => {
+    console.warn('[cloudflare-dev] Local Workers runtime unavailable:', err?.message || err);
+  });
+}
 
 export default withNextIntl(nextConfig);

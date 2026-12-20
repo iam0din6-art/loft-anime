@@ -6,6 +6,7 @@ import { Footer } from '@/components/footer';
 import { CoverImage } from '@/components/cover-image';
 import { MangaDetailClientFallback } from '@/components/manga-detail-client-fallback';
 import { MangaReader } from '@/components/manga-reader';
+import { ArtworkLightbox } from '@/components/artwork-lightbox';
 import { type MangaMedia, coverOf, getMangaDetailStatus, serverAdultEnabled, titleOf } from '@/lib/anilist';
 import { Link } from '@/i18n/navigation';
 
@@ -186,15 +187,22 @@ export default async function MangaDetailPage({
         {/* Banner + Overview */}
         <div className="relative overflow-hidden border-b border-line/15 bg-surface">
           {backdropArt && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={backdropArt}
-              alt=""
-              referrerPolicy="no-referrer"
-              className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
-                hasBanner ? 'opacity-30' : 'scale-105 opacity-25 blur-sm'
-              }`}
-            />
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              <CoverImage
+                src={backdropArt}
+                fallbackSrc={cover}
+                animeId={manga.id}
+                mediaType="manga"
+                isAdult={manga.isAdult}
+                alt=""
+                fallbackTitle={title}
+                loading="eager"
+                preferHighRes={false}
+                className={`h-full w-full object-cover ${
+                  hasBanner ? 'opacity-35' : 'scale-105 opacity-25 blur-sm'
+                }`}
+              />
+            </div>
           )}
           {manga.coverImage?.color && (
             <div
@@ -221,17 +229,27 @@ export default async function MangaDetailPage({
                 className="w-36 shrink-0 overflow-hidden rounded-2xl border border-line/25 bg-card shadow-2xl sm:w-44"
                 style={manga.coverImage?.color ? { backgroundColor: manga.coverImage.color } : undefined}
               >
-                <CoverImage
-                  src={cover}
-                  fallbackSrc={manga.coverImage?.large}
+                <ArtworkLightbox
+                  poster={cover}
+                  banner={manga.bannerImage}
+                  title={title}
                   animeId={manga.id}
                   mediaType="manga"
                   isAdult={manga.isAdult}
-                  alt={title}
-                  fallbackTitle={title}
-                  loading="eager"
-                  className="aspect-[2/3] w-full object-cover"
-                />
+                  className="block h-full w-full"
+                >
+                  <CoverImage
+                    src={cover}
+                    fallbackSrc={manga.coverImage?.large}
+                    animeId={manga.id}
+                    mediaType="manga"
+                    isAdult={manga.isAdult}
+                    alt={title}
+                    fallbackTitle={title}
+                    loading="eager"
+                    className="aspect-[2/3] w-full object-cover"
+                  />
+                </ArtworkLightbox>
               </div>
 
               <div className="min-w-0 flex-1 space-y-3">

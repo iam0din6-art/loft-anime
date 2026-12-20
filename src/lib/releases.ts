@@ -1,6 +1,6 @@
 export function getReleasesConfig() {
   const githubBase = (
-    process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime'
+    process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/AnimeLoft-Release'
   )
     .trim()
     .replace(/\/+$/, '');

@@ -20,8 +20,10 @@ function isAllowedCoverHost(host: string): boolean {
     lower.endsWith('.kitsu.app') ||
     lower === 'uploads.mangadex.org' ||
     lower.endsWith('.mangadex.org') ||
+    lower.endsWith('.mangadex.network') ||
     lower === 'cdn.myanimelist.net' ||
     lower.endsWith('.myanimelist.net') ||
+    lower === 'img1.ak.crunchyroll.com' ||
     lower === 'artworks.thetvdb.com' ||
     lower === 'image.tmdb.org' ||
     lower === 'images.fanart.tv' ||

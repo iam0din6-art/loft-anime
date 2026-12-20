@@ -12,6 +12,8 @@ const config = [
   },
   {
     ignores: [
+      '.next/**',
+      'node_modules/**',
       '.open-next/**',
       '.wrangler/**',
       'android/**',
@@ -19,6 +21,8 @@ const config = [
       'dist-apk/**',
       'dist-desktop/**',
       '.desktop-shell/**',
+      'releases-repo/**',
+      'public/**',
       'twa-manifest.resolved.json'
     ]
   }

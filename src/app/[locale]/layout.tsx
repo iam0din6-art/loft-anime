@@ -16,6 +16,7 @@ import { OfflineIndicator } from '@/components/offline-indicator';
 import { AmbientBackdrop } from '@/components/ambient-backdrop';
 import { GuardianSentinel, LoftGuardianModal, MaintenanceBanner } from '@/components/loft-guardian';
 import { HolidayBanner } from '@/components/holiday-banner';
+import { CommandPalette } from '@/components/command-palette';
 import '../globals.css';
 
 export const metadata: Metadata = {
@@ -96,6 +97,7 @@ export default async function LocaleLayout({
             <HolidayBanner />
             {children}
             <KeyboardNavigation />
+            <CommandPalette />
             <DiscordPresenceTracker />
             <MobileNav />
             <OfflineIndicator />
