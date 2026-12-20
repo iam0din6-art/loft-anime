@@ -60,17 +60,35 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const upstream = await fetchWithTimeout(
+    const lowerHost = parsed.hostname.toLowerCase();
+    const isMd = lowerHost === 'uploads.mangadex.org' || lowerHost.endsWith('.mangadex.org') || lowerHost.endsWith('.mangadex.network');
+    let upstream = await fetchWithTimeout(
       parsed.toString(),
       {
         method: 'GET',
         redirect: 'follow',
         headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; AnimeLoft/2.0)'
+          Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+          'User-Agent': isMd ? 'AnimeLoft/2.0' : 'Mozilla/5.0 (compatible; AnimeLoft/2.0)'
         }
       },
       10000
     );
+
+    if (upstream.status === 403 && !isMd) {
+      upstream = await fetchWithTimeout(
+        parsed.toString(),
+        {
+          method: 'GET',
+          redirect: 'follow',
+          headers: {
+            Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+            'User-Agent': 'AnimeLoft/2.0'
+          }
+        },
+        10000
+      );
+    }
 
     if (!upstream.ok) {
       return NextResponse.json({ error: `Upstream ${upstream.status}` }, { status: 502 });

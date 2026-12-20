@@ -95,7 +95,7 @@ interface KitsuResource {
     startDate?: string | null;
     ageRating?: string | null;
     nsfw?: boolean;
-    posterImage?: { original?: string; large?: string; medium?: string };
+    posterImage?: { original?: string; large?: string; medium?: string; small?: string };
     coverImage?: { original?: string; large?: string; small?: string };
     youtubeVideoId?: string | null;
     externalSite?: string;
@@ -164,7 +164,7 @@ function kitsuToMedia(
   const { anilistId, malId } = extractIdsFromKitsu(res, 'anime', mappingMap);
   if (!anilistId) return null;
 
-  const poster = cleanStr(attr.posterImage?.large || attr.posterImage?.original || attr.posterImage?.medium);
+  const poster = cleanStr(attr.posterImage?.large || attr.posterImage?.original || attr.posterImage?.medium || attr.posterImage?.small);
   const banner = cleanStr(attr.coverImage?.original || attr.coverImage?.large) || null;
   const scoreRaw = attr.averageRating ? Number(attr.averageRating) : NaN;
   const year = attr.startDate ? toIntOrNull(attr.startDate.slice(0, 4)) : null;
@@ -205,7 +205,7 @@ function kitsuToMangaMedia(
   const { anilistId, malId } = extractIdsFromKitsu(res, 'manga', mappingMap);
   if (!anilistId) return null;
 
-  const poster = cleanStr(attr.posterImage?.large || attr.posterImage?.original || attr.posterImage?.medium);
+  const poster = cleanStr(attr.posterImage?.large || attr.posterImage?.original || attr.posterImage?.medium || attr.posterImage?.small);
   const banner = cleanStr(attr.coverImage?.original || attr.coverImage?.large) || null;
   const scoreRaw = attr.averageRating ? Number(attr.averageRating) : NaN;
   const year = attr.startDate ? toIntOrNull(attr.startDate.slice(0, 4)) : null;
@@ -911,7 +911,7 @@ export async function fallbackAnimeDetail(
       () => null
     ),
     fetchWithTimeout(
-      `${KITSU_API}/mappings?filter[externalSite]=anilist/anime&filter[externalId]=${anilistId}&include=item,item.categories`,
+      `${KITSU_API}/mappings?filter[externalSite]=anilist/anime&filter[externalId]=${anilistId}&include=item`,
       { headers: { Accept: 'application/vnd.api+json' } },
       4500
     ).catch(() => null)
@@ -925,16 +925,94 @@ export async function fallbackAnimeDetail(
     episodes?: Record<string, { episodeNumber?: number; title?: Record<string, string>; image?: string }>;
   };
 
+  type JikanAnime = {
+    data?: {
+      title?: string;
+      title_english?: string | null;
+      title_japanese?: string | null;
+      synopsis?: string | null;
+      type?: string | null;
+      status?: string | null;
+      episodes?: number | null;
+      score?: number | null;
+      year?: number | null;
+      aired?: { prop?: { from?: { year?: number | null } } };
+      duration?: string | null;
+      season?: string | null;
+      rating?: string | null;
+      images?: { jpg?: { large_image_url?: string; image_url?: string }; webp?: { large_image_url?: string } };
+      trailer?: { youtube_id?: string | null };
+      genres?: Array<{ name?: string }>;
+      studios?: Array<{ mal_id?: number; name?: string }>;
+    };
+  };
+
   const zipJson = zipRes?.ok ? ((await zipRes.json()) as ZipData) : null;
   const kitsuJson = kitsuMapRes?.ok ? ((await kitsuMapRes.json()) as KitsuListResponse) : null;
   const kitsuItem = (kitsuJson?.included || []).find((x) => x.type === 'anime');
   const kAttr = kitsuItem?.attributes;
-  const cats = (kitsuJson?.included || [])
-    .filter((x) => x.type === 'categories' && x.attributes?.title)
-    .map((x) => x.attributes!.title!);
+  const kitsuId = kitsuItem?.id;
 
-  let isAdult = Boolean(kAttr?.nsfw || kAttr?.ageRating === 'R18');
-  if (!isAdult && isServer() && !kAttr && titleHint) {
+  let cats: string[] = [];
+  let studioNodes: Array<{ id?: number; name: string }> = [];
+
+  if (kitsuId) {
+    const [catRes, prodRes] = await Promise.all([
+      fetchWithTimeout(
+        `${KITSU_API}/anime/${kitsuId}/categories?page[limit]=8`,
+        { headers: { Accept: 'application/vnd.api+json' } },
+        3500
+      ).catch(() => null),
+      fetchWithTimeout(
+        `${KITSU_API}/anime/${kitsuId}/anime-productions?include=producer&page[limit]=6`,
+        { headers: { Accept: 'application/vnd.api+json' } },
+        3500
+      ).catch(() => null)
+    ]);
+    if (catRes?.ok) {
+      const catJson = (await catRes.json()) as { data?: Array<{ attributes?: { title?: string } }> };
+      cats = (catJson.data || []).map((c) => cleanStr(c.attributes?.title)).filter(Boolean);
+    }
+    if (prodRes?.ok) {
+      const prodJson = (await prodRes.json()) as {
+        data?: Array<{ attributes?: { role?: string }; relationships?: { producer?: { data?: { id?: string } } } }>;
+        included?: Array<{ id?: string; type?: string; attributes?: { name?: string } }>;
+      };
+      const producersById = new Map<string, string>();
+      for (const inc of prodJson.included || []) {
+        if (inc.type === 'producers' && inc.id && inc.attributes?.name) {
+          producersById.set(inc.id, inc.attributes.name);
+        }
+      }
+      for (const p of prodJson.data || []) {
+        if (p.attributes?.role === 'studio') {
+          const pid = p.relationships?.producer?.data?.id;
+          const pname = pid ? producersById.get(pid) : undefined;
+          if (pname && !studioNodes.some((s) => s.name === pname)) {
+            studioNodes.push({ name: pname });
+          }
+        }
+      }
+    }
+  }
+
+  let malId = zipJson?.mappings?.mal_id ?? null;
+  let jikanData: JikanAnime['data'] | undefined;
+  const needJikan = !kAttr || !cleanStr(kAttr.synopsis || kAttr.description) || cats.length === 0 || studioNodes.length === 0;
+  if (needJikan && malId) {
+    const jRes = await fetchWithTimeout(
+      `https://api.jikan.moe/v4/anime/${malId}`,
+      { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/2.0' } },
+      4000
+    ).catch(() => null);
+    if (jRes?.ok) {
+      const jJson = (await jRes.json()) as JikanAnime;
+      jikanData = jJson.data;
+    }
+  }
+
+  let isAdult = Boolean(kAttr?.nsfw || kAttr?.ageRating === 'R18' || (jikanData?.rating || '').toLowerCase().includes('rx'));
+  if (!isAdult && isServer() && !kAttr && !jikanData && titleHint) {
     const aaList = await queryAllAnimeShows({ allowAdult: true, allowUnknown: false, query: titleHint }, 10, 1, 'sub');
     const hit = aaList.find((x) => x.id === anilistId);
     if (hit) {
@@ -951,22 +1029,70 @@ export async function fallbackAnimeDetail(
   }
 
   if (isAdult && !allowAdult) return null;
-  if (!kAttr && !zipJson?.titles) return null;
+  if (!kAttr && !jikanData && !zipJson?.titles) return null;
 
   const imgs = Array.isArray(zipJson?.images) ? zipJson!.images : [];
+  const jikanPoster = cleanStr(
+    jikanData?.images?.jpg?.large_image_url ||
+      jikanData?.images?.webp?.large_image_url ||
+      jikanData?.images?.jpg?.image_url
+  );
   const poster =
-    cleanStr(kAttr?.posterImage?.large || kAttr?.posterImage?.original || kAttr?.posterImage?.medium) ||
-    cleanStr(imgs.find((i) => i.coverType === 'Poster')?.url);
+    cleanStr(kAttr?.posterImage?.large || kAttr?.posterImage?.original || kAttr?.posterImage?.medium || kAttr?.posterImage?.small) ||
+    cleanStr(imgs.find((i) => i.coverType === 'Poster')?.url) ||
+    jikanPoster;
   const banner =
     cleanStr(kAttr?.coverImage?.original || kAttr?.coverImage?.large) ||
     cleanStr(imgs.find((i) => i.coverType === 'Fanart' || i.coverType === 'Banner')?.url) ||
     null;
 
-  const romaji = cleanStr(kAttr?.titles?.en_jp || zipJson?.titles?.['x-jat'] || kAttr?.canonicalTitle || zipJson?.titles?.en || titleHint || 'Untitled');
-  const english = cleanStr(kAttr?.titles?.en || zipJson?.titles?.en || kAttr?.canonicalTitle) || null;
-  const nativeTitle = cleanStr(kAttr?.titles?.ja_jp || zipJson?.titles?.ja) || null;
-  const scoreRaw = kAttr?.averageRating ? Number(kAttr.averageRating) : NaN;
-  const year = kAttr?.startDate ? toIntOrNull(kAttr.startDate.slice(0, 4)) : null;
+  const zipXjat = cleanStr(zipJson?.titles?.['x-jat']);
+  const isShortSlug = Boolean(
+    zipXjat && !zipXjat.includes(' ') && zipXjat === zipXjat.toLowerCase() && zipXjat.length <= 16
+  );
+  const romaji = cleanStr(
+    kAttr?.titles?.en_jp ||
+      jikanData?.title ||
+      kAttr?.canonicalTitle ||
+      (!isShortSlug ? zipXjat : '') ||
+      zipJson?.titles?.en ||
+      titleHint ||
+      zipXjat ||
+      'Untitled'
+  );
+  const english =
+    cleanStr(kAttr?.titles?.en || jikanData?.title_english || zipJson?.titles?.en || kAttr?.canonicalTitle) || null;
+  const nativeTitle = cleanStr(kAttr?.titles?.ja_jp || jikanData?.title_japanese || zipJson?.titles?.ja) || null;
+  const scoreRaw = kAttr?.averageRating
+    ? Number(kAttr.averageRating)
+    : typeof jikanData?.score === 'number'
+      ? jikanData.score * 10
+      : NaN;
+  const year = kAttr?.startDate
+    ? toIntOrNull(kAttr.startDate.slice(0, 4))
+    : jikanData?.year ?? jikanData?.aired?.prop?.from?.year ?? null;
+
+  const jikanGenres = (jikanData?.genres || []).map((g) => cleanStr(g.name)).filter(Boolean);
+  const mergedGenres = cats.length > 0 ? cats : jikanGenres;
+  const finalGenres =
+    isAdult && !mergedGenres.includes('Hentai') ? [...mergedGenres.slice(0, 5), 'Hentai'] : mergedGenres.slice(0, 6);
+
+  if (studioNodes.length === 0 && jikanData?.studios?.length) {
+    studioNodes = jikanData.studios
+      .map((s) => ({ id: s.mal_id, name: cleanStr(s.name) }))
+      .filter((s) => Boolean(s.name));
+  }
+
+  const jikanDurMatch = (jikanData?.duration || '').match(/(\d+)\s*min/i);
+  const duration = toIntOrNull(kAttr?.episodeLength) ?? (jikanDurMatch ? Number(jikanDurMatch[1]) : null);
+  const jikanStatusRaw = (jikanData?.status || '').toLowerCase();
+  const mappedJikanStatus = jikanStatusRaw.includes('currently')
+    ? 'RELEASING'
+    : jikanStatusRaw.includes('finished')
+      ? 'FINISHED'
+      : jikanStatusRaw.includes('not yet')
+        ? 'NOT_YET_RELEASED'
+        : null;
 
   const streamingEpisodes: StreamingEpisodeInfo[] = [];
   if (zipJson?.episodes) {
@@ -983,24 +1109,34 @@ export async function fallbackAnimeDetail(
     }
   }
 
+  const seasonRaw = (jikanData?.season || '').toUpperCase();
+  const season =
+    seasonRaw === 'WINTER' || seasonRaw === 'SPRING' || seasonRaw === 'SUMMER' || seasonRaw === 'FALL'
+      ? seasonRaw
+      : null;
+
   return {
     id: anilistId,
-    idMal: zipJson?.mappings?.mal_id ?? null,
+    idMal: malId,
     title: { romaji, english, native: nativeTitle },
     coverImage: { extraLarge: poster, large: poster, color: null },
     bannerImage: banner,
-    format: mapKitsuFormat(kAttr?.subtype || zipJson?.mappings?.type, 'anime'),
-    status: mapKitsuStatus(kAttr?.status),
-    episodes: toIntOrNull(kAttr?.episodeCount ?? zipJson?.episodeCount),
+    format: mapKitsuFormat(kAttr?.subtype || jikanData?.type || zipJson?.mappings?.type, 'anime'),
+    status: mapKitsuStatus(kAttr?.status) || mappedJikanStatus,
+    episodes: toIntOrNull(kAttr?.episodeCount ?? jikanData?.episodes ?? zipJson?.episodeCount),
     averageScore: Number.isFinite(scoreRaw) && scoreRaw > 0 ? Math.round(scoreRaw) : null,
     seasonYear: year,
-    genres: isAdult && !cats.includes('Hentai') ? [...cats.slice(0, 5), 'Hentai'] : cats.slice(0, 6),
+    genres: finalGenres,
     isAdult,
-    description: stripTags(kAttr?.synopsis || kAttr?.description) || null,
-    duration: toIntOrNull(kAttr?.episodeLength),
-    season: null,
-    studios: null,
-    trailer: kAttr?.youtubeVideoId ? { id: kAttr.youtubeVideoId, site: 'youtube' } : null,
+    description: stripTags(kAttr?.synopsis || kAttr?.description || jikanData?.synopsis) || null,
+    duration,
+    season,
+    studios: studioNodes.length > 0 ? { nodes: studioNodes } : null,
+    trailer: kAttr?.youtubeVideoId
+      ? { id: kAttr.youtubeVideoId, site: 'youtube' }
+      : jikanData?.trailer?.youtube_id
+        ? { id: jikanData.trailer.youtube_id, site: 'youtube' }
+        : null,
     streamingEpisodes: streamingEpisodes.length > 0 ? streamingEpisodes : undefined
   };
 }
@@ -1013,22 +1149,53 @@ export async function fallbackMangaDetail(
   if (!Number.isInteger(anilistId) || anilistId <= 0) return null;
 
   const kitsuRes = await fetchWithTimeout(
-    `${KITSU_API}/mappings?filter[externalSite]=anilist/manga&filter[externalId]=${anilistId}&include=item,item.categories`,
+    `${KITSU_API}/mappings?filter[externalSite]=anilist/manga&filter[externalId]=${anilistId}&include=item`,
     { headers: { Accept: 'application/vnd.api+json' } },
     5000
   ).catch(() => null);
 
   const kitsuJson = kitsuRes?.ok ? ((await kitsuRes.json()) as KitsuListResponse) : null;
-  const kitsuItem = (kitsuJson?.included || []).find((x) => x.type === 'manga');
+  let kitsuItem = (kitsuJson?.included || []).find((x) => x.type === 'manga');
+
+  if (!kitsuItem && titleHint?.trim()) {
+    const searchRes = await fetchWithTimeout(
+      `${KITSU_API}/manga?filter[text]=${encodeURIComponent(titleHint.trim().slice(0, 72))}&page[limit]=5`,
+      { headers: { Accept: 'application/vnd.api+json' } },
+      4500
+    ).catch(() => null);
+    if (searchRes?.ok) {
+      const sj = (await searchRes.json()) as { data?: KitsuResource[] };
+      const target = titleHint.trim().toLowerCase();
+      kitsuItem = (sj.data || []).find((item) => {
+        const titles = [item.attributes?.canonicalTitle, ...Object.values(item.attributes?.titles || {})]
+          .map((t) => cleanStr(t).toLowerCase())
+          .filter(Boolean);
+        return titles.some((t) => t === target || t.includes(target) || target.includes(t));
+      });
+    }
+  }
+
   const kAttr = kitsuItem?.attributes;
-  const cats = (kitsuJson?.included || [])
-    .filter((x) => x.type === 'categories' && x.attributes?.title)
-    .map((x) => x.attributes!.title!);
+  let cats: string[] = [];
+
+  if (kitsuItem?.id && kAttr) {
+    const catRes = await fetchWithTimeout(
+      `${KITSU_API}/manga/${kitsuItem.id}/categories?page[limit]=8`,
+      { headers: { Accept: 'application/vnd.api+json' } },
+      3500
+    ).catch(() => null);
+    if (catRes?.ok) {
+      const catJson = (await catRes.json()) as { data?: Array<{ attributes?: { title?: string } }> };
+      cats = (catJson.data || []).map((c) => cleanStr(c.attributes?.title)).filter(Boolean);
+    }
+  }
 
   if (kAttr) {
     const isAdult = Boolean(kAttr.nsfw || kAttr.ageRating === 'R18');
     if (isAdult && !allowAdult) return null;
-    const poster = cleanStr(kAttr.posterImage?.large || kAttr.posterImage?.original || kAttr.posterImage?.medium);
+    const poster = cleanStr(
+      kAttr.posterImage?.large || kAttr.posterImage?.original || kAttr.posterImage?.medium || kAttr.posterImage?.small
+    );
     const banner = cleanStr(kAttr.coverImage?.original || kAttr.coverImage?.large) || null;
     const scoreRaw = kAttr.averageRating ? Number(kAttr.averageRating) : NaN;
     const year = kAttr.startDate ? toIntOrNull(kAttr.startDate.slice(0, 4)) : null;
@@ -1061,8 +1228,8 @@ export async function fallbackMangaDetail(
   // Server-side MangaDex title-hint fallback when Kitsu lacks an AniList manga mapping
   if (isServer() && titleHint?.trim()) {
     const md = await queryMangaDexCatalog({ search: titleHint.trim(), page: 1 }, allowAdult);
-    const exact = md.media.find((m) => m.id === anilistId);
-    if (exact) return exact;
+    const exact = md.media.find((m) => m.id === anilistId) || md.media[0];
+    if (exact) return { ...exact, id: anilistId };
   }
 
   // Last-resort synthetic MangaDetail when titleHint is explicitly known by caller (e.g. reader modal)

@@ -1278,6 +1278,8 @@ export function Player({
     setDubFallbackNotice(false);
     setSubNoticeDismissed(false);
     setAudioAvailability(null);
+    setEmbeddedAudioTracks([]);
+    setActiveEmbeddedAudioId(-1);
     const animePref = readAnimePref(anime.id);
     const savedAudio = animePref.audio || localStorage.getItem('loft_audio');
     if (savedAudio === 'dub') {
@@ -2188,6 +2190,8 @@ export function Player({
                 preferredLang={preferredSubLang}
                 autoSyncSubs={autoSyncSubs}
                 autoSyncDub={autoSyncDub}
+                forcedAudioLang={forcedAudioLang}
+                isCleanRawStream={isCleanRawStream}
                 autoNext={autoNext}
                 hasPrevEp={hasPrevEp}
                 hasNextEp={hasNextEp}
@@ -2707,7 +2711,9 @@ export function Player({
                             label:
                               playableDubCodes.length > 0
                                 ? `${t('hlsLocaleDub')} (${playableDubCodes.join(' · ')})`
-                                : t('hlsLocaleDub')
+                                : hasAnyDub && dubInitials.length > 0
+                                  ? `${t('hlsLocaleDub')} (${dubInitials.slice(0, 4).join(' · ')})`
+                                  : t('hlsLocaleDub')
                           },
                           { id: 3 as const, label: t('hlsRaw1') },
                           { id: 4 as const, label: t('hlsRaw2') }

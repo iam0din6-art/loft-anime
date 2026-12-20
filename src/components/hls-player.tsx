@@ -638,6 +638,7 @@ export function HlsVideoPlayer({
   autoSyncDubRef.current = autoSyncDub;
   const forcedAudioLangRef = useRef(forcedAudioLang);
   forcedAudioLangRef.current = forcedAudioLang;
+  const userPickedAudioRef = useRef(false);
   const appliedInitialSeekRef = useRef(false);
   const pendingQualitySeekRef = useRef(0);
   const nativeRetryCountRef = useRef(0);
@@ -693,14 +694,16 @@ export function HlsVideoPlayer({
           (m) =>
             LANG_MATCH_MAP.ja.test(m.lang) ||
             LANG_MATCH_MAP.ja.test(m.name) ||
-            /\b(orig|original|jp)\b/i.test(m.name)
+            /\b(orig|original|jp|jpn|japanese)\b/i.test(`${m.lang} ${m.name}`)
         );
         if (jaHit) return jaHit.id;
         const nonDub = mapped.find(
           (m) =>
-            !/^(pt|en|es|it|fr|de|ru|hi|bn|ar|ko|zh)\b/i.test(m.lang) &&
-            !/portugu|english|espa[nñ]ol|spanish|italiano|italian|fran[cç]ais|french|german|deutsch|\bdub/i.test(
-              m.name
+            !/^(pt|por|pob|en|eng|es|spa|it|ita|fr|fre|fra|de|ger|deu|ru|rus|hi|hin|bn|ben|ar|ara|ko|kor|zh|zho|chi|zht)\b/i.test(
+              m.lang
+            ) &&
+            !/portugu|brazil|brasil|english|espa[nñ]ol|spanish|latino|italiano|italian|fran[cç]ais|french|german|deutsch|russian|hindi|bengali|arabic|korean|chinese|mandarin|\bdub/i.test(
+              `${m.lang} ${m.name}`
             )
         );
         return nonDub ? nonDub.id : mapped[0].id;
@@ -738,8 +741,9 @@ export function HlsVideoPlayer({
     []
   );
 
-  // Immediately re-sync embedded audio track if user switches HLS preset between JA and EN Dub on same multi-audio manifest
+  // Immediately re-sync embedded audio track if user switches HLS preset between JA and Dub on same multi-audio manifest
   useEffect(() => {
+    userPickedAudioRef.current = false;
     const hls = hlsRef.current;
     if (!hls || !audioTracks.length) return;
     const nextAudioId = pickTargetAudioTrackId(audioTracks, hls.audioTrack);
@@ -747,7 +751,7 @@ export function HlsVideoPlayer({
       hls.audioTrack = nextAudioId;
       setActiveAudioTrack(nextAudioId);
     }
-  }, [forcedAudioLang, audioTracks, pickTargetAudioTrackId]);
+  }, [forcedAudioLang, src, audioTracks, pickTargetAudioTrackId]);
 
   // Restore saved volume, mute state, subtitle position, size, extended styles, audio enhancer & video filter on mount
   useEffect(() => {
@@ -1140,7 +1144,24 @@ export function HlsVideoPlayer({
 
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncHlsAudioTracks);
       hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_evt, data) => {
-        if (typeof data.id === 'number') setActiveAudioTrack(data.id);
+        if (typeof data.id !== 'number') return;
+        const rawAudio = hls.audioTracks || [];
+        const mode = (forcedAudioLangRef.current || 'auto').toLowerCase();
+        if (!userPickedAudioRef.current && mode !== 'auto' && rawAudio.length > 1) {
+          const mapped: AudioStreamTrack[] = rawAudio.map((tr, idx) => {
+            const rawLang = (tr.lang || '').toLowerCase();
+            const rawName = (tr.name || '').trim();
+            const pretty = rawName.length > 3 ? rawName : formatSubtitleDisplayLabel(rawName || rawLang || `Audio ${idx + 1}`, rawLang);
+            return { id: typeof tr.id === 'number' ? tr.id : idx, name: pretty, lang: rawLang };
+          });
+          const expectedId = pickTargetAudioTrackId(mapped, data.id);
+          if (expectedId >= 0 && expectedId !== data.id) {
+            hls.audioTrack = expectedId;
+            setActiveAudioTrack(expectedId);
+            return;
+          }
+        }
+        setActiveAudioTrack(data.id);
       });
 
       hls.on(Hls.Events.LEVEL_SWITCHED, (_evt, data) => {
@@ -1150,6 +1171,9 @@ export function HlsVideoPlayer({
       });
 
       hls.on(Hls.Events.MANIFEST_PARSED, (_evt, data) => {
+        if (hls.audioTracks?.length) {
+          syncHlsAudioTracks();
+        }
         const rawLevels = (data.levels || []).map((lv, index) => ({
           index,
           width: lv.width || 0,
@@ -1606,13 +1630,20 @@ export function HlsVideoPlayer({
       const detail = (e as CustomEvent<{ trackId?: number; lang?: string }>).detail;
       if (!detail || !hlsRef.current || !audioTracks.length) return;
       if (typeof detail.trackId === 'number' && detail.trackId >= 0) {
+        userPickedAudioRef.current = true;
         hlsRef.current.audioTrack = detail.trackId;
         setActiveAudioTrack(detail.trackId);
         return;
       }
       if (detail.lang) {
-        const rx = getLangRegex(detail.lang);
-        const hit = audioTracks.find((tr) => rx.test(tr.lang) || rx.test(tr.name));
+        userPickedAudioRef.current = false;
+        const lang = detail.lang.toLowerCase();
+        const rx = getLangRegex(lang);
+        const hit =
+          audioTracks.find((tr) => rx.test(tr.lang) || rx.test(tr.name)) ||
+          (lang === 'ja'
+            ? audioTracks.find((tr) => /\b(orig|original|jp|jpn)\b/i.test(`${tr.lang} ${tr.name}`))
+            : undefined);
         if (hit) {
           hlsRef.current.audioTrack = hit.id;
           setActiveAudioTrack(hit.id);
@@ -2068,6 +2099,7 @@ export function HlsVideoPlayer({
   }
 
   function changeAudioTrack(trackId: number) {
+    userPickedAudioRef.current = true;
     setActiveAudioTrack(trackId);
     if (hlsRef.current) {
       hlsRef.current.audioTrack = trackId;

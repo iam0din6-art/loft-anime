@@ -184,7 +184,19 @@ export function AnimeDetailClientFallback({
 
   const m = media;
   const title = titleOf(m, locale);
-  const altTitle = m.title.romaji !== title ? m.title.romaji : m.title.native;
+  const romajiSlug =
+    Boolean(m.title.romaji) &&
+    !m.title.romaji.includes(' ') &&
+    m.title.romaji === m.title.romaji.toLowerCase() &&
+    m.title.romaji.length <= 16;
+  const altTitle =
+    m.title.romaji && m.title.romaji !== title && !romajiSlug
+      ? m.title.romaji
+      : m.title.native && m.title.native !== title
+        ? m.title.native
+        : m.title.romaji !== title
+          ? m.title.romaji
+          : null;
   const desc = stripHtml(m.description);
   const studioNode = m.studios?.nodes?.[0];
   const studio = studioNode?.name;

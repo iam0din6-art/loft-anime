@@ -16,34 +16,78 @@ export function normalizeDubLanguage(value: string): string {
 }
 
 export function normalizeAudioLanguage(value: string): string {
-  const code = value.trim().toLowerCase().replace('_', '-').split('-')[0];
+  const raw = value.trim().toLowerCase().replace('_', '-');
+  if (!raw) return '';
+  const code = raw.split('-')[0];
   const aliases: Record<string, string> = {
     ara: 'ar',
+    arabic: 'ar',
     ben: 'bn',
+    bengali: 'bn',
+    bangla: 'bn',
+    brasil: 'pt',
+    brazil: 'pt',
+    brazilian: 'pt',
+    chi: 'zh',
+    chinese: 'zh',
     deu: 'de',
+    deutsch: 'de',
     eng: 'en',
+    english: 'en',
+    espanol: 'es',
+    español: 'es',
     fas: 'fa',
     fin: 'fi',
     fra: 'fr',
+    francais: 'fr',
+    français: 'fr',
     fre: 'fr',
+    french: 'fr',
     ger: 'de',
+    german: 'de',
     hin: 'hi',
+    hindi: 'hi',
     hun: 'hu',
     ita: 'it',
+    italian: 'it',
+    italiano: 'it',
+    japanese: 'ja',
     jpn: 'ja',
     kor: 'ko',
+    korean: 'ko',
+    latino: 'es',
+    mandarin: 'zh',
+    pob: 'pt',
     pol: 'pl',
     por: 'pt',
+    portugues: 'pt',
+    português: 'pt',
+    portuguese: 'pt',
     ron: 'ro',
     rus: 'ru',
+    russian: 'ru',
     spa: 'es',
+    spanish: 'es',
     ukr: 'uk',
     vie: 'vi',
     zho: 'zh',
-    chi: 'zh'
+    zht: 'zh'
   };
   const alias = aliases[code];
   if (typeof alias === 'string') return alias;
+  if (/portugu|brasil|brazil|\bpt[-_]?br\b|\bpob\b/.test(raw)) return 'pt';
+  if (/english/.test(raw)) return 'en';
+  if (/espa[nñ]ol|spanish|latino/.test(raw)) return 'es';
+  if (/italiano|italian/.test(raw)) return 'it';
+  if (/fran[cç]ais|french/.test(raw)) return 'fr';
+  if (/deutsch|german/.test(raw)) return 'de';
+  if (/japanese|nihongo|日本語/.test(raw)) return 'ja';
+  if (/korean|한국어/.test(raw)) return 'ko';
+  if (/chinese|mandarin|中文/.test(raw)) return 'zh';
+  if (/hindi|हिन्दी/.test(raw)) return 'hi';
+  if (/bengali|bangla|বাংলা/.test(raw)) return 'bn';
+  if (/arabic|العربية/.test(raw)) return 'ar';
+  if (/russian|русский/.test(raw)) return 'ru';
   return /^[a-z]{2,3}$/.test(code) ? code : '';
 }
 

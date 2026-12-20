@@ -150,7 +150,8 @@ export function CoverImage({
       }
 
       const isSmallSource = src.includes('/cover/medium/') || src.includes('/cover/small/');
-      const minWidth = isSmallSource ? 420 : 540;
+      const minWidth = isSmallSource ? 280 : 380;
+      const minHeight = isSmallSource ? 380 : 500;
 
       for (const candidate of pool.slice(0, 3)) {
         if (cancelled) return;
@@ -158,8 +159,8 @@ export function CoverImage({
           const pre = new window.Image();
           pre.referrerPolicy = 'no-referrer';
           pre.onload = () => {
-            const isPortrait = pre.naturalHeight >= pre.naturalWidth * 1.08;
-            const isCrisp = pre.naturalWidth >= minWidth && pre.naturalHeight >= 640;
+            const isPortrait = pre.naturalHeight >= pre.naturalWidth * 1.02;
+            const isCrisp = pre.naturalWidth >= minWidth && pre.naturalHeight >= minHeight;
             resolve(isPortrait && isCrisp);
           };
           pre.onerror = () => resolve(false);

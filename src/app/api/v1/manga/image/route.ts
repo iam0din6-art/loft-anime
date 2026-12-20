@@ -130,18 +130,34 @@ export async function GET(req: NextRequest) {
                   : 'https://weebcentral.com/';
 
   try {
-    const upstream = await fetchWithTimeout(
+    const isMd = isMangaDexHost(hostLower);
+    const buildHeaders = (cleanUa: boolean): Record<string, string> => ({
+      Referer: referer,
+      Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+      'User-Agent': cleanUa ? 'AnimeLoft/2.0' : 'Mozilla/5.0 (compatible; AnimeLoft/2.0)'
+    });
+
+    let upstream = await fetchWithTimeout(
       parsed.toString(),
       {
         method: 'GET',
         redirect: 'follow',
-        headers: {
-          Referer: referer,
-          'User-Agent': 'Mozilla/5.0 (compatible; AnimeLoft/2.0)'
-        }
+        headers: buildHeaders(isMd)
       },
       12000
     );
+
+    if (upstream.status === 403 && !isMd) {
+      upstream = await fetchWithTimeout(
+        parsed.toString(),
+        {
+          method: 'GET',
+          redirect: 'follow',
+          headers: buildHeaders(true)
+        },
+        12000
+      );
+    }
 
     if (!upstream.ok) {
       return NextResponse.json({ error: `Upstream ${upstream.status}` }, { status: 502 });
