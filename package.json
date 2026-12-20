@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "check:i18n": "node scripts/verify-i18n.mjs",
     "test:audio-languages": "node --experimental-strip-types --test scripts/dubs.test.mjs",
+    "test:watch-url": "node --experimental-strip-types --test scripts/watch-url.test.mjs",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",

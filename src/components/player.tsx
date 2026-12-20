@@ -57,6 +57,7 @@ import {
 } from '@/lib/offline-episodes';
 import { resolveClientFallbackStream } from '@/lib/client-hls';
 import { getAudioLanguageCodes, normalizeAudioLanguage, sourceHasAudioLanguage } from '@/lib/dubs';
+import { watchUrlForEpisode } from '@/lib/watch-url';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
 import {
   type AudioBoostLevel,
@@ -252,6 +253,15 @@ export function Player({
 
   const router = useRouter();
   const [ep, setEp] = useState(Math.min(Math.max(1, initialEp), maxEp));
+
+  useEffect(() => {
+    const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const nextHref = watchUrlForEpisode(window.location.href, ep);
+    if (nextHref !== currentHref) {
+      window.history.replaceState(window.history.state, '', nextHref);
+    }
+  }, [ep]);
+
   const [audio, setAudio] = useState<'sub' | 'dub'>('sub');
   // Default to HLS-first Theater mode with instant silent fallback to healthy embed mirrors
   const [engine, setEngine] = useState<'embed' | 'hls'>('hls');

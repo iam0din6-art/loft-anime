@@ -2461,7 +2461,7 @@ export function HlsVideoPlayer({
             nearEndFiredRef.current = true;
             onNearEndRef.current?.();
           }
-          if (Math.abs(v.currentTime - lastSavedProgressTimeRef.current) >= 3) {
+          if (Math.abs(v.currentTime - lastSavedProgressTimeRef.current) >= 10) {
             lastSavedProgressTimeRef.current = v.currentTime;
             onProgressRef.current?.(v.currentTime, v.duration || 0);
             if (Date.now() > remoteApplyingUntilRef.current) {
