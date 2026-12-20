@@ -192,7 +192,7 @@ export async function queryAniList<T>(query: string, variables?: Record<string, 
             headers: {
               'Content-Type': 'application/json',
               Accept: 'application/json',
-              'User-Agent': 'AnimeLoft/2.9.0 (+https://github.com/iam0din6-art/loft-anime)'
+              'User-Agent': 'AnimeLoft/2.9.0 (+https://github.com/iam0din6-art/AnimeLoft-Release)'
             },
             body: JSON.stringify({ query, variables })
           },

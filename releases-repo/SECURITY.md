@@ -1,13 +1,13 @@
-# Security & Integrity Policy
+# Política de Segurança e Integridade / Security Policy
 
-## Verifying Official Downloads
-All installers and APKs published in this repository are compiled and uploaded directly by automated GitHub Actions workflows from the private Anime Loft repository.
+## Verificando downloads oficiais
+Todos os instaladores e APKs disponibilizados em **`iam0din6-art/AnimeLoft-Release`** são publicados diretamente pela equipe oficial do **Anime Loft**.
 
-Every release includes a `SHA256SUMS.txt` file so you can verify that your downloaded `.apk`, `.exe`, `.AppImage`, `.deb`, or `.dmg` matches the build checksum before running it.
+Cada versão inclui um arquivo **`SHA256SUMS.txt`** para que você possa confirmar que o `.apk`, `.exe`, `.AppImage`, `.deb` ou `.dmg` baixado é autêntico e não foi adulterado antes da instalação.
 
-Never install builds downloaded from third-party mirrors outside the official **Releases** tab of this repository.
+**Nunca instale versões baixadas de sites de terceiros ou espelhos não oficiais.**
 
-## Reporting a Security Issue
-If you spot a tampered asset, broken signature, or security vulnerability in the desktop/Android shell or web app:
-1. **Do not** publish exploit details in a public issue.
-2. Report privately via **GitHub Security Advisories** (*Security → Advisories → Report a vulnerability*) or contact the maintainers privately on Discord (`https://discord.gg/3qeKkseWSs`).
+## Como reportar um problema de segurança
+Caso identifique um arquivo corrompido, assinatura inválida ou vulnerabilidade:
+1. **Não** publique detalhes técnicos de exploração em uma issue pública.
+2. Envie o relato de forma privada via **GitHub Security Advisories** (*Security → Advisories → Report a vulnerability*) neste repositório ou fale diretamente com a equipe pelo Discord: `https://discord.gg/3qeKkseWSs`.

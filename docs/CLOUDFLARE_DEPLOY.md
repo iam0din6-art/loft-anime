@@ -39,13 +39,22 @@ Update the Redirect URLs in AniList (`<domain>/pt/settings`) and Discord Develop
 ## 3. Private Repository & Public Releases Setup
 Keeping your source repository **Private** protects your codebase and features:
 1. Make your source repo Private on GitHub (**Settings -> General -> Danger Zone -> Change visibility**).
-2. Create an empty **Public** repo on GitHub solely for compiled downloads (e.g. `iam0din6-art/loft-anime-releases`) and push the contents of `/releases-repo/` (download page, install guide, `SECURITY.md`, issue templates — zero source code) into it.
-3. Create a GitHub Personal Access Token (`Contents: Read and write` for that public releases repo) and save it in your private repo under **Settings -> Secrets and variables -> Actions**:
+2. Use the separate **Public** repo `iam0din6-art/AnimeLoft-Release` solely for compiled downloads and push **only** the contents of `/releases-repo/` (banner, download hub, install guide, `LICENSE`, `SECURITY.md`, `PRIVACY.md`, `DMCA.md`, issue templates — zero source code) into it:
+   ```bash
+   cd releases-repo
+   git init -b main
+   git add .
+   git commit -m "chore: personalize public AnimeLoft-Release hub"
+   git remote add origin https://github.com/iam0din6-art/AnimeLoft-Release.git
+   git push -u origin main --force
+   ```
+3. Create a GitHub Personal Access Token (`Contents: Read and write` scoped only to `AnimeLoft-Release`) and save it in your private repo under **Settings -> Secrets and variables -> Actions**:
    - Secret: `RELEASES_TOKEN` = your token
-   - Variable: `RELEASES_REPO` = `iam0din6-art/loft-anime-releases`
+   - Variable: `RELEASES_REPO` = `iam0din6-art/AnimeLoft-Release`
    - Variable: `ANIMELOFT_SITE_URL` = your Cloudflare URL
 4. In **Cloudflare Worker/Pages -> Variables**, set:
-   - `NEXT_PUBLIC_RELEASES_URL` = `https://github.com/iam0din6-art/loft-anime-releases` (or your Cloudflare R2 public URL)
+   - `NEXT_PUBLIC_GITHUB_URL` = `https://github.com/iam0din6-art/AnimeLoft-Release`
+   - `NEXT_PUBLIC_RELEASES_URL` = `https://github.com/iam0din6-art/AnimeLoft-Release` (or your Cloudflare R2 public URL)
 
-The CI workflow (`Build & Package Shells`) will compile the `.apk` and PC installers privately and push the binaries plus `SHA256SUMS.txt` to the public releases repo automatically.
+The CI workflow (`Build & Package Shells`) will compile the `.apk` and PC installers privately and push the binaries plus `SHA256SUMS.txt` to `iam0din6-art/AnimeLoft-Release` automatically.
 

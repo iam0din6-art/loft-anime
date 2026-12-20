@@ -2213,7 +2213,7 @@ setInterval(pollRelay, POLL_MS);
               </a>
 
               <a
-                href={process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/loft-anime'}
+                href={process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/iam0din6-art/AnimeLoft-Release'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line/25 bg-raised px-4 py-2 text-sm font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-card"

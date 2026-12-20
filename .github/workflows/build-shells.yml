@@ -314,7 +314,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN != '' && secrets.RELEASES_TOKEN || github.token }}
         with:
-          repository: ${{ vars.RELEASES_REPO != '' && vars.RELEASES_REPO || github.repository }}
+          repository: ${{ vars.RELEASES_REPO != '' && vars.RELEASES_REPO || (secrets.RELEASES_TOKEN != '' && 'iam0din6-art/AnimeLoft-Release' || github.repository) }}
           tag_name: ${{ steps.rel.outputs.tag }}
           name: Anime Loft ${{ steps.rel.outputs.tag }}
           make_latest: true

@@ -9,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'https://loft-anime.iam0din6.workers.dev'
   ).replace(/\/+$/, '');
   const now = new Date();
-  const routes = ['', '/browse', '/manga', '/schedule', '/about'];
+  const routes = ['', '/browse', '/manga', '/schedule', '/downloads', '/stats', '/about'];
   return locales.flatMap((locale) =>
     routes.map((route) => ({
       url: `${base}/${locale}${route}`,

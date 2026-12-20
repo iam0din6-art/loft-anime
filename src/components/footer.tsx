@@ -59,6 +59,12 @@ export async function Footer() {
           <Link className="transition-colors hover:text-text" href="/manga">
             {t('nav.manga')}
           </Link>
+          <Link className="transition-colors hover:text-text" href="/downloads">
+            Downloads
+          </Link>
+          <Link className="transition-colors hover:text-text" href="/stats">
+            Stats
+          </Link>
           <Link className="transition-colors hover:text-text" href="/about">
             {t('nav.about')}
           </Link>

@@ -1,0 +1,26 @@
+name: Sugerir melhoria / Feature Request
+description: Compartilhe uma ideia de recurso ou melhoria para os aplicativos Anime Loft.
+title: "[Ideia]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Plataforma / Platform
+      options:
+        - Todas / All
+        - Android (Celular / Tablet)
+        - Android TV / Google TV / Fire TV
+        - Windows
+        - Linux
+        - macOS
+        - Web
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Qual é a sua ideia? / Describe your suggestion
+      description: Conte como essa melhoria ajudaria na sua experiência.
+    validations:
+      required: true

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CalendarDays, Compass, List, Search, Settings, Shuffle, Tv, X } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, Compass, Download, List, Search, Settings, Shuffle, Tv, X } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { CoverImage } from './cover-image';
@@ -72,6 +72,16 @@ export function CommandPalette() {
         label: isPt ? 'Anime Aleatório (Me Surpreenda)' : isEs ? 'Sorpréndeme' : 'Surprise Me',
         href: '/browse?sort=SCORE_DESC',
         Icon: Shuffle
+      },
+      {
+        label: isPt ? 'Baixar App (Android, TV & PC)' : isEs ? 'Descargar App' : 'Download App (Mobile, TV & PC)',
+        href: '/downloads',
+        Icon: Download
+      },
+      {
+        label: isPt ? 'Estatísticas & Transferência' : isEs ? 'Estadísticas y Transferencia' : 'Stats & Device Transfer',
+        href: '/stats',
+        Icon: BarChart3
       },
       {
         label: isPt ? 'Configurações & Temas' : isEs ? 'Ajustes y Temas' : 'Settings & Themes',

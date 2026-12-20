@@ -689,8 +689,21 @@ export function HlsVideoPlayer({
       const mode = (forcedAudioLangRef.current || 'auto').toLowerCase();
 
       if (mode === 'ja') {
-        const jaHit = mapped.find((m) => LANG_MATCH_MAP.ja.test(m.lang) || LANG_MATCH_MAP.ja.test(m.name));
-        return jaHit ? jaHit.id : mapped[0].id;
+        const jaHit = mapped.find(
+          (m) =>
+            LANG_MATCH_MAP.ja.test(m.lang) ||
+            LANG_MATCH_MAP.ja.test(m.name) ||
+            /\b(orig|original|jp)\b/i.test(m.name)
+        );
+        if (jaHit) return jaHit.id;
+        const nonDub = mapped.find(
+          (m) =>
+            !/^(pt|en|es|it|fr|de|ru|hi|bn|ar|ko|zh)\b/i.test(m.lang) &&
+            !/portugu|english|espa[nñ]ol|spanish|italiano|italian|fran[cç]ais|french|german|deutsch|\bdub/i.test(
+              m.name
+            )
+        );
+        return nonDub ? nonDub.id : mapped[0].id;
       }
 
       if (mode === 'dub' || mode === 'en') {
