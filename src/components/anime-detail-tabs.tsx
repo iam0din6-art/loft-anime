@@ -11,6 +11,7 @@ import {
   MoreVertical,
   Play,
   Search,
+  Share2,
   Shield,
   ShieldAlert
 } from 'lucide-react';
@@ -111,6 +112,7 @@ export function AnimeDetailTabs({
   const [spoilerShield, setSpoilerShield] = useState(false);
   const [offlineEpSet, setOfflineEpSet] = useState<Set<number>>(new Set());
   const [openMenuEp, setOpenMenuEp] = useState<number | null>(null);
+  const [shareCopied, setShareCopied] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const showFillerGuide = useMemo(() => hasFillerGuide(animeId), [animeId]);
   const canonCount = useMemo(
@@ -222,10 +224,21 @@ export function AnimeDetailTabs({
       title: animeTitle || `Anime #${animeId}`,
       cover: animeCover || '',
       ep: epNum,
+      totalEpisodes: totalEpisodes ?? undefined,
+      epTitle: episodeMetaMap?.[epNum]?.title || undefined,
       updated: Date.now()
     });
     syncAniListProgress(animeId, epNum).catch(() => {});
     setOpenMenuEp(null);
+  }
+
+  function handleShareAnime() {
+    const url = typeof window !== 'undefined' ? window.location.href : '';
+    if (!url) return;
+    navigator.clipboard?.writeText(url).then(() => {
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 1800);
+    }).catch(() => {});
   }
 
   function changeAnimeStatus(st: AniListStatus, epNum: number) {
@@ -248,9 +261,9 @@ export function AnimeDetailTabs({
       {/* Visual Episode Cover Cards (Default) + Compact Number Grid */}
       {hasMultipleEps && (
         <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/10 pb-3.5">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-lg font-bold text-text md:text-xl">{tt('episodes')}</h2>
+              <h2 className="font-display text-lg font-bold tracking-tight text-text md:text-xl">{tt('episodes')}</h2>
               {totalMarathonLabel && (
                 <span className="inline-flex items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1.5 text-xs font-medium tabular-nums text-muted">
                   <Clock className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
@@ -282,6 +295,19 @@ export function AnimeDetailTabs({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleShareAnime}
+                title="Share"
+                aria-label="Share"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-line/25 bg-surface px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
+              >
+                {shareCopied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                ) : (
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => {

@@ -3,6 +3,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { AnimeCard } from '@/components/anime-card';
 import { SearchClientFallback } from '@/components/search-client-fallback';
+import { SearchEmptyHub, SearchInlineBar } from '@/components/search-empty-hub';
 import { SearchResults } from '@/components/search-results';
 import { getMangaBrowse, getSearch, serverAdultEnabled, type MangaMedia, type Media } from '@/lib/anilist';
 
@@ -45,16 +46,23 @@ export default async function SearchPage({
     <>
       <Header />
       <main id="main" className="min-h-screen">
-        <div className="wrap">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <h1 className="text-2xl font-semibold md:text-3xl">{q ? t('results', { q }) : t('title')}</h1>
-            {q && totalCount > 0 && (
-              <span className="text-sm tabular-nums text-muted">{tb('titles', { n: totalCount })}</span>
-            )}
+        <div className="wrap py-8 md:py-10">
+          <div className="mb-7 space-y-4 border-b border-line/15 pb-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-text md:text-3xl">
+                {q ? t('results', { q }) : t('title')}
+              </h1>
+              {q && totalCount > 0 && (
+                <span className="font-mono text-xs font-semibold tabular-nums text-muted md:text-sm">
+                  {tb('titles', { n: totalCount })}
+                </span>
+              )}
+            </div>
+            <SearchInlineBar initialQuery={q} />
           </div>
 
           {!q ? (
-            <div className="py-20 text-center text-muted">{t('empty')}</div>
+            <SearchEmptyHub />
           ) : failed ? (
             <SearchClientFallback query={q} locale={locale} adultEnabled={adultEnabled} />
           ) : totalCount > 0 ? (
@@ -71,7 +79,10 @@ export default async function SearchPage({
               adultEnabled={adultEnabled}
             />
           ) : (
-            <div className="py-20 text-center text-muted">{t('noResults')}</div>
+            <div className="space-y-4">
+              <p className="text-base font-medium text-muted">{t('noResults')}</p>
+              <SearchEmptyHub hasNoMatches />
+            </div>
           )}
         </div>
       </main>

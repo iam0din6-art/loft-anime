@@ -77,6 +77,12 @@ export function WatchStatsHub() {
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [topGenres, setTopGenres] = useState<{ genre: string; count: number }[]>([]);
   const [mangaProgressCount, setMangaProgressCount] = useState(0);
+  const [mangaBreakdown, setMangaBreakdown] = useState<{
+    titles: number;
+    chapters: number;
+    pages: number;
+    byOrigin: { key: string; label: string; count: number }[];
+  }>({ titles: 0, chapters: 0, pages: 0, byOrigin: [] });
   const [nickname, setNickname] = useState('');
   const [transferCode, setTransferCode] = useState('');
   const [importInput, setImportInput] = useState('');
@@ -91,10 +97,54 @@ export function WatchStatsHub() {
       setNickname(loadPersonalization().nickname || '');
       try {
         const raw = localStorage.getItem('loft_manga_progress');
-        const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-        setMangaProgressCount(Object.keys(parsed || {}).length);
+        const parsed = raw
+          ? (JSON.parse(raw) as Record<
+              string,
+              {
+                chapterNum?: string | number;
+                page?: number;
+                countryOfOrigin?: string | null;
+                format?: string | null;
+              }
+            >)
+          : {};
+        const entries = Object.values(parsed || {}).filter(Boolean);
+        setMangaProgressCount(entries.length);
+        let chapters = 0;
+        let pages = 0;
+        const originCounts: Record<string, number> = {
+          manga: 0,
+          manhwa: 0,
+          manhua: 0,
+          novel: 0
+        };
+        for (const item of entries) {
+          const ch = Number.parseFloat(String(item.chapterNum ?? '0'));
+          if (Number.isFinite(ch) && ch > 0) chapters += Math.floor(ch);
+          if (typeof item.page === 'number' && Number.isFinite(item.page) && item.page > 0) {
+            pages += item.page;
+          }
+          const fmt = String(item.format || '').toUpperCase();
+          const origin = String(item.countryOfOrigin || '').toUpperCase();
+          if (fmt === 'NOVEL' || fmt === 'LIGHT_NOVEL') originCounts.novel += 1;
+          else if (origin === 'KR') originCounts.manhwa += 1;
+          else if (origin === 'CN' || origin === 'TW') originCounts.manhua += 1;
+          else originCounts.manga += 1;
+        }
+        const labelMap: Record<string, string> = {
+          manga: isPt ? 'Mangá (JP)' : isEs ? 'Manga (JP)' : 'Manga (JP)',
+          manhwa: 'Manhwa (KR)',
+          manhua: 'Manhua (CN)',
+          novel: 'Novel'
+        };
+        const byOrigin = Object.entries(originCounts)
+          .filter(([, count]) => count > 0)
+          .map(([key, count]) => ({ key, label: labelMap[key] || key, count }))
+          .sort((a, b) => b.count - a.count);
+        setMangaBreakdown({ titles: entries.length, chapters, pages, byOrigin });
       } catch {
         setMangaProgressCount(0);
+        setMangaBreakdown({ titles: 0, chapters: 0, pages: 0, byOrigin: [] });
       }
     };
     sync();
@@ -104,7 +154,7 @@ export function WatchStatsHub() {
       window.removeEventListener('loft:activity-updated', sync);
       window.removeEventListener('storage', sync);
     };
-  }, []);
+  }, [isPt, isEs]);
 
   const stats = useMemo(() => {
     const animeEpsFromContinue = Object.values(continueMap).reduce((sum, item) => sum + (Number(item.ep) || 0), 0);
@@ -549,6 +599,37 @@ export function WatchStatsHub() {
           })}
         </div>
       </section>
+
+      {mangaBreakdown.titles > 0 && (
+        <section className="mt-6 rounded-2xl border border-line/15 bg-surface/80 p-5 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
+              <BookOpen className="h-5 w-5 text-accent-hi" aria-hidden="true" />
+              <span>{isPt ? 'Leitura (Mangá, Manhwa & Novel)' : isEs ? 'Lectura (Manga y Manhwa)' : 'Reading Breakdown'}</span>
+            </h2>
+            <span className="font-mono text-xs tabular-nums text-muted">
+              {mangaBreakdown.titles} {isPt ? 'obras' : isEs ? 'títulos' : 'titles'} · {mangaBreakdown.chapters} {isPt ? 'caps.' : 'ch.'}
+              {mangaBreakdown.pages > 0 ? ` · ${mangaBreakdown.pages} ${isPt ? 'págs.' : 'pp.'}` : ''}
+            </span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {mangaBreakdown.byOrigin.map((item) => {
+              const pct = Math.max(8, Math.round((item.count / Math.max(1, mangaBreakdown.titles)) * 100));
+              return (
+                <div key={item.key} className="space-y-2 rounded-xl border border-line/15 bg-card/75 p-3.5">
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="text-text">{item.label}</span>
+                    <span className="font-mono tabular-nums text-accent-hi">{item.count}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-raised">
+                    <div className="h-full rounded-full bg-accent-hi" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-line/20 bg-surface/80 p-5 sm:p-6">

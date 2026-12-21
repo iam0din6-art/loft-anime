@@ -802,6 +802,112 @@ export function MyList() {
         )}
       </div>
 
+      {/* Quick Resume Now (Latest Anime & Latest Manga) */}
+      {(() => {
+        const latestAnime = Object.values(continueMap).sort((a, b) => (b.updated || 0) - (a.updated || 0))[0] || null;
+        const latestManga = [...mangaHistory].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null;
+        if (!latestAnime && !latestManga) return null;
+        return (
+          <div className="grid gap-3 md:grid-cols-2">
+            {latestAnime && (
+              <Link
+                href={`/watch/${latestAnime.id}?ep=${latestAnime.ep || 1}`}
+                className="group flex items-center gap-4 rounded-2xl border border-line/15 bg-surface/85 p-3.5 transition-all hover:border-accent-hi/50 hover:bg-raised"
+              >
+                <div className="h-20 w-14 shrink-0 overflow-hidden rounded-xl bg-card">
+                  <CoverImage
+                    src={latestAnime.cover}
+                    animeId={latestAnime.id}
+                    alt={latestAnime.title}
+                    fallbackTitle={latestAnime.title}
+                    loading="eager"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent-hi">
+                    <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                    <span>{t('tabHistory')} · EP {latestAnime.ep || 1}{latestAnime.totalEpisodes ? ` / ${latestAnime.totalEpisodes}` : ''}</span>
+                  </span>
+                  <p className="truncate font-display text-sm font-bold text-text group-hover:text-accent-hi md:text-base">
+                    {latestAnime.title}
+                  </p>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
+                    <div
+                      className="h-full rounded-full bg-accent-hi"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.max(
+                            6,
+                            latestAnime.duration && latestAnime.time
+                              ? Math.round((latestAnime.time / latestAnime.duration) * 100)
+                              : latestAnime.totalEpisodes
+                                ? Math.round(((latestAnime.ep || 1) / latestAnime.totalEpisodes) * 100)
+                                : 15
+                          )
+                        )}%`
+                      }}
+                    />
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent-hi" aria-hidden="true" />
+              </Link>
+            )}
+            {latestManga && (
+              <Link
+                href={`/manga/${latestManga.id}`}
+                className="group flex items-center gap-4 rounded-2xl border border-line/15 bg-surface/85 p-3.5 transition-all hover:border-accent-hi/50 hover:bg-raised"
+              >
+                <div className="h-20 w-14 shrink-0 overflow-hidden rounded-xl bg-card">
+                  <CoverImage
+                    src={latestManga.cover}
+                    animeId={latestManga.id}
+                    mediaType="manga"
+                    alt={latestManga.title}
+                    fallbackTitle={latestManga.title}
+                    loading="eager"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent-hi">
+                    <BookOpen className="h-3 w-3" aria-hidden="true" />
+                    <span>
+                      Cap. {latestManga.chapterNum}
+                      {latestManga.totalChapters ? ` / ${latestManga.totalChapters}` : ''}
+                      {latestManga.page ? ` · pág. ${latestManga.page}${latestManga.totalPages ? `/${latestManga.totalPages}` : ''}` : ''}
+                    </span>
+                  </span>
+                  <p className="truncate font-display text-sm font-bold text-text group-hover:text-accent-hi md:text-base">
+                    {latestManga.title}
+                  </p>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
+                    <div
+                      className="h-full rounded-full bg-accent-hi"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.max(
+                            6,
+                            typeof latestManga.readPct === 'number'
+                              ? latestManga.readPct
+                              : latestManga.totalPages && latestManga.page
+                                ? Math.round((latestManga.page / latestManga.totalPages) * 100)
+                                : 15
+                          )
+                        )}%`
+                      }}
+                    />
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent-hi" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+        );
+      })()}
+
       {/* Watch & Read Activity Stats */}
       {(activityStats.totalAnime > 0 || activityStats.totalEpisodes > 0 || activityStats.totalChapters > 0) && (
         <div aria-label={t('statsTitle')} className="grid grid-cols-2 gap-3 sm:grid-cols-4">

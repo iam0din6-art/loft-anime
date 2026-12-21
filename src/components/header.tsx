@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { BarChart3, Settings } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { NavLinks } from './nav-links';
 import { LanguageSwitcher } from './language-switcher';
@@ -12,6 +12,12 @@ import { ReleaseBell } from './release-bell';
 
 export async function Header() {
   const t = await getTranslations('nav');
+  const locale = await getLocale();
+  const statsLabel = locale.startsWith('pt')
+    ? 'Estatísticas'
+    : locale.startsWith('es')
+      ? 'Estadísticas'
+      : 'Stats';
   return (
     <header className="loft-seasonal-header sticky top-0 z-40 border-b border-line/15 bg-bg/88 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/80">
       <nav className="mx-auto flex max-w-wrap flex-wrap items-center justify-between gap-2 px-3 py-2 text-text md:gap-4 md:px-8 md:py-3 xl:flex-nowrap xl:gap-8">
@@ -47,8 +53,8 @@ export async function Header() {
           <Link
             href="/stats"
             className="hidden h-9 w-9 place-items-center rounded-xl bg-raised/90 text-text/90 transition-colors hover:bg-accent/20 hover:text-accent-hi md:grid"
-            aria-label="Stats"
-            title="Stats"
+            aria-label={statsLabel}
+            title={statsLabel}
           >
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
           </Link>
