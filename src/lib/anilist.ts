@@ -484,7 +484,8 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
       ? Math.round(vars.minScore)
       : null;
   const cleanSort = vars.sort && ALLOWED_SORTS.has(vars.sort) ? vars.sort : 'POPULARITY_DESC';
-  const cleanTag = allowAdult && vars.adultOnly ? sanitizeAdultTag(vars.tag) : null;
+  const effectiveAdultOnly = allowAdult && (Boolean(vars.adultOnly) || vars.genre === 'Hentai');
+  const cleanTag = effectiveAdultOnly ? sanitizeAdultTag(vars.tag) : null;
   const validYear =
     typeof vars.year === 'number' && Number.isInteger(vars.year) && vars.year >= 1950 && vars.year <= 2100
       ? vars.year
@@ -495,7 +496,8 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
   const normalizedVars: BrowseVars = {
     ...vars,
     page: Math.max(1, vars.page ?? 1),
-    genre: allowAdult && vars.adultOnly && !vars.genre && !cleanTag ? 'Hentai' : vars.genre,
+    adultOnly: effectiveAdultOnly,
+    genre: effectiveAdultOnly && !vars.genre ? 'Hentai' : vars.genre,
     audio: normAudio,
     dubLang: normDubLang,
     format: cleanFormat,
@@ -510,7 +512,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
 
   const localeDub = mediaFieldsForLocale(locale);
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `browse:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
+  const cacheKey = `browse-v2:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<BrowseResult>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -1067,7 +1069,8 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   const cleanLang = vars.lang?.trim().toLowerCase() || '';
   const cleanFormat = vars.format && ALLOWED_MANGA_FORMATS.has(vars.format) ? vars.format : null;
   const cleanSort = vars.sort && ALLOWED_SORTS.has(vars.sort) ? vars.sort : 'POPULARITY_DESC';
-  const cleanTag = allowAdult && vars.adultOnly ? sanitizeAdultTag(vars.tag) : null;
+  const effectiveAdultOnly = allowAdult && (Boolean(vars.adultOnly) || vars.genre === 'Hentai');
+  const cleanTag = effectiveAdultOnly ? sanitizeAdultTag(vars.tag) : null;
   const yearNum = vars.year ? Number(vars.year) : 0;
   const validYear = Number.isInteger(yearNum) && yearNum >= 1950 && yearNum <= 2100 ? yearNum : 0;
   const cleanStatus =
@@ -1078,7 +1081,8 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   const normalizedVars: MangaBrowseVars = {
     ...vars,
     page: Math.max(1, vars.page ?? 1),
-    genre: allowAdult && vars.adultOnly && !vars.genre && !cleanTag ? 'Hentai' : vars.genre,
+    adultOnly: effectiveAdultOnly,
+    genre: effectiveAdultOnly && !vars.genre ? 'Hentai' : vars.genre,
     format: cleanFormat,
     tag: cleanTag,
     sort: cleanSort,
@@ -1086,7 +1090,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   };
 
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `manga:${nsfw}:${JSON.stringify(normalizedVars)}`;
+  const cacheKey = `manga-v2:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
   if (hit && fresh) return hit;
 

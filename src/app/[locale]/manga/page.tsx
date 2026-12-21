@@ -25,12 +25,12 @@ export default async function MangaBrowsePage({
   const t = await getTranslations('manga');
   const tb = await getTranslations('browse');
   const adultEnabled = await serverAdultEnabled();
-  const isAdultOn = adultEnabled && sp.adult === '1';
+  const isAdultOn = adultEnabled && (sp.adult === '1' || sp.genre === 'Hentai');
 
   const value: MangaFilterState = {
     country: sp.country || '',
     format: sp.format || '',
-    genre: sp.genre || '',
+    genre: isAdultOn && !sp.genre ? 'Hentai' : sp.genre || '',
     tag: isAdultOn ? sanitizeAdultTag(sp.tag) || '' : '',
     lang: sp.lang || '',
     year: sp.year || '',

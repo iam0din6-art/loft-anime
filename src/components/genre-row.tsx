@@ -44,7 +44,7 @@ export async function GenreRow({ title }: { title: string }) {
           return (
             <Link
               key={g}
-              href={`/browse?genre=${encodeURIComponent(g)}`}
+              href={g === 'Hentai' ? '/browse?genre=Hentai&adult=1' : `/browse?genre=${encodeURIComponent(g)}`}
               className="group relative flex min-h-[52px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-line/15 bg-surface/80 px-3.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/50 hover:bg-raised"
             >
               <span

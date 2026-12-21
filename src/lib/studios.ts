@@ -71,8 +71,7 @@ export const ADULT_TAGS: AdultTagItem[] = [
   { value: 'Deepthroat', label: 'Deepthroat' },
   { value: 'Lactation', label: 'Lactation' },
   { value: 'Public Sex', label: 'Public Sex' },
-  { value: 'Exhibitionism', label: 'Exhibitionism' },
-  { value: 'Rape', label: 'Hardcore / Non-Con' }
+  { value: 'Exhibitionism', label: 'Exhibitionism' }
 ];
 
 const ADULT_TAG_LOOKUP = new Map(ADULT_TAGS.map((t) => [t.value.toLowerCase(), t.value]));

@@ -465,7 +465,25 @@ export function FilterBar({
 
           <label className="space-y-1.5">
             <span className={labelCls}>{t('genre')}</span>
-            <select value={value.genre} onChange={(e) => update({ genre: e.target.value })} className={field}>
+            <select
+              value={value.genre}
+              onChange={(e) => {
+                const next = e.target.value;
+                const isAdultStudio = ADULT_STUDIOS.some((s) => String(s.id) === value.studio);
+                const isSfwStudio = studios.some((s) => String(s.id) === value.studio);
+                if (next === 'Hentai') {
+                  update({ genre: 'Hentai', adult: '1', studio: isSfwStudio ? '' : value.studio });
+                } else {
+                  update({
+                    genre: next,
+                    adult: '',
+                    tag: '',
+                    studio: isAdultStudio ? '' : value.studio
+                  });
+                }
+              }}
+              className={field}
+            >
               <option value="">{t('anyGenre')}</option>
               {genres.map((g) => (
                 <option key={g} value={g}>
@@ -618,12 +636,31 @@ export function FilterBar({
                 <button
                   key={g}
                   type="button"
-                  onClick={() =>
-                    update({
-                      genre: active ? '' : g,
-                      ...(g === 'Hentai' && !active ? { adult: '1' } : g === 'Hentai' && active ? { adult: '' } : g === 'Ecchi' ? { adult: '' } : {})
-                    })
-                  }
+                  onClick={() => {
+                    const isAdultStudio = ADULT_STUDIOS.some((s) => String(s.id) === value.studio);
+                    const isSfwStudio = studios.some((s) => String(s.id) === value.studio);
+                    if (isHentai) {
+                      update({
+                        genre: active ? '' : 'Hentai',
+                        adult: active ? '' : '1',
+                        tag: active ? '' : value.tag || '',
+                        studio: active
+                          ? isAdultStudio
+                            ? ''
+                            : value.studio
+                          : isSfwStudio
+                            ? ''
+                            : value.studio
+                      });
+                    } else {
+                      update({
+                        genre: active ? '' : g,
+                        adult: '',
+                        tag: '',
+                        studio: isAdultStudio ? '' : value.studio
+                      });
+                    }
+                  }}
                   className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
                     active
                       ? isHentai

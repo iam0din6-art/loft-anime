@@ -24,14 +24,14 @@ export default async function BrowsePage({
   setRequestLocale(locale);
   const t = await getTranslations('browse');
   const adultEnabled = await serverAdultEnabled();
-  const isAdultOn = adultEnabled && sp.adult === '1';
+  const isAdultOn = adultEnabled && (sp.adult === '1' || sp.genre === 'Hentai');
 
   const normAudio = normalizeDubFilter(sp.audio, sp.dubLang);
   const value: FilterState = {
     year: sp.year || '',
     season: sp.season || '',
     format: sp.format || '',
-    genre: sp.genre || '',
+    genre: isAdultOn && !sp.genre ? 'Hentai' : sp.genre || '',
     tag: isAdultOn ? sanitizeAdultTag(sp.tag) || '' : '',
     studio: sp.studio || '',
     audio: normAudio.audio || '',
@@ -63,6 +63,7 @@ export default async function BrowsePage({
         status: value.status || null,
         minScore: value.minScore ? Number(value.minScore) : null,
         length: value.length || null,
+        search: sp.q?.trim() || null,
         sort: value.sort,
         adultOnly: value.adult === '1'
       }, locale)

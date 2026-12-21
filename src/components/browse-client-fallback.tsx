@@ -85,8 +85,9 @@ export function BrowseClientFallback({
     const cleanMinScore =
       Number.isFinite(minScoreNum) && minScoreNum >= 50 && minScoreNum <= 95 ? Math.round(minScoreNum) : null;
     const cleanSort = filter.sort && ALLOWED_SORTS.has(filter.sort) ? filter.sort : 'POPULARITY_DESC';
-    const adultOnly = allowAdult && filter.adult === '1';
+    const adultOnly = allowAdult && (filter.adult === '1' || filter.genre === 'Hentai');
     const cleanTag = adultOnly ? sanitizeAdultTag(filter.tag) : null;
+    const effectiveGenre = adultOnly && !filter.genre ? 'Hentai' : filter.genre;
     const yearNum = filter.year ? Number(filter.year) : 0;
     const validYear = Number.isInteger(yearNum) && yearNum >= 1950 && yearNum <= 2100 ? yearNum : null;
     const studioId = filter.studio ? Number(filter.studio) : 0;
@@ -132,7 +133,7 @@ export function BrowseClientFallback({
           if (cleanLength && !matchesLength(m.episodes, cleanLength)) return false;
           if (validYear && m.seasonYear !== validYear) return false;
           if (cleanSeason && m.season !== cleanSeason) return false;
-          if (filter.genre && !m.genres?.includes(filter.genre)) return false;
+          if (effectiveGenre && !m.genres?.includes(effectiveGenre)) return false;
           if (cleanTag && !(m.tags ?? []).some((tg) => tg.name === cleanTag)) return false;
           return true;
         });
@@ -157,7 +158,7 @@ export function BrowseClientFallback({
           langArgs.push('episodes_greater: 13');
           langArgs.push('episodes_lesser: 27');
         } else if (cleanLength === 'long') langArgs.push('episodes_greater: 26');
-        if (filter.genre) langArgs.push(`genre: ${JSON.stringify(filter.genre)}`);
+        if (effectiveGenre) langArgs.push(`genre: ${JSON.stringify(effectiveGenre)}`);
         if (cleanTag) langArgs.push(`tag: ${JSON.stringify(cleanTag)}`);
         langArgs.push(`sort: [${cleanSort}]`);
         if (clause) langArgs.push(clause);
@@ -235,7 +236,6 @@ export function BrowseClientFallback({
         args.push('episodes_greater: 13');
         args.push('episodes_lesser: 27');
       } else if (cleanLength === 'long') args.push('episodes_greater: 26');
-      const effectiveGenre = adultOnly && !filter.genre && !cleanTag ? 'Hentai' : filter.genre;
       if (effectiveGenre) args.push(`genre: ${JSON.stringify(effectiveGenre)}`);
       if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
       args.push(`sort: [${cleanSort}]`);
@@ -263,7 +263,7 @@ export function BrowseClientFallback({
             season: cleanSeason,
             year: validYear,
             format: cleanFormat,
-            genre: filter.genre || null,
+            genre: effectiveGenre || null,
             audio: fbAudio,
             dubLang: fbDubLang,
             status: cleanStatus,

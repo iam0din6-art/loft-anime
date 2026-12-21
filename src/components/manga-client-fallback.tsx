@@ -52,7 +52,7 @@ export function MangaClientFallback({
     const adultOn = adultEnabled || readAdultCookieBrowser();
     setAllowAdult(adultOn);
     const allowAdult = adultOn;
-    const adultOnly = allowAdult && filter.adult === '1';
+    const adultOnly = allowAdult && (filter.adult === '1' || filter.genre === 'Hentai');
     if (!allowAdult && (filter.adult === '1' || filter.genre === 'Hentai' || filter.tag)) {
       setMedia([]);
       setHasNext(false);
@@ -72,7 +72,7 @@ export function MangaClientFallback({
     if (filter.country) args.push(`countryOfOrigin: ${JSON.stringify(filter.country)}`);
     if (cleanFormat) args.push(`format: ${cleanFormat}`);
     if (filter.genre) args.push(`genre: ${JSON.stringify(filter.genre)}`);
-    if (adultOnly && !filter.genre && !cleanTag) args.push('genre: "Hentai"');
+    if (adultOnly && !filter.genre) args.push('genre: "Hentai"');
     if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
     if (validYear) {
       args.push(`startDate_greater: ${validYear}0000`);

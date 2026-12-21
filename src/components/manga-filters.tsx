@@ -293,7 +293,14 @@ export function MangaFilters({
             <select
               value={value.genre}
               aria-label={tb('genre')}
-              onChange={(e) => go({ genre: e.target.value })}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (next === 'Hentai') {
+                  go({ genre: 'Hentai', adult: '1' });
+                } else {
+                  go({ genre: next, adult: '', tag: '' });
+                }
+              }}
               className={selectCls}
             >
               <option value="">{tb('allGenres')}</option>
@@ -379,7 +386,7 @@ export function MangaFilters({
                 <button
                   key={g}
                   type="button"
-                  onClick={() => go({ genre: active ? '' : g })}
+                  onClick={() => go({ genre: active ? '' : g, adult: '', tag: '' })}
                   className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
                     active
                       ? 'border-accent-hi bg-accent text-white shadow-sm'

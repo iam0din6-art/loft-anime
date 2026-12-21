@@ -23,8 +23,30 @@ interface JukeboxTrack {
   album?: string;
   art?: string;
   url: string;
+  kind?: 'OP' | 'ED' | 'SONG';
+  label?: string;
+  source?: 'deezer' | 'itunes';
+  animeTitle?: string;
   isLive?: boolean;
 }
+
+interface MatchedAnime {
+  id: number;
+  title: string;
+  cover?: string;
+}
+
+const QUICK_ANIME_PICKS = [
+  'Naruto',
+  'Attack on Titan',
+  'Frieren',
+  'Demon Slayer',
+  'One Piece',
+  'Solo Leveling',
+  'Dandadan',
+  'Chainsaw Man',
+  'Jujutsu Kaisen'
+];
 
 const LIVE_STATIONS: JukeboxTrack[] = [
   {
@@ -61,6 +83,7 @@ export function JukeboxPlayer() {
   const isEs = locale.startsWith('es');
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const autoSkipCountRef = useRef(0);
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -70,33 +93,10 @@ export function JukeboxPlayer() {
   const [current, setCurrent] = useState<JukeboxTrack>(LIVE_STATIONS[0]);
   const [searchQ, setSearchQ] = useState('');
   const [results, setResults] = useState<JukeboxTrack[]>([]);
+  const [matchedAnime, setMatchedAnime] = useState<MatchedAnime | null>(null);
   const [searching, setSearching] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [tab, setTab] = useState<'radio' | 'search'>('radio');
-
-  const searchTracks = useCallback(async (raw: string) => {
-    const q = raw.trim();
-    if (!q) return;
-    setSearching(true);
-    setErrorMsg('');
-    try {
-      const res = await fetch(`/api/v1/jukebox?q=${encodeURIComponent(q)}`);
-      if (!res.ok) {
-        setErrorMsg(isPt ? 'Não foi possível buscar músicas.' : 'Failed to search tracks.');
-        return;
-      }
-      const data = (await res.json()) as { tracks?: JukeboxTrack[] };
-      const list = data.tracks || [];
-      setResults(list);
-      if (!list.length) {
-        setErrorMsg(isPt ? 'Nenhuma prévia encontrada.' : 'No previews found.');
-      }
-    } catch {
-      setErrorMsg(isPt ? 'Erro de conexão.' : 'Connection error.');
-    } finally {
-      setSearching(false);
-    }
-  }, [isPt]);
 
   const playTrack = useCallback((track: JukeboxTrack) => {
     setCurrent(track);
@@ -110,6 +110,7 @@ export function JukeboxPlayer() {
     el.volume = muted ? 0 : volume;
     el.play()
       .then(() => {
+        autoSkipCountRef.current = 0;
         setPlaying(true);
         setLoading(false);
       })
@@ -119,6 +120,36 @@ export function JukeboxPlayer() {
         setErrorMsg(isPt ? 'Toque em Play para iniciar o áudio.' : 'Tap Play to start audio.');
       });
   }, [muted, volume, isPt]);
+
+  const searchTracks = useCallback(async (raw: string) => {
+    const q = raw.trim();
+    if (!q) return;
+    setSearching(true);
+    setErrorMsg('');
+    setMatchedAnime(null);
+    try {
+      const res = await fetch(`/api/v1/jukebox?q=${encodeURIComponent(q)}`);
+      if (!res.ok) {
+        setErrorMsg(isPt ? 'Não foi possível buscar músicas.' : 'Failed to search tracks.');
+        return;
+      }
+      const data = (await res.json()) as { tracks?: JukeboxTrack[]; anime?: MatchedAnime | null };
+      const list = data.tracks || [];
+      setResults(list);
+      setMatchedAnime(data.anime || null);
+      if (!list.length) {
+        setErrorMsg(
+          isPt
+            ? 'Nenhuma prévia encontrada. Tente o nome em japonês/inglês ou o nome da música.'
+            : 'No previews found. Try the romaji/English anime title or song name.'
+        );
+      }
+    } catch {
+      setErrorMsg(isPt ? 'Erro de conexão.' : 'Connection error.');
+    } finally {
+      setSearching(false);
+    }
+  }, [isPt]);
 
   function togglePlay() {
     const el = audioRef.current;
@@ -175,6 +206,7 @@ export function JukeboxPlayer() {
         ref={audioRef}
         preload="none"
         onPlaying={() => {
+          autoSkipCountRef.current = 0;
           setPlaying(true);
           setLoading(false);
         }}
@@ -192,14 +224,27 @@ export function JukeboxPlayer() {
         onError={() => {
           setLoading(false);
           setPlaying(false);
-          setErrorMsg(isPt ? 'Stream indisponível agora. Tente outra estação.' : 'Stream unavailable. Try another station.');
+          if (!current.isLive && results.length > 1 && autoSkipCountRef.current < 2) {
+            autoSkipCountRef.current += 1;
+            const idx = results.findIndex((r) => r.id === current.id);
+            const next = results[(idx + 1) % results.length];
+            if (next && next.id !== current.id) {
+              playTrack(next);
+              return;
+            }
+          }
+          setErrorMsg(
+            isPt
+              ? 'Áudio indisponível agora. Tente outra faixa ou estação.'
+              : 'Audio unavailable right now. Try another track or station.'
+          );
         }}
         className="hidden"
       />
 
       <aside
         aria-label="Anime Loft Jukebox"
-        className="fixed bottom-20 start-3 end-3 z-50 overflow-hidden rounded-2xl border border-line/25 bg-surface/95 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-xl md:bottom-4 md:end-auto md:start-4 md:w-[360px]"
+        className="fixed bottom-20 start-3 end-3 z-50 overflow-hidden rounded-2xl border border-line/25 bg-surface/95 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-xl md:bottom-4 md:end-auto md:start-4 md:w-[390px]"
       >
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2 border-b border-line/15 px-3.5 py-2.5">
@@ -208,7 +253,10 @@ export function JukeboxPlayer() {
               <Music2 className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="truncate font-display text-xs font-bold text-text">{current.title}</p>
+              <p className="truncate font-display text-xs font-bold text-text">
+                {current.label ? `[${current.label}] ` : ''}
+                {current.title}
+              </p>
               <p className="truncate text-[11px] text-muted">
                 {current.isLive ? '● LIVE · ' : ''}
                 {current.artist}
@@ -257,7 +305,7 @@ export function JukeboxPlayer() {
                 <button
                   type="button"
                   onClick={() => setTab('radio')}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
                     tab === 'radio' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -267,7 +315,7 @@ export function JukeboxPlayer() {
                 <button
                   type="button"
                   onClick={() => setTab('search')}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
                     tab === 'search' ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
@@ -337,20 +385,49 @@ export function JukeboxPlayer() {
                   <input
                     value={searchQ}
                     onChange={(e) => setSearchQ(e.target.value)}
-                    placeholder={isPt ? 'Ex.: Naruto opening, LiSA...' : isEs ? 'Ej.: opening anime...' : 'e.g. Naruto opening, LiSA...'}
-                    className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
+                    placeholder={
+                      isPt
+                        ? 'Anime, abertura ou artista (ex.: Frieren, Naruto)...'
+                        : isEs
+                          ? 'Anime, opening o artista...'
+                          : 'Anime, opening, or artist (e.g. Frieren)...'
+                    }
+                    className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi focus-visible:ring-2 focus-visible:ring-accent-hi"
                   />
                   <button
                     type="submit"
                     disabled={searching}
-                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-accent px-3.5 text-xs font-semibold text-white hover:bg-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                    className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-xl bg-accent px-3.5 text-xs font-semibold text-white hover:bg-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                   >
                     {searching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isPt ? 'Buscar' : 'Go'}
                   </button>
                 </form>
 
+                {/* Quick Anime OP/ED Chips */}
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {QUICK_ANIME_PICKS.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => {
+                        setSearchQ(name);
+                        void searchTracks(name);
+                      }}
+                      className="min-h-[30px] shrink-0 whitespace-nowrap rounded-lg border border-line/15 bg-card px-2.5 text-[11px] font-medium text-muted transition-colors hover:border-accent-hi/50 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+
+                {matchedAnime && (
+                  <p className="truncate text-[11px] font-semibold text-accent-hi">
+                    {isPt ? `Temas oficiais de ${matchedAnime.title}` : `Official themes for ${matchedAnime.title}`}
+                  </p>
+                )}
+
                 {results.length > 0 && (
-                  <div className="max-h-44 space-y-1.5 overflow-y-auto pe-1">
+                  <div className="max-h-56 space-y-1.5 overflow-y-auto pe-1">
                     {results.map((track) => {
                       const active = current.id === track.id;
                       return (
@@ -358,22 +435,39 @@ export function JukeboxPlayer() {
                           key={track.id}
                           type="button"
                           onClick={() => playTrack(track)}
-                          className={`flex min-h-[46px] w-full items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
+                          className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
                             active
                               ? 'border-accent-hi bg-accent/15 text-text'
                               : 'border-line/15 bg-card/80 text-text/90 hover:border-accent-hi/40'
                           }`}
                         >
                           {track.art ? (
-                            <img src={track.art} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={track.art} alt="" className="h-9 w-9 shrink-0 rounded-md object-cover" />
                           ) : (
-                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-raised text-accent-hi">
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-raised text-accent-hi">
                               <Music2 className="h-3.5 w-3.5" />
                             </span>
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold">{track.title}</p>
-                            <p className="truncate text-[10px] text-muted">{track.artist}</p>
+                            <p className="flex items-center gap-1.5 text-xs font-semibold">
+                              {track.label && (
+                                <span
+                                  className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                                    track.kind === 'ED'
+                                      ? 'bg-sky-500/20 text-sky-300'
+                                      : 'bg-accent/25 text-accent-hi'
+                                  }`}
+                                >
+                                  {track.label}
+                                </span>
+                              )}
+                              <span className="truncate">{track.title}</span>
+                            </p>
+                            <p className="truncate text-[10px] text-muted">
+                              {track.artist}
+                              {track.source ? ` · ${track.source === 'deezer' ? 'Deezer' : 'iTunes'}` : ''}
+                            </p>
                           </div>
                         </button>
                       );

@@ -18,7 +18,15 @@ export function AnimeThemes({
   if (!openings.length && !endings.length) return null;
 
   function cleanTrack(text: string): string {
-    return text.replace(/\s*\(eps?[^)]*\)\s*$/i, '').replace(/^\d+:\s*/, '').replace(/"/g, '').trim() || text;
+    return (
+      text
+        .replace(/\s*\(eps?[^)]*\)\s*/gi, ' ')
+        .replace(/^\d+:\s*/, '')
+        .replace(/\s+by\s+/gi, ' ')
+        .replace(/"/g, '')
+        .replace(/\s+/g, ' ')
+        .trim() || text
+    );
   }
 
   function copyTrack(key: string, text: string) {
