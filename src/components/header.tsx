@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { BarChart3, Settings } from 'lucide-react';
+import { BarChart3, Gamepad2, Settings } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { NavLinks } from './nav-links';
@@ -50,6 +50,14 @@ export async function Header() {
           <div className="hidden md:block">
             <LanguageSwitcher />
           </div>
+          <Link
+            href="/play"
+            className="hidden h-9 w-9 place-items-center rounded-xl bg-raised/90 text-text/90 transition-colors hover:bg-accent/20 hover:text-accent-hi md:grid"
+            aria-label="Arcade"
+            title="Arcade"
+          >
+            <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+          </Link>
           <Link
             href="/stats"
             className="hidden h-9 w-9 place-items-center rounded-xl bg-raised/90 text-text/90 transition-colors hover:bg-accent/20 hover:text-accent-hi md:grid"

@@ -29,6 +29,7 @@ import {
 } from '@/lib/personalization';
 import { useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
+import { StatsExtras } from './stats-extras';
 
 interface TransferPayload {
   v: 1;
@@ -802,6 +803,8 @@ export function WatchStatsHub() {
           )}
         </div>
       </section>
+
+      <StatsExtras activity={activity} stats={stats} />
     </div>
   );
 }

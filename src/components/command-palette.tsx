@@ -8,6 +8,7 @@ import {
   Clock,
   Compass,
   Download,
+  Gamepad2,
   List,
   Loader2,
   Palette,
@@ -16,6 +17,7 @@ import {
   Settings,
   Shuffle,
   Tv,
+  Users,
   X
 } from 'lucide-react';
 import { useLocale } from 'next-intl';
@@ -106,6 +108,18 @@ export function CommandPalette() {
         label: isPt ? 'Anime Aleatório (Me Surpreenda)' : isEs ? 'Sorpréndeme' : 'Surprise Me (Random Anime)',
         href: '/browse?sort=SCORE_DESC',
         Icon: Shuffle
+      },
+      {
+        id: 'play',
+        label: isPt ? 'Arcade (Roleta, Tier List, Torneio & Quiz)' : isEs ? 'Arcade (Ruleta, Tier List y Quiz)' : 'Arcade (Roulette, Tier List & Quiz)',
+        href: '/play',
+        Icon: Gamepad2
+      },
+      {
+        id: 'party',
+        label: isPt ? 'Watch Party (Criar / Entrar na Sala)' : isEs ? 'Watch Party (Salas)' : 'Watch Party Lobby',
+        href: '/party',
+        Icon: Users
       },
       {
         id: 'dubs',

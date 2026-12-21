@@ -908,6 +908,52 @@ export function MyList() {
         );
       })()}
 
+      {/* Stale / Forgotten (14+ days untouched) */}
+      {(() => {
+        const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+        const staleAnime = Object.values(continueMap)
+          .filter((a) => (a.updated || 0) > 0 && (a.updated || 0) < cutoff && (!a.totalEpisodes || (a.ep || 1) < a.totalEpisodes))
+          .sort((a, b) => (a.updated || 0) - (b.updated || 0))
+          .slice(0, 4);
+        const staleManga = mangaHistory
+          .filter((m) => (m.updatedAt || 0) > 0 && (m.updatedAt || 0) < cutoff)
+          .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))
+          .slice(0, 2);
+        if (!staleAnime.length && !staleManga.length) return null;
+        return (
+          <div className="rounded-2xl border border-line/15 bg-surface/75 p-4">
+            <p className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-amber-400">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('tabHistory')} · 14d+</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {staleAnime.map((a) => (
+                <Link
+                  key={`sa-${a.id}`}
+                  href={`/watch/${a.id}?ep=${a.ep || 1}`}
+                  className="inline-flex items-center gap-2 rounded-xl border border-line/15 bg-card/85 px-3 py-1.5 text-xs font-medium text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi"
+                >
+                  <Play className="h-3 w-3 shrink-0 fill-current text-accent-hi" aria-hidden="true" />
+                  <span className="max-w-[160px] truncate">{a.title}</span>
+                  <span className="font-mono text-[10px] text-muted">EP {a.ep || 1}</span>
+                </Link>
+              ))}
+              {staleManga.map((m) => (
+                <Link
+                  key={`sm-${m.id}`}
+                  href={`/manga/${m.id}`}
+                  className="inline-flex items-center gap-2 rounded-xl border border-line/15 bg-card/85 px-3 py-1.5 text-xs font-medium text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi"
+                >
+                  <BookOpen className="h-3 w-3 shrink-0 text-accent-hi" aria-hidden="true" />
+                  <span className="max-w-[160px] truncate">{m.title}</span>
+                  <span className="font-mono text-[10px] text-muted">Cap. {m.chapterNum}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Watch & Read Activity Stats */}
       {(activityStats.totalAnime > 0 || activityStats.totalEpisodes > 0 || activityStats.totalChapters > 0) && (
         <div aria-label={t('statsTitle')} className="grid grid-cols-2 gap-3 sm:grid-cols-4">

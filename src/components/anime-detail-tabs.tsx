@@ -20,6 +20,7 @@ import { Link } from '@/i18n/navigation';
 import { listOfflineEpisodesForAnime } from '@/lib/offline-episodes';
 import { countCanonEpisodes, hasFillerGuide, isFillerEpisode } from '@/lib/fillers';
 import { ANILIST_STATUSES, type AniListStatus, useAuth } from './auth-provider';
+import { EpisodeNotesPanel } from './episode-notes-panel';
 import type { EpisodeMetaItem } from '@/lib/episodes';
 
 const CHUNK_SIZE = 100;
@@ -410,6 +411,13 @@ export function AnimeDetailTabs({
               </div>
             </div>
           </div>
+
+          <EpisodeNotesPanel
+            animeId={animeId}
+            totalEpisodes={effectiveTotal}
+            watchedUpTo={watchedUpTo}
+            durationMin={durationMin}
+          />
 
           {epView === 'grid' ? (
             <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
