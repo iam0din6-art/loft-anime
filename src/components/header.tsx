@@ -9,6 +9,7 @@ import { ThemeToggle } from './theme-toggle';
 import { SearchBar } from './search-bar';
 import { MobileHeaderSearch } from './mobile-header-search';
 import { ReleaseBell } from './release-bell';
+import { JukeboxTriggerButton } from './jukebox-player';
 
 export async function Header() {
   const t = await getTranslations('nav');
@@ -45,6 +46,7 @@ export async function Header() {
         </div>
 
         <MobileHeaderSearch>
+          <JukeboxTriggerButton />
           <ReleaseBell />
           <ThemeToggle />
           <div className="hidden md:block">
@@ -52,7 +54,7 @@ export async function Header() {
           </div>
           <Link
             href="/play"
-            className="hidden h-9 w-9 place-items-center rounded-xl bg-raised/90 text-text/90 transition-colors hover:bg-accent/20 hover:text-accent-hi md:grid"
+            className="hidden h-9 w-9 place-items-center rounded-xl bg-raised/90 text-text/90 transition-colors hover:bg-accent/20 hover:text-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi md:grid"
             aria-label="Arcade"
             title="Arcade"
           >

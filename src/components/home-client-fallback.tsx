@@ -345,6 +345,10 @@ export function HomeClientFallback({ locale }: { locale: string }) {
       year: m.seasonYear,
       episodesText: m.episodes ? tc('episodes', { n: m.episodes }) : null,
       score: m.averageScore ? (m.averageScore / 10).toFixed(1) : null,
+      isAdult: m.isAdult,
+      genres: m.genres,
+      tags: m.tags,
+      locale,
       trailerYoutubeId: m.trailer?.site === 'youtube' && m.trailer.id ? m.trailer.id : null
     };
   });

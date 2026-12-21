@@ -81,6 +81,8 @@ import { CoverImage } from './cover-image';
 import { OfflineDownloadModal } from './offline-download-modal';
 import { QrCodeBox } from './qr-code-box';
 import { LeaderboardClaimButton } from './leaderboard-panel';
+import { ContentAdvisoryBanner, ContentRatingBadge } from './content-rating-badge';
+import type { MediaTagLike } from '@/lib/content-rating';
 
 export interface PlayerAnime {
   id: number;
@@ -93,6 +95,7 @@ export interface PlayerAnime {
   score?: number | null;
   isAdult?: boolean;
   genres?: string[];
+  tags?: MediaTagLike[] | null;
 }
 
 export interface PlayerEpisodeMeta {
@@ -1960,9 +1963,13 @@ export function Player({
               >
                 {anime.title}
               </Link>
-              {anime.isAdult && (
-                <span className="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">18+</span>
-              )}
+              <ContentRatingBadge
+                isAdult={anime.isAdult}
+                genres={anime.genres}
+                tags={anime.tags}
+                locale={locale}
+                size="xs"
+              />
             </div>
             <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted tabular-nums">
               <span className="font-semibold text-accent-hi">
@@ -3573,6 +3580,14 @@ export function Player({
           </div>
 
           {engine === 'embed' && <AdblockTip variant="player" dismissible />}
+
+          <ContentAdvisoryBanner
+            isAdult={anime.isAdult}
+            genres={anime.genres}
+            tags={anime.tags}
+            locale={locale}
+            compact
+          />
 
           {/* Dedicated 18+ Integrated API & External Fallback Bar */}
           {anime.isAdult && !(engine === 'hls' && !activeHlsUrl && !hlsResolving) && (

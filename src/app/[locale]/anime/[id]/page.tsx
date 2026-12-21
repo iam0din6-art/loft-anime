@@ -26,6 +26,7 @@ import { AnimeDubBadges } from '@/components/anime-dub-badges';
 import { AiringCountdown } from '@/components/airing-countdown';
 import { AnimeDetailClientFallback } from '@/components/anime-detail-client-fallback';
 import { ArtworkLightbox } from '@/components/artwork-lightbox';
+import { ContentAdvisoryBanner, ContentRatingBadge } from '@/components/content-rating-badge';
 
 export const dynamic = 'force-dynamic';
 
@@ -313,9 +314,13 @@ export default async function AnimePage({
                     <span className="tabular-nums text-amber-400">★ {score}</span>
                   </>
                 )}
-                {m.isAdult && (
-                  <span className="rounded-md bg-red-600 px-2 py-0.5 text-xs font-bold text-white">18+</span>
-                )}
+                <ContentRatingBadge
+                  isAdult={m.isAdult}
+                  genres={m.genres}
+                  tags={m.tags}
+                  locale={locale}
+                  size="sm"
+                />
               </div>
               <h1 title={title} className={`text-balance font-semibold text-text drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] ${titleClass}`}>
                 {title}
@@ -376,6 +381,14 @@ export default async function AnimePage({
               </div>
             </div>
           </div>
+
+          <ContentAdvisoryBanner
+            isAdult={m.isAdult}
+            genres={m.genres}
+            tags={m.tags}
+            locale={locale}
+            className="mt-6"
+          />
 
           {m.isAdult && (
             <div className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm">

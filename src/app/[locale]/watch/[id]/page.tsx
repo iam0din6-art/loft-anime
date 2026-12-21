@@ -92,6 +92,7 @@ export default async function WatchPage({
         year: m.seasonYear,
         score: m.averageScore,
         genres: m.genres,
+        tags: m.tags,
         isAdult: m.isAdult
       }}
       episodes={resolvedEpisodes}

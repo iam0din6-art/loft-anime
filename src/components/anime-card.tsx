@@ -4,6 +4,7 @@ import { Media, coverOf, titleOf } from '@/lib/anilist-helpers';
 import { getDubLanguage, hasConfirmedPtBrDub } from '@/lib/dubs';
 import { CardFav } from './card-fav';
 import { CardMenu } from './card-menu';
+import { ContentRatingBadge } from './content-rating-badge';
 import { CoverImage } from './cover-image';
 
 export function AnimeCard({
@@ -59,10 +60,24 @@ export function AnimeCard({
             fallbackTitle={title}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
-          {media.isAdult && (
-            <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600/95 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow">
-              18+
-            </span>
+          {media.isAdult ? (
+            <ContentRatingBadge
+              isAdult={media.isAdult}
+              genres={media.genres}
+              tags={media.tags}
+              locale={locale}
+              size="xs"
+              className="pointer-events-none absolute start-2 top-2 z-10"
+            />
+          ) : (
+            <ContentRatingBadge
+              isAdult={media.isAdult}
+              genres={media.genres}
+              tags={media.tags}
+              locale={locale}
+              size="xs"
+              className="pointer-events-none absolute bottom-2 end-2 z-10 opacity-95"
+            />
           )}
           {!media.isAdult && dubBadgeText && (
             <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md border border-sky-300/30 bg-sky-700/90 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow backdrop-blur-sm">

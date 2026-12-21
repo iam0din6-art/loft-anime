@@ -392,6 +392,7 @@ export function MangaFilters({
             })}
             {['Ecchi', ...(isAdultFilter ? ['Hentai'] : [])].map((g) => {
                 const active = value.genre === g;
+                const isHentai = g === 'Hentai';
                 return (
                   <button
                     key={g}
@@ -399,17 +400,21 @@ export function MangaFilters({
                     onClick={() =>
                       go({
                         genre: active ? '' : g,
-                        adult: g === 'Hentai' && !active ? '1' : g === 'Hentai' && active ? '' : value.adult,
-                        ...(g === 'Hentai' && active ? { tag: '' } : {})
+                        adult: isHentai && !active ? '1' : isHentai && active ? '' : g === 'Ecchi' ? '' : value.adult,
+                        ...(isHentai && active ? { tag: '' } : {})
                       })
                     }
                     className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
                       active
-                        ? 'border-red-400 bg-red-600 text-white'
-                        : 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                        ? isHentai
+                          ? 'border-red-400 bg-red-600 text-white'
+                          : 'border-amber-400 bg-amber-600 text-white'
+                        : isHentai
+                          ? 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                          : 'border-amber-500/35 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
                     }`}
                   >
-                    {g === 'Hentai' ? '+18 · Hentai' : 'Ecchi'}
+                    {isHentai ? '+18 · Hentai' : 'Ecchi'}
                   </button>
                 );
               })}

@@ -72,6 +72,7 @@ export function MangaClientFallback({
     if (filter.country) args.push(`countryOfOrigin: ${JSON.stringify(filter.country)}`);
     if (cleanFormat) args.push(`format: ${cleanFormat}`);
     if (filter.genre) args.push(`genre: ${JSON.stringify(filter.genre)}`);
+    if (adultOnly && !filter.genre && !cleanTag) args.push('genre: "Hentai"');
     if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
     if (validYear) {
       args.push(`startDate_greater: ${validYear}0000`);

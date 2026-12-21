@@ -142,6 +142,7 @@ export function WatchClientFallback({
         year: media.seasonYear,
         score: media.averageScore,
         genres: media.genres,
+        tags: media.tags,
         isAdult: media.isAdult
       }}
       episodes={media.episodes || 1}

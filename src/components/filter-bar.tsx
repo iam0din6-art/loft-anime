@@ -294,7 +294,11 @@ export function FilterBar({
                 const isSfwStudio = studios.some((s) => String(s.id) === value.studio);
                 update({
                   adult: isAdultFilter ? '' : '1',
-                  genre: isAdultFilter ? '' : value.genre,
+                  genre: isAdultFilter
+                    ? value.genre === 'Hentai'
+                      ? ''
+                      : value.genre
+                    : 'Hentai',
                   tag: isAdultFilter ? '' : value.tag || '',
                   studio: isAdultFilter
                     ? isAdultStudio
@@ -608,7 +612,8 @@ export function FilterBar({
             </button>
             {(adultEnabled ? [...QUICK_GENRES, 'Ecchi', 'Hentai'] : QUICK_GENRES).map((g) => {
               const active = value.genre === g;
-              const isHentai = g === 'Hentai' || g === 'Ecchi';
+              const isHentai = g === 'Hentai';
+              const isEcchi = g === 'Ecchi';
               return (
                 <button
                   key={g}
@@ -616,20 +621,24 @@ export function FilterBar({
                   onClick={() =>
                     update({
                       genre: active ? '' : g,
-                      ...(g === 'Hentai' && !active ? { adult: '1' } : g === 'Hentai' && active ? { adult: '' } : {})
+                      ...(g === 'Hentai' && !active ? { adult: '1' } : g === 'Hentai' && active ? { adult: '' } : g === 'Ecchi' ? { adult: '' } : {})
                     })
                   }
-                  className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
                     active
                       ? isHentai
                         ? 'border-red-400 bg-red-600 text-white'
-                        : 'border-accent-hi bg-accent text-white shadow-sm'
+                        : isEcchi
+                          ? 'border-amber-400 bg-amber-600 text-white'
+                          : 'border-accent-hi bg-accent text-white shadow-sm'
                       : isHentai
-                        ? 'border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                        : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
+                        ? 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                        : isEcchi
+                          ? 'border-amber-500/35 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
+                          : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
                   }`}
                 >
-                  {g}
+                  {g === 'Hentai' ? '+18 · Hentai' : g}
                 </button>
               );
             })}

@@ -5,7 +5,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Film, Info, Play, X } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { CoverImage } from './cover-image';
+import { ContentRatingBadge } from './content-rating-badge';
 import { FavoriteButton } from './favorite-button';
+import type { MediaTagLike } from '@/lib/content-rating';
 
 export interface HeroSlide {
   id: number;
@@ -18,6 +20,10 @@ export interface HeroSlide {
   year: number | null;
   episodesText: string | null;
   score: string | null;
+  isAdult?: boolean;
+  genres?: string[];
+  tags?: MediaTagLike[] | null;
+  locale?: string;
   trailerYoutubeId?: string | null;
 }
 
@@ -176,6 +182,15 @@ export function HeroCarousel({
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums text-amber-300">★ {m.score}</span>
                 </>
+              )}
+              {(m.genres?.length || m.isAdult) && (
+                <ContentRatingBadge
+                  isAdult={m.isAdult}
+                  genres={m.genres}
+                  tags={m.tags}
+                  locale={m.locale}
+                  size="xs"
+                />
               )}
             </div>
 

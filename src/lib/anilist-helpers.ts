@@ -1,5 +1,12 @@
 export const ANILIST_API = 'https://graphql.anilist.co';
 
+export interface MediaTag {
+  name: string;
+  rank: number | null;
+  isMediaSpoiler: boolean | null;
+  isAdult: boolean | null;
+}
+
 export interface Media {
   id: number;
   idMal: number | null;
@@ -13,6 +20,7 @@ export interface Media {
   seasonYear: number | null;
   genres: string[];
   isAdult: boolean;
+  tags?: MediaTag[] | null;
   officialDubLangs?: string[];
   description?: string | null;
   trailer?: { id: string; site: string } | null;
@@ -227,6 +235,7 @@ export type MediaDetail = Media & {
 export const DETAIL_QUERY = `query($id: Int) {
   Media(id: $id, type: ANIME) {
     ${MEDIA_FIELDS}
+    tags { name rank isMediaSpoiler isAdult }
     description(asHtml: false)
     duration
     season
@@ -292,6 +301,7 @@ export const DETAIL_QUERY = `query($id: Int) {
 export const WATCH_MEDIA_QUERY = `query($id: Int) {
   Media(id: $id, type: ANIME) {
     ${MEDIA_FIELDS}
+    tags { name rank isMediaSpoiler isAdult }
     streamingEpisodes { title thumbnail url site }
   }
 }`;

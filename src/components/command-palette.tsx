@@ -11,8 +11,10 @@ import {
   Gamepad2,
   List,
   Loader2,
+  Music2,
   Palette,
   Play,
+  Rss,
   Search,
   Settings,
   Shuffle,
@@ -114,6 +116,18 @@ export function CommandPalette() {
         label: isPt ? 'Arcade (Roleta, Tier List, Torneio & Quiz)' : isEs ? 'Arcade (Ruleta, Tier List y Quiz)' : 'Arcade (Roulette, Tier List & Quiz)',
         href: '/play',
         Icon: Gamepad2
+      },
+      {
+        id: 'jukebox',
+        label: isPt ? 'Jukebox (Rádio Anime 24h & OPs/EDs)' : isEs ? 'Jukebox (Radio y OPs/EDs)' : 'Jukebox (24/7 Radio & OP/ED)',
+        href: '#jukebox',
+        Icon: Music2
+      },
+      {
+        id: 'feed',
+        label: isPt ? 'Feed de Lançamentos (RSS & Discord)' : isEs ? 'Feed (RSS y Discord)' : 'Release Feed (RSS & Discord)',
+        href: '/feed',
+        Icon: Rss
       },
       {
         id: 'party',
@@ -362,7 +376,10 @@ export function CommandPalette() {
       } else if (!isSearching && quickActions[activeIdx]) {
         const act = quickActions[activeIdx];
         if (act.id === 'surprise') void triggerSurprise();
-        else goToHref(act.href);
+        else if (act.id === 'jukebox') {
+          setOpen(false);
+          window.dispatchEvent(new CustomEvent('loft:open-jukebox'));
+        } else goToHref(act.href);
       } else if (query.trim()) {
         goToHref(`/search?q=${encodeURIComponent(query.trim())}`, query.trim());
       }
@@ -553,7 +570,13 @@ export function CommandPalette() {
                   <button
                     key={id}
                     type="button"
-                    onClick={() => (id === 'surprise' ? void triggerSurprise() : goToHref(href))}
+                    onClick={() => {
+                      if (id === 'surprise') void triggerSurprise();
+                      else if (id === 'jukebox') {
+                        setOpen(false);
+                        window.dispatchEvent(new CustomEvent('loft:open-jukebox'));
+                      } else goToHref(href);
+                    }}
                     disabled={id === 'surprise' && surpriseLoading}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                       idx === activeIdx ? 'bg-raised text-accent-hi' : 'text-text hover:bg-raised/70'

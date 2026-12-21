@@ -235,7 +235,8 @@ export function BrowseClientFallback({
         args.push('episodes_greater: 13');
         args.push('episodes_lesser: 27');
       } else if (cleanLength === 'long') args.push('episodes_greater: 26');
-      if (filter.genre) args.push(`genre: ${JSON.stringify(filter.genre)}`);
+      const effectiveGenre = adultOnly && !filter.genre && !cleanTag ? 'Hentai' : filter.genre;
+      if (effectiveGenre) args.push(`genre: ${JSON.stringify(effectiveGenre)}`);
       if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
       args.push(`sort: [${cleanSort}]`);
       if (clause) args.push(clause);

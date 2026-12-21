@@ -79,6 +79,11 @@ export async function Footer() {
             <h3 className="text-xs font-semibold tracking-wide text-text">Anime Loft</h3>
             <ul className="space-y-2.5 text-sm text-muted">
               <li>
+                <Link href="/feed" className="transition-colors hover:text-text">
+                  Feed (RSS / Discord)
+                </Link>
+              </li>
+              <li>
                 <Link href="/play" className="transition-colors hover:text-text">
                   Arcade (Quiz / Tier)
                 </Link>
