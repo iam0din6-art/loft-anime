@@ -146,11 +146,11 @@ export function HeroCarousel({
 
         <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-4 p-4 pt-14 md:flex-row md:items-end md:justify-between md:p-10">
           <div className="flex max-w-2xl flex-col gap-2 text-white">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-white/90 md:text-xs">
-              <span className="font-display text-sm font-extrabold tabular-nums text-amber-300 drop-shadow-[0_0_12px_rgba(252,211,77,0.7)] md:text-base">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-white/90 md:text-[13px]">
+              <span className="font-display text-sm font-extrabold tabular-nums text-amber-300 drop-shadow-[0_0_12px_rgba(252,211,77,0.55)] md:text-base">
                 #{idx + 1}
               </span>
-              <span className="bg-gradient-to-r from-accent-hi via-white to-accent-hi bg-clip-text uppercase tracking-wider text-transparent drop-shadow-[0_0_16px_rgb(var(--c-accent-hi)/0.7)]">
+              <span className="text-accent-hi">
                 {labels.featured}
               </span>
               {m.format && (

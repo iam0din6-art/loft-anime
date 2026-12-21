@@ -448,11 +448,46 @@ export function WatchStatsHub() {
     Object.values(stats.statusCounts).reduce((a, b) => a + b, 0)
   );
 
+  const weeklyActivity = useMemo(() => {
+    const out: { key: string; label: string; anime: number; manga: number; total: number }[] = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const fmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      out.push({
+        key,
+        label: fmt.format(d).replace('.', ''),
+        anime: 0,
+        manga: 0,
+        total: 0
+      });
+    }
+    const indexByKey = new Map(out.map((item, idx) => [item.key, idx]));
+    for (const entry of activity) {
+      const d = new Date(entry.at);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const idx = indexByKey.get(key);
+      if (idx === undefined) continue;
+      if (entry.mediaType === 'manga') out[idx].manga += 1;
+      else out[idx].anime += 1;
+      out[idx].total += 1;
+    }
+    return out;
+  }, [activity, locale]);
+
+  const maxWeekly = Math.max(1, ...weeklyActivity.map((d) => d.total));
+  const weeklyTotal = weeklyActivity.reduce((sum, d) => sum + d.total, 0);
+  const weeklyTitle = isPt ? 'Atividade nos últimos 7 dias' : isEs ? 'Actividad últimos 7 días' : 'Last 7 days activity';
+
   return (
-    <div className="wrap py-10 md:py-14">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="wrap py-8 md:py-12">
+      <div className="flex flex-col gap-5 border-b border-line/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent-hi">{copy.eyebrow}</p>
+          <p className="text-xs font-semibold tracking-wide text-accent-hi">{copy.eyebrow}</p>
           <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">{copy.title}</h1>
           <p className="max-w-2xl text-sm text-muted md:text-base">{copy.subtitle}</p>
         </div>
@@ -474,7 +509,7 @@ export function WatchStatsHub() {
           { label: copy.kpis.favs, value: stats.totalFavorites, Icon: Heart },
           { label: copy.kpis.streak, value: `${stats.streakDays}d`, Icon: Flame }
         ].map(({ label, value, Icon }) => (
-          <div key={label} className="rounded-2xl border border-line/20 bg-card p-5">
+          <div key={label} className="rounded-xl border border-line/15 bg-card/85 p-5 transition-colors hover:border-accent-hi/40">
             <div className="flex items-center justify-between text-muted">
               <span className="text-xs font-medium">{label}</span>
               <Icon className="h-4 w-4 text-accent-hi" aria-hidden="true" />
@@ -482,6 +517,37 @@ export function WatchStatsHub() {
             <p className="mt-3 font-display text-3xl font-bold tabular-nums text-text">{value}</p>
           </div>
         ))}
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-line/15 bg-surface/80 p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold text-text">{weeklyTitle}</h2>
+          <span className="font-mono text-xs tabular-nums text-muted">
+            {weeklyTotal} {isPt ? 'registros' : isEs ? 'registros' : 'entries'}
+          </span>
+        </div>
+        <div className="mt-5 grid grid-cols-7 items-end gap-2 sm:gap-3" role="img" aria-label={weeklyTitle}>
+          {weeklyActivity.map((day) => {
+            const pct = day.total > 0 ? Math.max(12, Math.round((day.total / maxWeekly) * 100)) : 4;
+            return (
+              <div key={day.key} className="flex flex-col items-center gap-2">
+                <span className="font-mono text-[11px] font-semibold tabular-nums text-muted">
+                  {day.total > 0 ? day.total : '·'}
+                </span>
+                <div className="flex h-24 w-full max-w-[44px] items-end overflow-hidden rounded-lg bg-raised/70 p-0.5">
+                  <div
+                    className={`w-full rounded-md transition-all duration-300 ${
+                      day.total > 0 ? 'bg-gradient-to-t from-accent to-accent-hi' : 'bg-line/15'
+                    }`}
+                    style={{ height: `${pct}%` }}
+                    title={`${day.label}: ${day.anime} anime · ${day.manga} manga`}
+                  />
+                </div>
+                <span className="text-[11px] font-medium capitalize text-muted">{day.label}</span>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section className="mt-8 grid gap-6 lg:grid-cols-2">

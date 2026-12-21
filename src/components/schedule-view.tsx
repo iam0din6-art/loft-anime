@@ -305,14 +305,14 @@ export function ScheduleView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedDay(d.key)}
-                className={`flex min-h-[54px] min-w-[92px] shrink-0 flex-col items-center justify-center rounded-2xl border px-4 py-2 transition-colors ${
+                className={`flex min-h-[56px] min-w-[96px] shrink-0 flex-col items-center justify-center rounded-xl border px-4 py-2 transition-all duration-200 ${
                   active
-                    ? 'border-accent-hi bg-accent text-white shadow-md'
-                    : 'border-line/20 bg-surface/80 text-muted hover:bg-raised hover:text-text'
+                    ? 'border-accent-hi bg-accent text-white shadow-[0_8px_24px_rgb(var(--c-accent)/0.3)]'
+                    : 'border-line/15 bg-surface/80 text-muted hover:border-accent-hi/40 hover:bg-raised hover:text-text'
                 }`}
               >
-                <span className="text-xs font-bold uppercase tracking-wide">{d.weekday}</span>
-                <span className={`text-[11px] tabular-nums ${active ? 'text-white/90' : 'text-muted'}`}>
+                <span className="text-xs font-bold capitalize">{d.weekday}</span>
+                <span className={`font-mono text-[11px] tabular-nums ${active ? 'text-white/90' : 'text-muted'}`}>
                   {d.dateLabel} · {count}
                 </span>
               </button>

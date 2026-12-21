@@ -98,6 +98,14 @@ interface LocalMangaHistoryItem {
   id: number;
   chapterId?: string;
   chapterNum: string;
+  totalChapters?: number | null;
+  page?: number;
+  totalPages?: number;
+  readPct?: number;
+  countryOfOrigin?: string | null;
+  format?: string | null;
+  year?: number | null;
+  score?: number | null;
   title: string;
   cover: string;
   updatedAt: number;
@@ -313,7 +321,21 @@ export function MyList() {
       }
       const parsed = JSON.parse(raw) as Record<
         string,
-        { chapterId?: string; chapterNum?: string; title?: string; cover?: string; updatedAt?: number }
+        {
+          chapterId?: string;
+          chapterNum?: string;
+          totalChapters?: number | null;
+          page?: number;
+          totalPages?: number;
+          readPct?: number;
+          countryOfOrigin?: string | null;
+          format?: string | null;
+          year?: number | null;
+          score?: number | null;
+          title?: string;
+          cover?: string;
+          updatedAt?: number;
+        }
       >;
       const list: LocalMangaHistoryItem[] = Object.entries(parsed)
         .filter(([, val]) => Boolean(val && val.chapterNum))
@@ -321,6 +343,14 @@ export function MyList() {
           id: Number(key),
           chapterId: val.chapterId,
           chapterNum: String(val.chapterNum || '1'),
+          totalChapters: typeof val.totalChapters === 'number' && val.totalChapters > 0 ? val.totalChapters : null,
+          page: typeof val.page === 'number' && val.page > 0 ? val.page : undefined,
+          totalPages: typeof val.totalPages === 'number' && val.totalPages > 0 ? val.totalPages : undefined,
+          readPct: typeof val.readPct === 'number' && val.readPct > 0 ? val.readPct : undefined,
+          countryOfOrigin: val.countryOfOrigin ?? null,
+          format: val.format ?? null,
+          year: typeof val.year === 'number' ? val.year : null,
+          score: typeof val.score === 'number' ? val.score : null,
           title: val.title || `Manga #${key}`,
           cover: val.cover || '',
           updatedAt: Number(val.updatedAt) || 0
@@ -1433,6 +1463,30 @@ export function MyList() {
           <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {filteredMangaHistory.map((m) => {
               const myScore = personalRatings[`manga:${m.id}`] || 0;
+              const chFloat = Number.parseFloat(m.chapterNum);
+              const chPct =
+                m.totalChapters && m.totalChapters > 0 && Number.isFinite(chFloat) && chFloat > 0
+                  ? Math.min(100, Math.max(4, Math.round((chFloat / m.totalChapters) * 100)))
+                  : 0;
+              const pagePct =
+                typeof m.readPct === 'number' && m.readPct > 0
+                  ? Math.min(100, Math.max(4, Math.round(m.readPct)))
+                  : m.page && m.totalPages
+                    ? Math.min(100, Math.max(4, Math.round((m.page / m.totalPages) * 100)))
+                    : chPct;
+              const chBadge = m.totalChapters
+                ? `${tAl('readChProgress', { ch: m.chapterNum })} / ${m.totalChapters}`
+                : tAl('readChProgress', { ch: m.chapterNum });
+              const originLabel =
+                m.countryOfOrigin === 'KR'
+                  ? 'Manhwa'
+                  : m.countryOfOrigin === 'CN'
+                    ? 'Manhua'
+                    : m.format === 'NOVEL'
+                      ? 'Novel'
+                      : 'Mangá';
+              const metaLine = [originLabel, m.year].filter(Boolean).join(' · ');
+              const score = typeof m.score === 'number' && m.score > 0 ? (m.score / 10).toFixed(1) : null;
               return (
                 <div key={m.id} className="group relative flex min-w-0 flex-col gap-1.5">
                   <Link
@@ -1449,14 +1503,36 @@ export function MyList() {
                         fallbackTitle={m.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold tabular-nums text-white shadow">
-                        {tAl('readChProgress', { ch: m.chapterNum })}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                      <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-accent px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white shadow">
+                        {chBadge}
                       </span>
+                      {m.page && m.totalPages ? (
+                        <span className="pointer-events-none absolute bottom-2.5 start-2 z-10 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-white backdrop-blur-sm">
+                          p. {m.page}/{m.totalPages}
+                        </span>
+                      ) : null}
                       <span className="pointer-events-none absolute bottom-2 end-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur transition-colors group-hover:bg-accent">
                         <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
+                      {pagePct > 0 && (
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-white/25">
+                          <div className="h-full bg-accent-hi" style={{ width: `${pagePct}%` }} />
+                        </div>
+                      )}
                     </div>
                     <span className="clamp-2 text-sm font-medium leading-snug text-text">{m.title}</span>
+                    {(m.year || score) && (
+                      <span className="flex items-center gap-1 truncate font-mono text-[11px] font-medium tabular-nums text-muted">
+                        <span className="truncate">{metaLine}</span>
+                        {score && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="shrink-0 font-semibold text-amber-400">★ {score}</span>
+                          </>
+                        )}
+                      </span>
+                    )}
                   </Link>
                   <label className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted">
                     <Star className={`h-3 w-3 ${myScore > 0 ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} aria-hidden="true" />

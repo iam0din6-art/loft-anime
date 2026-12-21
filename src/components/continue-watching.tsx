@@ -175,9 +175,9 @@ export function ContinueWatching() {
 
   return (
     <section className="wrap mt-8 md:mt-10">
-      <div className="mb-3.5 flex items-baseline justify-between gap-4">
+      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-line/10 pb-2.5">
         <h2 className="text-lg font-semibold tracking-tight text-text md:text-2xl">{t('continueWatching')}</h2>
-        <Link href="/list" className="text-xs font-semibold text-accent-hi transition-colors hover:text-accent md:text-sm">
+        <Link href="/list" className="whitespace-nowrap text-xs font-semibold text-accent-hi transition-colors hover:text-accent md:text-sm">
           {t('seeAll')}
         </Link>
       </div>

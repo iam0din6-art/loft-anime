@@ -331,6 +331,9 @@ export default async function MangaDetailPage({
             mangaCover={cover}
             totalChapters={manga.chapters}
             countryOfOrigin={manga.countryOfOrigin}
+            format={manga.format}
+            year={manga.startDate?.year ?? null}
+            score={manga.averageScore ?? null}
             preferredLang={preferredLang}
             initialChapterId={initialChapterId}
           />

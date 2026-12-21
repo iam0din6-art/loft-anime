@@ -360,7 +360,7 @@ export function DownloadsHub() {
     <div className="wrap py-10 md:py-14">
       <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-center">
         <div className="space-y-4">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent-hi">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-accent-hi">
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </div>
@@ -370,9 +370,9 @@ export function DownloadsHub() {
           <p className="max-w-xl text-base leading-relaxed text-muted md:text-lg">{copy.subtitle}</p>
 
           <div className="pt-2">
-            <div className="inline-flex flex-col gap-3 rounded-2xl border border-accent-hi/35 bg-card p-5 shadow-[0_20px_60px_rgba(0,0,0,0.35)] sm:flex-row sm:items-center sm:gap-5">
+            <div className="inline-flex flex-col gap-3 rounded-2xl border border-accent-hi/35 bg-card p-5 shadow-[0_18px_48px_rgba(0,0,0,0.3)] sm:flex-row sm:items-center sm:gap-5">
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-accent-hi">
+                <p className="text-xs font-semibold text-accent-hi">
                   {copy.recommended}
                 </p>
                 <p className="text-base font-semibold text-text">{featured.name}</p>

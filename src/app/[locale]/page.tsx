@@ -32,6 +32,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const t = await getTranslations('rows');
   const tt = await getTranslations();
   const tTabs = await getTranslations('tabs');
+  const tNav = await getTranslations('nav');
 
   let data: HomeData | null = null;
   let trendingManga: MangaMedia[] = [];
@@ -57,8 +58,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         {data ? (
           <>
             <Hero items={heroItems} locale={locale} />
-            <MoodDiscoveryStrip />
-            <ContinueReadingManga className="wrap mt-8 md:mt-10" />
             <HomeTabs
               labels={{
                 all: tTabs('all'),
@@ -67,9 +66,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 movies: tTabs('movies'),
                 top10: tTabs('top10'),
                 classics: tTabs('classics'),
-                upcoming: tTabs('upcoming')
+                upcoming: tTabs('upcoming'),
+                manga: tNav('manga')
               }}
               continueSection={<ContinueWatching />}
+              continueReadingSection={<ContinueReadingManga className="wrap mt-8 md:mt-10" />}
+              moodSection={<MoodDiscoveryStrip />}
               trendingSection={<Row title={t('trending')} items={data.trending} locale={locale} href="/browse?sort=TRENDING_DESC" ranked />}
               seasonSection={<Row title={t('season')} items={data.season} locale={locale} href="/browse?sort=POPULARITY_DESC" />}
               airingSection={<Row title={t('airing')} items={data.airing} locale={locale} href="/browse?sort=TRENDING_DESC" />}

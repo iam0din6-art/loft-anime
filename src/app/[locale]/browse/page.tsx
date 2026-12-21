@@ -116,17 +116,41 @@ export default async function BrowsePage({
     <>
       <Header />
       <main id="main" className="min-h-screen">
-        <div className="wrap">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="wrap py-2 md:py-4">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line/15 pb-4">
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t('title')}</h1>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-text md:text-4xl">{t('title')}</h1>
               {activeSummary && (
-                <p className="mt-1 truncate font-mono text-xs font-medium text-accent-hi">{activeSummary}</p>
+                <p className="mt-1.5 truncate font-mono text-xs font-medium text-accent-hi">{activeSummary}</p>
               )}
             </div>
             {result.total > 0 && (
               <span className="font-mono text-sm tabular-nums text-muted">{t('titles', { n: result.total.toLocaleString() })}</span>
             )}
+          </div>
+
+          <div className="no-scrollbar mb-5 flex items-center gap-1.5 overflow-x-auto pb-1">
+            {[
+              { href: '/browse', label: t('title'), active: !value.audio && !value.length && !value.format && !value.status && value.sort === 'POPULARITY_DESC' && !value.genre && !value.year },
+              { href: '/browse?sort=TRENDING_DESC', label: locale.startsWith('pt') ? 'Em Alta' : locale.startsWith('es') ? 'Tendencias' : 'Trending', active: value.sort === 'TRENDING_DESC' && !value.format && !value.audio },
+              { href: '/browse?audio=dub&sort=POPULARITY_DESC', label: t('audioDub'), active: value.audio === 'dub' },
+              { href: '/browse?status=RELEASING&sort=TRENDING_DESC', label: t('statusReleasing'), active: value.status === 'RELEASING' },
+              { href: '/browse?length=short&sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Curtos (≤12)' : locale.startsWith('es') ? 'Cortos (≤12)' : 'Short (≤12)', active: value.length === 'short' },
+              { href: '/browse?format=MOVIE&sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Filmes' : locale.startsWith('es') ? 'Películas' : 'Movies', active: value.format === 'MOVIE' },
+              { href: '/browse?sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Melhor Nota' : locale.startsWith('es') ? 'Mejor Nota' : 'Top Rated', active: value.sort === 'SCORE_DESC' && !value.format && !value.length }
+            ].map((preset) => (
+              <Link
+                key={preset.href}
+                href={preset.href}
+                className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  preset.active
+                    ? 'border-accent-hi bg-accent text-white shadow-sm'
+                    : 'border-line/15 bg-surface/80 text-muted hover:border-accent-hi/50 hover:text-text'
+                }`}
+              >
+                {preset.label}
+              </Link>
+            ))}
           </div>
 
           <FilterBar

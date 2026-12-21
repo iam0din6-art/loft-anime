@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { getGenres } from '@/lib/anilist';
 
@@ -34,7 +35,9 @@ export async function GenreRow({ title }: { title: string }) {
 
   return (
     <section className="wrap mt-10 md:mt-12">
-      <h2 className="mb-4 text-lg font-semibold tracking-tight text-text md:text-2xl">{title}</h2>
+      <div className="mb-4 border-b border-line/10 pb-2.5">
+        <h2 className="text-lg font-semibold tracking-tight text-text md:text-2xl">{title}</h2>
+      </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {genres.map((g) => {
           const hex = GENRE_ACCENTS[g] || '#0193e9';
@@ -42,20 +45,19 @@ export async function GenreRow({ title }: { title: string }) {
             <Link
               key={g}
               href={`/browse?genre=${encodeURIComponent(g)}`}
-              className="group relative flex min-h-[50px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-line/15 bg-surface/80 px-3.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/50 hover:bg-raised"
+              className="group relative flex min-h-[52px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-line/15 bg-surface/80 px-3.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/50 hover:bg-raised"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-10 transition-opacity duration-200 group-hover:opacity-20"
-                style={{ background: `radial-gradient(circle at 90% 50%, ${hex}, transparent 72%)` }}
+                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-18"
+                style={{ background: `radial-gradient(circle at 92% 50%, ${hex}, transparent 72%)` }}
               />
               <span className="relative truncate text-xs font-semibold text-text/90 transition-colors group-hover:text-text sm:text-sm">
                 {g}
               </span>
-              <span
+              <ChevronRight
+                className="relative h-3.5 w-3.5 shrink-0 text-muted opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-accent-hi group-hover:opacity-100"
                 aria-hidden="true"
-                className="relative h-2 w-2 shrink-0 rounded-full opacity-80 transition-transform duration-200 group-hover:scale-125"
-                style={{ backgroundColor: hex }}
               />
             </Link>
           );

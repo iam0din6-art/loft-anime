@@ -9,68 +9,138 @@ import { SeasonBadge } from './season-badge';
 export async function Footer() {
   const t = await getTranslations();
   return (
-    <footer className="loft-seasonal-footer relative mt-16 border-t border-line/15">
-      <div className="wrap flex flex-col items-center gap-3 pb-24 pt-10 text-center text-sm text-muted md:pb-10">
-        <span className="font-display text-lg tracking-wide">
-          <span className="text-text">ANIME</span>
-          <span className="text-accent-hi">LOFT</span>
-        </span>
-        <p className="max-w-xl text-pretty">{t('footer')}</p>
-        <p className="max-w-xl text-xs text-muted/85">{t('footerLegal')}</p>
-        <p className="inline-flex flex-wrap items-center justify-center gap-1.5 text-xs text-emerald-400/90">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{t('adblock.shortTip')}</span>
-          <a
-            href="https://brave.com/download/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold underline underline-offset-2 hover:text-text"
-          >
-            Brave
-          </a>
-          <span>·</span>
-          <a
-            href="https://ublockorigin.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold underline underline-offset-2 hover:text-text"
-          >
-            uBlock Origin
-          </a>
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
-          <Globe className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-          {FEATURED_LOCALES.map((loc, idx) => (
-            <span key={loc.code} className="inline-flex items-center gap-3">
-              <Link href="/" locale={loc.code} className="font-medium transition-colors hover:text-accent-hi">
-                {loc.label}
-              </Link>
-              {idx < FEATURED_LOCALES.length - 1 && <span aria-hidden="true">·</span>}
-            </span>
-          ))}
+    <footer className="loft-seasonal-footer relative mt-20 border-t border-line/15 bg-surface/35">
+      <div className="wrap pb-24 pt-12 md:pb-12 md:pt-14">
+        <div className="grid gap-10 md:grid-cols-12 md:gap-8">
+          <div className="space-y-4 md:col-span-5">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-accent text-white">
+                <svg viewBox="0 0 64 64" width="18" height="18" aria-hidden="true">
+                  <path d="M10 46 L20 14 L25 32 L32 8 L39 32 L44 14 L54 46 Z" fill="#F3FEFF" />
+                  <path d="M25 46 L32 30 L39 46 Z" fill="rgb(var(--c-accent))" />
+                </svg>
+              </span>
+              <span className="font-display text-lg font-bold tracking-tight">
+                <span className="text-text">ANIME</span>
+                <span className="text-accent-hi">LOFT</span>
+              </span>
+            </Link>
+            <p className="max-w-md text-sm leading-relaxed text-muted">{t('footer')}</p>
+            <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-emerald-400/90">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('adblock.shortTip')}</span>
+              <a
+                href="https://brave.com/download/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline underline-offset-2 hover:text-text"
+              >
+                Brave
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href="https://ublockorigin.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline underline-offset-2 hover:text-text"
+              >
+                uBlock Origin
+              </a>
+            </p>
+          </div>
+
+          <div className="space-y-3 md:col-span-2">
+            <h3 className="text-xs font-semibold tracking-wide text-text">{t('nav.browse')}</h3>
+            <ul className="space-y-2.5 text-sm text-muted">
+              <li>
+                <Link href="/browse" className="transition-colors hover:text-text">
+                  {t('nav.browse')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/manga" className="transition-colors hover:text-text">
+                  {t('nav.manga')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/schedule" className="transition-colors hover:text-text">
+                  {t('nav.schedule')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/list" className="transition-colors hover:text-text">
+                  {t('nav.myList')}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3 md:col-span-2">
+            <h3 className="text-xs font-semibold tracking-wide text-text">Anime Loft</h3>
+            <ul className="space-y-2.5 text-sm text-muted">
+              <li>
+                <Link href="/stats" className="transition-colors hover:text-text">
+                  Stats
+                </Link>
+              </li>
+              <li>
+                <Link href="/downloads" className="transition-colors hover:text-text">
+                  Downloads
+                </Link>
+              </li>
+              <li>
+                <Link href="/settings" className="transition-colors hover:text-text">
+                  {t('nav.settings')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className="transition-colors hover:text-text">
+                  {t('nav.about')}
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="https://discord.gg/3qeKkseWSs"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-text"
+                >
+                  Discord
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3 md:col-span-3">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-text">
+              <Globe className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+              <span>{t('about.langsTitle')}</span>
+            </h3>
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted">
+              {FEATURED_LOCALES.map((loc) => (
+                <Link
+                  key={loc.code}
+                  href="/"
+                  locale={loc.code}
+                  className="font-medium transition-colors hover:text-accent-hi"
+                >
+                  {loc.label}
+                </Link>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-muted">
+              <FooterShortcutsTrigger label={t('settings.shortcutsBtn')} />
+              <SeasonBadge />
+              <GuardianTrigger variant="footer" />
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <a className="transition-colors hover:text-text" href="https://discord.gg/3qeKkseWSs" target="_blank" rel="noopener noreferrer">
-            Discord
-          </a>
-          <Link className="transition-colors hover:text-text" href="/browse">
+
+        <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-line/10 pt-6 text-xs text-muted/85 sm:flex-row sm:items-center">
+          <p className="max-w-2xl">{t('footerLegal')}</p>
+          <Link href="/browse" className="shrink-0 font-medium transition-colors hover:text-accent-hi">
             AniList
           </Link>
-          <Link className="transition-colors hover:text-text" href="/manga">
-            {t('nav.manga')}
-          </Link>
-          <Link className="transition-colors hover:text-text" href="/downloads">
-            Downloads
-          </Link>
-          <Link className="transition-colors hover:text-text" href="/stats">
-            Stats
-          </Link>
-          <Link className="transition-colors hover:text-text" href="/about">
-            {t('nav.about')}
-          </Link>
-          <FooterShortcutsTrigger label={t('settings.shortcutsBtn')} />
-          <SeasonBadge />
-          <GuardianTrigger variant="footer" />
         </div>
       </div>
     </footer>

@@ -54,6 +54,15 @@ interface MangaChapterItem {
 export interface MangaProgressRecord {
   chapterId?: string;
   chapterNum: string;
+  chapterTitle?: string | null;
+  totalChapters?: number | null;
+  page?: number;
+  totalPages?: number;
+  readPct?: number;
+  countryOfOrigin?: string | null;
+  format?: string | null;
+  year?: number | null;
+  score?: number | null;
   title?: string;
   cover?: string;
   updatedAt: number;
@@ -106,6 +115,9 @@ export function MangaReader({
   mangaCover = '',
   totalChapters = null,
   countryOfOrigin,
+  format = null,
+  year = null,
+  score = null,
   preferredLang = '',
   initialChapterId = ''
 }: {
@@ -114,6 +126,9 @@ export function MangaReader({
   mangaCover?: string;
   totalChapters?: number | null;
   countryOfOrigin: string | null;
+  format?: string | null;
+  year?: number | null;
+  score?: number | null;
   preferredLang?: string;
   initialChapterId?: string;
 }) {
@@ -587,15 +602,26 @@ export function MangaReader({
     setPageIdx(0);
 
     try {
+      const raw = localStorage.getItem('loft_manga_progress');
+      const map = raw ? (JSON.parse(raw) as Record<string, MangaProgressRecord>) : {};
+      const prev = map[String(mangaId)];
+      const sameChapter = prev && prev.chapterId === activeChapter.id;
       const nextProgress: MangaProgressRecord = {
         chapterId: activeChapter.id,
         chapterNum: activeChapter.chapter,
+        chapterTitle: activeChapter.title || null,
+        totalChapters: totalChapters ?? prev?.totalChapters ?? null,
+        page: sameChapter ? prev.page : undefined,
+        totalPages: activeChapter.pages > 0 ? activeChapter.pages : sameChapter ? prev.totalPages : undefined,
+        readPct: sameChapter ? prev.readPct : undefined,
+        countryOfOrigin: countryOfOrigin ?? prev?.countryOfOrigin ?? null,
+        format: format ?? prev?.format ?? null,
+        year: typeof year === 'number' ? year : prev?.year ?? null,
+        score: typeof score === 'number' ? score : prev?.score ?? null,
         title: mangaTitle,
         cover: mangaCover,
         updatedAt: Date.now()
       };
-      const raw = localStorage.getItem('loft_manga_progress');
-      const map = raw ? (JSON.parse(raw) as Record<string, MangaProgressRecord>) : {};
       map[String(mangaId)] = nextProgress;
       localStorage.setItem('loft_manga_progress', JSON.stringify(map));
       setSavedProgress(nextProgress);
@@ -797,6 +823,45 @@ export function MangaReader({
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [viewMode, readerMode, pageIdx, pages.length, activeChapter?.id]);
+
+  // Persist page / scroll progress into loft_manga_progress (debounced)
+  useEffect(() => {
+    if (viewMode !== 'reader' || !activeChapter?.id) return;
+    if (pages.length === 0 && scrollReadPct <= 0) return;
+
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = localStorage.getItem('loft_manga_progress');
+        const map = raw ? (JSON.parse(raw) as Record<string, MangaProgressRecord>) : {};
+        const prev = map[String(mangaId)];
+        if (!prev || prev.chapterId !== activeChapter.id) return;
+        const currentPage =
+          readerMode === 'webtoon'
+            ? pages.length > 0
+              ? Math.max(1, Math.min(pages.length, Math.round((scrollReadPct / 100) * pages.length)))
+              : undefined
+            : Math.min(pages.length, readerMode === 'double' ? pageIdx + 2 : pageIdx + 1);
+        const pct =
+          readerMode === 'webtoon'
+            ? scrollReadPct
+            : pages.length > 0
+              ? Math.min(100, Math.round(((currentPage || 1) / pages.length) * 100))
+              : 0;
+        map[String(mangaId)] = {
+          ...prev,
+          page: currentPage,
+          totalPages: pages.length > 0 ? pages.length : prev.totalPages,
+          readPct: pct,
+          updatedAt: prev.updatedAt
+        };
+        localStorage.setItem('loft_manga_progress', JSON.stringify(map));
+      } catch {
+        /* ignore storage errors */
+      }
+    }, 400);
+
+    return () => window.clearTimeout(timer);
+  }, [viewMode, readerMode, mangaId, activeChapter?.id, pageIdx, pages.length, scrollReadPct]);
 
   // Smooth requestAnimationFrame auto-scroll in Webtoon vertical mode
   useEffect(() => {

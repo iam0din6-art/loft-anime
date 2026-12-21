@@ -197,7 +197,8 @@
   h2,
   h3 {
     font-family: var(--font-outfit), var(--font-jakarta), system-ui, sans-serif;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
   select {
     font-family: var(--font-jakarta), system-ui, sans-serif;
