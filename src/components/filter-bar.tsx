@@ -46,6 +46,7 @@ export interface FilterState {
   length?: string;
   sort: string;
   adult?: string;
+  adultMode?: string;
 }
 
 function getCurrentSeasonInfo() {
@@ -300,8 +301,9 @@ export function FilterBar({
                 const isSfwStudio = studios.some((s) => String(s.id) === value.studio);
                 update({
                   adult: isAdultFilter ? '' : '1',
+                  adultMode: '',
                   genre: isAdultFilter
-                    ? value.genre === 'Hentai'
+                    ? value.genre === 'Hentai' || value.genre === 'Ecchi'
                       ? ''
                       : value.genre
                     : 'Hentai',
@@ -331,15 +333,53 @@ export function FilterBar({
       {isAdultFilter && (
         <div className="space-y-2.5 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 font-bold text-red-300">
-                <ShieldAlert className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
-                {t('hentaiApiActive')}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  update({
+                    adult: '1',
+                    adultMode: '',
+                    genre: 'Hentai',
+                    format: value.format === 'TV' || value.format === 'TV_SHORT' ? '' : value.format
+                  })
+                }
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border px-3 text-[11px] font-bold transition-colors ${
+                  value.adultMode !== 'ecchi'
+                    ? 'border-red-300 bg-red-600 text-white shadow-sm'
+                    : 'border-red-500/35 bg-surface/60 text-red-200 hover:bg-red-500/20'
+                }`}
+              >
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Hentai (+18)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  update({
+                    adult: '1',
+                    adultMode: 'ecchi',
+                    genre: 'Ecchi',
+                    studio: ADULT_STUDIOS.some((s) => String(s.id) === value.studio) ? '' : value.studio
+                  })
+                }
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border px-3 text-[11px] font-bold transition-colors ${
+                  value.adultMode === 'ecchi'
+                    ? 'border-amber-300 bg-amber-600 text-white shadow-sm'
+                    : 'border-amber-500/35 bg-surface/60 text-amber-200 hover:bg-amber-500/20'
+                }`}
+              >
+                <span>Ecchi +18</span>
+              </button>
+              <span className="hidden text-muted sm:inline">·</span>
+              <span className="hidden text-[11px] text-muted sm:inline">
+                {value.adultMode === 'ecchi'
+                  ? 'Sem censura / R-18 (sem Hentai)'
+                  : 'Hentai puro (sem Ecchi / TV)'}
               </span>
-              <span className="text-muted">{t('hentaiApiActiveSub')}</span>
             </div>
             <a
-              href="/api/v1/hentai?genre=Hentai"
+              href={value.adultMode === 'ecchi' ? '/api/v1/hentai?mode=ecchi' : '/api/v1/hentai?genre=Hentai'}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-2.5 py-1 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
@@ -364,6 +404,39 @@ export function FilterBar({
             </button>
             <button
               type="button"
+              onClick={() => update({ format: value.format === 'ONA' ? '' : 'ONA' })}
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.format === 'ONA'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              ONA
+            </button>
+            <button
+              type="button"
+              onClick={() => update({ sort: value.sort === 'TRENDING_DESC' ? 'POPULARITY_DESC' : 'TRENDING_DESC' })}
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.sort === 'TRENDING_DESC'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              {ts('trending')}
+            </button>
+            <button
+              type="button"
+              onClick={() => update({ sort: value.sort === 'START_DATE_DESC' ? 'POPULARITY_DESC' : 'START_DATE_DESC' })}
+              className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                value.sort === 'START_DATE_DESC'
+                  ? 'border-red-400 bg-red-600 text-white'
+                  : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+              }`}
+            >
+              {ts('newest')}
+            </button>
+            <button
+              type="button"
               onClick={() => update({ sort: value.sort === 'SCORE_DESC' ? 'POPULARITY_DESC' : 'SCORE_DESC' })}
               className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
                 value.sort === 'SCORE_DESC'
@@ -373,23 +446,24 @@ export function FilterBar({
             >
               ★ {ts('topRated')}
             </button>
-            {ADULT_STUDIOS.map((st) => {
-              const active = value.studio === String(st.id);
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => update({ studio: active ? '' : String(st.id) })}
-                  className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
-                    active
-                      ? 'border-red-400 bg-red-600 text-white'
-                      : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
-                  }`}
-                >
-                  {st.name}
-                </button>
-              );
-            })}
+            {value.adultMode !== 'ecchi' &&
+              ADULT_STUDIOS.map((st) => {
+                const active = value.studio === String(st.id);
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => update({ studio: active ? '' : String(st.id) })}
+                    className={`min-h-[28px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                      active
+                        ? 'border-red-400 bg-red-600 text-white'
+                        : 'border-red-500/30 bg-surface/60 text-red-200 hover:bg-red-500/20'
+                    }`}
+                  >
+                    {st.name}
+                  </button>
+                );
+              })}
           </div>
 
           {/* +18 Only Hentai Subgenre / Tag Filter */}
@@ -478,11 +552,17 @@ export function FilterBar({
                 const isAdultStudio = ADULT_STUDIOS.some((s) => String(s.id) === value.studio);
                 const isSfwStudio = studios.some((s) => String(s.id) === value.studio);
                 if (next === 'Hentai') {
-                  update({ genre: 'Hentai', adult: '1', studio: isSfwStudio ? '' : value.studio });
+                  update({ genre: 'Hentai', adult: '1', adultMode: '', studio: isSfwStudio ? '' : value.studio });
+                } else if (next === 'Ecchi' && isAdultFilter) {
+                  update({ genre: 'Ecchi', adult: '1', adultMode: 'ecchi', studio: isAdultStudio ? '' : value.studio });
+                } else if (isAdultFilter && next) {
+                  // Combine genre with active +18 mode (e.g. Hentai + Romance) instead of dropping Hentai!
+                  update({ genre: next, adult: '1', adultMode: value.adultMode || '' });
                 } else {
                   update({
                     genre: next,
                     adult: '',
+                    adultMode: '',
                     tag: '',
                     studio: isAdultStudio ? '' : value.studio
                   });
@@ -647,8 +727,9 @@ export function FilterBar({
                     const isSfwStudio = studios.some((s) => String(s.id) === value.studio);
                     if (isHentai) {
                       update({
-                        genre: active ? '' : 'Hentai',
-                        adult: active ? '' : '1',
+                        genre: active && value.adultMode !== 'ecchi' ? '' : 'Hentai',
+                        adult: active && value.adultMode !== 'ecchi' ? '' : '1',
+                        adultMode: '',
                         tag: active ? '' : value.tag || '',
                         studio: active
                           ? isAdultStudio
@@ -658,10 +739,26 @@ export function FilterBar({
                             ? ''
                             : value.studio
                       });
+                    } else if (isEcchi) {
+                      update({
+                        genre: active ? '' : 'Ecchi',
+                        adult: isAdultFilter && !active ? '1' : '',
+                        adultMode: isAdultFilter && !active ? 'ecchi' : '',
+                        tag: '',
+                        studio: isAdultStudio ? '' : value.studio
+                      });
+                    } else if (isAdultFilter) {
+                      // Combine genre chip (e.g. Fantasy, Romance) with active +18 mode!
+                      update({
+                        genre: active ? (value.adultMode === 'ecchi' ? 'Ecchi' : 'Hentai') : g,
+                        adult: '1',
+                        adultMode: value.adultMode || ''
+                      });
                     } else {
                       update({
                         genre: active ? '' : g,
                         adult: '',
+                        adultMode: '',
                         tag: '',
                         studio: isAdultStudio ? '' : value.studio
                       });

@@ -11,6 +11,13 @@ import {
 } from './catalog-fallback';
 import { edgeCacheGet, edgeCachePut, fetchWithTimeout } from './edge-cache';
 import {
+  buildAdultGenreArgs,
+  matchesAdultModeAnime,
+  matchesAdultModeManga,
+  resolveAdultMode,
+  type AdultMode
+} from './hentai-filter';
+import {
   ALL_ANILIST_GENRES,
   ANILIST_API,
   DETAIL_QUERY,
@@ -455,6 +462,7 @@ export interface BrowseVars {
   length?: string | null;
   sort?: string;
   adultOnly?: boolean;
+  adultMode?: AdultMode | null;
 }
 
 export interface BrowseResult {
@@ -485,6 +493,11 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
       : null;
   const cleanSort = vars.sort && ALLOWED_SORTS.has(vars.sort) ? vars.sort : 'POPULARITY_DESC';
   const effectiveAdultOnly = allowAdult && (Boolean(vars.adultOnly) || vars.genre === 'Hentai');
+  const adultMode = resolveAdultMode(effectiveAdultOnly, vars.adultMode, vars.genre);
+  const extraAdultGenre =
+    effectiveAdultOnly && vars.genre && vars.genre !== 'Hentai' && vars.genre !== 'Ecchi'
+      ? vars.genre
+      : null;
   const cleanTag = effectiveAdultOnly ? sanitizeAdultTag(vars.tag) : null;
   const validYear =
     typeof vars.year === 'number' && Number.isInteger(vars.year) && vars.year >= 1950 && vars.year <= 2100
@@ -497,7 +510,12 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
     ...vars,
     page: Math.max(1, vars.page ?? 1),
     adultOnly: effectiveAdultOnly,
-    genre: effectiveAdultOnly && !vars.genre ? 'Hentai' : vars.genre,
+    adultMode: effectiveAdultOnly ? adultMode : null,
+    genre: effectiveAdultOnly
+      ? adultMode === 'ecchi'
+        ? extraAdultGenre || 'Ecchi'
+        : extraAdultGenre || 'Hentai'
+      : vars.genre,
     audio: normAudio,
     dubLang: normDubLang,
     format: cleanFormat,
@@ -512,7 +530,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
 
   const localeDub = mediaFieldsForLocale(locale);
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `browse-v2:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
+  const cacheKey = `browse-v3:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<BrowseResult>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -552,7 +570,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
       const filtered = (d.Studio?.media?.nodes ?? []).filter((m) => {
         if (!m || m.type !== 'ANIME') return false;
         if (!allowAdult && m.isAdult) return false;
-        if (normalizedVars.adultOnly && !m.isAdult) return false;
+        if (normalizedVars.adultOnly && !matchesAdultModeAnime(m, adultMode)) return false;
         if (seen.has(m.id)) return false;
         seen.add(m.id);
         if (cleanFormat && m.format !== cleanFormat) return false;
@@ -561,7 +579,9 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
         if (cleanLength && !matchesLength(m.episodes, cleanLength)) return false;
         if (validYear && m.seasonYear !== validYear) return false;
         if (cleanSeason && m.season !== cleanSeason) return false;
-        if (normalizedVars.genre && !m.genres?.includes(normalizedVars.genre)) return false;
+        if (normalizedVars.adultOnly) {
+          if (extraAdultGenre && !m.genres?.includes(extraAdultGenre)) return false;
+        } else if (normalizedVars.genre && !m.genres?.includes(normalizedVars.genre)) return false;
         if (cleanTag && !(m.tags ?? []).some((t) => t.name === cleanTag)) return false;
         return true;
       });
@@ -598,12 +618,15 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
     } else if (cleanLength === 'long') {
       langArgs.push('episodes_greater: 26');
     }
-    if (normalizedVars.genre) langArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+    if (normalizedVars.adultOnly) {
+      langArgs.push(...buildAdultGenreArgs({ adultMode, extraGenre: extraAdultGenre }));
+    } else if (normalizedVars.genre) {
+      langArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+    }
     if (cleanTag) langArgs.push(`tag: ${JSON.stringify(cleanTag)}`);
     if (normalizedVars.search) langArgs.push('search: $search');
     langArgs.push(`sort: [${cleanSort}]`);
     if (clause) langArgs.push(clause);
-    else if (normalizedVars.adultOnly) langArgs.push('isAdult: true');
 
     type DubScanMedia = Media & {
       characters?: {
@@ -742,8 +765,10 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
     }
   }
 
-  // Audio availability filter (Subbed / All Dubbed) via AllAnime AniList-mapped index
-  if (normAudio === 'dub' || normAudio === 'sub') {
+  // Audio availability filter via AllAnime index.
+  // Inside +18 mode, skip AllAnime for `sub` so AniList's full pure Hentai catalog (1500+)
+  // is not replaced by AllAnime's tiny (~26 item) subset.
+  if (normAudio === 'dub' || (normAudio === 'sub' && !normalizedVars.adultOnly)) {
     try {
       const aaPage = Math.max(1, normalizedVars.page ?? 1);
       const aaSort =
@@ -812,9 +837,12 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
           if (cleanFormat) extraArgs.push(`format: ${cleanFormat}`);
           if (cleanStatus) extraArgs.push(`status: ${cleanStatus}`);
           if (cleanMinScore) extraArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
-          if (normalizedVars.genre) extraArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+          if (normalizedVars.adultOnly) {
+            extraArgs.push(...buildAdultGenreArgs({ adultMode, extraGenre: extraAdultGenre }));
+          } else if (normalizedVars.genre) {
+            extraArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+          }
           if (clause) extraArgs.push(clause);
-          else if (normalizedVars.adultOnly) extraArgs.push('isAdult: true');
 
           const alData = await queryAniList<{ Page: { media: Media[] } }>(
             `query($ids: [Int]) {
@@ -827,7 +855,14 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
           const byId = new Map((alData.Page?.media || []).map((m) => [m.id, m]));
           let media = ids
             .map((id) => byId.get(id))
-            .filter((m): m is Media => Boolean(m && matchesLength(m.episodes, cleanLength)));
+            .filter(
+              (m): m is Media =>
+                Boolean(
+                  m &&
+                    matchesLength(m.episodes, cleanLength) &&
+                    (!normalizedVars.adultOnly || matchesAdultModeAnime(m, adultMode))
+                )
+            );
           if (cleanSort === 'SCORE_DESC') {
             media = [...media].sort((a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0));
           } else if (cleanSort === 'START_DATE_DESC') {
@@ -860,16 +895,16 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
   } else if (cleanLength === 'long') {
     args.push('episodes_greater: 26');
   }
-  const effectiveAdultGenre =
-    normalizedVars.adultOnly && !normalizedVars.genre ? 'Hentai' : normalizedVars.genre;
-  if (effectiveAdultGenre) args.push(`genre: ${JSON.stringify(effectiveAdultGenre)}`);
+  if (normalizedVars.adultOnly) {
+    args.push(...buildAdultGenreArgs({ adultMode, extraGenre: extraAdultGenre }));
+  } else if (normalizedVars.genre) {
+    args.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+  }
   if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
   if (normalizedVars.search) args.push('search: $search');
   args.push(`sort: [${cleanSort}]`);
   if (clause) {
     args.push(clause);
-  } else if (normalizedVars.adultOnly) {
-    args.push('isAdult: true');
   }
 
   const query = `query($page: Int${normalizedVars.search ? ', $search: String' : ''}) {
@@ -886,8 +921,14 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
       page: normalizedVars.page,
       ...(normalizedVars.search ? { search: normalizedVars.search } : {})
     });
+    const rawMedia = localeDub
+      ? addLocaleDubLanguages(d.Page.media ?? [], localeDub.code)
+      : d.Page.media ?? [];
+    const media = normalizedVars.adultOnly
+      ? rawMedia.filter((m) => matchesAdultModeAnime(m, adultMode))
+      : rawMedia;
     const result: BrowseResult = {
-      media: localeDub ? addLocaleDubLanguages(d.Page.media ?? [], localeDub.code) : d.Page.media ?? [],
+      media,
       hasNext: d.Page.pageInfo.hasNextPage,
       total: d.Page.pageInfo.total
     };
@@ -898,8 +939,13 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
     if (hit) return hit;
     const fb = await fallbackBrowseAnimeServer(normalizedVars, allowAdult).catch(() => null);
     if (fb && fb.media.length > 0) {
-      setCached(cacheKey, fb, 5 * 60 * 1000);
-      await edgeCachePut(cacheKey, fb, 5 * 60);
+      if (normalizedVars.adultOnly) {
+        // Short in-memory only TTL so a transient AniList 429 never poisons Hentai with a small fallback list
+        setCached(cacheKey, fb, 45 * 1000);
+      } else {
+        setCached(cacheKey, fb, 5 * 60 * 1000);
+        await edgeCachePut(cacheKey, fb, 5 * 60);
+      }
       return fb;
     }
     throw err;
@@ -1053,6 +1099,7 @@ export interface MangaBrowseVars {
   sort?: string;
   search?: string | null;
   adultOnly?: boolean;
+  adultMode?: AdultMode | null;
 }
 
 export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
@@ -1071,6 +1118,11 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   const cleanFormat = vars.format && ALLOWED_MANGA_FORMATS.has(vars.format) ? vars.format : null;
   const cleanSort = vars.sort && ALLOWED_SORTS.has(vars.sort) ? vars.sort : 'POPULARITY_DESC';
   const effectiveAdultOnly = allowAdult && (Boolean(vars.adultOnly) || vars.genre === 'Hentai');
+  const adultMode = resolveAdultMode(effectiveAdultOnly, vars.adultMode, vars.genre);
+  const extraAdultGenre =
+    effectiveAdultOnly && vars.genre && vars.genre !== 'Hentai' && vars.genre !== 'Ecchi'
+      ? vars.genre
+      : null;
   const cleanTag = effectiveAdultOnly ? sanitizeAdultTag(vars.tag) : null;
   const yearNum = vars.year ? Number(vars.year) : 0;
   const validYear = Number.isInteger(yearNum) && yearNum >= 1950 && yearNum <= 2100 ? yearNum : 0;
@@ -1083,7 +1135,12 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
     ...vars,
     page: Math.max(1, vars.page ?? 1),
     adultOnly: effectiveAdultOnly,
-    genre: effectiveAdultOnly && !vars.genre ? 'Hentai' : vars.genre,
+    adultMode: effectiveAdultOnly ? adultMode : null,
+    genre: effectiveAdultOnly
+      ? adultMode === 'ecchi'
+        ? extraAdultGenre || 'Ecchi'
+        : extraAdultGenre || 'Hentai'
+      : vars.genre,
     format: cleanFormat,
     tag: cleanTag,
     sort: cleanSort,
@@ -1091,7 +1148,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   };
 
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `manga-v3:${nsfw}:${JSON.stringify({ ...normalizedVars, lang: cleanLang || null })}`;
+  const cacheKey = `manga-v4:${nsfw}:${JSON.stringify({ ...normalizedVars, lang: cleanLang || null })}`;
   const { hit, fresh } = getCached<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -1111,14 +1168,13 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
         hasAvailableChapters: 'true'
       });
       mdParams.append('availableTranslatedLanguage[]', cleanLang);
-      if (normalizedVars.adultOnly && (!normalizedVars.genre || normalizedVars.genre === 'Hentai')) {
-        mdParams.append('contentRating[]', 'pornographic');
+      if (normalizedVars.adultOnly) {
+        mdParams.append('contentRating[]', adultMode === 'ecchi' ? 'erotica' : 'pornographic');
       } else {
         mdParams.append('contentRating[]', 'safe');
         mdParams.append('contentRating[]', 'suggestive');
         if (allowAdult) {
           mdParams.append('contentRating[]', 'erotica');
-          if (normalizedVars.adultOnly) mdParams.append('contentRating[]', 'pornographic');
         }
       }
       if (normalizedVars.country === 'JP') mdParams.append('originalLanguage[]', 'ja');
@@ -1165,7 +1221,11 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
 
         const extraArgs: string[] = ['type: MANGA', 'id_in: $ids'];
         if (cleanFormat) extraArgs.push(`format: ${cleanFormat}`);
-        if (normalizedVars.genre) extraArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+        if (normalizedVars.adultOnly) {
+          extraArgs.push(...buildAdultGenreArgs({ adultMode, extraGenre: extraAdultGenre }));
+        } else if (normalizedVars.genre) {
+          extraArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+        }
         if (cleanTag) extraArgs.push(`tag: ${JSON.stringify(cleanTag)}`);
         if (validYear) {
           extraArgs.push(`startDate_greater: ${validYear}0000`);
@@ -1173,7 +1233,6 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
         }
         if (cleanStatus) extraArgs.push(`status: ${cleanStatus}`);
         if (clause) extraArgs.push(clause);
-        else if (normalizedVars.adultOnly) extraArgs.push('isAdult: true');
 
         const alQuery = `query($ids: [Int]) {
           Page(page: 1, perPage: 40) {
@@ -1182,7 +1241,12 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
         }`;
         const alData = await queryAniList<{ Page: { media: MangaMedia[] } }>(alQuery, { ids: orderedIds });
         const byId = new Map((alData.Page?.media || []).map((m) => [m.id, m]));
-        const media = orderedIds.map((id) => byId.get(id)).filter((m): m is MangaMedia => Boolean(m));
+        const media = orderedIds
+          .map((id) => byId.get(id))
+          .filter(
+            (m): m is MangaMedia =>
+              Boolean(m && (!normalizedVars.adultOnly || matchesAdultModeManga(m, adultMode)))
+          );
         const mdTotal = typeof mdJson.total === 'number' ? mdJson.total : media.length;
         const res = {
           media,
@@ -1200,9 +1264,11 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   const args: string[] = ['type: MANGA'];
   if (normalizedVars.country) args.push(`countryOfOrigin: ${JSON.stringify(normalizedVars.country)}`);
   if (cleanFormat) args.push(`format: ${cleanFormat}`);
-  const effectiveMangaGenre =
-    normalizedVars.adultOnly && !normalizedVars.genre ? 'Hentai' : normalizedVars.genre;
-  if (effectiveMangaGenre) args.push(`genre: ${JSON.stringify(effectiveMangaGenre)}`);
+  if (normalizedVars.adultOnly) {
+    args.push(...buildAdultGenreArgs({ adultMode, extraGenre: extraAdultGenre }));
+  } else if (normalizedVars.genre) {
+    args.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
+  }
   if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
   if (validYear) {
     args.push(`startDate_greater: ${validYear}0000`);
@@ -1216,7 +1282,6 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
     args.push(`sort: [${cleanSort}]`);
   }
   if (clause) args.push(clause);
-  else if (normalizedVars.adultOnly) args.push('isAdult: true');
 
   const query = `query($page: Int${normalizedVars.search?.trim() ? ', $q: String' : ''}) {
     Page(page: $page, perPage: 30) {
@@ -1232,8 +1297,12 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
       page: normalizedVars.page,
       ...(normalizedVars.search?.trim() ? { q: normalizedVars.search.trim() } : {})
     });
+    const rawMedia = d.Page.media ?? [];
+    const media = normalizedVars.adultOnly
+      ? rawMedia.filter((m) => matchesAdultModeManga(m, adultMode))
+      : rawMedia;
     const res = {
-      media: d.Page.media ?? [],
+      media,
       hasNext: d.Page.pageInfo.hasNextPage,
       total: d.Page.pageInfo.total
     };
@@ -1244,8 +1313,12 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
     if (hit) return hit;
     const fb = await fallbackMangaBrowseServer(normalizedVars, allowAdult).catch(() => null);
     if (fb && fb.media.length > 0) {
-      setCached(cacheKey, fb, 5 * 60 * 1000);
-      await edgeCachePut(cacheKey, fb, 5 * 60);
+      if (normalizedVars.adultOnly) {
+        setCached(cacheKey, fb, 45 * 1000);
+      } else {
+        setCached(cacheKey, fb, 5 * 60 * 1000);
+        await edgeCachePut(cacheKey, fb, 5 * 60);
+      }
       return fb;
     }
     throw err;

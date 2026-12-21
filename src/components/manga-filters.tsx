@@ -18,6 +18,7 @@ export interface MangaFilterState {
   sort: string;
   q: string;
   adult: string;
+  adultMode?: string;
 }
 
 const ORIGIN_TABS = [
@@ -132,9 +133,10 @@ export function MangaFilters({
               onClick={() =>
                 go({
                   adult: value.adult === '1' ? '' : '1',
+                  adultMode: '',
                   genre:
                     value.adult === '1'
-                      ? value.genre === 'Hentai'
+                      ? value.genre === 'Hentai' || value.genre === 'Ecchi'
                         ? ''
                         : value.genre
                       : 'Hentai',
@@ -175,15 +177,36 @@ export function MangaFilters({
       {effectiveAdultEnabled && value.adult === '1' && (
         <div className="space-y-2 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-2.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 font-bold text-red-300">
-                <Flame className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
-                {t('hentaiApiActive')}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => go({ adult: '1', adultMode: '', genre: 'Hentai' })}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-3 text-[11px] font-bold transition-colors ${
+                  value.adultMode !== 'ecchi'
+                    ? 'border-red-300 bg-red-600 text-white shadow-sm'
+                    : 'border-red-500/35 bg-surface/60 text-red-200 hover:bg-red-500/20'
+                }`}
+              >
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Hentai (+18)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => go({ adult: '1', adultMode: 'ecchi', genre: 'Ecchi' })}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-3 text-[11px] font-bold transition-colors ${
+                  value.adultMode === 'ecchi'
+                    ? 'border-amber-300 bg-amber-600 text-white shadow-sm'
+                    : 'border-amber-500/35 bg-surface/60 text-amber-200 hover:bg-amber-500/20'
+                }`}
+              >
+                <span>Ecchi +18</span>
+              </button>
+              <span className="hidden text-[11px] text-muted sm:inline">
+                {value.adultMode === 'ecchi' ? 'Ecchi adulto (sem Hentai)' : 'Hentai puro (sem Ecchi)'}
               </span>
-              <span className="text-muted">{t('hentaiApiActiveSub')}</span>
             </div>
             <a
-              href="/api/v1/hentai?adult=1"
+              href={value.adultMode === 'ecchi' ? '/api/v1/hentai?mode=ecchi' : '/api/v1/hentai?genre=Hentai'}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-3 py-1.5 font-mono text-[11px] font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
@@ -302,9 +325,13 @@ export function MangaFilters({
               onChange={(e) => {
                 const next = e.target.value;
                 if (next === 'Hentai') {
-                  go({ genre: 'Hentai', adult: '1' });
+                  go({ genre: 'Hentai', adult: '1', adultMode: '' });
+                } else if (next === 'Ecchi' && isAdultFilter) {
+                  go({ genre: 'Ecchi', adult: '1', adultMode: 'ecchi' });
+                } else if (isAdultFilter && next) {
+                  go({ genre: next, adult: '1', adultMode: value.adultMode || '' });
                 } else {
-                  go({ genre: next, adult: '', tag: '' });
+                  go({ genre: next, adult: '', adultMode: '', tag: '' });
                 }
               }}
               className={selectCls}
@@ -392,7 +419,17 @@ export function MangaFilters({
                 <button
                   key={g}
                   type="button"
-                  onClick={() => go({ genre: active ? '' : g, adult: '', tag: '' })}
+                  onClick={() =>
+                    go(
+                      isAdultFilter
+                        ? {
+                            genre: active ? (value.adultMode === 'ecchi' ? 'Ecchi' : 'Hentai') : g,
+                            adult: '1',
+                            adultMode: value.adultMode || ''
+                          }
+                        : { genre: active ? '' : g, adult: '', adultMode: '', tag: '' }
+                    )
+                  }
                   className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
                     active
                       ? 'border-accent-hi bg-accent text-white shadow-sm'

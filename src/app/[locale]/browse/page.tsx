@@ -6,6 +6,7 @@ import { FilterBar, FilterState } from '@/components/filter-bar';
 import { AnimeCard } from '@/components/anime-card';
 import { BrowseClientFallback } from '@/components/browse-client-fallback';
 import { ADULT_STUDIOS, getBrowse, getGenres, POPULAR_STUDIOS, sanitizeAdultTag, serverAdultEnabled } from '@/lib/anilist';
+import { resolveAdultMode } from '@/lib/hentai-filter';
 import { ALL_ANILIST_GENRES } from '@/lib/anilist-helpers';
 import { getDubLanguage, normalizeDubFilter } from '@/lib/dubs';
 import { Link } from '@/i18n/navigation';
@@ -29,11 +30,12 @@ export default async function BrowsePage({
   const deferAdultToClient = requestedAdult && !adultEnabled;
 
   const normAudio = normalizeDubFilter(sp.audio, sp.dubLang);
+  const resolvedAdultMode = isAdultOn ? resolveAdultMode(true, sp.adultMode || sp.mode, sp.genre) : undefined;
   const value: FilterState = {
     year: sp.year || '',
     season: sp.season || '',
     format: sp.format || '',
-    genre: isAdultOn && !sp.genre ? 'Hentai' : sp.genre || '',
+    genre: isAdultOn && !sp.genre ? (resolvedAdultMode === 'ecchi' ? 'Ecchi' : 'Hentai') : sp.genre || '',
     tag: isAdultOn ? sanitizeAdultTag(sp.tag) || '' : '',
     studio: sp.studio || '',
     audio: normAudio.audio || '',
@@ -42,13 +44,16 @@ export default async function BrowsePage({
     minScore: sp.minScore || '',
     length: sp.length || '',
     sort: sp.sort || 'POPULARITY_DESC',
-    adult: isAdultOn ? '1' : ''
+    adult: isAdultOn ? '1' : '',
+    adultMode: isAdultOn && resolvedAdultMode === 'ecchi' ? 'ecchi' : ''
   };
+  const requestedMode = resolveAdultMode(true, sp.adultMode || sp.mode, sp.genre);
   const requestedFilter: FilterState = deferAdultToClient
     ? {
         ...value,
         adult: '1',
-        genre: sp.genre || 'Hentai',
+        adultMode: requestedMode === 'ecchi' ? 'ecchi' : '',
+        genre: sp.genre || (requestedMode === 'ecchi' ? 'Ecchi' : 'Hentai'),
         tag: sanitizeAdultTag(sp.tag) || ''
       }
     : value;
@@ -78,7 +83,8 @@ export default async function BrowsePage({
           length: value.length || null,
           search: sp.q?.trim() || null,
           sort: value.sort,
-          adultOnly: value.adult === '1'
+          adultOnly: value.adult === '1',
+          adultMode: value.adult === '1' ? resolvedAdultMode : null
         }, locale)
       ]);
     }
@@ -102,7 +108,11 @@ export default async function BrowsePage({
     : null;
   const activeDubObj = getDubLanguage(value.dubLang);
   const activeSummary = [
-    value.adult === '1' ? '+18 / Hentai' : null,
+    value.adult === '1'
+      ? value.adultMode === 'ecchi'
+        ? '+18 / Ecchi'
+        : '+18 / Hentai'
+      : null,
     activeDubObj
       ? `${t('audioDub')} (${activeDubObj.badge})`
       : value.audio === 'dub'

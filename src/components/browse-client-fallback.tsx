@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { ANILIST_API, MEDIA_FIELDS, type Media } from '@/lib/anilist-helpers';
 import { fallbackBrowseAnimeClient, readAdultCookieBrowser } from '@/lib/catalog-fallback';
 import { PT_BR_DUB_IDS, getDubLanguage, normalizeDubFilter } from '@/lib/dubs';
+import { buildAdultGenreArgs, matchesAdultModeAnime, resolveAdultMode } from '@/lib/hentai-filter';
 import { sanitizeAdultTag } from '@/lib/studios';
 import { AnimeCard } from './anime-card';
 import type { FilterState } from './filter-bar';
@@ -86,8 +87,17 @@ export function BrowseClientFallback({
       Number.isFinite(minScoreNum) && minScoreNum >= 50 && minScoreNum <= 95 ? Math.round(minScoreNum) : null;
     const cleanSort = filter.sort && ALLOWED_SORTS.has(filter.sort) ? filter.sort : 'POPULARITY_DESC';
     const adultOnly = allowAdult && (filter.adult === '1' || filter.genre === 'Hentai');
+    const adultMode = resolveAdultMode(adultOnly, filter.adultMode, filter.genre);
+    const extraAdultGenre =
+      adultOnly && filter.genre && filter.genre !== 'Hentai' && filter.genre !== 'Ecchi'
+        ? filter.genre
+        : null;
     const cleanTag = adultOnly ? sanitizeAdultTag(filter.tag) : null;
-    const effectiveGenre = adultOnly && !filter.genre ? 'Hentai' : filter.genre;
+    const effectiveGenre = adultOnly
+      ? adultMode === 'ecchi'
+        ? extraAdultGenre || 'Ecchi'
+        : extraAdultGenre || 'Hentai'
+      : filter.genre;
     const yearNum = filter.year ? Number(filter.year) : 0;
     const validYear = Number.isInteger(yearNum) && yearNum >= 1950 && yearNum <= 2100 ? yearNum : null;
     const studioId = filter.studio ? Number(filter.studio) : 0;
@@ -124,7 +134,7 @@ export function BrowseClientFallback({
         const filtered = (d.Studio?.media?.nodes ?? []).filter((m) => {
           if (!m || m.type !== 'ANIME') return false;
           if (!allowAdult && m.isAdult) return false;
-          if (adultOnly && !m.isAdult) return false;
+          if (adultOnly && !matchesAdultModeAnime(m, adultMode)) return false;
           if (seen.has(m.id)) return false;
           seen.add(m.id);
           if (cleanFormat && m.format !== cleanFormat) return false;
@@ -133,7 +143,9 @@ export function BrowseClientFallback({
           if (cleanLength && !matchesLength(m.episodes, cleanLength)) return false;
           if (validYear && m.seasonYear !== validYear) return false;
           if (cleanSeason && m.season !== cleanSeason) return false;
-          if (effectiveGenre && !m.genres?.includes(effectiveGenre)) return false;
+          if (adultOnly) {
+            if (extraAdultGenre && !m.genres?.includes(extraAdultGenre)) return false;
+          } else if (effectiveGenre && !m.genres?.includes(effectiveGenre)) return false;
           if (cleanTag && !(m.tags ?? []).some((tg) => tg.name === cleanTag)) return false;
           return true;
         });
@@ -158,11 +170,11 @@ export function BrowseClientFallback({
           langArgs.push('episodes_greater: 13');
           langArgs.push('episodes_lesser: 27');
         } else if (cleanLength === 'long') langArgs.push('episodes_greater: 26');
-        if (effectiveGenre) langArgs.push(`genre: ${JSON.stringify(effectiveGenre)}`);
+        if (adultOnly) langArgs.push(...buildAdultGenreArgs({ adultMode, extraGenre: extraAdultGenre }));
+        else if (effectiveGenre) langArgs.push(`genre: ${JSON.stringify(effectiveGenre)}`);
         if (cleanTag) langArgs.push(`tag: ${JSON.stringify(cleanTag)}`);
         langArgs.push(`sort: [${cleanSort}]`);
         if (clause) langArgs.push(clause);
-        else if (adultOnly) langArgs.push('isAdult: true');
 
         type DubScanItem = Media & {
           characters?: { edges?: Array<{ va?: Array<{ id: number }> | null } | null> | null } | null;
@@ -236,11 +248,11 @@ export function BrowseClientFallback({
         args.push('episodes_greater: 13');
         args.push('episodes_lesser: 27');
       } else if (cleanLength === 'long') args.push('episodes_greater: 26');
-      if (effectiveGenre) args.push(`genre: ${JSON.stringify(effectiveGenre)}`);
+      if (adultOnly) args.push(...buildAdultGenreArgs({ adultMode, extraGenre: extraAdultGenre }));
+      else if (effectiveGenre) args.push(`genre: ${JSON.stringify(effectiveGenre)}`);
       if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
       args.push(`sort: [${cleanSort}]`);
       if (clause) args.push(clause);
-      else if (adultOnly) args.push('isAdult: true');
 
       const d = await runAniList<{ Page: { pageInfo: { hasNextPage: boolean }; media: Media[] } }>(
         `query($page: Int) {
@@ -251,7 +263,8 @@ export function BrowseClientFallback({
         }`,
         { page }
       );
-      setMedia(d.Page.media ?? []);
+      const raw = d.Page.media ?? [];
+      setMedia(adultOnly ? raw.filter((m) => matchesAdultModeAnime(m, adultMode)) : raw);
       setHasNext(Boolean(d.Page.pageInfo?.hasNextPage));
       setStatus('ready');
     } catch {

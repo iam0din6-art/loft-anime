@@ -75,8 +75,17 @@ export async function GET(req: NextRequest) {
   }
 
   const page = Math.max(1, Number(sp.get('page') || 1));
+  const rawMode = (sp.get('mode') || '').trim().toLowerCase();
+  const adultMode: 'hentai' | 'ecchi' = rawMode === 'ecchi' ? 'ecchi' : 'hentai';
   const rawGenre = (sp.get('genre') || '').trim();
-  const genre = !rawGenre || rawGenre.toLowerCase() === 'ecchi' ? 'Hentai' : rawGenre;
+  const genre =
+    adultMode === 'ecchi'
+      ? rawGenre && rawGenre.toLowerCase() !== 'hentai'
+        ? rawGenre
+        : 'Ecchi'
+      : !rawGenre || rawGenre.toLowerCase() === 'ecchi'
+        ? 'Hentai'
+        : rawGenre;
   const tag = (sp.get('tag') || '').trim() || null;
   const search = (sp.get('q') || '').trim() || null;
   const sort = (sp.get('sort') || 'POPULARITY_DESC').trim();
@@ -91,6 +100,7 @@ export async function GET(req: NextRequest) {
     browse = await getBrowse({
       page,
       adultOnly: true,
+      adultMode,
       genre,
       tag,
       search,
@@ -104,6 +114,7 @@ export async function GET(req: NextRequest) {
       {
         page,
         adultOnly: true,
+        adultMode,
         genre,
         tag,
         search,
@@ -119,6 +130,7 @@ export async function GET(req: NextRequest) {
     {
       api: 'Anime Loft +18 Hentai API v1',
       adultOnly: true,
+      mode: adultMode,
       page,
       hasNext: browse.hasNext,
       total: browse.total,

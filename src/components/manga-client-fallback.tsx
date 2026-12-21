@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ANILIST_API, MANGA_FIELDS, type MangaMedia } from '@/lib/anilist-helpers';
 import { fallbackMangaBrowseClient, readAdultCookieBrowser } from '@/lib/catalog-fallback';
+import { buildAdultGenreArgs, matchesAdultModeManga, resolveAdultMode } from '@/lib/hentai-filter';
 import { sanitizeAdultTag } from '@/lib/studios';
 import { MangaCard } from './manga-card';
 import type { MangaFilterState } from './manga-filters';
@@ -53,6 +54,11 @@ export function MangaClientFallback({
     setAllowAdult(adultOn);
     const allowAdult = adultOn;
     const adultOnly = allowAdult && (filter.adult === '1' || filter.genre === 'Hentai');
+    const adultMode = resolveAdultMode(adultOnly, filter.adultMode, filter.genre);
+    const extraAdultGenre =
+      adultOnly && filter.genre && filter.genre !== 'Hentai' && filter.genre !== 'Ecchi'
+        ? filter.genre
+        : null;
     if (!allowAdult && (filter.adult === '1' || filter.genre === 'Hentai' || filter.tag)) {
       setMedia([]);
       setHasNext(false);
@@ -71,8 +77,8 @@ export function MangaClientFallback({
     const args: string[] = ['type: MANGA'];
     if (filter.country) args.push(`countryOfOrigin: ${JSON.stringify(filter.country)}`);
     if (cleanFormat) args.push(`format: ${cleanFormat}`);
-    if (filter.genre) args.push(`genre: ${JSON.stringify(filter.genre)}`);
-    if (adultOnly && !filter.genre) args.push('genre: "Hentai"');
+    if (adultOnly) args.push(...buildAdultGenreArgs({ adultMode, extraGenre: extraAdultGenre }));
+    else if (filter.genre) args.push(`genre: ${JSON.stringify(filter.genre)}`);
     if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
     if (validYear) {
       args.push(`startDate_greater: ${validYear}0000`);
@@ -86,7 +92,6 @@ export function MangaClientFallback({
       args.push(`sort: [${cleanSort}]`);
     }
     if (!allowAdult) args.push('isAdult: false');
-    else if (adultOnly) args.push('isAdult: true');
 
     const query = `query($page: Int${searchQ ? ', $q: String' : ''}) {
       Page(page: $page, perPage: 30) {
@@ -147,7 +152,8 @@ export function MangaClientFallback({
         setStatus('error');
         return;
       }
-      setMedia(json.data.Page.media ?? []);
+      const raw = json.data.Page.media ?? [];
+      setMedia(adultOnly ? raw.filter((m) => matchesAdultModeManga(m, adultMode)) : raw);
       setHasNext(Boolean(json.data.Page.pageInfo?.hasNextPage));
       setStatus('ready');
     } catch {

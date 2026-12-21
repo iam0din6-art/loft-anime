@@ -1,5 +1,6 @@
 import { fetchWithTimeout } from './edge-cache';
 import { PT_BR_DUB_IDS } from './dubs';
+import { matchesAdultModeAnime, resolveAdultMode, type AdultMode } from './hentai-filter';
 import type {
   HomeData,
   MangaDetail,
@@ -188,7 +189,7 @@ function kitsuToMedia(
     episodes: toIntOrNull(attr.episodeCount),
     averageScore: Number.isFinite(scoreRaw) && scoreRaw > 0 ? Math.round(scoreRaw) : null,
     seasonYear: year,
-    genres: isAdult && !genres.includes('Hentai') ? [...genres, 'Hentai'] : genres,
+    genres,
     isAdult,
     description: stripTags(attr.synopsis || attr.description) || null,
     trailer: attr.youtubeVideoId ? { id: attr.youtubeVideoId, site: 'youtube' } : null
@@ -657,6 +658,7 @@ export async function fallbackBrowseAnimeServer(
     length?: string | null;
     sort?: string;
     adultOnly?: boolean;
+    adultMode?: AdultMode | null;
   },
   allowAdult: boolean
 ): Promise<{ media: Media[]; hasNext: boolean; total: number }> {
@@ -667,6 +669,7 @@ export async function fallbackBrowseAnimeServer(
 
   const normalizedAudio = vars.audio === 'pt-dub' || vars.dubLang ? 'dub' : vars.audio ?? null;
   const normalizedDubLang = vars.audio === 'pt-dub' ? 'pt' : vars.dubLang ?? null;
+  const adultMode = resolveAdultMode(Boolean(vars.adultOnly), vars.adultMode, vars.genre);
 
   if (normalizedDubLang === 'pt' && page === 1 && !vars.adultOnly) {
     const ptClient = await fallbackBrowseAnimeClient(
@@ -679,10 +682,9 @@ export async function fallbackBrowseAnimeServer(
   // Prefer AllAnime when filtering Adult/+18 or audio sub/dub since Kitsu drops R18 filters and audio tracks
   if (vars.adultOnly || vars.genre === 'Hentai' || normalizedAudio === 'dub' || normalizedAudio === 'sub') {
     const sortBy = vars.sort === 'SCORE_DESC' || vars.sort === 'TRENDING_DESC' ? 'Top' : 'Popular';
+    const baseGenre = adultMode === 'ecchi' ? 'Ecchi' : 'Hentai';
     const genres = vars.adultOnly
-      ? vars.genre
-        ? [vars.genre]
-        : ['Hentai']
+      ? [baseGenre]
       : vars.genre
         ? [vars.genre]
         : undefined;
@@ -700,7 +702,16 @@ export async function fallbackBrowseAnimeServer(
       normalizedAudio === 'dub' ? 'dub' : 'sub'
     );
     const filtered = list.filter((m) => {
-      if (vars.adultOnly && !m.isAdult && !m.genres.includes('Hentai')) return false;
+      if (vars.adultOnly && !matchesAdultModeAnime(m, adultMode)) return false;
+      if (
+        vars.adultOnly &&
+        vars.genre &&
+        vars.genre !== 'Hentai' &&
+        vars.genre !== 'Ecchi' &&
+        !m.genres.includes(vars.genre)
+      ) {
+        return false;
+      }
       if (vars.format && m.format !== vars.format) return false;
       if (vars.status && m.status !== vars.status) return false;
       if (vars.minScore && (m.averageScore ?? 0) < vars.minScore) return false;
@@ -710,7 +721,7 @@ export async function fallbackBrowseAnimeServer(
       return true;
     });
     if (filtered.length > 0 || vars.adultOnly) {
-      return { media: filtered, hasNext: list.length >= 25, total: filtered.length };
+      return { media: filtered, hasNext: list.length >= 25 && filtered.length > 0, total: filtered.length };
     }
   }
 

@@ -7,6 +7,7 @@ import { MangaClientFallback } from '@/components/manga-client-fallback';
 import { MangaFilters, type MangaFilterState } from '@/components/manga-filters';
 import { ContinueReadingManga } from '@/components/continue-reading-manga';
 import { getGenres, getMangaBrowse, sanitizeAdultTag, serverAdultEnabled } from '@/lib/anilist';
+import { resolveAdultMode } from '@/lib/hentai-filter';
 import { ALL_ANILIST_GENRES } from '@/lib/anilist-helpers';
 import { Link } from '@/i18n/navigation';
 
@@ -29,23 +30,27 @@ export default async function MangaBrowsePage({
   const isAdultOn = adultEnabled && requestedAdult;
   const deferAdultToClient = requestedAdult && !adultEnabled;
 
+  const resolvedAdultMode = isAdultOn ? resolveAdultMode(true, sp.adultMode || sp.mode, sp.genre) : undefined;
   const value: MangaFilterState = {
     country: sp.country || '',
     format: sp.format || '',
-    genre: isAdultOn && !sp.genre ? 'Hentai' : sp.genre || '',
+    genre: isAdultOn && !sp.genre ? (resolvedAdultMode === 'ecchi' ? 'Ecchi' : 'Hentai') : sp.genre || '',
     tag: isAdultOn ? sanitizeAdultTag(sp.tag) || '' : '',
     lang: sp.lang || '',
     year: sp.year || '',
     status: sp.status || '',
     sort: sp.sort || 'POPULARITY_DESC',
     q: sp.q || '',
-    adult: isAdultOn ? '1' : ''
+    adult: isAdultOn ? '1' : '',
+    adultMode: isAdultOn && resolvedAdultMode === 'ecchi' ? 'ecchi' : ''
   };
+  const requestedMode = resolveAdultMode(true, sp.adultMode || sp.mode, sp.genre);
   const requestedFilter: MangaFilterState = deferAdultToClient
     ? {
         ...value,
         adult: '1',
-        genre: sp.genre || 'Hentai',
+        adultMode: requestedMode === 'ecchi' ? 'ecchi' : '',
+        genre: sp.genre || (requestedMode === 'ecchi' ? 'Ecchi' : 'Hentai'),
         tag: sanitizeAdultTag(sp.tag) || ''
       }
     : value;
@@ -72,7 +77,8 @@ export default async function MangaBrowsePage({
           status: value.status || null,
           sort: value.sort,
           search: value.q || null,
-          adultOnly: value.adult === '1'
+          adultOnly: value.adult === '1',
+          adultMode: value.adult === '1' ? resolvedAdultMode : null
         })
       ]);
     }
@@ -92,7 +98,11 @@ export default async function MangaBrowsePage({
 
   const detailQuery = value.lang ? `?lang=${encodeURIComponent(value.lang)}` : '';
   const activeSummary = [
-    value.adult === '1' ? '+18 / Hentai' : null,
+    value.adult === '1'
+      ? value.adultMode === 'ecchi'
+        ? '+18 / Ecchi'
+        : '+18 / Hentai'
+      : null,
     value.tag || null,
     value.country || null,
     value.genre || null,
