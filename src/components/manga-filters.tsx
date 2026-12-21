@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ExternalLink, Flame, RotateCcw, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { ADULT_TAGS } from '@/lib/studios';
+import { readNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
 
 export interface MangaFilterState {
   country: string;
@@ -78,8 +79,13 @@ export function MangaFilters({
     go({ q: searchText.trim() });
   }
 
-  const isAdultFilter = adultEnabled && value.adult === '1';
-  const visibleGenres = genres.filter((g) => g !== 'Hentai' || isAdultFilter);
+  const [clientAdultEnabled, setClientAdultEnabled] = useState(adultEnabled);
+  useEffect(() => {
+    setClientAdultEnabled(adultEnabled || readNsfwPreferenceBrowser());
+  }, [adultEnabled]);
+  const effectiveAdultEnabled = adultEnabled || clientAdultEnabled;
+  const isAdultFilter = effectiveAdultEnabled && value.adult === '1';
+  const visibleGenres = genres.filter((g) => g !== 'Hentai' || effectiveAdultEnabled);
   const hasFilters = Boolean(
     value.country ||
       value.format ||
@@ -120,7 +126,7 @@ export function MangaFilters({
             })}
           </div>
 
-          {adultEnabled && (
+          {effectiveAdultEnabled && (
             <button
               type="button"
               onClick={() =>
@@ -166,7 +172,7 @@ export function MangaFilters({
         </form>
       </div>
 
-      {adultEnabled && value.adult === '1' && (
+      {effectiveAdultEnabled && value.adult === '1' && (
         <div className="space-y-2 rounded-xl border border-red-500/35 bg-red-950/35 px-3.5 py-2.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -397,7 +403,7 @@ export function MangaFilters({
                 </button>
               );
             })}
-            {['Ecchi', ...(isAdultFilter ? ['Hentai'] : [])].map((g) => {
+            {['Ecchi', ...(effectiveAdultEnabled ? ['Hentai'] : [])].map((g) => {
                 const active = value.genre === g;
                 const isHentai = g === 'Hentai';
                 return (

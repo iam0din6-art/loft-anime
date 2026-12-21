@@ -861,7 +861,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
     args.push('episodes_greater: 26');
   }
   const effectiveAdultGenre =
-    normalizedVars.adultOnly && !normalizedVars.genre && !cleanTag ? 'Hentai' : normalizedVars.genre;
+    normalizedVars.adultOnly && !normalizedVars.genre ? 'Hentai' : normalizedVars.genre;
   if (effectiveAdultGenre) args.push(`genre: ${JSON.stringify(effectiveAdultGenre)}`);
   if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
   if (normalizedVars.search) args.push('search: $search');
@@ -1066,7 +1066,8 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
     return { media: [], hasNext: false, total: 0 };
   }
 
-  const cleanLang = vars.lang?.trim().toLowerCase() || '';
+  const rawLang = vars.lang?.trim().toLowerCase() || '';
+  const cleanLang = rawLang === 'pt' ? 'pt-br' : rawLang;
   const cleanFormat = vars.format && ALLOWED_MANGA_FORMATS.has(vars.format) ? vars.format : null;
   const cleanSort = vars.sort && ALLOWED_SORTS.has(vars.sort) ? vars.sort : 'POPULARITY_DESC';
   const effectiveAdultOnly = allowAdult && (Boolean(vars.adultOnly) || vars.genre === 'Hentai');
@@ -1090,7 +1091,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   };
 
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `manga-v2:${nsfw}:${JSON.stringify(normalizedVars)}`;
+  const cacheKey = `manga-v3:${nsfw}:${JSON.stringify({ ...normalizedVars, lang: cleanLang || null })}`;
   const { hit, fresh } = getCached<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -1200,7 +1201,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   if (normalizedVars.country) args.push(`countryOfOrigin: ${JSON.stringify(normalizedVars.country)}`);
   if (cleanFormat) args.push(`format: ${cleanFormat}`);
   const effectiveMangaGenre =
-    normalizedVars.adultOnly && !normalizedVars.genre && !cleanTag ? 'Hentai' : normalizedVars.genre;
+    normalizedVars.adultOnly && !normalizedVars.genre ? 'Hentai' : normalizedVars.genre;
   if (effectiveMangaGenre) args.push(`genre: ${JSON.stringify(effectiveMangaGenre)}`);
   if (cleanTag) args.push(`tag: ${JSON.stringify(cleanTag)}`);
   if (validYear) {

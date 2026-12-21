@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { DiscordUser } from '@/lib/discord-auth';
 import { type DiscordPresenceActivity, syncPresenceToBrowser } from '@/lib/discord-presence';
+import { applyNsfwCookieClient, persistNsfwPreference } from '@/lib/nsfw-cookie';
 
 export interface Viewer {
   id: number;
@@ -429,13 +430,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const cookieEnabled = /(?:^|;\s*)loft_nsfw=1(?:;|$)/.test(document.cookie);
       const lsVal = localStorage.getItem('loft_nsfw');
-      const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
-      if (cookieEnabled && lsVal !== '1') {
+      if (cookieEnabled && lsVal !== '1' && lsVal !== '0') {
         localStorage.setItem('loft_nsfw', '1');
+        applyNsfwCookieClient(true);
       } else if (lsVal === '1' && !cookieEnabled) {
-        document.cookie = `loft_nsfw=1; path=/; max-age=31536000; SameSite=Lax${secureFlag}`;
+        void persistNsfwPreference(true);
       } else if (lsVal === '0' && cookieEnabled) {
-        document.cookie = `loft_nsfw=0; path=/; max-age=0; SameSite=Lax${secureFlag}`;
+        void persistNsfwPreference(false);
       }
     } catch {
       /* ignore */

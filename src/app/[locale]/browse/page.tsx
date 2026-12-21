@@ -24,7 +24,9 @@ export default async function BrowsePage({
   setRequestLocale(locale);
   const t = await getTranslations('browse');
   const adultEnabled = await serverAdultEnabled();
-  const isAdultOn = adultEnabled && (sp.adult === '1' || sp.genre === 'Hentai');
+  const requestedAdult = sp.adult === '1' || sp.genre === 'Hentai';
+  const isAdultOn = adultEnabled && requestedAdult;
+  const deferAdultToClient = requestedAdult && !adultEnabled;
 
   const normAudio = normalizeDubFilter(sp.audio, sp.dubLang);
   const value: FilterState = {
@@ -42,32 +44,44 @@ export default async function BrowsePage({
     sort: sp.sort || 'POPULARITY_DESC',
     adult: isAdultOn ? '1' : ''
   };
+  const requestedFilter: FilterState = deferAdultToClient
+    ? {
+        ...value,
+        adult: '1',
+        genre: sp.genre || 'Hentai',
+        tag: sanitizeAdultTag(sp.tag) || ''
+      }
+    : value;
   const page = Math.max(1, Number(sp.page) || 1);
 
   let genres: string[] = [];
   let result = { media: [], hasNext: false, total: 0 } as Awaited<ReturnType<typeof getBrowse>>;
-  let failed = false;
+  let failed = deferAdultToClient;
   try {
-    [genres, result] = await Promise.all([
-      getGenres(),
-      getBrowse({
-        page,
-        season: value.season || null,
-        year: value.year ? Number(value.year) : null,
-        format: value.format || null,
-        genre: value.genre || null,
-        tag: value.tag || null,
-        studio: value.studio ? Number(value.studio) : null,
-        audio: normAudio.audio,
-        dubLang: normAudio.dubLang,
-        status: value.status || null,
-        minScore: value.minScore ? Number(value.minScore) : null,
-        length: value.length || null,
-        search: sp.q?.trim() || null,
-        sort: value.sort,
-        adultOnly: value.adult === '1'
-      }, locale)
-    ]);
+    if (deferAdultToClient) {
+      genres = await getGenres();
+    } else {
+      [genres, result] = await Promise.all([
+        getGenres(),
+        getBrowse({
+          page,
+          season: value.season || null,
+          year: value.year ? Number(value.year) : null,
+          format: value.format || null,
+          genre: value.genre || null,
+          tag: value.tag || null,
+          studio: value.studio ? Number(value.studio) : null,
+          audio: normAudio.audio,
+          dubLang: normAudio.dubLang,
+          status: value.status || null,
+          minScore: value.minScore ? Number(value.minScore) : null,
+          length: value.length || null,
+          search: sp.q?.trim() || null,
+          sort: value.sort,
+          adultOnly: value.adult === '1'
+        }, locale)
+      ]);
+    }
   } catch {
     failed = true;
   }
@@ -157,7 +171,7 @@ export default async function BrowsePage({
           <FilterBar
             genres={genres.length ? genres : adultEnabled ? ALL_ANILIST_GENRES : ALL_ANILIST_GENRES.filter((g) => g !== 'Hentai')}
             studios={POPULAR_STUDIOS}
-            value={value}
+            value={deferAdultToClient ? requestedFilter : value}
             adultEnabled={adultEnabled}
           />
 
@@ -165,7 +179,7 @@ export default async function BrowsePage({
             <BrowseClientFallback
               locale={locale}
               page={page}
-              filter={value}
+              filter={deferAdultToClient ? requestedFilter : value}
               adultEnabled={adultEnabled}
               retryHref={pageHref(page)}
             />

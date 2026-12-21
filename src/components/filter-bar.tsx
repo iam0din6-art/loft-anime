@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { readNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
 import { useTranslations } from 'next-intl';
 import {
   Calendar,
@@ -72,7 +73,12 @@ export function FilterBar({
 
   const curSeason = getCurrentSeasonInfo();
   const isThisSeason = value.season === curSeason.season && value.year === curSeason.year;
-  const isAdultFilter = adultEnabled && value.adult === '1';
+  const [clientAdultEnabled, setClientAdultEnabled] = useState(adultEnabled);
+  useEffect(() => {
+    setClientAdultEnabled(adultEnabled || readNsfwPreferenceBrowser());
+  }, [adultEnabled]);
+  const effectiveAdultEnabled = adultEnabled || clientAdultEnabled;
+  const isAdultFilter = effectiveAdultEnabled && value.adult === '1';
 
   const activeDubLang = value.audio === 'pt-dub' ? 'pt' : getDubLanguage(value.dubLang)?.code || '';
   const activeDubObj = getDubLanguage(activeDubLang);
@@ -286,7 +292,7 @@ export function FilterBar({
 
           <SurpriseButton variant="button" />
 
-          {adultEnabled && (
+          {effectiveAdultEnabled && (
             <button
               type="button"
               onClick={() => {
@@ -490,7 +496,7 @@ export function FilterBar({
                   {g}
                 </option>
               ))}
-              {adultEnabled && !genres.includes('Hentai') && <option value="Hentai">Hentai</option>}
+              {effectiveAdultEnabled && !genres.includes('Hentai') && <option value="Hentai">Hentai</option>}
             </select>
           </label>
 
@@ -628,7 +634,7 @@ export function FilterBar({
             >
               {tt('all')}
             </button>
-            {(adultEnabled ? [...QUICK_GENRES, 'Ecchi', 'Hentai'] : QUICK_GENRES).map((g) => {
+            {(effectiveAdultEnabled ? [...QUICK_GENRES, 'Ecchi', 'Hentai'] : QUICK_GENRES).map((g) => {
               const active = value.genre === g;
               const isHentai = g === 'Hentai';
               const isEcchi = g === 'Ecchi';

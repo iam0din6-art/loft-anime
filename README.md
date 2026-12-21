@@ -40,16 +40,15 @@ Anime Loft is a private, ad-free, open-source platform for watching anime, readi
 
 ## 📦 Download Builds (Android APK & PC Windows / macOS / Linux)
 
-Every push to `main` or manual run of **Actions → Build & Package Shells** compiles ready-to-install packages and publishes stable **Latest Release** links:
+All compiled installers, APKs, checksums (`SHA256SUMS.txt`), and public release notes are centralized in the dedicated public repository **[`iam0din6-art/AnimeLoft-Release`](https://github.com/iam0din6-art/AnimeLoft-Release/releases/latest)**:
 
-- **Android Mobile & Android TV**: `AnimeLoft-Universal-Mobile-TV.apk` (`AnimeLoft-v2.7.0-Mobile-TV.apk`)
-- **Windows PC**: `AnimeLoft-Windows-Setup.exe` (installer) & `AnimeLoft-Windows-Portable.exe`
-- **Linux**: `AnimeLoft-Linux.AppImage` & `AnimeLoft-Linux.deb`
-- **macOS**: `AnimeLoft-macOS.dmg`
+- **Live Web App (Cloudflare Workers):** **[`https://loft-anime.iam0din6.workers.dev`](https://loft-anime.iam0din6.workers.dev)**
+- **Android Mobile & Android TV:** `AnimeLoft-Universal-Mobile-TV.apk`
+- **Windows PC:** `AnimeLoft-Windows-Setup.exe` & `AnimeLoft-Windows-Portable.exe`
+- **Linux:** `AnimeLoft-Linux.AppImage` & `AnimeLoft-Linux.deb`
+- **macOS:** `AnimeLoft-macOS.dmg`
 
-**Automatic GitHub Releases & Direct Downloads:**
-1. Every push to `main`, manual run of **Actions → Build & Package Shells**, or `v*` tag build compiles all packages and automatically publishes/updates the latest public **GitHub Release** under **Releases** (plus workflow **Artifacts**).
-2. Download directly from **Settings → Apps & Devices** inside the app or from the repository's **Releases** page — no local Android SDK or Electron toolchain required.
+**Download directly from [`AnimeLoft-Release`](https://github.com/iam0din6-art/AnimeLoft-Release/releases/latest) or via Settings → Apps & Devices inside the app.**
 
 ---
 

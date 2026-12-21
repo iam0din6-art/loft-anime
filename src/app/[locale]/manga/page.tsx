@@ -25,7 +25,9 @@ export default async function MangaBrowsePage({
   const t = await getTranslations('manga');
   const tb = await getTranslations('browse');
   const adultEnabled = await serverAdultEnabled();
-  const isAdultOn = adultEnabled && (sp.adult === '1' || sp.genre === 'Hentai');
+  const requestedAdult = sp.adult === '1' || sp.genre === 'Hentai';
+  const isAdultOn = adultEnabled && requestedAdult;
+  const deferAdultToClient = requestedAdult && !adultEnabled;
 
   const value: MangaFilterState = {
     country: sp.country || '',
@@ -39,29 +41,41 @@ export default async function MangaBrowsePage({
     q: sp.q || '',
     adult: isAdultOn ? '1' : ''
   };
+  const requestedFilter: MangaFilterState = deferAdultToClient
+    ? {
+        ...value,
+        adult: '1',
+        genre: sp.genre || 'Hentai',
+        tag: sanitizeAdultTag(sp.tag) || ''
+      }
+    : value;
   const page = Math.max(1, Number(sp.page) || 1);
 
   let genres: string[] = [];
   let result = { media: [], hasNext: false, total: 0 } as Awaited<ReturnType<typeof getMangaBrowse>>;
-  let failed = false;
+  let failed = deferAdultToClient;
 
   try {
-    [genres, result] = await Promise.all([
-      getGenres(),
-      getMangaBrowse({
-        page,
-        country: value.country || null,
-        format: value.format || null,
-        genre: value.genre || null,
-        tag: value.tag || null,
-        lang: value.lang || null,
-        year: value.year || null,
-        status: value.status || null,
-        sort: value.sort,
-        search: value.q || null,
-        adultOnly: value.adult === '1'
-      })
-    ]);
+    if (deferAdultToClient) {
+      genres = await getGenres();
+    } else {
+      [genres, result] = await Promise.all([
+        getGenres(),
+        getMangaBrowse({
+          page,
+          country: value.country || null,
+          format: value.format || null,
+          genre: value.genre || null,
+          tag: value.tag || null,
+          lang: value.lang || null,
+          year: value.year || null,
+          status: value.status || null,
+          sort: value.sort,
+          search: value.q || null,
+          adultOnly: value.adult === '1'
+        })
+      ]);
+    }
   } catch {
     failed = true;
   }
@@ -139,12 +153,12 @@ export default async function MangaBrowsePage({
 
           <MangaFilters
             genres={genres.length ? genres : adultEnabled ? ALL_ANILIST_GENRES : ALL_ANILIST_GENRES.filter((g) => g !== 'Hentai')}
-            value={value}
+            value={deferAdultToClient ? requestedFilter : value}
             adultEnabled={adultEnabled}
           />
 
           {failed ? (
-            <MangaClientFallback page={page} filter={value} adultEnabled={adultEnabled} />
+            <MangaClientFallback page={page} filter={deferAdultToClient ? requestedFilter : value} adultEnabled={adultEnabled} />
           ) : result.media.length ? (
             <>
               <div className="card-grid mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">

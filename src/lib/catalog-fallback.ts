@@ -12,14 +12,14 @@ import type {
 
 export function readAdultCookieBrowser(): boolean {
   if (typeof document === 'undefined') return false;
-  if (document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1')) {
-    return true;
-  }
   try {
-    return window.localStorage.getItem('loft_nsfw') === '1';
+    const ls = window.localStorage.getItem('loft_nsfw');
+    if (ls === '0') return false;
+    if (ls === '1') return true;
   } catch {
-    return false;
+    /* ignore */
   }
+  return document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
 }
 
 /* -------------------------------------------------------------------------- */

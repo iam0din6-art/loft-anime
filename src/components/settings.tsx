@@ -39,6 +39,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { FEATURED_LOCALES, localeNames, locales } from '@/i18n/config';
 import { DEFAULT_SERVERS } from '@/lib/servers';
+import { persistNsfwPreference, readNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { useAuth } from './auth-provider';
 import {
@@ -220,7 +221,7 @@ export function Settings() {
     } else {
       setKuboStyle(resolveDefaultKuboStyle(resolveSeason(getSavedSeasonPref())));
     }
-    setNsfw(document.cookie.includes('loft_nsfw=1'));
+    setNsfw(readNsfwPreferenceBrowser());
     setPrivacyHome(localStorage.getItem('loft_privacy_home') === '1');
 
     const eng = localStorage.getItem('loft_player_engine');
@@ -412,15 +413,10 @@ export function Settings() {
 
   function setNsfwCookie(next: boolean) {
     setNsfw(next);
-    const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `loft_nsfw=${next ? '1' : '0'}; path=/; max-age=31536000; SameSite=Lax${secure}`;
-    try {
-      window.localStorage.setItem('loft_nsfw', next ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
     setShowParentalModal(false);
-    router.refresh();
+    void persistNsfwPreference(next).finally(() => {
+      router.refresh();
+    });
   }
 
   function handleVersionFooterTap() {
