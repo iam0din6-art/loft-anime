@@ -162,12 +162,15 @@ const g = globalThis as typeof globalThis & {
   __loftAniCache?: Map<string, CacheBox<unknown>>;
   __loftGoodAdultCache?: Map<string, CacheBox<unknown>>;
   __loftAniInflight?: Map<string, Promise<unknown>>;
+  __loftAniRevalidate?: Map<string, Promise<unknown>>;
   __loftAniCooldownUntil?: number;
 };
 const memCache = g.__loftAniCache ?? (g.__loftAniCache = new Map<string, CacheBox<unknown>>());
 const goodAdultCache =
   g.__loftGoodAdultCache ?? (g.__loftGoodAdultCache = new Map<string, CacheBox<unknown>>());
 const inflightQueries = g.__loftAniInflight ?? (g.__loftAniInflight = new Map<string, Promise<unknown>>());
+const inflightRevalidations =
+  g.__loftAniRevalidate ?? (g.__loftAniRevalidate = new Map<string, Promise<unknown>>());
 
 function getCached<T>(key: string): { hit: T | null; fresh: boolean } {
   const box = memCache.get(key) as CacheBox<T> | undefined;
@@ -176,11 +179,25 @@ function getCached<T>(key: string): { hit: T | null; fresh: boolean } {
 }
 
 function setCached<T>(key: string, data: T, ttlMs: number) {
-  if (memCache.size > 600) {
+  if (memCache.size > 1000) {
     const firstKey = memCache.keys().next().value;
     if (firstKey) memCache.delete(firstKey);
   }
   memCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+
+function edgeCachePutBg(key: string, data: unknown, ttlSeconds: number) {
+  void edgeCachePut(key, data, ttlSeconds).catch(() => {});
+}
+
+function revalidateInBg(key: string, fn: () => Promise<unknown>) {
+  if (inflightRevalidations.has(key)) return;
+  const p = fn()
+    .catch(() => {})
+    .finally(() => {
+      inflightRevalidations.delete(key);
+    });
+  inflightRevalidations.set(key, p);
 }
 
 function getGoodAdult<T>(key: string): T | null {
@@ -224,12 +241,12 @@ export async function queryAniList<T>(query: string, variables?: Record<string, 
             },
             body: JSON.stringify({ query, variables })
           },
-          7500
+          4800
         );
       } catch {
         lastError = 'network';
         if (attempt < 2) {
-          await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+          await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
         }
         continue;
       }
@@ -239,8 +256,8 @@ export async function queryAniList<T>(query: string, variables?: Record<string, 
         const retryHdr = Number(res.headers.get('retry-after') || '0');
         const waitMs =
           Number.isFinite(retryHdr) && retryHdr > 0
-            ? Math.min(2000, Math.max(500, retryHdr * 1000))
-            : Math.min(1800, 650 * (attempt + 1) + Math.floor(Math.random() * 250));
+            ? Math.min(1200, Math.max(400, retryHdr * 1000))
+            : Math.min(1200, 450 * (attempt + 1) + Math.floor(Math.random() * 200));
         g.__loftAniCooldownUntil = Date.now() + waitMs;
         if (attempt < 2) {
           await new Promise((r) => setTimeout(r, waitMs));
@@ -279,15 +296,8 @@ export async function getHomeData(locale = 'en'): Promise<HomeData> {
   const localeDub = mediaFieldsForLocale(locale);
   const cacheKey = `home:${locale}:${dayKey}:${nsfw}:${season}:${year}`;
   const { hit, fresh } = getCached<HomeData>(cacheKey);
-  if (hit && fresh) return hit;
 
-  const edgeHit = await edgeCacheGet<HomeData>(cacheKey);
-  if (edgeHit) {
-    setCached(cacheKey, edgeHit, 15 * 60 * 1000);
-    return edgeHit;
-  }
-
-  try {
+  const fetchAndStore = async (): Promise<HomeData> => {
     const d = await queryAniList<{
       trending?: { media?: LocaleDubMedia[] };
       season?: { media?: LocaleDubMedia[] };
@@ -313,15 +323,29 @@ export async function getHomeData(locale = 'en'): Promise<HomeData> {
       upcoming: withLocaleDubs(d.upcoming?.media),
       classics: withLocaleDubs(d.classics?.media)
     };
-    setCached(cacheKey, data, 15 * 60 * 1000);
-    await edgeCachePut(cacheKey, data, 15 * 60);
+    setCached(cacheKey, data, 30 * 60 * 1000);
+    edgeCachePutBg(cacheKey, data, 30 * 60);
     return data;
+  };
+
+  if (hit) {
+    if (!fresh) revalidateInBg(cacheKey, fetchAndStore);
+    return hit;
+  }
+
+  const edgeHit = await edgeCacheGet<HomeData>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 30 * 60 * 1000);
+    return edgeHit;
+  }
+
+  try {
+    return await fetchAndStore();
   } catch (err) {
-    if (hit) return hit;
     const fb = await fallbackHomeDataServer(clause === '').catch(() => null);
     if (fb && (fb.trending.length > 0 || fb.airing.length > 0 || fb.top.length > 0)) {
       setCached(cacheKey, fb, 10 * 60 * 1000);
-      await edgeCachePut(cacheKey, fb, 10 * 60);
+      edgeCachePutBg(cacheKey, fb, 10 * 60);
       return fb;
     }
     throw err;
@@ -776,7 +800,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
         total: media.length
       };
       setCached(cacheKey, result, 10 * 60 * 1000);
-      await edgeCachePut(cacheKey, result, 10 * 60);
+      edgeCachePutBg(cacheKey, result, 10 * 60);
       return result;
     } catch (err) {
       if (hit) return hit;
@@ -957,7 +981,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
     if (normalizedVars.adultOnly && result.media.length >= 15) {
       setGoodAdult(cacheKey, result);
     }
-    await edgeCachePut(cacheKey, result, 10 * 60);
+    edgeCachePutBg(cacheKey, result, 10 * 60);
     return result;
   } catch (err) {
     if (normalizedVars.adultOnly) {
@@ -972,7 +996,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
         setCached(cacheKey, fb, 45 * 1000);
       } else {
         setCached(cacheKey, fb, 5 * 60 * 1000);
-        await edgeCachePut(cacheKey, fb, 5 * 60);
+        edgeCachePutBg(cacheKey, fb, 5 * 60);
       }
       return fb;
     }
@@ -995,15 +1019,8 @@ export async function getSearch(q: string, locale = 'en'): Promise<Media[]> {
   const localeDub = mediaFieldsForLocale(locale);
   const cacheKey = `search:${locale}:${nsfw}:${trimmed.toLowerCase()}`;
   const { hit, fresh } = getCached<Media[]>(cacheKey);
-  if (hit && fresh) return hit;
 
-  const edgeHit = await edgeCacheGet<Media[]>(cacheKey);
-  if (edgeHit) {
-    setCached(cacheKey, edgeHit, 3 * 60 * 1000);
-    return edgeHit;
-  }
-
-  try {
+  const fetchAndStore = async (): Promise<Media[]> => {
     const d = await queryAniList<{ Page: { media: LocaleDubMedia[] } }>(
       SEARCH_ANIME_QUERY.replace(/__ADULT__/g, clause).replaceAll(MEDIA_FIELDS, localeDub?.fields ?? MEDIA_FIELDS),
       { q: trimmed }
@@ -1011,15 +1028,29 @@ export async function getSearch(q: string, locale = 'en'): Promise<Media[]> {
     const list = localeDub
       ? addLocaleDubLanguages(d.Page.media ?? [], localeDub.code)
       : d.Page.media ?? [];
-    setCached(cacheKey, list, 3 * 60 * 1000);
-    await edgeCachePut(cacheKey, list, 3 * 60);
+    setCached(cacheKey, list, 10 * 60 * 1000);
+    edgeCachePutBg(cacheKey, list, 10 * 60);
     return list;
+  };
+
+  if (hit) {
+    if (!fresh) revalidateInBg(cacheKey, fetchAndStore);
+    return hit;
+  }
+
+  const edgeHit = await edgeCacheGet<Media[]>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 10 * 60 * 1000);
+    return edgeHit;
+  }
+
+  try {
+    return await fetchAndStore();
   } catch (err) {
-    if (hit) return hit;
     const fb = await fallbackSearchAnimeServer(trimmed, clause === '').catch(() => []);
     if (fb.length > 0) {
-      setCached(cacheKey, fb, 3 * 60 * 1000);
-      await edgeCachePut(cacheKey, fb, 3 * 60);
+      setCached(cacheKey, fb, 5 * 60 * 1000);
+      edgeCachePutBg(cacheKey, fb, 5 * 60);
       return fb;
     }
     throw err;
@@ -1032,29 +1063,37 @@ export async function getMediaStatus(id: number): Promise<{ media: MediaDetail |
   if (!Number.isInteger(id) || id <= 0) return { media: null, unavailable: false };
   const cacheKey = `media-v3:${id}`;
   const { hit, fresh } = getCached<MediaDetail | null>(cacheKey);
-  if (hit && fresh) return { media: hit, unavailable: false };
 
-  const edgeHit = await edgeCacheGet<MediaDetail | null>(cacheKey);
-  if (edgeHit) {
-    setCached(cacheKey, edgeHit, 15 * 60 * 1000);
-    return { media: edgeHit, unavailable: false };
-  }
-
-  try {
+  const fetchAndStore = async (): Promise<MediaDetail | null> => {
     const d = await queryAniList<{ Media: MediaDetail | null }>(DETAIL_QUERY, { id });
     const media = d.Media ?? null;
     if (media) {
       media.officialDubLangs = extractOfficialDubLangs(media.characters);
-      setCached(cacheKey, media, 15 * 60 * 1000);
-      await edgeCachePut(cacheKey, media, 15 * 60);
+      setCached(cacheKey, media, 60 * 60 * 1000);
+      edgeCachePutBg(cacheKey, media, 60 * 60);
     }
+    return media;
+  };
+
+  if (hit) {
+    if (!fresh) revalidateInBg(cacheKey, fetchAndStore);
+    return { media: hit, unavailable: false };
+  }
+
+  const edgeHit = await edgeCacheGet<MediaDetail | null>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 60 * 60 * 1000);
+    return { media: edgeHit, unavailable: false };
+  }
+
+  try {
+    const media = await fetchAndStore();
     return { media, unavailable: false };
   } catch {
-    if (hit) return { media: hit, unavailable: false };
     const fb = await fallbackAnimeDetail(id, true).catch(() => null);
     if (fb) {
-      setCached(cacheKey, fb, 10 * 60 * 1000);
-      await edgeCachePut(cacheKey, fb, 10 * 60);
+      setCached(cacheKey, fb, 15 * 60 * 1000);
+      edgeCachePutBg(cacheKey, fb, 15 * 60);
       return { media: fb, unavailable: false };
     }
     return { media: null, unavailable: true };
@@ -1071,20 +1110,14 @@ export async function getMedia(id: number): Promise<MediaDetail | null> {
 export async function getWeeklyScheduleWithStatus(): Promise<{ entries: ScheduleEntry[]; unavailable: boolean }> {
   const allowAdult = (await adultVar()) !== false;
   const nowSec = Math.floor(Date.now() / 1000);
-  // Align window to 10-minute bucket so cache hits consistently
-  const start = Math.floor(nowSec / 600) * 600 - 12 * 3600;
+  // Align window to 20-minute bucket so cache hits consistently
+  const bucket = Math.floor(nowSec / 1200);
+  const start = bucket * 1200 - 12 * 3600;
   const end = start + 7 * 24 * 3600 + 12 * 3600;
-  const cacheKey = `schedule:${allowAdult ? 'nsfw' : 'sfw'}:${Math.floor(nowSec / 600)}`;
+  const cacheKey = `schedule:${allowAdult ? 'nsfw' : 'sfw'}:${bucket}`;
   const { hit, fresh } = getCached<ScheduleEntry[]>(cacheKey);
-  if (hit && fresh) return { entries: hit, unavailable: false };
 
-  const edgeHit = await edgeCacheGet<ScheduleEntry[]>(cacheKey);
-  if (edgeHit) {
-    setCached(cacheKey, edgeHit, 10 * 60 * 1000);
-    return { entries: edgeHit, unavailable: false };
-  }
-
-  try {
+  const fetchAndStore = async (): Promise<ScheduleEntry[]> => {
     const [p1, p2] = await Promise.all([
       queryAniList<{ Page: { airingSchedules: (ScheduleEntry | null)[] } }>(SCHEDULE_QUERY, { start, end, page: 1 }),
       queryAniList<{ Page: { airingSchedules: (ScheduleEntry | null)[] } }>(SCHEDULE_QUERY, { start, end, page: 2 })
@@ -1093,15 +1126,30 @@ export async function getWeeklyScheduleWithStatus(): Promise<{ entries: Schedule
       (item): item is ScheduleEntry =>
         Boolean(item && item.media && (allowAdult || !item.media.isAdult))
     );
-    setCached(cacheKey, combined, 10 * 60 * 1000);
-    await edgeCachePut(cacheKey, combined, 10 * 60);
+    setCached(cacheKey, combined, 20 * 60 * 1000);
+    edgeCachePutBg(cacheKey, combined, 20 * 60);
+    return combined;
+  };
+
+  if (hit) {
+    if (!fresh) revalidateInBg(cacheKey, fetchAndStore);
+    return { entries: hit, unavailable: false };
+  }
+
+  const edgeHit = await edgeCacheGet<ScheduleEntry[]>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 20 * 60 * 1000);
+    return { entries: edgeHit, unavailable: false };
+  }
+
+  try {
+    const combined = await fetchAndStore();
     return { entries: combined, unavailable: false };
   } catch {
-    if (hit) return { entries: hit, unavailable: false };
     const fb = await fallbackScheduleServer(allowAdult).catch(() => []);
     if (fb.length > 0) {
       setCached(cacheKey, fb, 10 * 60 * 1000);
-      await edgeCachePut(cacheKey, fb, 10 * 60);
+      edgeCachePutBg(cacheKey, fb, 10 * 60);
       return { entries: fb, unavailable: false };
     }
     return { entries: [], unavailable: true };
@@ -1338,7 +1386,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
     if (normalizedVars.adultOnly && res.media.length >= 15) {
       setGoodAdult(cacheKey, res);
     }
-    await edgeCachePut(cacheKey, res, 10 * 60);
+    edgeCachePutBg(cacheKey, res, 10 * 60);
     return res;
   } catch (err) {
     if (normalizedVars.adultOnly) {
@@ -1352,7 +1400,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
         setCached(cacheKey, fb, 45 * 1000);
       } else {
         setCached(cacheKey, fb, 5 * 60 * 1000);
-        await edgeCachePut(cacheKey, fb, 5 * 60);
+        edgeCachePutBg(cacheKey, fb, 5 * 60);
       }
       return fb;
     }
@@ -1365,36 +1413,39 @@ export async function getMangaDetailStatus(id: number): Promise<{ manga: MangaDe
   const allowAdult = await serverAdultEnabled();
   const cacheKey = `manga-detail-v2:${id}`;
   const { hit, fresh } = getCached<MangaDetail | null>(cacheKey);
-  if (hit && fresh) {
+
+  const fetchAndStore = async (): Promise<MangaDetail | null> => {
+    const d = await queryAniList<{ Media: MangaDetail | null }>(MANGA_DETAIL_QUERY, { id });
+    const m = d.Media ?? null;
+    if (m) {
+      setCached(cacheKey, m, 60 * 60 * 1000);
+      edgeCachePutBg(cacheKey, m, 60 * 60);
+    }
+    return m;
+  };
+
+  if (hit) {
+    if (!fresh) revalidateInBg(cacheKey, fetchAndStore);
     if (hit.isAdult && !allowAdult) return { manga: null, unavailable: false };
     return { manga: filterMangaDetailAdult(hit, allowAdult), unavailable: false };
   }
 
   const edgeHit = await edgeCacheGet<MangaDetail | null>(cacheKey);
   if (edgeHit) {
-    setCached(cacheKey, edgeHit, 15 * 60 * 1000);
+    setCached(cacheKey, edgeHit, 60 * 60 * 1000);
     if (edgeHit.isAdult && !allowAdult) return { manga: null, unavailable: false };
     return { manga: filterMangaDetailAdult(edgeHit, allowAdult), unavailable: false };
   }
 
   try {
-    const d = await queryAniList<{ Media: MangaDetail | null }>(MANGA_DETAIL_QUERY, { id });
-    const m = d.Media ?? null;
-    if (m) {
-      setCached(cacheKey, m, 15 * 60 * 1000);
-      await edgeCachePut(cacheKey, m, 15 * 60);
-    }
+    const m = await fetchAndStore();
     if (m?.isAdult && !allowAdult) return { manga: null, unavailable: false };
     return { manga: m ? filterMangaDetailAdult(m, allowAdult) : null, unavailable: false };
   } catch {
-    if (hit) {
-      if (hit.isAdult && !allowAdult) return { manga: null, unavailable: false };
-      return { manga: filterMangaDetailAdult(hit, allowAdult), unavailable: false };
-    }
     const fb = await fallbackMangaDetail(id, true).catch(() => null);
     if (fb) {
-      setCached(cacheKey, fb, 10 * 60 * 1000);
-      await edgeCachePut(cacheKey, fb, 10 * 60);
+      setCached(cacheKey, fb, 15 * 60 * 1000);
+      edgeCachePutBg(cacheKey, fb, 15 * 60);
       if (fb.isAdult && !allowAdult) return { manga: null, unavailable: false };
       return { manga: filterMangaDetailAdult(fb, allowAdult), unavailable: false };
     }
@@ -1412,24 +1463,32 @@ export async function getStaffPersonStatus(id: number): Promise<{ person: StaffP
   const allowAdult = await serverAdultEnabled();
   const cacheKey = `staff-v1:${id}`;
   const { hit, fresh } = getCached<StaffPerson | null>(cacheKey);
-  if (hit && fresh) return { person: filterStaffAdult(hit, allowAdult), unavailable: false };
+
+  const fetchAndStore = async (): Promise<StaffPerson | null> => {
+    const d = await queryAniList<{ Staff: StaffPerson | null }>(STAFF_PERSON_QUERY, { id });
+    const s = d.Staff ?? null;
+    if (s) {
+      setCached(cacheKey, s, 60 * 60 * 1000);
+      edgeCachePutBg(cacheKey, s, 60 * 60);
+    }
+    return s;
+  };
+
+  if (hit) {
+    if (!fresh) revalidateInBg(cacheKey, fetchAndStore);
+    return { person: filterStaffAdult(hit, allowAdult), unavailable: false };
+  }
 
   const edgeHit = await edgeCacheGet<StaffPerson | null>(cacheKey);
   if (edgeHit) {
-    setCached(cacheKey, edgeHit, 15 * 60 * 1000);
+    setCached(cacheKey, edgeHit, 60 * 60 * 1000);
     return { person: filterStaffAdult(edgeHit, allowAdult), unavailable: false };
   }
 
   try {
-    const d = await queryAniList<{ Staff: StaffPerson | null }>(STAFF_PERSON_QUERY, { id });
-    const s = d.Staff ?? null;
-    if (s) {
-      setCached(cacheKey, s, 15 * 60 * 1000);
-      await edgeCachePut(cacheKey, s, 15 * 60);
-    }
+    const s = await fetchAndStore();
     return { person: s ? filterStaffAdult(s, allowAdult) : null, unavailable: false };
   } catch {
-    if (hit) return { person: filterStaffAdult(hit, allowAdult), unavailable: false };
     return { person: null, unavailable: true };
   }
 }

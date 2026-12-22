@@ -56,15 +56,20 @@ export default async function WatchPage({
     new Set([m.title.romaji, m.title.english].filter((x): x is string => Boolean(x?.trim())))
   );
   const [episodeMetaMap, artwork, discoveredAdultCount] = await Promise.all([
-    getEpisodeMetadataMap(
-      m.id,
-      locale,
-      m.streamingEpisodes,
-      m.title.romaji || m.title.english || undefined
-    ).catch(() => ({})),
+    Promise.race([
+      getEpisodeMetadataMap(
+        m.id,
+        locale,
+        m.streamingEpisodes,
+        m.title.romaji || m.title.english || undefined
+      ).catch(() => ({})),
+      new Promise<Record<number, { title?: string; thumbnail?: string; length?: number }>>((resolve) =>
+        setTimeout(() => resolve({}), 1000)
+      )
+    ]),
     Promise.race([
       resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult).catch(() => fallbackArt),
-      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 2600))
+      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 900))
     ]),
     m.isAdult && !m.episodes
       ? discoverAdultEpisodeCount(titleOf(m, locale), altTitles).catch(() => 0)

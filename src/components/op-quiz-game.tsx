@@ -17,8 +17,8 @@ import { useLocale } from 'next-intl';
 
 interface OpAnimeEntry {
   id: number;
+  idMal: number;
   title: string;
-  query: string;
 }
 
 interface JukeboxQuizTrack {
@@ -30,34 +30,42 @@ interface JukeboxQuizTrack {
   label?: string;
 }
 
+interface PreparedRound {
+  anime: OpAnimeEntry;
+  track: JukeboxQuizTrack;
+  poolTracks: JukeboxQuizTrack[];
+  options: OpAnimeEntry[];
+}
+
 const OP_POOL: OpAnimeEntry[] = [
-  { id: 20, title: 'Naruto', query: 'Naruto' },
-  { id: 16498, title: 'Attack on Titan', query: 'Attack on Titan' },
-  { id: 154587, title: 'Frieren: Beyond Journey’s End', query: 'Frieren' },
-  { id: 101922, title: 'Demon Slayer', query: 'Demon Slayer' },
-  { id: 171018, title: 'DAN DA DAN', query: 'Dandadan' },
-  { id: 127230, title: 'Chainsaw Man', query: 'Chainsaw Man' },
-  { id: 113415, title: 'JUJUTSU KAISEN', query: 'Jujutsu Kaisen' },
-  { id: 151807, title: 'Solo Leveling', query: 'Solo Leveling' },
-  { id: 21, title: 'One Piece', query: 'One Piece' },
-  { id: 269, title: 'Bleach', query: 'Bleach' },
-  { id: 1535, title: 'Death Note', query: 'Death Note' },
-  { id: 5114, title: 'Fullmetal Alchemist: Brotherhood', query: 'Fullmetal Alchemist Brotherhood' },
-  { id: 140960, title: 'SPY x FAMILY', query: 'Spy x Family' },
-  { id: 101348, title: 'Vinland Saga', query: 'Vinland Saga' },
-  { id: 21507, title: 'Mob Psycho 100', query: 'Mob Psycho 100' },
-  { id: 9253, title: 'Steins;Gate', query: 'Steins Gate' },
-  { id: 20605, title: 'Tokyo Ghoul', query: 'Tokyo Ghoul' },
-  { id: 11061, title: 'Hunter x Hunter', query: 'Hunter x Hunter' },
-  { id: 21459, title: 'My Hero Academia', query: 'My Hero Academia' },
-  { id: 1, title: 'Cowboy Bebop', query: 'Cowboy Bebop' },
-  { id: 30, title: 'Neon Genesis Evangelion', query: 'Neon Genesis Evangelion' },
-  { id: 150672, title: 'OSHI NO KO', query: 'Oshi no Ko' },
-  { id: 97940, title: 'Black Clover', query: 'Black Clover' },
-  { id: 137822, title: 'BLUE LOCK', query: 'Blue Lock' }
+  { id: 20, idMal: 20, title: 'Naruto' },
+  { id: 16498, idMal: 16498, title: 'Attack on Titan' },
+  { id: 154587, idMal: 52991, title: 'Frieren: Beyond Journey’s End' },
+  { id: 101922, idMal: 38000, title: 'Demon Slayer' },
+  { id: 171018, idMal: 57334, title: 'DAN DA DAN' },
+  { id: 127230, idMal: 44511, title: 'Chainsaw Man' },
+  { id: 113415, idMal: 40748, title: 'JUJUTSU KAISEN' },
+  { id: 151807, idMal: 52299, title: 'Solo Leveling' },
+  { id: 21, idMal: 21, title: 'One Piece' },
+  { id: 269, idMal: 269, title: 'Bleach' },
+  { id: 1535, idMal: 1535, title: 'Death Note' },
+  { id: 5114, idMal: 5114, title: 'Fullmetal Alchemist: Brotherhood' },
+  { id: 140960, idMal: 50265, title: 'SPY x FAMILY' },
+  { id: 101348, idMal: 37521, title: 'Vinland Saga' },
+  { id: 21507, idMal: 32182, title: 'Mob Psycho 100' },
+  { id: 9253, idMal: 9253, title: 'Steins;Gate' },
+  { id: 20605, idMal: 22319, title: 'Tokyo Ghoul' },
+  { id: 11061, idMal: 11061, title: 'Hunter x Hunter' },
+  { id: 21459, idMal: 31964, title: 'My Hero Academia' },
+  { id: 1, idMal: 1, title: 'Cowboy Bebop' },
+  { id: 30, idMal: 30, title: 'Neon Genesis Evangelion' },
+  { id: 150672, idMal: 52034, title: 'OSHI NO KO' },
+  { id: 97940, idMal: 34572, title: 'Black Clover' },
+  { id: 137822, idMal: 49596, title: 'BLUE LOCK' }
 ];
 
 const STORAGE_KEY = 'loft_op_quiz_v1';
+const CLIP_LIMIT_SECONDS = 10;
 
 interface SavedStats {
   best: number;
@@ -90,116 +98,228 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
+function pickRandomTrack(tracks: JukeboxQuizTrack[], excludeUrl?: string): JukeboxQuizTrack {
+  const filtered = excludeUrl ? tracks.filter((t) => t.url !== excludeUrl) : tracks;
+  const source = filtered.length ? filtered : tracks;
+  const ops = source.filter((t) => t.kind === 'OP');
+  const pool = ops.length ? ops : source;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 export function OpQuizGame() {
   const locale = useLocale();
   const isPt = locale.startsWith('pt');
   const isEs = locale.startsWith('es');
 
   const audioRef = useRef<HTMLAudioElement>(null);
-  const clipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const trackCacheRef = useRef<Map<number, JukeboxQuizTrack>>(new Map());
+  const modeRef = useRef<'clip10' | 'full'>('clip10');
+  const trackCacheRef = useRef<Map<number, JukeboxQuizTrack[]>>(new Map());
   const usedIdsRef = useRef<Set<number>>(new Set());
+  const nextRoundRef = useRef<PreparedRound | null>(null);
+  const prefetchingRef = useRef<Promise<PreparedRound | null> | null>(null);
+  const roundSeqRef = useRef(0);
+  const loadedUrlRef = useRef('');
+  const retriedUrlRef = useRef<Set<string>>(new Set());
 
   const [mode, setMode] = useState<'clip10' | 'full'>('clip10');
   const [loading, setLoading] = useState(false);
+  const [buffering, setBuffering] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [duration, setDuration] = useState(30);
   const [target, setTarget] = useState<OpAnimeEntry | null>(null);
   const [track, setTrack] = useState<JukeboxQuizTrack | null>(null);
+  const [currentPoolTracks, setCurrentPoolTracks] = useState<JukeboxQuizTrack[]>([]);
   const [options, setOptions] = useState<OpAnimeEntry[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
   const [streak, setStreak] = useState(0);
   const [stats, setStats] = useState<SavedStats>({ best: 0, played: 0, correct: 0 });
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [audioHint, setAudioHint] = useState('');
+
+  useEffect(() => {
+    modeRef.current = mode;
+    // If user switches to full preview while paused at the 10s limit, let them continue seamlessly
+    if (mode === 'full') {
+      setAudioHint('');
+    }
+  }, [mode]);
 
   useEffect(() => {
     setStats(readStats());
     const audioEl = audioRef.current;
     return () => {
-      if (clipTimerRef.current) clearTimeout(clipTimerRef.current);
-      if (audioEl) audioEl.pause();
+      if (audioEl) {
+        audioEl.pause();
+        audioEl.removeAttribute('src');
+        audioEl.load();
+      }
     };
   }, []);
 
   const stopAudio = useCallback(() => {
-    if (clipTimerRef.current) {
-      clearTimeout(clipTimerRef.current);
-      clipTimerRef.current = null;
-    }
     const el = audioRef.current;
     if (el) el.pause();
     setPlaying(false);
+    setBuffering(false);
   }, []);
 
-  const playCurrent = useCallback(
-    (audioUrl?: string) => {
+  const startPlayback = useCallback(
+    (audioUrl?: string, restart = true) => {
       const el = audioRef.current;
-      const src = audioUrl || track?.url;
+      const src = audioUrl || loadedUrlRef.current || track?.url;
       if (!el || !src) return;
-      if (clipTimerRef.current) {
-        clearTimeout(clipTimerRef.current);
-        clipTimerRef.current = null;
+
+      setAutoplayBlocked(false);
+      setAudioHint('');
+
+      const needsSwap = loadedUrlRef.current !== src;
+      if (needsSwap) {
+        loadedUrlRef.current = src;
+        el.src = src;
+        el.load();
+        setElapsed(0);
+      } else if (restart || (modeRef.current === 'clip10' && el.currentTime >= CLIP_LIMIT_SECONDS - 0.15)) {
+        try {
+          el.currentTime = 0;
+        } catch {
+          /* ignore if metadata not ready yet */
+        }
+        setElapsed(0);
       }
-      if (el.src !== src) el.src = src;
-      el.currentTime = 0;
+
       el.volume = 0.72;
-      el.play()
-        .then(() => {
-          setPlaying(true);
-          if (mode === 'clip10') {
-            clipTimerRef.current = setTimeout(() => {
-              el.pause();
-              setPlaying(false);
-            }, 10000);
-          }
-        })
-        .catch(() => {
-          setPlaying(false);
-        });
+      setBuffering(true);
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            setPlaying(true);
+            setBuffering(false);
+            setAutoplayBlocked(false);
+          })
+          .catch(() => {
+            setPlaying(false);
+            setBuffering(false);
+            setAutoplayBlocked(true);
+          });
+      }
     },
-    [mode, track?.url]
+    [track?.url]
   );
 
-  const loadRound = useCallback(async () => {
-    stopAudio();
-    setLoading(true);
-    setErrorMsg('');
-    setPicked(null);
+  const fetchAnimeTracks = useCallback(async (anime: OpAnimeEntry, fresh = false): Promise<JukeboxQuizTrack[]> => {
+    if (!fresh) {
+      const cached = trackCacheRef.current.get(anime.id);
+      if (cached && cached.length) return cached;
+    }
+    const qs = new URLSearchParams({
+      idMal: String(anime.idMal),
+      id: String(anime.id),
+      title: anime.title
+    });
+    if (fresh) qs.set('fresh', '1');
+    const res = await fetch(`/api/v1/jukebox?${qs.toString()}`);
+    if (!res.ok) return [];
+    const json = (await res.json()) as { tracks?: JukeboxQuizTrack[] };
+    const valid = (json.tracks || []).filter(
+      (t) => (t.kind === 'OP' || t.kind === 'ED') && typeof t.url === 'string' && t.url.startsWith('https://')
+    );
+    if (valid.length) {
+      trackCacheRef.current.set(anime.id, valid);
+    }
+    return valid;
+  }, []);
 
-    if (usedIdsRef.current.size >= OP_POOL.length - 2) {
+  const prepareRound = useCallback(async (excludeId?: number): Promise<PreparedRound | null> => {
+    if (usedIdsRef.current.size >= OP_POOL.length - 3) {
       usedIdsRef.current.clear();
     }
-    const pool = shuffle(OP_POOL.filter((a) => !usedIdsRef.current.has(a.id)));
+    const candidates = shuffle(OP_POOL.filter((a) => !usedIdsRef.current.has(a.id) && a.id !== excludeId));
 
-    let chosenAnime: OpAnimeEntry | null = null;
-    let chosenTrack: JukeboxQuizTrack | null = null;
-
-    for (const candidate of pool.slice(0, 5)) {
-      const cached = trackCacheRef.current.get(candidate.id);
-      if (cached) {
-        chosenAnime = candidate;
-        chosenTrack = cached;
-        break;
-      }
+    for (const candidate of candidates.slice(0, 6)) {
       try {
-        const res = await fetch(`/api/v1/jukebox?q=${encodeURIComponent(candidate.query)}`);
-        if (!res.ok) continue;
-        const json = (await res.json()) as { tracks?: JukeboxQuizTrack[] };
-        const ops = (json.tracks || []).filter((t) => t.kind === 'OP' || t.kind === 'ED');
-        if (!ops.length) continue;
-        const preferred = ops.filter((t) => t.kind === 'OP');
-        const pickFrom = preferred.length ? preferred : ops;
-        const pickedTrack = pickFrom[Math.floor(Math.random() * pickFrom.length)];
-        trackCacheRef.current.set(candidate.id, pickedTrack);
-        chosenAnime = candidate;
-        chosenTrack = pickedTrack;
-        break;
+        const tracks = await fetchAnimeTracks(candidate);
+        if (!tracks.length) continue;
+        const chosenTrack = pickRandomTrack(tracks);
+        const distractors = shuffle(OP_POOL.filter((a) => a.id !== candidate.id)).slice(0, 3);
+        return {
+          anime: candidate,
+          track: chosenTrack,
+          poolTracks: tracks,
+          options: shuffle([candidate, ...distractors])
+        };
       } catch {
         continue;
       }
     }
+    return null;
+  }, [fetchAnimeTracks]);
 
-    if (!chosenAnime || !chosenTrack) {
+  const schedulePrefetch = useCallback(
+    (excludeId?: number) => {
+      if (nextRoundRef.current || prefetchingRef.current) return;
+      const job = prepareRound(excludeId)
+        .then((round) => {
+          if (round) nextRoundRef.current = round;
+          return round;
+        })
+        .finally(() => {
+          prefetchingRef.current = null;
+        });
+      prefetchingRef.current = job;
+    },
+    [prepareRound]
+  );
+
+  const applyRound = useCallback(
+    (round: PreparedRound) => {
+      usedIdsRef.current.add(round.anime.id);
+      setTarget(round.anime);
+      setTrack(round.track);
+      setCurrentPoolTracks(round.poolTracks);
+      setOptions(round.options);
+      setPicked(null);
+      setElapsed(0);
+      setDuration(30);
+      setErrorMsg('');
+      setAudioHint('');
+      setAutoplayBlocked(false);
+      setLoading(false);
+      startPlayback(round.track.url, true);
+      schedulePrefetch(round.anime.id);
+    },
+    [schedulePrefetch, startPlayback]
+  );
+
+  const loadRound = useCallback(async () => {
+    const seq = ++roundSeqRef.current;
+    stopAudio();
+    setErrorMsg('');
+    setAudioHint('');
+    setAutoplayBlocked(false);
+    setPicked(null);
+
+    // If next round is already prefetched, apply & play SYNCHRONOUSLY inside click gesture!
+    if (nextRoundRef.current) {
+      const ready = nextRoundRef.current;
+      nextRoundRef.current = null;
+      applyRound(ready);
+      return;
+    }
+
+    setLoading(true);
+    const pending = prefetchingRef.current ?? prepareRound(target?.id);
+    const round = await pending;
+    if (seq !== roundSeqRef.current) return;
+
+    if (nextRoundRef.current && nextRoundRef.current === round) {
+      nextRoundRef.current = null;
+    }
+
+    if (!round) {
       setLoading(false);
       setErrorMsg(
         isPt
@@ -211,38 +331,121 @@ export function OpQuizGame() {
       return;
     }
 
-    usedIdsRef.current.add(chosenAnime.id);
-    const distractors = shuffle(OP_POOL.filter((a) => a.id !== chosenAnime!.id)).slice(0, 3);
-    setTarget(chosenAnime);
-    setTrack(chosenTrack);
-    setOptions(shuffle([chosenAnime, ...distractors]));
-    setLoading(false);
-    playCurrent(chosenTrack.url);
-  }, [isEs, isPt, playCurrent, stopAudio]);
+    applyRound(round);
+  }, [applyRound, isEs, isPt, prepareRound, stopAudio, target?.id]);
 
-  function handleGuess(id: number) {
-    if (picked !== null || !target) return;
-    setPicked(id);
-    const isCorrect = id === target.id;
-    const nextStreak = isCorrect ? streak + 1 : 0;
-    const nextStats: SavedStats = {
-      best: Math.max(stats.best, nextStreak),
-      played: stats.played + 1,
-      correct: stats.correct + (isCorrect ? 1 : 0)
-    };
-    setStreak(nextStreak);
-    setStats(nextStats);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStats));
-    } catch {
-      /* ignore */
+  const handleAudioError = useCallback(async () => {
+    setPlaying(false);
+    setBuffering(false);
+    if (!target || !track) return;
+
+    // 1. Try another preview from the same anime first
+    const alt = pickRandomTrack(currentPoolTracks, track.url);
+    if (alt && alt.url !== track.url && !retriedUrlRef.current.has(alt.url)) {
+      retriedUrlRef.current.add(alt.url);
+      setTrack(alt);
+      startPlayback(alt.url, true);
+      return;
     }
-  }
+
+    // 2. Refresh signed preview URLs once if expired
+    const freshKey = `fresh:${target.id}`;
+    if (!retriedUrlRef.current.has(freshKey)) {
+      retriedUrlRef.current.add(freshKey);
+      const freshTracks = await fetchAnimeTracks(target, true).catch(() => []);
+      if (freshTracks.length) {
+        const nextTrack = pickRandomTrack(freshTracks);
+        setCurrentPoolTracks(freshTracks);
+        setTrack(nextTrack);
+        startPlayback(nextTrack.url, true);
+        return;
+      }
+    }
+
+    setAudioHint(
+      isPt
+        ? 'Essa prévia falhou no navegador. Clique em "Trocar música" para sortear outra.'
+        : isEs
+          ? 'Esta vista previa falló. Pulsa "Cambiar canción" para otra.'
+          : 'This preview failed to load. Click "Next song" to skip.'
+    );
+  }, [currentPoolTracks, fetchAnimeTracks, isEs, isPt, startPlayback, target, track]);
+
+  const handleTimeUpdate = useCallback(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    const now = el.currentTime || 0;
+    setElapsed(now);
+    if (Number.isFinite(el.duration) && el.duration > 0) {
+      setDuration(el.duration);
+    }
+    if (modeRef.current === 'clip10' && now >= CLIP_LIMIT_SECONDS) {
+      el.pause();
+      try {
+        el.currentTime = CLIP_LIMIT_SECONDS;
+      } catch {
+        /* ignore */
+      }
+      setPlaying(false);
+      setAudioHint(
+        isPt
+          ? 'Trecho de 10s concluído — toque em Play para ouvir de novo.'
+          : isEs
+            ? 'Clip de 10s terminado — pulsa Play para repetir.'
+            : '10s clip finished — tap Play to replay.'
+      );
+    }
+  }, [isEs, isPt]);
+
+  const handleGuess = useCallback(
+    (id: number) => {
+      if (picked !== null || !target) return;
+      setPicked(id);
+      const isCorrect = id === target.id;
+      const nextStreak = isCorrect ? streak + 1 : 0;
+      const nextStats: SavedStats = {
+        best: Math.max(stats.best, nextStreak),
+        played: stats.played + 1,
+        correct: stats.correct + (isCorrect ? 1 : 0)
+      };
+      setStreak(nextStreak);
+      setStats(nextStats);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStats));
+      } catch {
+        /* ignore */
+      }
+      schedulePrefetch(target.id);
+    },
+    [picked, schedulePrefetch, stats, streak, target]
+  );
+
+  // Keyboard shortcuts: Space (play/pause), 1-4 (guess), Enter (next round)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!target || loading) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (playing) stopAudio();
+        else startPlayback(track?.url, false);
+      } else if (picked === null && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
+        const idx = Number(e.code.replace('Digit', '')) - 1;
+        if (options[idx]) handleGuess(options[idx].id);
+      } else if (picked !== null && e.code === 'Enter') {
+        e.preventDefault();
+        void loadRound();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [handleGuess, loadRound, loading, options, picked, playing, startPlayback, stopAudio, target, track?.url]);
 
   async function shareResult() {
     const text = isPt
-      ? `🎧 Anime Loft · Adivinhe a OP!\nSequência atual: ${streak} · Recorde: ${stats.best}\nAcertos: ${stats.correct}/${stats.played}\nDesafio aberto em https://loft-anime.iam0din6.workers.dev/pt/play`
-      : `🎧 Anime Loft · Guess the OP!\nStreak: ${streak} · Best: ${stats.best}\nScore: ${stats.correct}/${stats.played}\nPlay at https://loft-anime.iam0din6.workers.dev/en/play`;
+      ? `Anime Loft · Adivinhe a OP!\nSequência atual: ${streak} · Recorde: ${stats.best}\nAcertos: ${stats.correct}/${stats.played}\nDesafio aberto em https://loft-anime.iam0din6.workers.dev/pt/play?tab=opquiz`
+      : `Anime Loft · Guess the OP!\nStreak: ${streak} · Best: ${stats.best}\nScore: ${stats.correct}/${stats.played}\nPlay at https://loft-anime.iam0din6.workers.dev/en/play?tab=opquiz`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -252,13 +455,36 @@ export function OpQuizGame() {
     }
   }
 
+  const maxBar = mode === 'clip10' ? CLIP_LIMIT_SECONDS : Math.max(duration, 1);
+  const progressPct = Math.min(100, Math.max(0, (elapsed / maxBar) * 100));
+
   return (
     <section className="space-y-5">
       <audio
         ref={audioRef}
-        preload="none"
-        onEnded={() => setPlaying(false)}
-        onPause={() => setPlaying(false)}
+        preload="auto"
+        playsInline
+        onPlaying={() => {
+          setPlaying(true);
+          setBuffering(false);
+          setAutoplayBlocked(false);
+        }}
+        onWaiting={() => setBuffering(true)}
+        onCanPlay={() => setBuffering(false)}
+        onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={() => {
+          const el = audioRef.current;
+          if (el && Number.isFinite(el.duration) && el.duration > 0) setDuration(el.duration);
+        }}
+        onEnded={() => {
+          setPlaying(false);
+          setBuffering(false);
+        }}
+        onPause={() => {
+          setPlaying(false);
+          setBuffering(false);
+        }}
+        onError={() => void handleAudioError()}
         className="hidden"
       />
 
@@ -267,7 +493,13 @@ export function OpQuizGame() {
         <div>
           <h2 className="flex items-center gap-2 font-display text-xl font-bold text-text">
             <Headphones className="h-5 w-5 text-accent-hi" aria-hidden="true" />
-            <span>{isPt ? 'Adivinhe a Abertura (OP / ED)' : isEs ? 'Adivina el Opening (OP / ED)' : 'Guess the Opening (OP / ED)'}</span>
+            <span>
+              {isPt
+                ? 'Adivinhe a Abertura (OP / ED)'
+                : isEs
+                  ? 'Adivina el Opening (OP / ED)'
+                  : 'Guess the Opening (OP / ED)'}
+            </span>
           </h2>
           <p className="mt-1 text-xs text-muted sm:text-sm">
             {isPt
@@ -311,7 +543,10 @@ export function OpQuizGame() {
           <div className="inline-flex rounded-xl border border-line/15 bg-card p-0.5">
             <button
               type="button"
-              onClick={() => setMode('clip10')}
+              onClick={() => {
+                setMode('clip10');
+                modeRef.current = 'clip10';
+              }}
               className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                 mode === 'clip10' ? 'bg-accent text-white' : 'text-muted hover:text-text'
               }`}
@@ -320,7 +555,10 @@ export function OpQuizGame() {
             </button>
             <button
               type="button"
-              onClick={() => setMode('full')}
+              onClick={() => {
+                setMode('full');
+                modeRef.current = 'full';
+              }}
               className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                 mode === 'full' ? 'bg-accent text-white' : 'text-muted hover:text-text'
               }`}
@@ -383,64 +621,103 @@ export function OpQuizGame() {
         {target && track && !loading && (
           <div className="mt-6 space-y-5">
             {/* Audio Control Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line/15 bg-card/80 p-4">
-              <div className="flex items-center gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => (playing ? stopAudio() : playCurrent())}
-                  aria-label={playing ? 'Pause' : 'Play'}
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-white transition-colors hover:bg-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
-                >
-                  {playing ? (
-                    <Pause className="h-5 w-5 fill-current" aria-hidden="true" />
-                  ) : (
-                    <Play className="h-5 w-5 fill-current ps-0.5" aria-hidden="true" />
-                  )}
-                </button>
-                <div>
-                  <p className="flex items-center gap-2 text-sm font-semibold text-text">
-                    <Volume2 className={`h-4 w-4 ${playing ? 'text-accent-hi' : 'text-muted'}`} aria-hidden="true" />
-                    <span>
+            <div className="space-y-3 rounded-2xl border border-line/15 bg-card/80 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => (playing ? stopAudio() : startPlayback(track.url, false))}
+                    aria-label={playing ? 'Pause' : 'Play'}
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-white transition-colors hover:bg-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                  >
+                    {buffering ? (
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    ) : playing ? (
+                      <Pause className="h-5 w-5 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Play className="h-5 w-5 fill-current ps-0.5" aria-hidden="true" />
+                    )}
+                  </button>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-text">
+                      <Volume2
+                        className={`h-4 w-4 shrink-0 ${playing ? 'text-accent-hi' : 'text-muted'}`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">
+                        {picked === null
+                          ? isPt
+                            ? 'Qual anime tem esse tema?'
+                            : 'Which anime is this theme from?'
+                          : `${track.label || track.kind || 'OP'} · ${track.title}`}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted">
                       {picked === null
-                        ? isPt
-                          ? 'Qual anime tem esse tema?'
-                          : 'Which anime is this theme from?'
-                        : `${track.label || 'OP'} · ${track.title}`}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {picked === null
-                      ? mode === 'clip10'
-                        ? isPt
-                          ? 'Trecho de 10 segundos · toque para repetir'
-                          : '10-second clip · tap to replay'
-                        : isPt
-                          ? 'Prévia oficial completa · toque para repetir'
-                          : 'Full official preview · tap to replay'
-                      : `${track.artist} — ${target.title}`}
-                  </p>
+                        ? autoplayBlocked
+                          ? isPt
+                            ? 'Prévia pronta! Toque em Play para ouvir.'
+                            : isEs
+                              ? 'Vista previa lista. Pulsa Play para escuchar.'
+                              : 'Preview ready! Tap Play to listen.'
+                          : audioHint
+                            ? audioHint
+                            : mode === 'clip10'
+                              ? isPt
+                                ? 'Trecho de 10 segundos · toque para repetir'
+                                : '10-second clip · tap to replay'
+                              : isPt
+                                ? 'Prévia oficial completa · toque para repetir'
+                                : 'Full official preview · tap to replay'
+                        : `${track.artist} — ${target.title}`}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {picked === null && (
+                    <button
+                      type="button"
+                      onClick={() => void loadRound()}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isPt ? 'Trocar música' : isEs ? 'Cambiar' : 'Skip'}</span>
+                    </button>
+                  )}
+                  {picked !== null && (
+                    <button
+                      type="button"
+                      onClick={() => void loadRound()}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-5 text-xs font-semibold text-white hover:bg-accent-hi"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isPt ? 'Próxima música' : 'Next song'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {picked !== null && (
-                <button
-                  type="button"
-                  onClick={() => void loadRound()}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-5 text-xs font-semibold text-white hover:bg-accent-hi"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{isPt ? 'Próxima música' : 'Next song'}</span>
-                </button>
-              )}
+              {/* Playback progress */}
+              <div className="flex items-center gap-3">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line/15">
+                  <div
+                    className="h-full rounded-full bg-accent-hi transition-[width] duration-150"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+                <span className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
+                  {Math.min(elapsed, maxBar).toFixed(1)}s / {maxBar.toFixed(0)}s
+                </span>
+              </div>
             </div>
 
             {/* 4 Options */}
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {options.map((opt) => {
+              {options.map((opt, idx) => {
                 const isAnswer = opt.id === target.id;
                 const isPicked = picked === opt.id;
-                let cls =
-                  'border-line/20 bg-card/85 text-text hover:border-accent-hi/70 hover:bg-raised';
+                let cls = 'border-line/20 bg-card/85 text-text hover:border-accent-hi/70 hover:bg-raised';
                 if (picked !== null) {
                   if (isAnswer) {
                     cls = 'border-emerald-400 bg-emerald-500/15 text-emerald-200';
@@ -456,16 +733,17 @@ export function OpQuizGame() {
                     type="button"
                     disabled={picked !== null}
                     onClick={() => handleGuess(opt.id)}
-                    className={`min-h-[56px] rounded-xl border px-4 py-3 text-start text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${cls}`}
+                    className={`flex min-h-[56px] items-center gap-3 rounded-xl border px-4 py-3 text-start text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${cls}`}
                   >
-                    {opt.title}
+                    <span className="font-mono text-xs text-muted">{idx + 1}.</span>
+                    <span>{opt.title}</span>
                   </button>
                 );
               })}
             </div>
 
             {picked !== null && (
-              <div className="flex items-center justify-between gap-3 border-t border-line/10 pt-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/10 pt-3 text-xs">
                 <span className={picked === target.id ? 'font-semibold text-emerald-400' : 'font-semibold text-red-400'}>
                   {picked === target.id
                     ? isPt
@@ -481,7 +759,9 @@ export function OpQuizGame() {
                   className="inline-flex items-center gap-1.5 font-medium text-accent-hi hover:underline"
                 >
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{copied ? (isPt ? 'Copiado para o Discord!' : 'Copied!') : isPt ? 'Copiar pro Discord' : 'Copy for Discord'}</span>
+                  <span>
+                    {copied ? (isPt ? 'Copiado para o Discord!' : 'Copied!') : isPt ? 'Copiar pro Discord' : 'Copy for Discord'}
+                  </span>
                 </button>
               </div>
             )}

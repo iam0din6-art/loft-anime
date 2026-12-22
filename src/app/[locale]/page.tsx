@@ -30,22 +30,23 @@ function pickMidSpotlight(data: HomeData, heroIds: Set<number>): Media | null {
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations('rows');
-  const tt = await getTranslations();
-  const tTabs = await getTranslations('tabs');
-  const tNav = await getTranslations('nav');
+  const [t, tt, tTabs, tNav, homeAndManga] = await Promise.all([
+    getTranslations('rows'),
+    getTranslations(),
+    getTranslations('tabs'),
+    getTranslations('nav'),
+    Promise.all([
+      getHomeData(locale),
+      getMangaBrowse({ sort: 'TRENDING_DESC', page: 1 }).catch(() => ({ media: [] as MangaMedia[] }))
+    ]).catch(() => null)
+  ]);
 
   let data: HomeData | null = null;
   let trendingManga: MangaMedia[] = [];
-  try {
-    const [fetched, mangaRes] = await Promise.all([
-      getHomeData(locale),
-      getMangaBrowse({ sort: 'TRENDING_DESC', page: 1 }).catch(() => ({ media: [] as MangaMedia[] }))
-    ]);
+  if (homeAndManga) {
+    const [fetched, mangaRes] = homeAndManga;
     data = isEmpty(fetched) ? null : fetched;
     trendingManga = mangaRes.media ?? [];
-  } catch {
-    data = null;
   }
 
   const heroItems = data ? getDailySpotlight(data) : [];

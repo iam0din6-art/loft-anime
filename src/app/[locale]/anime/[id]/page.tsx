@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AlertTriangle, Compass, ExternalLink, GitBranch, Play } from 'lucide-react';
+import { AlertTriangle, Compass, ExternalLink, GitBranch, Play, Sparkles } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
@@ -132,11 +132,25 @@ export default async function AnimePage({
   const [{ poster: hiCover, fanart: hiBanner }, episodeMetaMap, discoveredAdultCount, themesData] = await Promise.all([
     Promise.race([
       resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult).catch(() => fallbackArt),
-      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 2600))
+      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 900))
     ]),
-    getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title).catch(() => ({})),
+    Promise.race([
+      getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title).catch(
+        (): Awaited<ReturnType<typeof getEpisodeMetadataMap>> => ({})
+      ),
+      new Promise<Awaited<ReturnType<typeof getEpisodeMetadataMap>>>((resolve) =>
+        setTimeout(() => resolve({}), 1000)
+      )
+    ]),
     m.isAdult && !m.episodes ? discoverAdultEpisodeCount(title, altTitles).catch(() => 0) : Promise.resolve(0),
-    !m.isAdult ? getAnimeThemes(m.idMal).catch(() => ({ openings: [], endings: [] })) : Promise.resolve({ openings: [], endings: [] })
+    !m.isAdult
+      ? Promise.race([
+          getAnimeThemes(m.idMal).catch(() => ({ openings: [], endings: [] })),
+          new Promise<{ openings: string[]; endings: string[] }>((resolve) =>
+            setTimeout(() => resolve({ openings: [], endings: [] }), 1200)
+          )
+        ])
+      : Promise.resolve({ openings: [], endings: [] })
   ]);
   const resolvedTotalEpisodes = m.episodes || discoveredAdultCount || (m.isAdult && m.format !== 'MOVIE' ? 1 : null);
   const banner = hiBanner || m.bannerImage || baseCover;
@@ -356,10 +370,7 @@ export default async function AnimePage({
                 officialDubLangs={m.officialDubLangs || []}
               />
               <div className="mt-1 flex flex-wrap gap-2.5">
-                <Link
-                  href={`/watch/${m.id}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
-                >
+                <Link href={`/watch/${m.id}`} className="loft-btn loft-btn-primary">
                   <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                   {t('watchNow')}
                 </Link>
@@ -370,12 +381,15 @@ export default async function AnimePage({
                 <AnimeStatusSelector animeId={m.id} title={title} cover={cover} totalEpisodes={m.episodes} />
                 <CollectionPickerButton animeId={m.id} title={title} cover={cover} mediaType="anime" />
                 {hasFranchise && (
-                  <a
-                    href="#watch-order"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/25 bg-surface px-4 py-2.5 text-sm font-semibold text-text transition-colors hover:border-accent-hi hover:bg-raised"
-                  >
+                  <a href="#watch-order" className="loft-btn loft-btn-secondary">
                     <GitBranch className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                     <span>{tt('detail.watchOrder')}</span>
+                  </a>
+                )}
+                {hasMoreLikeThis && (
+                  <a href="#more-like-this" className="loft-btn loft-btn-secondary">
+                    <Sparkles className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                    <span>{tt('tabs.moreLikeThis')}</span>
                   </a>
                 )}
               </div>
@@ -471,6 +485,25 @@ export default async function AnimePage({
             moreLikeThisSection={null}
           />
 
+          {hasMoreLikeThis && (
+            <section id="more-like-this" className="mt-10 scroll-mt-24 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-text md:text-xl">
+                  <Sparkles className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                  <span>{tt('tabs.moreLikeThis')}</span>
+                </h2>
+              </div>
+              {moreLikeThisSection}
+            </section>
+          )}
+
+          {hasFranchise && (
+            <section id="watch-order" className="mt-10 scroll-mt-24 space-y-3">
+              <h2 className="text-lg font-bold text-text md:text-xl">{tt('detail.watchOrder')}</h2>
+              {franchiseSection}
+            </section>
+          )}
+
           <AnimePeople
             studio={studio}
             studioId={studioId}
@@ -480,20 +513,6 @@ export default async function AnimePage({
           />
 
           <AnimeThemes openings={themesData.openings} endings={themesData.endings} />
-
-          {hasMoreLikeThis && (
-            <section className="mt-10 space-y-3">
-              <h2 className="text-lg font-bold text-text md:text-xl">{tt('tabs.moreLikeThis')}</h2>
-              {moreLikeThisSection}
-            </section>
-          )}
-
-          {hasFranchise && (
-            <section id="watch-order" className="mt-10 space-y-3">
-              <h2 className="text-lg font-bold text-text md:text-xl">{tt('detail.watchOrder')}</h2>
-              {franchiseSection}
-            </section>
-          )}
 
           <AnimeReviews animeId={m.id} />
         </div>

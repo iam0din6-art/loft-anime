@@ -28,7 +28,7 @@ export async function edgeCachePut<T>(key: string, data: T, ttlSeconds: number):
     const res = new Response(JSON.stringify(data), {
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': `public, max-age=${Math.max(30, Math.floor(ttlSeconds))}`
+        'Cache-Control': `public, max-age=${Math.max(30, Math.floor(ttlSeconds))}, stale-while-revalidate=${Math.max(60, Math.floor(ttlSeconds * 2))}`
       }
     });
     await cache.put(req, res);

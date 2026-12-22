@@ -12,7 +12,8 @@ import {
   ImageDown,
   Smartphone,
   Tv,
-  Upload
+  Upload,
+  Users
 } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -543,14 +544,16 @@ export function WatchStatsHub() {
           <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">{copy.title}</h1>
           <p className="max-w-2xl text-sm text-muted md:text-base">{copy.subtitle}</p>
         </div>
-        <button
-          type="button"
-          onClick={downloadShareCard}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
-        >
-          <ImageDown className="h-4 w-4" aria-hidden="true" />
-          <span>{copy.shareCard}</span>
-        </button>
+        <div className="flex shrink-0 flex-wrap gap-2.5">
+          <Link href="/profile" className="loft-btn loft-btn-secondary">
+            <Users className="h-4 w-4" aria-hidden="true" />
+            <span>{isPt ? 'Perfil & Colegas' : isEs ? 'Perfil y Amigos' : 'Profile & Friends'}</span>
+          </Link>
+          <button type="button" onClick={downloadShareCard} className="loft-btn loft-btn-primary">
+            <ImageDown className="h-4 w-4" aria-hidden="true" />
+            <span>{copy.shareCard}</span>
+          </button>
+        </div>
       </div>
 
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -691,26 +694,18 @@ export function WatchStatsHub() {
           <p className="mt-2 text-sm leading-relaxed text-muted">{copy.transferDesc}</p>
 
           <div className="mt-4 flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={generateCode}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hi"
-            >
+            <button type="button" onClick={generateCode} className="loft-btn loft-btn-primary loft-btn-sm">
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{copy.genCode}</span>
             </button>
-            <button
-              type="button"
-              onClick={exportJsonFile}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-line/25 bg-card px-4 py-2 text-xs font-semibold text-text hover:border-accent-hi/50"
-            >
+            <button type="button" onClick={exportJsonFile} className="loft-btn loft-btn-secondary loft-btn-sm">
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{copy.exportJson}</span>
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-line/25 bg-card px-4 py-2 text-xs font-semibold text-text hover:border-accent-hi/50"
+              className="loft-btn loft-btn-secondary loft-btn-sm"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{copy.importJson}</span>
@@ -754,7 +749,7 @@ export function WatchStatsHub() {
               type="button"
               onClick={handleRestoreCode}
               disabled={!importInput.trim()}
-              className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-raised px-4 py-2 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white disabled:opacity-40"
+              className="loft-btn loft-btn-secondary loft-btn-sm shrink-0"
             >
               {copy.applyCode}
             </button>

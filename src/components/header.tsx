@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { BarChart3, Gamepad2, Settings } from 'lucide-react';
+import { BarChart3, Gamepad2, Settings, Users } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { NavLinks } from './nav-links';
@@ -19,6 +19,11 @@ export async function Header() {
     : locale.startsWith('es')
       ? 'Estadísticas'
       : 'Stats';
+  const profileLabel = locale.startsWith('pt')
+    ? 'Perfil & Colegas'
+    : locale.startsWith('es')
+      ? 'Perfil y Amigos'
+      : 'Profile & Friends';
   return (
     <header className="loft-seasonal-header sticky top-0 z-40 border-b border-line/15 bg-bg/88 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/80">
       <nav className="mx-auto flex max-w-wrap flex-wrap items-center justify-between gap-2 px-3 py-2 text-text md:gap-4 md:px-8 md:py-3 xl:flex-nowrap xl:gap-8">
@@ -54,15 +59,23 @@ export async function Header() {
           </div>
           <Link
             href="/play"
-            className="hidden h-9 w-9 place-items-center rounded-xl bg-raised/90 text-text/90 transition-colors hover:bg-accent/20 hover:text-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi md:grid"
+            className="loft-btn-icon hidden md:inline-grid"
             aria-label="Arcade"
             title="Arcade"
           >
             <Gamepad2 className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link
+            href="/profile"
+            className="loft-btn-icon hidden md:inline-grid"
+            aria-label={profileLabel}
+            title={profileLabel}
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <Link
             href="/stats"
-            className="hidden h-9 w-9 place-items-center rounded-xl bg-raised/90 text-text/90 transition-colors hover:bg-accent/20 hover:text-accent-hi md:grid"
+            className="loft-btn-icon hidden md:inline-grid"
             aria-label={statsLabel}
             title={statsLabel}
           >
@@ -70,7 +83,7 @@ export async function Header() {
           </Link>
           <Link
             href="/settings"
-            className="hidden h-9 w-9 place-items-center rounded-xl bg-raised/90 text-text/90 transition-colors hover:bg-accent/20 hover:text-accent-hi md:grid"
+            className="loft-btn-icon hidden md:inline-grid"
             aria-label={t('settings')}
             title={t('settings')}
           >

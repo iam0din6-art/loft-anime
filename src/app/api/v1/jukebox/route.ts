@@ -390,22 +390,42 @@ function dedupeTracks(list: JukeboxTrack[]): JukeboxTrack[] {
 
 export async function GET(req: NextRequest) {
   const rawQ = (req.nextUrl.searchParams.get('q') || '').trim().slice(0, 120);
-  if (!rawQ) {
+  const idMalParam = Number(req.nextUrl.searchParams.get('idMal') || '0');
+  const hasDirectMal = Number.isInteger(idMalParam) && idMalParam > 0;
+  const directTitle = (req.nextUrl.searchParams.get('title') || rawQ).trim().slice(0, 120);
+  const directAniId = Number(req.nextUrl.searchParams.get('id') || '0');
+  const bypassCache = req.nextUrl.searchParams.get('fresh') === '1';
+
+  if (!rawQ && !hasDirectMal) {
     return NextResponse.json({ tracks: [], anime: null });
   }
 
-  const cacheKey = normalize(rawQ);
-  const hit = searchCache.get(cacheKey);
-  if (hit && Date.now() < hit.expiresAt) {
-    return NextResponse.json(hit.payload, {
-      headers: { 'Cache-Control': 'public, max-age=300' }
-    });
+  const cacheKey = hasDirectMal ? `mal:${idMalParam}` : normalize(rawQ);
+  if (!bypassCache) {
+    const hit = searchCache.get(cacheKey);
+    if (hit && Date.now() < hit.expiresAt) {
+      return NextResponse.json(hit.payload, {
+        headers: { 'Cache-Control': 'public, max-age=180' }
+      });
+    }
   }
 
   try {
     // Strictly resolve against verified Anime entries and their official MAL/Jikan OP/ED list.
     // Never fall back to raw Deezer/iTunes search results (avoids unrelated non-anime songs).
-    const candidates = await resolveAnimeCandidates(rawQ);
+    const candidates: ResolvedAnime[] = hasDirectMal
+      ? [
+          {
+            id: Number.isInteger(directAniId) && directAniId > 0 ? directAniId : idMalParam,
+            idMal: idMalParam,
+            title: directTitle || `Anime #${idMalParam}`,
+            romaji: '',
+            native: '',
+            cover: '',
+            score: 100
+          }
+        ]
+      : await resolveAnimeCandidates(rawQ);
 
     let tracks: JukeboxTrack[] = [];
     let matchedAnime: { id: number; title: string; cover: string } | null = null;

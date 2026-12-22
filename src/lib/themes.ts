@@ -128,9 +128,8 @@ async function fetchMalThemesHtml(malId: number): Promise<AnimeThemesData> {
   );
   if (!res.ok) return { openings: [], endings: [] };
   const html = await res.text();
-  const openings = extractMalThemeBlock(html, 'opnening').length
-    ? extractMalThemeBlock(html, 'opnening')
-    : extractMalThemeBlock(html, 'opening');
+  const rawOpenings = extractMalThemeBlock(html, 'opnening');
+  const openings = rawOpenings.length ? rawOpenings : extractMalThemeBlock(html, 'opening');
   const endings = extractMalThemeBlock(html, 'ending');
   return { openings, endings };
 }
