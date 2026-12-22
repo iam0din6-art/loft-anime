@@ -31,8 +31,7 @@ import {
 import { useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
 import { StatsExtras } from './stats-extras';
-import { FounderBadgeCard } from './founder-badge-card';
-import { computeCompletedStats } from '@/lib/ranks-and-badges';
+import { computeCompletedStats } from '@/lib/completed-stats';
 
 interface TransferPayload {
   v: 1;
@@ -223,7 +222,7 @@ export function WatchStatsHub() {
         eyebrow: 'Animes & Mangás Concluídos (AniList + Site)',
         title: 'Estatísticas & Transferência',
         subtitle:
-          'Nível e estatísticas contam apenas obras concluídas no AniList e no site. Favoritos ficam separados e nunca são somados como episódios.',
+          'Estatísticas contam apenas obras concluídas no AniList e no site. Favoritos ficam separados e nunca são somados como episódios.',
         shareCard: 'Baixar Card PNG',
         kpis: {
           eps: 'EPs concluídos',
@@ -811,15 +810,6 @@ export function WatchStatsHub() {
           )}
         </div>
       </section>
-
-      <FounderBadgeCard
-        nickname={nickname}
-        completedAnimes={stats.completedAnimes}
-        episodes={stats.animeEpisodes}
-        chapters={stats.mangaChapters}
-        favorites={stats.totalFavorites}
-        streak={stats.streakDays}
-      />
 
       <StatsExtras activity={activity} stats={stats} />
     </div>

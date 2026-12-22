@@ -137,7 +137,7 @@ export function MangaReader({
   const tAl = useTranslations('anilistSync');
   const tList = useTranslations('list');
   const tDc = useTranslations('discord.presence');
-  const requestedLang = preferredLang.trim().toLowerCase() || locale;
+  const requestedLang = preferredLang.trim().toLowerCase() || 'en';
 
   const {
     token,

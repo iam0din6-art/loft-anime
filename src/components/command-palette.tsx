@@ -113,7 +113,7 @@ export function CommandPalette() {
       },
       {
         id: 'play',
-        label: isPt ? 'Arcade (Roleta, Tier List, Torneio & Quiz)' : isEs ? 'Arcade (Ruleta, Tier List y Quiz)' : 'Arcade (Roulette, Tier List & Quiz)',
+        label: isPt ? 'Arcade (OP Quiz, Diário & Roleta)' : isEs ? 'Arcade (OP Quiz, Diario y Ruleta)' : 'Arcade (OP Quiz, Daily & Roulette)',
         href: '/play',
         Icon: Gamepad2
       },

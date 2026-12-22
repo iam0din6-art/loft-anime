@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Copy,
-  Crown,
   Eye,
   EyeOff,
   Globe,
@@ -18,22 +17,13 @@ import {
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { getTopGenresFromHistory, loadActivityLog } from '@/lib/activity-log';
+import { computeCompletedStats } from '@/lib/completed-stats';
 import { loadPersonalization } from '@/lib/personalization';
-import {
-  buildUserSeals,
-  computeCompletedStats,
-  computeUserXp,
-  getRankForXp,
-  getRankLabel,
-  MEMBER_RANK_TIERS,
-  RANK_TIERS
-} from '@/lib/ranks-and-badges';
 import {
   decodeSharedProfile,
   DEFAULT_PROFILE_PRIVACY,
   encodeSharedProfile,
   loadProfilePrivacy,
-  loadStoredCreatorProof,
   type ProfilePrivacySettings,
   saveProfilePrivacy,
   type SharedMediaItem,
@@ -64,21 +54,14 @@ export function FriendProfileHub() {
   const [copiedCode, setCopiedCode] = useState(false);
   const [friendInput, setFriendInput] = useState('');
   const [friendProfile, setFriendProfile] = useState<SharedProfilePayload | null>(null);
-  const [friendCreatorVerified, setFriendCreatorVerified] = useState(false);
   const [friendError, setFriendError] = useState('');
-  const [selfCreatorVerified, setSelfCreatorVerified] = useState(false);
-  const [selfCreatorToken, setSelfCreatorToken] = useState('');
-  const [opBest, setOpBest] = useState(0);
-  const [dailyWins, setDailyWins] = useState(0);
   const [streakDays, setStreakDays] = useState(0);
   const [topGenres, setTopGenres] = useState<string[]>([]);
-  const [mangaProgressCount, setMangaProgressCount] = useState(0);
   const [adultIdBlocklist, setAdultIdBlocklist] = useState<Set<number>>(new Set());
 
   const inspectFriendToken = useCallback(
-    async (raw: string) => {
+    (raw: string) => {
       setFriendError('');
-      setFriendCreatorVerified(false);
       const decoded = decodeSharedProfile(raw);
       if (!decoded) {
         setFriendProfile(null);
@@ -93,45 +76,18 @@ export function FriendProfileHub() {
       }
       setFriendProfile(decoded);
       setTab('friend');
-      if (decoded.creatorToken) {
-        try {
-          const res = await fetch(`/api/v1/creator-seal?verify=${encodeURIComponent(decoded.creatorToken)}`);
-          const json = (await res.json()) as { valid?: boolean };
-          if (json.valid) setFriendCreatorVerified(true);
-        } catch {
-          setFriendCreatorVerified(false);
-        }
-      }
     },
     [isEs, isPt]
   );
 
   useEffect(() => {
     const loaded = loadProfilePrivacy();
-    const pName = loadPersonalization().nickname || discordUser?.global_name || discordUser?.username || viewer?.name || '';
+    const pName =
+      loadPersonalization().nickname || discordUser?.global_name || discordUser?.username || viewer?.name || '';
     if (!loaded.displayName && pName) {
       loaded.displayName = pName.slice(0, 40);
     }
     setPrivacy(loaded);
-
-    try {
-      const opRaw = localStorage.getItem('loft_op_quiz_v1');
-      if (opRaw) setOpBest(Number((JSON.parse(opRaw) as { best?: number }).best) || 0);
-    } catch {
-      /* ignore */
-    }
-    try {
-      const dRaw = localStorage.getItem('loft_daily_anime_v1');
-      if (dRaw) setDailyWins(Number((JSON.parse(dRaw) as { wins?: number }).wins) || 0);
-    } catch {
-      /* ignore */
-    }
-    try {
-      const mRaw = localStorage.getItem('loft_manga_progress');
-      if (mRaw) setMangaProgressCount(Object.keys(JSON.parse(mRaw) || {}).length);
-    } catch {
-      /* ignore */
-    }
 
     const log = loadActivityLog();
     const days = new Set<string>();
@@ -159,7 +115,6 @@ export function FriendProfileHub() {
         .slice(0, 6)
     );
 
-    // Build known adult ID set from AniList synced lists so +18 NEVER leaks even if also in local favs/status
     const blocked = new Set<number>();
     for (const arr of [...Object.values(anilistLists), ...Object.values(anilistMangaLists)]) {
       for (const e of arr) {
@@ -168,27 +123,11 @@ export function FriendProfileHub() {
     }
     setAdultIdBlocklist(blocked);
 
-    const proof = loadStoredCreatorProof();
-    if (proof) {
-      fetch(`/api/v1/creator-seal?verify=${encodeURIComponent(proof.token)}`)
-        .then((r) => r.json())
-        .then((d: { valid?: boolean }) => {
-          if (d.valid) {
-            setSelfCreatorVerified(true);
-            setSelfCreatorToken(proof.token);
-          }
-        })
-        .catch(() => {
-          /* ignore */
-        });
-    }
-
-    // Auto-open friend profile if link contains #p=... or ?p=...
     const hash = window.location.hash || '';
     const search = window.location.search || '';
     const candidate = hash.includes('p=') ? hash : search.includes('p=') ? search : '';
     if (candidate) {
-      void inspectFriendToken(candidate);
+      inspectFriendToken(candidate);
     }
   }, [anilistLists, anilistMangaLists, discordUser?.global_name, discordUser?.username, inspectFriendToken, viewer?.name]);
 
@@ -219,25 +158,15 @@ export function FriendProfileHub() {
       anilistCompletedManga: anilistMangaLists.COMPLETED,
       localMangaStatuses: localMangaStatuses
     });
-    const episodes = completed.completedEpisodes;
-    const chapters = completed.completedChapters;
-    const hours = completed.estimatedHours;
-    const favorites = favs.length + mangaFavs.length;
-    const xp = computeUserXp({ completedAnimes: completed.completedAnimes, episodes });
-    const rank = getRankForXp(xp, selfCreatorVerified);
-    const seals = buildUserSeals({
-      episodes,
-      chapters,
-      favorites,
-      opBest,
-      dailyWins,
-      streak: streakDays,
-      isCreator: selfCreatorVerified
-    });
-    return { completedAnimes: completed.completedAnimes, episodes, chapters, hours, favorites, xp, rank, seals };
-  }, [anilistLists.COMPLETED, anilistMangaLists.COMPLETED, dailyWins, favs.length, localMangaStatuses, localStatuses, mangaFavs.length, opBest, selfCreatorVerified, streakDays]);
+    return {
+      completedAnimes: completed.completedAnimes,
+      episodes: completed.completedEpisodes,
+      chapters: completed.completedChapters,
+      hours: completed.estimatedHours,
+      favorites: favs.length + mangaFavs.length
+    };
+  }, [anilistLists.COMPLETED, anilistMangaLists.COMPLETED, favs.length, localMangaStatuses, localStatuses, mangaFavs.length]);
 
-  // All safe (non-adult) titles available for per-title visibility control
   const controllableTitles = useMemo(() => {
     const seen = new Set<string>();
     const out: SharedMediaItem[] = [];
@@ -313,7 +242,6 @@ export function FriendProfileHub() {
 
     const sectionsHidden: string[] = [];
     if (!privacy.showStats) sectionsHidden.push('stats');
-    if (!privacy.showRank) sectionsHidden.push('rank');
     if (!privacy.showGenres) sectionsHidden.push('genres');
     if (!privacy.showFavorites) sectionsHidden.push('favorites');
     if (!privacy.showWatching) sectionsHidden.push('watching');
@@ -325,15 +253,6 @@ export function FriendProfileHub() {
       name: (privacy.displayName || (isPt ? 'Otaku do Loft' : 'Loft Viewer')).trim(),
       bio: privacy.bio.trim() || undefined,
       avatar: discordUser?.avatar_url || viewer?.avatar?.medium || undefined,
-      ...(privacy.showRank
-        ? {
-            xp: myStats.xp,
-            level: myStats.rank.level,
-            rankId: selfCreatorVerified ? 'member' : myStats.rank.current.id,
-            seals: myStats.seals.filter((s) => s.unlocked && s.id !== 'creator').map((s) => s.id),
-            ...(selfCreatorVerified && selfCreatorToken ? { creatorToken: selfCreatorToken } : {})
-          }
-        : {}),
       ...(privacy.showStats
         ? {
             stats: {
@@ -362,8 +281,6 @@ export function FriendProfileHub() {
     mangaFavs,
     myStats,
     privacy,
-    selfCreatorToken,
-    selfCreatorVerified,
     streakDays,
     topGenres,
     viewer?.avatar?.medium
@@ -389,14 +306,6 @@ export function FriendProfileHub() {
       /* ignore */
     }
   }
-
-  const friendRank = useMemo(() => {
-    if (!friendProfile) return null;
-    if (friendCreatorVerified) return RANK_TIERS.find((t) => t.id === 'creator')!;
-    const fromId = MEMBER_RANK_TIERS.find((t) => t.id === friendProfile.rankId);
-    if (fromId) return fromId;
-    return getRankForXp(friendProfile.xp || 0, false).current;
-  }, [friendCreatorVerified, friendProfile]);
 
   return (
     <div className="wrap space-y-6 py-8 md:py-12">
@@ -430,7 +339,6 @@ export function FriendProfileHub() {
 
       {tab === 'my' ? (
         <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-          {/* Privacy Settings & Controls */}
           <div className="space-y-5">
             <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -480,7 +388,7 @@ export function FriendProfileHub() {
                     value={privacy.displayName}
                     onChange={(e) => updatePrivacy({ displayName: e.target.value })}
                     placeholder={isPt ? 'Seu nick no Loft' : 'Your Loft nickname'}
-                    className="min-h-[40px] w-full rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
+                    className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
@@ -491,18 +399,16 @@ export function FriendProfileHub() {
                     value={privacy.bio}
                     onChange={(e) => updatePrivacy({ bio: e.target.value })}
                     placeholder={isPt ? 'Ex.: fã de seinen e aberturas' : 'e.g. Seinen & OP fan'}
-                    className="min-h-[40px] w-full rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
+                    className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
                   />
                 </label>
               </div>
 
-              {/* Granular Section Toggles */}
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-text">{isPt ? 'O que mostrar no link' : 'Sections visible on link'}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {(
                     [
-                      ['showRank', isPt ? 'Ranking & Selos' : 'Rank & Seals'],
                       ['showStats', isPt ? 'Estatísticas' : 'Statistics'],
                       ['showGenres', isPt ? 'Gêneros favoritos' : 'Top genres'],
                       ['showFavorites', isPt ? 'Lista de favoritos' : 'Favorites list'],
@@ -516,7 +422,7 @@ export function FriendProfileHub() {
                         key={key}
                         type="button"
                         onClick={() => updatePrivacy({ [key]: !on })}
-                        className={`flex min-h-[40px] items-center justify-between rounded-xl border px-3 text-xs font-medium transition-colors ${
+                        className={`flex min-h-[42px] items-center justify-between rounded-xl border px-3 text-xs font-medium transition-colors ${
                           on
                             ? 'border-accent-hi/45 bg-accent/12 text-text'
                             : 'border-line/15 bg-card/50 text-muted hover:text-text'
@@ -533,7 +439,6 @@ export function FriendProfileHub() {
               </div>
             </section>
 
-            {/* Hide Specific Anime / Manga */}
             <section className="space-y-3 rounded-2xl border border-line/15 bg-surface/85 p-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-text">
@@ -592,7 +497,6 @@ export function FriendProfileHub() {
             </section>
           </div>
 
-          {/* Share Box & Preview */}
           <div className="space-y-5">
             <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5">
               <h2 className="flex items-center gap-2 text-base font-semibold text-text">
@@ -626,7 +530,7 @@ export function FriendProfileHub() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => void inspectFriendToken(shareCode)}
+                    onClick={() => inspectFriendToken(shareCode)}
                     className="loft-btn loft-btn-ghost loft-btn-sm"
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -642,33 +546,41 @@ export function FriendProfileHub() {
               )}
             </section>
 
-            {/* Quick Summary Card */}
-            <section className={`rounded-2xl border bg-surface/85 p-5 ${myStats.rank.current.ringClass}`}>
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
-                {selfCreatorVerified && <Crown className="h-4 w-4 text-amber-300" aria-hidden="true" />}
-                <span className={myStats.rank.current.badgeClass}>{getRankLabel(myStats.rank.current, locale)}</span>
+            <section className="rounded-2xl border border-line/20 bg-surface/85 p-5">
+              <div className="flex items-center gap-3.5">
+                {builtPayload.avatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={builtPayload.avatar}
+                    alt={builtPayload.name}
+                    className="h-12 w-12 rounded-xl object-cover ring-1 ring-line/25"
+                  />
+                ) : (
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
+                    <Sparkles className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-lg font-bold text-text">{builtPayload.name}</p>
+                  {privacy.bio && <p className="truncate text-xs text-muted">{privacy.bio}</p>}
+                </div>
               </div>
-              <p className="mt-2 font-display text-xl font-bold text-text">
-                {privacy.displayName || (isPt ? 'Otaku do Loft' : 'Loft Viewer')}
-              </p>
-              {privacy.bio && <p className="mt-1 text-xs text-muted">{privacy.bio}</p>}
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                 <span>{builtPayload.favorites?.length ?? 0} favs</span>
                 <span>·</span>
                 <span>{builtPayload.watching?.length ?? 0} {isPt ? 'assistindo' : 'watching'}</span>
                 <span>·</span>
-                <span>{myStats.xp} XP</span>
+                <span>{myStats.completedAnimes} {isPt ? 'concluídos' : 'completed'}</span>
               </div>
             </section>
           </div>
         </div>
       ) : (
-        /* Friend Profile Viewer Tab */
         <div className="space-y-6">
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void inspectFriendToken(friendInput);
+              inspectFriendToken(friendInput);
             }}
             className="flex flex-col gap-2.5 rounded-2xl border border-line/15 bg-surface/85 p-5 sm:flex-row"
           >
@@ -693,11 +605,7 @@ export function FriendProfileHub() {
 
           {friendProfile ? (
             <div className="space-y-6">
-              <section
-                className={`rounded-2xl border bg-gradient-to-br from-surface via-card/90 to-surface p-6 ${
-                  friendRank?.ringClass || 'border-line/20'
-                }`}
-              >
+              <section className="rounded-2xl border border-line/20 bg-gradient-to-br from-surface via-card/90 to-surface p-6">
                 <div className="flex flex-wrap items-center gap-4">
                   {friendProfile.avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -712,19 +620,7 @@ export function FriendProfileHub() {
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    {friendRank && (
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider">
-                        {friendCreatorVerified && <Crown className="h-4 w-4 text-amber-300" aria-hidden="true" />}
-                        <span className={friendRank.badgeClass}>{getRankLabel(friendRank, locale)}</span>
-                        {friendProfile.level && (
-                          <>
-                            <span aria-hidden="true" className="text-line/40">·</span>
-                            <span className="font-mono text-muted">Lv. {friendProfile.level}</span>
-                          </>
-                        )}
-                      </div>
-                    )}
-                    <h2 className="mt-1 font-display text-2xl font-bold text-text">{friendProfile.name}</h2>
+                    <h2 className="font-display text-2xl font-bold text-text">{friendProfile.name}</h2>
                     {friendProfile.bio && <p className="mt-0.5 text-sm text-muted">{friendProfile.bio}</p>}
                   </div>
                 </div>

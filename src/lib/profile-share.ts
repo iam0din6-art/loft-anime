@@ -1,14 +1,10 @@
-import type { SealId } from './ranks-and-badges';
-
 export const PROFILE_PRIVACY_KEY = 'loft_profile_privacy_v1';
-export const CREATOR_SEAL_STORAGE_KEY = 'loft_creator_seal_v1';
 
 export interface ProfilePrivacySettings {
   isPublic: boolean;
   displayName: string;
   bio: string;
   showStats: boolean;
-  showRank: boolean;
   showGenres: boolean;
   showFavorites: boolean;
   showWatching: boolean;
@@ -22,7 +18,6 @@ export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacySettings = {
   displayName: '',
   bio: '',
   showStats: true,
-  showRank: true,
   showGenres: true,
   showFavorites: true,
   showWatching: true,
@@ -45,11 +40,6 @@ export interface SharedProfilePayload {
   name: string;
   bio?: string;
   avatar?: string;
-  xp?: number;
-  level?: number;
-  rankId?: string;
-  seals?: SealId[];
-  creatorToken?: string;
   stats?: {
     episodes: number;
     hours: number;
@@ -65,8 +55,6 @@ export interface SharedProfilePayload {
   sectionsHidden?: string[];
 }
 
-// Conservative blocklist only for obvious adult markers when metadata lacks isAdult flag.
-// Primary protection always checks explicit isAdult flags from AniList/local library too.
 export function isLikelyAdultEntry(item: {
   isAdult?: boolean | null;
   genres?: string[] | null;
@@ -99,7 +87,6 @@ export function loadProfilePrivacy(): ProfilePrivacySettings {
       displayName: typeof p.displayName === 'string' ? p.displayName.slice(0, 40) : '',
       bio: typeof p.bio === 'string' ? p.bio.slice(0, 140) : '',
       showStats: p.showStats !== false,
-      showRank: p.showRank !== false,
       showGenres: p.showGenres !== false,
       showFavorites: p.showFavorites !== false,
       showWatching: p.showWatching !== false,
@@ -205,23 +192,12 @@ export function decodeSharedProfile(input: string): SharedProfilePayload | null 
     const raw = JSON.parse(fromBase64Url(token)) as Partial<SharedProfilePayload>;
     if (!raw || raw.v !== 1 || typeof raw.name !== 'string') return null;
 
-    // Never trust a spoofed `creator` seal inside an unverified URL payload —
-    // creator seal is ONLY shown after server verification of `creatorToken`.
-    const safeSeals = Array.isArray(raw.seals)
-      ? raw.seals.filter((s): s is SealId => typeof s === 'string' && s !== 'creator').slice(0, 15)
-      : undefined;
-
     return {
       v: 1,
       updatedAt: Number(raw.updatedAt) || Date.now(),
       name: raw.name.slice(0, 40),
       bio: typeof raw.bio === 'string' ? raw.bio.slice(0, 140) : undefined,
       avatar: typeof raw.avatar === 'string' && raw.avatar.startsWith('https://') ? raw.avatar : undefined,
-      xp: typeof raw.xp === 'number' && Number.isFinite(raw.xp) ? Math.max(0, Math.floor(raw.xp)) : undefined,
-      level: typeof raw.level === 'number' && Number.isFinite(raw.level) ? Math.max(1, Math.floor(raw.level)) : undefined,
-      rankId: typeof raw.rankId === 'string' && raw.rankId !== 'creator' ? raw.rankId : undefined,
-      seals: safeSeals,
-      creatorToken: typeof raw.creatorToken === 'string' ? raw.creatorToken.slice(0, 260) : undefined,
       stats:
         raw.stats && typeof raw.stats === 'object'
           ? {
@@ -247,38 +223,5 @@ export function decodeSharedProfile(input: string): SharedProfilePayload | null 
     };
   } catch {
     return null;
-  }
-}
-
-export function loadStoredCreatorProof(): { token: string; label: string } | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(CREATOR_SEAL_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { token?: string; label?: string };
-    if (typeof parsed?.token === 'string' && parsed.token.length > 10) {
-      return { token: parsed.token, label: parsed.label || 'Criador' };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveStoredCreatorProof(token: string, label = 'Criador') {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(CREATOR_SEAL_STORAGE_KEY, JSON.stringify({ token, label }));
-  } catch {
-    /* ignore */
-  }
-}
-
-export function clearStoredCreatorProof() {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(CREATOR_SEAL_STORAGE_KEY);
-  } catch {
-    /* ignore */
   }
 }

@@ -1,5 +1,5 @@
 import { Globe, ShieldCheck } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { FEATURED_LOCALES } from '@/i18n/config';
 import { FooterShortcutsTrigger } from './shortcuts-modal';
@@ -7,7 +7,12 @@ import { GuardianTrigger } from './loft-guardian';
 import { SeasonBadge } from './season-badge';
 
 export async function Footer() {
-  const t = await getTranslations();
+  const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
+  const profileLabel = locale.startsWith('pt')
+    ? 'Perfil & Colegas'
+    : locale.startsWith('es')
+      ? 'Perfil y Amigos'
+      : 'Profile & Friends';
   return (
     <footer className="loft-seasonal-footer relative mt-20 border-t border-line/15 bg-surface/35">
       <div className="wrap pb-24 pt-12 md:pb-12 md:pt-14">
@@ -79,18 +84,13 @@ export async function Footer() {
             <h3 className="text-xs font-semibold tracking-wide text-text">Anime Loft</h3>
             <ul className="space-y-2.5 text-sm text-muted">
               <li>
-                <Link href="/feed" className="transition-colors hover:text-text">
-                  Feed (RSS / Discord)
+                <Link href="/profile" className="transition-colors hover:text-text">
+                  {profileLabel}
                 </Link>
               </li>
               <li>
                 <Link href="/play" className="transition-colors hover:text-text">
-                  Arcade (Quiz / Tier)
-                </Link>
-              </li>
-              <li>
-                <Link href="/party" className="transition-colors hover:text-text">
-                  Watch Party
+                  Arcade
                 </Link>
               </li>
               <li>

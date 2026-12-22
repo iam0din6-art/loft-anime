@@ -24,7 +24,7 @@ export function NavLinks() {
             key={it.href}
             href={it.href}
             aria-current={active ? 'page' : undefined}
-            className={`relative whitespace-nowrap shrink-0 py-1.5 text-sm font-medium transition-colors ${
+            className={`relative inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-lg px-1 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
               active ? 'text-text font-semibold' : 'text-muted hover:text-text'
             }`}
           >

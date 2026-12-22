@@ -14,7 +14,7 @@ export function MobileSearchButton({ onToggle, open }: { onToggle: () => void; o
       onClick={onToggle}
       aria-label={t('search')}
       aria-expanded={open}
-      className="grid h-9 w-9 place-items-center rounded-xl bg-raised/80 text-text transition-colors hover:bg-accent/20 lg:hidden"
+      className="loft-btn-icon lg:hidden"
     >
       {open ? <X className="h-4 w-4" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
     </button>

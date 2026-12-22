@@ -10,7 +10,6 @@ import { MangaRow } from '@/components/manga-row';
 import { StudiosRow } from '@/components/studios-row';
 import { HomeSpotlightStrip } from '@/components/home-spotlight-strip';
 import { HomeClientFallback } from '@/components/home-client-fallback';
-import { MoodDiscoveryStrip } from '@/components/mood-discovery-strip';
 import { ContinueReadingManga } from '@/components/continue-reading-manga';
 import { LaunchStrip } from '@/components/launch-strip';
 import { getDailySpotlight, getHomeData, getMangaBrowse, HomeData, MangaMedia, Media } from '@/lib/anilist';
@@ -74,7 +73,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               }}
               continueSection={<ContinueWatching />}
               continueReadingSection={<ContinueReadingManga className="wrap mt-8 md:mt-10" />}
-              moodSection={<MoodDiscoveryStrip />}
               trendingSection={<Row title={t('trending')} items={data.trending} locale={locale} href="/browse?sort=TRENDING_DESC" ranked />}
               seasonSection={<Row title={t('season')} items={data.season} locale={locale} href="/browse?sort=POPULARITY_DESC" />}
               airingSection={<Row title={t('airing')} items={data.airing} locale={locale} href="/browse?sort=TRENDING_DESC" />}

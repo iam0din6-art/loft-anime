@@ -25,7 +25,6 @@ import { ContinueWatching } from './continue-watching';
 import { HeroCarousel, type HeroSlide } from './hero-carousel';
 import { HomeTabs } from './home-tabs';
 import { MangaCard } from './manga-card';
-import { MoodDiscoveryStrip } from './mood-discovery-strip';
 import { RailScroller } from './rail-scroller';
 
 const STUDIO_ACCENTS: Record<number, string> = {
@@ -537,7 +536,6 @@ export function HomeClientFallback({ locale }: { locale: string }) {
         }}
         continueSection={<ContinueWatching />}
         continueReadingSection={<ContinueReadingManga className="wrap mt-8 md:mt-10" />}
-        moodSection={<MoodDiscoveryStrip />}
         trendingSection={<ClientRow title={t('trending')} items={data.trending} locale={locale} href="/browse?sort=TRENDING_DESC" ranked seeAllLabel={seeAllLabel} airingLabel={airingLabel} />}
         seasonSection={<ClientRow title={t('season')} items={data.season} locale={locale} href="/browse?sort=POPULARITY_DESC" seeAllLabel={seeAllLabel} airingLabel={airingLabel} />}
         airingSection={<ClientRow title={t('airing')} items={data.airing} locale={locale} href="/browse?sort=TRENDING_DESC" seeAllLabel={seeAllLabel} airingLabel={airingLabel} />}

@@ -31,12 +31,12 @@ export function MobileNav() {
             key={it.href}
             href={it.href}
             aria-current={active ? 'page' : undefined}
-            className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors ${
+            className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-hi ${
               active ? 'text-accent-hi' : 'text-muted hover:text-text'
             }`}
           >
             {active && <span className="absolute inset-x-4 top-0 h-[2.5px] rounded-b-full bg-accent-hi" />}
-            <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
+            <Icon className="h-5 w-5" aria-hidden="true" />
             <span className="max-w-full truncate leading-none">{it.label}</span>
           </Link>
         );

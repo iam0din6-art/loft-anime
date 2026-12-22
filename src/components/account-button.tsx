@@ -1,8 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Cloud, Gamepad2, LogOut, Radio, Settings, User } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import {
+  BarChart3,
+  ChevronDown,
+  Cloud,
+  Gamepad2,
+  Heart,
+  LogOut,
+  Radio,
+  Settings,
+  User,
+  Users
+} from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { useAuth } from './auth-provider';
 
@@ -10,6 +21,9 @@ export function AccountButton() {
   const t = useTranslations('nav');
   const tDc = useTranslations('discord');
   const tAl = useTranslations('anilistSync');
+  const locale = useLocale();
+  const isPt = locale.startsWith('pt');
+  const isEs = locale.startsWith('es');
   const {
     token,
     viewer,
@@ -51,6 +65,9 @@ export function AccountButton() {
   const avatarUrl =
     discordUser?.avatar_url || viewer?.avatar?.medium || null;
 
+  const profileLabel = isPt ? 'Perfil & Colegas' : isEs ? 'Perfil y Amigos' : 'Profile & Friends';
+  const statsLabel = isPt ? 'Estatísticas' : isEs ? 'Estadísticas' : 'Stats';
+
   return (
     <div ref={ref} className="relative">
       {signedInName ? (
@@ -58,7 +75,8 @@ export function AccountButton() {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex h-10 items-center gap-2 rounded-xl bg-raised px-2.5 text-sm font-semibold text-text transition-colors hover:bg-accent/20"
+          aria-label={signedInName}
+          className="flex h-10 items-center gap-2 rounded-xl border border-line/15 bg-raised px-2.5 text-sm font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-surface"
         >
           <span className="relative grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent text-xs font-bold text-white">
             {avatarUrl ? (
@@ -76,7 +94,7 @@ export function AccountButton() {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex h-10 items-center gap-1.5 rounded-xl bg-accent px-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hi whitespace-nowrap shrink-0"
+          className="loft-btn loft-btn-primary loft-btn-sm h-10 shrink-0 whitespace-nowrap"
         >
           <User className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">{t('signIn')}</span>
@@ -84,7 +102,7 @@ export function AccountButton() {
       )}
 
       {open && (
-        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-line/25 bg-surface p-2 text-text shadow-2xl">
+        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-72 max-w-[calc(100vw-24px)] rounded-2xl border border-line/20 bg-surface p-2 text-text shadow-2xl">
           {(discordUser || viewer) && (
             <div className="mb-1.5 space-y-1 border-b border-line/15 px-2.5 py-2">
               {discordUser && (
@@ -102,6 +120,49 @@ export function AccountButton() {
             </div>
           )}
 
+          <div className="mb-1.5 space-y-0.5 border-b border-line/15 pb-1.5">
+            <Link
+              href="/profile"
+              onClick={() => setOpen(false)}
+              className="flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-raised"
+            >
+              <Users className="h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
+              <span>{profileLabel}</span>
+            </Link>
+            <Link
+              href="/play"
+              onClick={() => setOpen(false)}
+              className="flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-raised"
+            >
+              <Gamepad2 className="h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
+              <span>Arcade</span>
+            </Link>
+            <Link
+              href="/stats"
+              onClick={() => setOpen(false)}
+              className="flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-raised"
+            >
+              <BarChart3 className="h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
+              <span>{statsLabel}</span>
+            </Link>
+            <Link
+              href="/list"
+              onClick={() => setOpen(false)}
+              className="flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-raised"
+            >
+              <Heart className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+              <span>{t('myList')}</span>
+            </Link>
+            <Link
+              href="/settings"
+              onClick={() => setOpen(false)}
+              className="flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-raised"
+            >
+              <Settings className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+              <span>{t('settings')}</span>
+            </Link>
+          </div>
+
           {!discordUser && (
             <button
               type="button"
@@ -110,7 +171,7 @@ export function AccountButton() {
                 loginWithDiscord();
               }}
               disabled={discordAuthLoading}
-              className="mb-1.5 flex w-full items-center gap-2.5 rounded-xl bg-[#5865F2] px-3 py-2.5 text-start text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] disabled:opacity-50"
+              className="loft-btn loft-btn-discord mb-1.5 w-full justify-start"
             >
               <Gamepad2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{discordAuthLoading ? '…' : tDc('connect')}</span>
@@ -125,7 +186,7 @@ export function AccountButton() {
                   onClick={() => {
                     login();
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl bg-raised px-3 py-2.5 text-start text-sm font-semibold text-text transition-colors hover:bg-card"
+                  className="loft-btn loft-btn-secondary w-full justify-start"
                 >
                   <Cloud className="h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
                   <span>{tAl('connect')}</span>
@@ -137,7 +198,7 @@ export function AccountButton() {
                       setOpen(false);
                       login(undefined, { sameTab: true });
                     }}
-                    className="flex w-full items-center justify-center rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                    className="loft-btn loft-btn-primary loft-btn-sm w-full"
                   >
                     Entrar no AniList (mesma aba)
                   </button>
@@ -147,7 +208,7 @@ export function AccountButton() {
               <Link
                 href="/settings"
                 onClick={() => setOpen(false)}
-                className="mb-1.5 flex w-full items-center gap-2.5 rounded-xl bg-raised px-3 py-2.5 text-start text-sm font-semibold text-text transition-colors hover:bg-card"
+                className="loft-btn loft-btn-secondary mb-1.5 w-full justify-start"
               >
                 <Cloud className="h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
                 <span>{tAl('connect')}</span>
@@ -155,7 +216,6 @@ export function AccountButton() {
             )
           )}
 
-          {/* Quick Discord Rich Presence toggle */}
           <div className="mb-1.5 rounded-xl border border-line/15 bg-raised/50 px-3 py-2">
             <label className="flex cursor-pointer items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold text-text">
@@ -176,34 +236,17 @@ export function AccountButton() {
             )}
           </div>
 
-          <Link
-            href="/list"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-text transition-colors hover:bg-raised"
-          >
-            {t('myList')}
-          </Link>
-
           {token && viewer && (
             <a
               href={viewer.siteUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-text transition-colors hover:bg-raised"
+              className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 py-2 text-sm text-text transition-colors hover:bg-raised"
             >
               {t('aniListProfile')}
             </a>
           )}
-
-          <Link
-            href="/settings"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-text transition-colors hover:bg-raised"
-          >
-            <Settings className="h-4 w-4 text-muted" aria-hidden="true" />
-            {t('settings')}
-          </Link>
 
           {discordUser && (
             <button
@@ -212,7 +255,7 @@ export function AccountButton() {
                 logoutDiscord();
                 setOpen(false);
               }}
-              className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-red-400 transition-colors hover:bg-raised"
+              className="mt-0.5 flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-red-400 transition-colors hover:bg-raised"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               {tDc('disconnect')}
@@ -226,7 +269,7 @@ export function AccountButton() {
                 logout();
                 setOpen(false);
               }}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-muted transition-colors hover:bg-raised hover:text-text"
+              className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-muted transition-colors hover:bg-raised hover:text-text"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               {t('signOut')} (AniList)
