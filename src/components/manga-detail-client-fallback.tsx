@@ -13,7 +13,7 @@ import {
   type MangaDetail,
   type MangaMedia
 } from '@/lib/anilist-helpers';
-import { fallbackMangaDetail, readAdultCookieBrowser } from '@/lib/catalog-fallback';
+import { fallbackMangaDetail, resolveEffectiveAdultBrowser } from '@/lib/catalog-fallback';
 import { CoverImage } from './cover-image';
 import { MangaReader } from './manga-reader';
 
@@ -50,7 +50,7 @@ export function MangaDetailClientFallback({
 
   const loadDetail = useCallback(async () => {
     setStatus('loading');
-    const adultOn = adultEnabled || readAdultCookieBrowser();
+    const adultOn = resolveEffectiveAdultBrowser(adultEnabled);
     setAllowAdult(adultOn);
     const tryFallback = async () => {
       const fb = await fallbackMangaDetail(mangaId, true).catch(() => null);
@@ -275,7 +275,7 @@ export function MangaDetailClientFallback({
                     </span>
                   </>
                 )}
-                {manga.isAdult && (
+                {manga.isAdult && !manga.genres.some((g) => g.toLowerCase() === 'hentai') && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="font-bold text-red-400">18+</span>

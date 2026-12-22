@@ -13,9 +13,9 @@ export interface ParsedTheme {
 }
 
 const g = globalThis as typeof globalThis & {
-  __loftThemesCacheV2?: Map<number, { data: AnimeThemesData; expiresAt: number }>;
+  __loftThemesCacheV3?: Map<number, { data: AnimeThemesData; expiresAt: number }>;
 };
-const themesCache = g.__loftThemesCacheV2 ?? (g.__loftThemesCacheV2 = new Map());
+const themesCache = g.__loftThemesCacheV3 ?? (g.__loftThemesCacheV3 = new Map());
 
 function decodeEntities(raw: string): string {
   return raw
@@ -31,6 +31,7 @@ function decodeEntities(raw: string): string {
 
 function cleanThemeEntry(raw: string): string {
   return decodeEntities(raw)
+    .replace(/^[\s>]+/, '')
     .replace(/^\d+:\s*/, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -52,12 +53,12 @@ export function parseThemeEntry(raw: string): ParsedTheme {
 
   const bySplit = cleaned.split(/\s+by\s+/i);
   if (bySplit.length >= 2) {
-    const title = bySplit[0].replace(/^"|"$/g, '').trim();
+    const title = bySplit[0].replace(/^["'>\s]+|["'\s]+$/g, '').trim();
     const artist = bySplit.slice(1).join(' by ').replace(/\s*\([^)]*\)\s*$/g, '').trim();
     return { raw: cleaned, title, artist, query: `${title} ${artist}`.trim() };
   }
 
-  const titleOnly = cleaned.replace(/^"|"$/g, '').trim();
+  const titleOnly = cleaned.replace(/^["'>\s]+|["'\s]+$/g, '').trim();
   return { raw: cleaned, title: titleOnly, artist: '', query: titleOnly };
 }
 
@@ -79,18 +80,27 @@ function extractMalThemeBlock(html: string, blockClass: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
 
-  // Match each <tr> containing theme-song-index (or theme-song-artist)
+  // Match each <tr> containing theme-song-index or theme-song-artist
   const rows = slice.split(/<tr\b/i).slice(1);
   for (const row of rows) {
     if (!row.includes('theme-song-')) continue;
-    const tdMatch = row.match(/<span class="theme-song-index"[^>]*>[\s\S]*?<\/span>([\s\S]*?)(?:<input|<\/td>)/i);
-    const body = tdMatch ? tdMatch[1] : row;
+    const indexedMatch = row.match(/<span class="theme-song-index"[^>]*>[\s\S]*?<\/span>([\s\S]*?)(?:<input|<\/td>)/i);
+    const singleCellMatch = row.match(/<td[^>]*width="84%"[^>]*>([\s\S]*?)(?:<input|<\/td>)/i);
+    const fallbackCellMatch = row.match(/<td[^>]*>([\s\S]*?theme-song-artist[\s\S]*?)(?:<input|<\/td>)/i);
+    const body = indexedMatch
+      ? indexedMatch[1]
+      : singleCellMatch
+        ? singleCellMatch[1]
+        : fallbackCellMatch
+          ? fallbackCellMatch[1]
+          : row.replace(/^[^>]*>/, '');
     const stripped = decodeEntities(
       body
         .replace(/<span class="theme-song-episode"[^>]*>[\s\S]*?<\/span>/gi, '')
         .replace(/<span class="theme-song-artist"[^>]*>([\s\S]*?)<\/span>/gi, ' $1')
         .replace(/<[^>]+>/g, ' ')
         .replace(/&nbsp;|\u00a0/g, ' ')
+        .replace(/^[\s>]+/, '')
         .replace(/\s+/g, ' ')
         .trim()
     );

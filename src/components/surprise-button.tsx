@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { DUB_LANGUAGES, PT_BR_DUB_IDS, getDubLanguage, hasConfirmedPtBrDub } from '@/lib/dubs';
 import { CoverImage } from './cover-image';
+import { readNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
 
 interface PickedAnime {
   id: number;
@@ -51,7 +52,7 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
     setLoading(true);
     setEmptyError(false);
     try {
-      const nsfw = document.cookie.includes('loft_nsfw=1');
+      const nsfw = readNsfwPreferenceBrowser();
       const selectedDub = getDubLanguage(audioMode);
       const args: string[] = ['type: ANIME', 'sort: POPULARITY_DESC'];
       if (!nsfw) args.push('isAdult: false');

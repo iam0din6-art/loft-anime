@@ -20,7 +20,21 @@ export function readAdultCookieBrowser(): boolean {
   } catch {
     /* ignore */
   }
-  return document.cookie.split(';').some((p) => p.trim() === 'loft_nsfw=1');
+  const parts = document.cookie.split(';').map((p) => p.trim());
+  if (parts.includes('loft_nsfw=0')) return false;
+  return parts.includes('loft_nsfw=1');
+}
+
+export function resolveEffectiveAdultBrowser(serverProp: boolean): boolean {
+  if (typeof window === 'undefined') return serverProp;
+  try {
+    const ls = window.localStorage.getItem('loft_nsfw');
+    if (ls === '0') return false;
+    if (ls === '1') return true;
+  } catch {
+    /* ignore */
+  }
+  return serverProp || readAdultCookieBrowser();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -688,19 +702,54 @@ export async function fallbackBrowseAnimeServer(
       : vars.genre
         ? [vars.genre]
         : undefined;
-    const list = await queryAllAnimeShows(
-      {
-        allowAdult: allowAdult && (Boolean(vars.adultOnly) || vars.genre === 'Hentai'),
-        allowUnknown: false,
-        sortBy,
-        ...(vars.year ? { year: vars.year } : {}),
-        ...(genres ? { genres } : {}),
-        ...(vars.search?.trim() ? { query: vars.search.trim() } : {})
-      },
-      30,
-      page,
-      normalizedAudio === 'dub' ? 'dub' : 'sub'
+    const pagesToFetch = vars.adultOnly ? [page, page + 1, page + 2] : [page];
+    const batches = await Promise.all(
+      pagesToFetch.map((p) =>
+        queryAllAnimeShows(
+          {
+            allowAdult: allowAdult && (Boolean(vars.adultOnly) || vars.genre === 'Hentai'),
+            allowUnknown: false,
+            sortBy,
+            ...(vars.year ? { year: vars.year } : {}),
+            ...(genres ? { genres } : {}),
+            ...(vars.search?.trim() ? { query: vars.search.trim() } : {})
+          },
+          vars.adultOnly ? 40 : 30,
+          p,
+          normalizedAudio === 'dub' ? 'dub' : 'sub'
+        )
+      )
     );
+    const seen = new Set<number>();
+    const list: Media[] = [];
+    for (const batch of batches) {
+      for (const m of batch) {
+        if (seen.has(m.id)) continue;
+        seen.add(m.id);
+        list.push(m);
+      }
+    }
+    if (vars.adultOnly && list.length < 30 && page === 1) {
+      const altSort = sortBy === 'Top' ? 'Popular' : 'Top';
+      const extra = await queryAllAnimeShows(
+        {
+          allowAdult: allowAdult && (Boolean(vars.adultOnly) || vars.genre === 'Hentai'),
+          allowUnknown: false,
+          sortBy: altSort,
+          ...(vars.year ? { year: vars.year } : {}),
+          ...(genres ? { genres } : {}),
+          ...(vars.search?.trim() ? { query: vars.search.trim() } : {})
+        },
+        40,
+        1,
+        normalizedAudio === 'dub' ? 'dub' : 'sub'
+      );
+      for (const m of extra) {
+        if (seen.has(m.id)) continue;
+        seen.add(m.id);
+        list.push(m);
+      }
+    }
     const filtered = list.filter((m) => {
       if (vars.adultOnly && !matchesAdultModeAnime(m, adultMode)) return false;
       if (
@@ -721,7 +770,11 @@ export async function fallbackBrowseAnimeServer(
       return true;
     });
     if (filtered.length > 0 || vars.adultOnly) {
-      return { media: filtered, hasNext: list.length >= 25 && filtered.length > 0, total: filtered.length };
+      return {
+        media: filtered.slice(0, 30),
+        hasNext: filtered.length > 30 || batches.some((b) => b.length >= 25),
+        total: filtered.length
+      };
     }
   }
 

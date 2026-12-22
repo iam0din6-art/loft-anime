@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ANILIST_API, MANGA_FIELDS, type MangaMedia } from '@/lib/anilist-helpers';
-import { fallbackMangaBrowseClient, readAdultCookieBrowser } from '@/lib/catalog-fallback';
+import { fallbackMangaBrowseClient, resolveEffectiveAdultBrowser } from '@/lib/catalog-fallback';
 import { buildAdultGenreArgs, matchesAdultModeManga, resolveAdultMode } from '@/lib/hentai-filter';
 import { sanitizeAdultTag } from '@/lib/studios';
 import { MangaCard } from './manga-card';
@@ -50,7 +50,7 @@ export function MangaClientFallback({
 
   const loadManga = useCallback(async () => {
     setStatus('loading');
-    const adultOn = adultEnabled || readAdultCookieBrowser();
+    const adultOn = resolveEffectiveAdultBrowser(adultEnabled);
     setAllowAdult(adultOn);
     const allowAdult = adultOn;
     const adultOnly = allowAdult && (filter.adult === '1' || filter.genre === 'Hentai');
@@ -164,6 +164,13 @@ export function MangaClientFallback({
 
   useEffect(() => {
     void loadManga();
+    const onChange = () => void loadManga();
+    window.addEventListener('loft:nsfw-changed', onChange);
+    window.addEventListener('storage', onChange);
+    return () => {
+      window.removeEventListener('loft:nsfw-changed', onChange);
+      window.removeEventListener('storage', onChange);
+    };
   }, [loadManga]);
 
   const detailQuery = filter.lang ? `?lang=${encodeURIComponent(filter.lang)}` : '';

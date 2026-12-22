@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { fetchAniZipRaw } from './anime-api';
 import {
   fallbackAnimeDetail,
@@ -80,6 +80,10 @@ export {
 
 async function adultVar(): Promise<boolean | null> {
   try {
+    const hdrs = await headers();
+    const rawCookie = hdrs.get('cookie') || '';
+    if (/(?:^|;\s*)loft_nsfw=0(?:;|$)/.test(rawCookie)) return false;
+    if (/(?:^|;\s*)loft_nsfw=1(?:;|$)/.test(rawCookie)) return null;
     const store = await cookies();
     return store.get('loft_nsfw')?.value === '1' ? null : false;
   } catch {
@@ -156,10 +160,13 @@ interface CacheBox<T> {
 
 const g = globalThis as typeof globalThis & {
   __loftAniCache?: Map<string, CacheBox<unknown>>;
+  __loftGoodAdultCache?: Map<string, CacheBox<unknown>>;
   __loftAniInflight?: Map<string, Promise<unknown>>;
   __loftAniCooldownUntil?: number;
 };
 const memCache = g.__loftAniCache ?? (g.__loftAniCache = new Map<string, CacheBox<unknown>>());
+const goodAdultCache =
+  g.__loftGoodAdultCache ?? (g.__loftGoodAdultCache = new Map<string, CacheBox<unknown>>());
 const inflightQueries = g.__loftAniInflight ?? (g.__loftAniInflight = new Map<string, Promise<unknown>>());
 
 function getCached<T>(key: string): { hit: T | null; fresh: boolean } {
@@ -174,6 +181,20 @@ function setCached<T>(key: string, data: T, ttlMs: number) {
     if (firstKey) memCache.delete(firstKey);
   }
   memCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+
+function getGoodAdult<T>(key: string): T | null {
+  const box = goodAdultCache.get(key) as CacheBox<T> | undefined;
+  if (!box || Date.now() >= box.expiresAt) return null;
+  return box.data;
+}
+
+function setGoodAdult<T>(key: string, data: T) {
+  if (goodAdultCache.size > 200) {
+    const firstKey = goodAdultCache.keys().next().value;
+    if (firstKey) goodAdultCache.delete(firstKey);
+  }
+  goodAdultCache.set(key, { data, expiresAt: Date.now() + 6 * 60 * 60 * 1000 });
 }
 
 export async function queryAniList<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
@@ -933,9 +954,16 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
       total: d.Page.pageInfo.total
     };
     setCached(cacheKey, result, 10 * 60 * 1000);
+    if (normalizedVars.adultOnly && result.media.length >= 15) {
+      setGoodAdult(cacheKey, result);
+    }
     await edgeCachePut(cacheKey, result, 10 * 60);
     return result;
   } catch (err) {
+    if (normalizedVars.adultOnly) {
+      const lastGood = getGoodAdult<BrowseResult>(cacheKey);
+      if (lastGood && lastGood.media.length > 0) return lastGood;
+    }
     if (hit) return hit;
     const fb = await fallbackBrowseAnimeServer(normalizedVars, allowAdult).catch(() => null);
     if (fb && fb.media.length > 0) {
@@ -1307,9 +1335,16 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
       total: d.Page.pageInfo.total
     };
     setCached(cacheKey, res, 10 * 60 * 1000);
+    if (normalizedVars.adultOnly && res.media.length >= 15) {
+      setGoodAdult(cacheKey, res);
+    }
     await edgeCachePut(cacheKey, res, 10 * 60);
     return res;
   } catch (err) {
+    if (normalizedVars.adultOnly) {
+      const lastGood = getGoodAdult<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
+      if (lastGood && lastGood.media.length > 0) return lastGood;
+    }
     if (hit) return hit;
     const fb = await fallbackMangaBrowseServer(normalizedVars, allowAdult).catch(() => null);
     if (fb && fb.media.length > 0) {

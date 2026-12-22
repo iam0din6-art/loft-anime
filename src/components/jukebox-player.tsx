@@ -134,14 +134,16 @@ export function JukeboxPlayer() {
         return;
       }
       const data = (await res.json()) as { tracks?: JukeboxTrack[]; anime?: MatchedAnime | null };
-      const list = data.tracks || [];
+      const list = (data.tracks || []).filter((t) => t.kind === 'OP' || t.kind === 'ED');
       setResults(list);
       setMatchedAnime(data.anime || null);
       if (!list.length) {
         setErrorMsg(
           isPt
-            ? 'Nenhuma prévia encontrada. Tente o nome em japonês/inglês ou o nome da música.'
-            : 'No previews found. Try the romaji/English anime title or song name.'
+            ? 'Nenhuma abertura (OP) ou encerramento (ED) oficial encontrado para esse anime. Tente o nome em inglês ou japonês.'
+            : isEs
+              ? 'No se encontraron openings (OP) ni endings (ED) oficiales para ese anime.'
+              : 'No official anime OP or ED previews found. Try the English or romaji anime title.'
         );
       }
     } catch {
@@ -149,7 +151,7 @@ export function JukeboxPlayer() {
     } finally {
       setSearching(false);
     }
-  }, [isPt]);
+  }, [isPt, isEs]);
 
   function togglePlay() {
     const el = audioRef.current;
@@ -387,10 +389,10 @@ export function JukeboxPlayer() {
                     onChange={(e) => setSearchQ(e.target.value)}
                     placeholder={
                       isPt
-                        ? 'Anime, abertura ou artista (ex.: Frieren, Naruto)...'
+                        ? 'Nome do anime (ex.: Naruto, Frieren, Attack on Titan)...'
                         : isEs
-                          ? 'Anime, opening o artista...'
-                          : 'Anime, opening, or artist (e.g. Frieren)...'
+                          ? 'Nombre del anime (ej.: Naruto, Frieren)...'
+                          : 'Anime title (e.g. Naruto, Frieren, Attack on Titan)...'
                     }
                     className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi focus-visible:ring-2 focus-visible:ring-accent-hi"
                   />

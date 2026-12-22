@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ANILIST_API, MEDIA_FIELDS, type Media } from '@/lib/anilist-helpers';
-import { fallbackBrowseAnimeClient, readAdultCookieBrowser } from '@/lib/catalog-fallback';
+import { fallbackBrowseAnimeClient, resolveEffectiveAdultBrowser } from '@/lib/catalog-fallback';
 import { PT_BR_DUB_IDS, getDubLanguage, normalizeDubFilter } from '@/lib/dubs';
 import { buildAdultGenreArgs, matchesAdultModeAnime, resolveAdultMode } from '@/lib/hentai-filter';
 import { sanitizeAdultTag } from '@/lib/studios';
@@ -76,7 +76,7 @@ export function BrowseClientFallback({
 
   const loadBrowse = useCallback(async () => {
     setStatus('loading');
-    const allowAdult = adultEnabled || readAdultCookieBrowser();
+    const allowAdult = resolveEffectiveAdultBrowser(adultEnabled);
     const clause = allowAdult ? '' : 'isAdult: false';
     const cleanFormat = filter.format && ALLOWED_FORMATS.has(filter.format) ? filter.format : null;
     const cleanSeason = filter.season && ALLOWED_SEASONS.has(filter.season) ? filter.season : null;
@@ -301,6 +301,13 @@ export function BrowseClientFallback({
 
   useEffect(() => {
     void loadBrowse();
+    const onChange = () => void loadBrowse();
+    window.addEventListener('loft:nsfw-changed', onChange);
+    window.addEventListener('storage', onChange);
+    return () => {
+      window.removeEventListener('loft:nsfw-changed', onChange);
+      window.removeEventListener('storage', onChange);
+    };
   }, [loadBrowse]);
 
   if (status === 'loading') {

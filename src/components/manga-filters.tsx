@@ -5,7 +5,7 @@ import { ExternalLink, Flame, RotateCcw, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { ADULT_TAGS } from '@/lib/studios';
-import { readNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
+import { readExplicitNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
 
 export interface MangaFilterState {
   country: string;
@@ -80,11 +80,34 @@ export function MangaFilters({
     go({ q: searchText.trim() });
   }
 
-  const [clientAdultEnabled, setClientAdultEnabled] = useState(adultEnabled);
+  const [effectiveAdultEnabled, setEffectiveAdultEnabled] = useState(adultEnabled);
   useEffect(() => {
-    setClientAdultEnabled(adultEnabled || readNsfwPreferenceBrowser());
-  }, [adultEnabled]);
-  const effectiveAdultEnabled = adultEnabled || clientAdultEnabled;
+    const sync = () => {
+      const explicit = readExplicitNsfwPreferenceBrowser();
+      const next = explicit !== null ? explicit : adultEnabled;
+      setEffectiveAdultEnabled(next);
+      if (!next && (value.adult === '1' || value.genre === 'Hentai' || value.tag)) {
+        const params = new URLSearchParams();
+        (Object.keys(value) as (keyof MangaFilterState)[]).forEach((k) => {
+          if (k === 'adult' || k === 'adultMode' || k === 'tag') return;
+          if (k === 'genre' && value[k] === 'Hentai') return;
+          const v = value[k];
+          if (!v) return;
+          if (k === 'sort' && v === 'POPULARITY_DESC') return;
+          params.set(k, v);
+        });
+        const qs = params.toString();
+        router.replace(qs ? `/manga?${qs}` : '/manga', { scroll: false });
+      }
+    };
+    sync();
+    window.addEventListener('loft:nsfw-changed', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('loft:nsfw-changed', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [adultEnabled, router, value]);
   const isAdultFilter = effectiveAdultEnabled && value.adult === '1';
   const visibleGenres = genres.filter((g) => g !== 'Hentai' || effectiveAdultEnabled);
   const hasFilters = Boolean(
@@ -116,7 +139,7 @@ export function MangaFilters({
                 <button
                   key={tab.id || 'all'}
                   type="button"
-                  onClick={() => go({ country: tab.id, adult: '', tag: '' })}
+                  onClick={() => go({ country: tab.id, adult: '', adultMode: '', tag: '' })}
                   className={`min-h-[40px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
                     active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
                   }`}
@@ -447,13 +470,21 @@ export function MangaFilters({
                   <button
                     key={g}
                     type="button"
-                    onClick={() =>
-                      go({
-                        genre: active ? '' : g,
-                        adult: isHentai && !active ? '1' : isHentai && active ? '' : g === 'Ecchi' ? '' : value.adult,
-                        ...(isHentai && active ? { tag: '' } : {})
-                      })
-                    }
+                    onClick={() => {
+                      if (isHentai) {
+                        go(
+                          active
+                            ? { genre: '', adult: '', adultMode: '', tag: '' }
+                            : { genre: 'Hentai', adult: '1', adultMode: '' }
+                        );
+                      } else {
+                        go(
+                          active
+                            ? { genre: '', adult: '', adultMode: '' }
+                            : { genre: 'Ecchi', adult: '', adultMode: '' }
+                        );
+                      }
+                    }}
                     className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
                       active
                         ? isHentai

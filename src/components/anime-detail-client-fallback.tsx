@@ -14,7 +14,7 @@ import {
   type MediaDetail,
   type StreamingEpisodeInfo
 } from '@/lib/anilist-helpers';
-import { fallbackAnimeDetail, readAdultCookieBrowser } from '@/lib/catalog-fallback';
+import { fallbackAnimeDetail, resolveEffectiveAdultBrowser } from '@/lib/catalog-fallback';
 import type { EpisodeMetaItem } from '@/lib/episodes';
 import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { AiringCountdown } from './airing-countdown';
@@ -89,7 +89,7 @@ export function AnimeDetailClientFallback({
 
   const load = useCallback(async () => {
     setStatus('loading');
-    const adultOn = allowAdult || readAdultCookieBrowser();
+    const adultOn = resolveEffectiveAdultBrowser(allowAdult);
     setEffectiveAdult(adultOn);
     const tryFallback = async () => {
       const fb = await fallbackAnimeDetail(id, true).catch(() => null);

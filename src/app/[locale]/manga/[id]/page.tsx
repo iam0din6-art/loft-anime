@@ -276,7 +276,7 @@ export default async function MangaDetailPage({
                       </span>
                     </>
                   )}
-                  {manga.isAdult && (
+                  {manga.isAdult && !manga.genres.some((g) => g.toLowerCase() === 'hentai') && (
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="font-bold text-red-400">18+</span>

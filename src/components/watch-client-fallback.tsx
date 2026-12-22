@@ -12,7 +12,7 @@ import {
   type Media,
   type StreamingEpisodeInfo
 } from '@/lib/anilist-helpers';
-import { fallbackAnimeDetail, readAdultCookieBrowser } from '@/lib/catalog-fallback';
+import { fallbackAnimeDetail, resolveEffectiveAdultBrowser } from '@/lib/catalog-fallback';
 import { Player, type PlayerEpisodeMeta } from './player';
 
 type WatchMedia = Media & {
@@ -36,7 +36,7 @@ export function WatchClientFallback({
 
   const load = useCallback(async () => {
     setStatus('loading');
-    const effectiveAdult = allowAdult || readAdultCookieBrowser();
+    const effectiveAdult = resolveEffectiveAdultBrowser(allowAdult);
     const tryFallback = async () => {
       const fb = await fallbackAnimeDetail(id, true).catch(() => null);
       if (!fb) return false;

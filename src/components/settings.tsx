@@ -411,12 +411,27 @@ export function Settings() {
     document.documentElement.setAttribute('data-theme', next);
   }
 
-  function setNsfwCookie(next: boolean) {
+  async function setNsfwCookie(next: boolean) {
     setNsfw(next);
     setShowParentalModal(false);
-    void persistNsfwPreference(next).finally(() => {
-      router.refresh();
-    });
+    await persistNsfwPreference(next);
+    try {
+      if ('caches' in window) {
+        const names = await caches.keys();
+        for (const name of names) {
+          const cache = await caches.open(name);
+          const keys = await cache.keys();
+          await Promise.all(
+            keys
+              .filter((req) => !req.url.includes('/_next/static/') && !req.url.includes('/assets/'))
+              .map((req) => cache.delete(req))
+          );
+        }
+      }
+    } catch {
+      /* ignore CacheStorage errors */
+    }
+    router.refresh();
   }
 
   function handleVersionFooterTap() {

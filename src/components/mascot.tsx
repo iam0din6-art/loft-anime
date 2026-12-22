@@ -9,6 +9,7 @@ import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { openLoftGuardian } from './loft-guardian';
 import { loadPersonalization } from '@/lib/personalization';
 import { getSavedSeasonPref, resolveSeason } from '@/lib/season';
+import { readNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
 import {
   COMPANIONS,
   type CompanionId,
@@ -587,7 +588,7 @@ export function Mascot() {
   async function recommend() {
     setLoading(true);
     try {
-      const nsfw = document.cookie.includes('loft_nsfw=1');
+      const nsfw = readNsfwPreferenceBrowser();
       const adultArg = nsfw ? '' : ',isAdult:false';
       const page = 1 + Math.floor(Math.random() * 10);
       const res = await fetch('https://graphql.anilist.co', {

@@ -12,7 +12,7 @@ import {
   titleOf,
   type StaffPerson
 } from '@/lib/anilist-helpers';
-import { readAdultCookieBrowser } from '@/lib/catalog-fallback';
+import { resolveEffectiveAdultBrowser } from '@/lib/catalog-fallback';
 import { CoverImage } from './cover-image';
 
 function cleanStaffDesc(raw?: string | null): string {
@@ -44,7 +44,7 @@ export function PersonClientFallback({
 
   const loadPerson = useCallback(async () => {
     setStatus('loading');
-    const allowAdult = adultEnabled || readAdultCookieBrowser();
+    const allowAdult = resolveEffectiveAdultBrowser(adultEnabled);
     try {
       const res = await fetch(ANILIST_API, {
         method: 'POST',

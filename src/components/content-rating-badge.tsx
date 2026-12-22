@@ -19,6 +19,10 @@ import {
   type ContentWarningKey
 } from '@/lib/content-rating';
 
+function isHentaiEntry(input: Pick<ContentRatingInput, 'isAdult' | 'genres'>): boolean {
+  return Boolean(input.genres?.some((g) => g.toLowerCase() === 'hentai'));
+}
+
 function WarningIcon({ kind, className }: { kind: ContentWarningKey; className?: string }) {
   const cls = className || 'h-3.5 w-3.5 shrink-0';
   switch (kind) {
@@ -61,6 +65,7 @@ export function ContentRatingBadge({
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
 }) {
+  if (isHentaiEntry({ isAdult, genres })) return null;
   const result = classifyContent({ isAdult, genres, tags });
   const visual = RATING_VISUALS[result.rating];
   const copy = getRatingCopy(locale);
@@ -101,6 +106,7 @@ export function ContentAdvisoryBanner({
   compact?: boolean;
   className?: string;
 }) {
+  if (isHentaiEntry({ isAdult, genres })) return null;
   const result = classifyContent({ isAdult, genres, tags });
   const visual = RATING_VISUALS[result.rating];
   const copy = getRatingCopy(locale);

@@ -13,7 +13,7 @@ import {
 import {
   fallbackMangaBrowseClient,
   fallbackSearchAnimeClient,
-  readAdultCookieBrowser
+  resolveEffectiveAdultBrowser
 } from '@/lib/catalog-fallback';
 import { AnimeCard } from './anime-card';
 import { SearchResults } from './search-results';
@@ -36,7 +36,7 @@ export function SearchClientFallback({
 
   const loadSearch = useCallback(async () => {
     setStatus('loading');
-    const allowAdult = adultEnabled || readAdultCookieBrowser();
+    const allowAdult = resolveEffectiveAdultBrowser(adultEnabled);
     setEffectiveAdult(allowAdult);
     const clause = allowAdult ? '' : 'isAdult: false';
 

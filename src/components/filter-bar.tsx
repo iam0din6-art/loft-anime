@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { readNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
+import { readExplicitNsfwPreferenceBrowser } from '@/lib/nsfw-cookie';
 import { useTranslations } from 'next-intl';
 import {
   Calendar,
@@ -74,11 +74,34 @@ export function FilterBar({
 
   const curSeason = getCurrentSeasonInfo();
   const isThisSeason = value.season === curSeason.season && value.year === curSeason.year;
-  const [clientAdultEnabled, setClientAdultEnabled] = useState(adultEnabled);
+  const [effectiveAdultEnabled, setEffectiveAdultEnabled] = useState(adultEnabled);
   useEffect(() => {
-    setClientAdultEnabled(adultEnabled || readNsfwPreferenceBrowser());
-  }, [adultEnabled]);
-  const effectiveAdultEnabled = adultEnabled || clientAdultEnabled;
+    const sync = () => {
+      const explicit = readExplicitNsfwPreferenceBrowser();
+      const next = explicit !== null ? explicit : adultEnabled;
+      setEffectiveAdultEnabled(next);
+      if (!next && (value.adult === '1' || value.genre === 'Hentai' || value.tag)) {
+        const params = new URLSearchParams();
+        (Object.keys(value) as (keyof FilterState)[]).forEach((k) => {
+          if (k === 'adult' || k === 'adultMode' || k === 'tag') return;
+          if (k === 'genre' && value[k] === 'Hentai') return;
+          const v = value[k];
+          if (!v) return;
+          if (k === 'sort' && v === 'POPULARITY_DESC') return;
+          params.set(k, v);
+        });
+        const qs = params.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      }
+    };
+    sync();
+    window.addEventListener('loft:nsfw-changed', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('loft:nsfw-changed', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [adultEnabled, pathname, router, value]);
   const isAdultFilter = effectiveAdultEnabled && value.adult === '1';
 
   const activeDubLang = value.audio === 'pt-dub' ? 'pt' : getDubLanguage(value.dubLang)?.code || '';
