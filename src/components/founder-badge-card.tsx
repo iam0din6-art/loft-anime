@@ -92,12 +92,14 @@ function sealIcon(id: SealId) {
 
 export function FounderBadgeCard({
   nickname,
+  completedAnimes = 0,
   episodes,
   chapters,
   favorites,
   streak
 }: {
   nickname: string;
+  completedAnimes?: number;
   episodes: number;
   chapters: number;
   favorites: number;
@@ -144,8 +146,8 @@ export function FounderBadgeCard({
   }, []);
 
   const xp = useMemo(
-    () => computeUserXp({ episodes, chapters, favorites, opBest, dailyWins, streak }),
-    [chapters, dailyWins, episodes, favorites, opBest, streak]
+    () => computeUserXp({ completedAnimes, episodes }),
+    [completedAnimes, episodes]
   );
   const rankInfo = useMemo(() => getRankForXp(xp, creatorVerified), [creatorVerified, xp]);
   const seals = useMemo(
@@ -238,10 +240,10 @@ export function FounderBadgeCard({
     );
 
     const statsList = [
-      [isPt ? 'Episódios' : 'Episodes', String(episodes)],
-      [isPt ? 'Capítulos' : 'Chapters', String(chapters)],
-      [isPt ? 'Favoritos' : 'Favorites', String(favorites)],
-      ['OP Quiz', String(opBest)]
+      [isPt ? 'Completos' : 'Completed', String(completedAnimes)],
+      [isPt ? 'EPs concluídos' : 'Completed EPs', String(episodes)],
+      [isPt ? 'Caps. concluídos' : 'Completed ch.', String(chapters)],
+      [isPt ? 'Favoritos' : 'Favorites', String(favorites)]
     ];
     statsList.forEach(([label, val], i) => {
       const x = 84 + i * 265;
@@ -318,8 +320,8 @@ export function FounderBadgeCard({
                   ? 'Selo máximo verificado no servidor — acima de todos os ranks de membros.'
                   : 'Server-verified highest seal — sits above all member tiers.'
                 : isPt
-                  ? `Nível ${rankInfo.level} · ${xp} XP acumulado — suba assistindo, lendo e jogando no Arcade.`
-                  : `Level ${rankInfo.level} · ${xp} XP — climb by watching, reading, and playing in Arcade.`}
+                  ? `Nível ${rankInfo.level} · ${xp} XP (${completedAnimes} animes concluídos · ${episodes} EPs — favoritos não entram no cálculo).`
+                  : `Level ${rankInfo.level} · ${xp} XP (${completedAnimes} completed anime · ${episodes} EPs — favorites are excluded).`}
             </p>
           </div>
 

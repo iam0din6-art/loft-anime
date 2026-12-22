@@ -32,6 +32,7 @@ import { useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
 import { StatsExtras } from './stats-extras';
 import { FounderBadgeCard } from './founder-badge-card';
+import { computeCompletedStats } from '@/lib/ranks-and-badges';
 
 interface TransferPayload {
   v: 1;
@@ -160,24 +161,36 @@ export function WatchStatsHub() {
   }, [isPt, isEs]);
 
   const stats = useMemo(() => {
-    const animeEpsFromContinue = Object.values(continueMap).reduce((sum, item) => sum + (Number(item.ep) || 0), 0);
-    const animeEpsFromAniList = Object.values(anilistLists)
-      .flat()
-      .reduce((sum, e) => sum + (Number(e.progress) || 0), 0);
-    const animeEpisodes = Math.max(animeEpsFromContinue, animeEpsFromAniList, activity.filter((a) => a.mediaType === 'anime').length);
+    const completed = computeCompletedStats({
+      anilistCompletedAnime: anilistLists.COMPLETED,
+      localAnimeStatuses: localStatuses,
+      anilistCompletedManga: anilistMangaLists.COMPLETED,
+      localMangaStatuses: localMangaStatuses
+    });
 
-    const mangaChFromAniList = Object.values(anilistMangaLists)
-      .flat()
-      .reduce((sum, e) => sum + (Number(e.progress) || 0), 0);
-    const mangaChapters = Math.max(
-      mangaChFromAniList,
-      mangaProgressCount,
-      activity.filter((a) => a.mediaType === 'manga').length
-    );
-
-    const estimatedHours = Math.round(((animeEpisodes * 24) / 60) * 10) / 10;
     const totalFavorites = favs.length + mangaFavs.length;
     const streakDays = computeStreakDays(activity);
+
+    // Deduplicate media IDs across AniList and local statuses so completed/watching counts are accurate.
+    const animeStatusById = new Map<number, string>();
+    for (const [st, arr] of Object.entries(anilistLists)) {
+      const norm = st === 'REPEATING' ? 'CURRENT' : st;
+      for (const e of arr) animeStatusById.set(e.mediaId, norm);
+    }
+    for (const entry of Object.values(localStatuses)) {
+      const norm = entry.status === 'REPEATING' ? 'CURRENT' : entry.status;
+      animeStatusById.set(entry.mediaId, norm);
+    }
+
+    const mangaStatusById = new Map<number, string>();
+    for (const [st, arr] of Object.entries(anilistMangaLists)) {
+      const norm = st === 'REPEATING' ? 'CURRENT' : st;
+      for (const e of arr) mangaStatusById.set(e.mediaId, norm);
+    }
+    for (const entry of Object.values(localMangaStatuses)) {
+      const norm = entry.status === 'REPEATING' ? 'CURRENT' : entry.status;
+      mangaStatusById.set(entry.mediaId, norm);
+    }
 
     const statusCounts: Record<string, number> = {
       CURRENT: 0,
@@ -186,38 +199,37 @@ export function WatchStatsHub() {
       PAUSED: 0,
       DROPPED: 0
     };
-    for (const entry of Object.values(localStatuses)) {
-      const key = entry.status === 'REPEATING' ? 'CURRENT' : entry.status;
-      statusCounts[key] = (statusCounts[key] || 0) + 1;
-    }
-    for (const entry of Object.values(localMangaStatuses)) {
-      const key = entry.status === 'REPEATING' ? 'CURRENT' : entry.status;
-      statusCounts[key] = (statusCounts[key] || 0) + 1;
-    }
+    animeStatusById.forEach((norm) => {
+      statusCounts[norm] = (statusCounts[norm] || 0) + 1;
+    });
+    mangaStatusById.forEach((norm) => {
+      statusCounts[norm] = (statusCounts[norm] || 0) + 1;
+    });
 
     return {
-      animeEpisodes,
-      mangaChapters,
-      estimatedHours,
+      completedAnimes: completed.completedAnimes,
+      animeEpisodes: completed.completedEpisodes,
+      mangaChapters: completed.completedChapters,
+      estimatedHours: completed.estimatedHours,
       totalFavorites,
       streakDays,
       statusCounts
     };
-  }, [activity, anilistLists, anilistMangaLists, continueMap, favs.length, localMangaStatuses, localStatuses, mangaFavs.length, mangaProgressCount]);
+  }, [activity, anilistLists, anilistMangaLists, favs.length, localMangaStatuses, localStatuses, mangaFavs.length]);
 
   const copy = useMemo(() => {
     if (isPt) {
       return {
-        eyebrow: 'Dados Reais do Seu Dispositivo',
+        eyebrow: 'Animes & Mangás Concluídos (AniList + Site)',
         title: 'Estatísticas & Transferência',
         subtitle:
-          'Acompanhe horas assistidas, capítulos lidos, sequência diária e transfira sua lista entre celular, TV e PC sem precisar criar conta.',
+          'Nível e estatísticas contam apenas obras concluídas no AniList e no site. Favoritos ficam separados e nunca são somados como episódios.',
         shareCard: 'Baixar Card PNG',
         kpis: {
-          eps: 'Episódios assistidos',
-          hours: 'Horas estimadas',
-          chapters: 'Capítulos lidos',
-          favs: 'Favoritos',
+          eps: 'EPs concluídos',
+          hours: 'Horas concluídas',
+          chapters: 'Caps. concluídos',
+          favs: 'Favoritos (separado)',
           streak: 'Sequência (dias)'
         },
         genresTitle: 'Gêneros mais acessados',
@@ -802,6 +814,7 @@ export function WatchStatsHub() {
 
       <FounderBadgeCard
         nickname={nickname}
+        completedAnimes={stats.completedAnimes}
         episodes={stats.animeEpisodes}
         chapters={stats.mangaChapters}
         favorites={stats.totalFavorites}

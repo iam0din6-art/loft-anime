@@ -21,6 +21,7 @@ import { getTopGenresFromHistory, loadActivityLog } from '@/lib/activity-log';
 import { loadPersonalization } from '@/lib/personalization';
 import {
   buildUserSeals,
+  computeCompletedStats,
   computeUserXp,
   getRankForXp,
   getRankLabel,
@@ -212,18 +213,17 @@ export function FriendProfileHub() {
   }, []);
 
   const myStats = useMemo(() => {
-    const animeEpsFromContinue = Object.values(continueMap).reduce((sum, item) => sum + (Number(item.ep) || 0), 0);
-    const animeEpsFromAniList = Object.values(anilistLists)
-      .flat()
-      .reduce((sum, e) => sum + (Number(e.progress) || 0), 0);
-    const episodes = Math.max(animeEpsFromContinue, animeEpsFromAniList);
-    const mangaChFromAniList = Object.values(anilistMangaLists)
-      .flat()
-      .reduce((sum, e) => sum + (Number(e.progress) || 0), 0);
-    const chapters = Math.max(mangaChFromAniList, mangaProgressCount);
-    const hours = Math.round(((episodes * 24) / 60) * 10) / 10;
+    const completed = computeCompletedStats({
+      anilistCompletedAnime: anilistLists.COMPLETED,
+      localAnimeStatuses: localStatuses,
+      anilistCompletedManga: anilistMangaLists.COMPLETED,
+      localMangaStatuses: localMangaStatuses
+    });
+    const episodes = completed.completedEpisodes;
+    const chapters = completed.completedChapters;
+    const hours = completed.estimatedHours;
     const favorites = favs.length + mangaFavs.length;
-    const xp = computeUserXp({ episodes, chapters, favorites, opBest, dailyWins, streak: streakDays });
+    const xp = computeUserXp({ completedAnimes: completed.completedAnimes, episodes });
     const rank = getRankForXp(xp, selfCreatorVerified);
     const seals = buildUserSeals({
       episodes,
@@ -234,8 +234,8 @@ export function FriendProfileHub() {
       streak: streakDays,
       isCreator: selfCreatorVerified
     });
-    return { episodes, chapters, hours, favorites, xp, rank, seals };
-  }, [anilistLists, anilistMangaLists, continueMap, dailyWins, favs.length, mangaFavs.length, mangaProgressCount, opBest, selfCreatorVerified, streakDays]);
+    return { completedAnimes: completed.completedAnimes, episodes, chapters, hours, favorites, xp, rank, seals };
+  }, [anilistLists.COMPLETED, anilistMangaLists.COMPLETED, dailyWins, favs.length, localMangaStatuses, localStatuses, mangaFavs.length, opBest, selfCreatorVerified, streakDays]);
 
   // All safe (non-adult) titles available for per-title visibility control
   const controllableTitles = useMemo(() => {
@@ -286,10 +286,30 @@ export function FriendProfileHub() {
       .map((s) => ({ id: s.mediaId, title: s.title, cover: s.cover, kind: 'anime' as const, ep: s.ep }))
       .slice(0, 12);
 
-    const safeCompleted: SharedMediaItem[] = Object.values(localStatuses)
-      .filter((s) => s.status === 'COMPLETED' && allowItem('anime', s.mediaId))
-      .map((s) => ({ id: s.mediaId, title: s.title, cover: s.cover, kind: 'anime' as const, ep: s.ep }))
-      .slice(0, 12);
+    const completedMap = new Map<number, SharedMediaItem>();
+    for (const e of anilistLists.COMPLETED) {
+      if (!e.isAdult && allowItem('anime', e.mediaId)) {
+        completedMap.set(e.mediaId, {
+          id: e.mediaId,
+          title: e.title,
+          cover: e.cover,
+          kind: 'anime',
+          ep: e.progress || e.episodes || undefined
+        });
+      }
+    }
+    for (const s of Object.values(localStatuses)) {
+      if (s.status === 'COMPLETED' && allowItem('anime', s.mediaId)) {
+        completedMap.set(s.mediaId, {
+          id: s.mediaId,
+          title: s.title,
+          cover: s.cover,
+          kind: 'anime',
+          ep: s.ep || s.totalEpisodes || undefined
+        });
+      }
+    }
+    const safeCompleted: SharedMediaItem[] = Array.from(completedMap.values()).slice(0, 12);
 
     const sectionsHidden: string[] = [];
     if (!privacy.showStats) sectionsHidden.push('stats');
@@ -334,6 +354,7 @@ export function FriendProfileHub() {
     };
   }, [
     adultIdBlocklist,
+    anilistLists.COMPLETED,
     discordUser?.avatar_url,
     favs,
     isPt,

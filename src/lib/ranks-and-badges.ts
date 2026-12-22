@@ -132,23 +132,85 @@ export const RANK_TIERS: RankTier[] = [
 export const MEMBER_RANK_TIERS = RANK_TIERS.filter((t) => t.id !== 'creator');
 export const CREATOR_RANK = RANK_TIERS.find((t) => t.id === 'creator')!;
 
+export interface CompletedStatsEntry {
+  mediaId: number;
+  status: string;
+  progress?: number | null;
+  episodes?: number | null;
+  chapters?: number | null;
+  ep?: number | null;
+  totalEpisodes?: number | null;
+}
+
+export function computeCompletedStats(input: {
+  anilistCompletedAnime?: CompletedStatsEntry[];
+  localAnimeStatuses?: Record<string, CompletedStatsEntry>;
+  anilistCompletedManga?: CompletedStatsEntry[];
+  localMangaStatuses?: Record<string, CompletedStatsEntry>;
+}): {
+  completedAnimes: number;
+  completedEpisodes: number;
+  estimatedHours: number;
+  completedMangas: number;
+  completedChapters: number;
+} {
+  const animeById = new Map<number, number>();
+  for (const e of input.anilistCompletedAnime || []) {
+    if (!e || e.status !== 'COMPLETED' || !Number.isInteger(e.mediaId) || e.mediaId <= 0) continue;
+    const eps = Math.max(0, Number(e.progress) || 0, Number(e.episodes) || 0);
+    animeById.set(e.mediaId, Math.max(animeById.get(e.mediaId) || 0, eps));
+  }
+  for (const e of Object.values(input.localAnimeStatuses || {})) {
+    if (!e || e.status !== 'COMPLETED' || !Number.isInteger(e.mediaId) || e.mediaId <= 0) continue;
+    const eps = Math.max(0, Number(e.ep) || 0, Number(e.totalEpisodes) || 0);
+    animeById.set(e.mediaId, Math.max(animeById.get(e.mediaId) || 0, eps));
+  }
+
+  let completedEpisodes = 0;
+  animeById.forEach((eps) => {
+    completedEpisodes += Math.floor(eps);
+  });
+
+  const mangaById = new Map<number, number>();
+  for (const e of input.anilistCompletedManga || []) {
+    if (!e || e.status !== 'COMPLETED' || !Number.isInteger(e.mediaId) || e.mediaId <= 0) continue;
+    const chs = Math.max(0, Number(e.progress) || 0, Number(e.chapters) || 0);
+    mangaById.set(e.mediaId, Math.max(mangaById.get(e.mediaId) || 0, chs));
+  }
+  for (const e of Object.values(input.localMangaStatuses || {})) {
+    if (!e || e.status !== 'COMPLETED' || !Number.isInteger(e.mediaId) || e.mediaId <= 0) continue;
+    const chs = Math.max(0, Number(e.ep) || 0, Number(e.totalEpisodes) || 0);
+    mangaById.set(e.mediaId, Math.max(mangaById.get(e.mediaId) || 0, chs));
+  }
+
+  let completedChapters = 0;
+  mangaById.forEach((chs) => {
+    completedChapters += Math.floor(chs);
+  });
+
+  return {
+    completedAnimes: animeById.size,
+    completedEpisodes,
+    estimatedHours: Math.round(((completedEpisodes * 24) / 60) * 10) / 10,
+    completedMangas: mangaById.size,
+    completedChapters
+  };
+}
+
+// XP & Level strictly reflect COMPLETED animes and their episodes.
+// Favorites are intentionally excluded so favoriting never inflates episodes, level, or rank.
 export function computeUserXp(input: {
+  completedAnimes?: number;
   episodes: number;
-  chapters: number;
-  favorites: number;
-  opBest: number;
-  dailyWins: number;
-  streak: number;
+  chapters?: number;
+  favorites?: number;
+  opBest?: number;
+  dailyWins?: number;
+  streak?: number;
 }): number {
-  return (
-    Math.max(0, input.episodes) * 15 +
-    Math.max(0, input.chapters) * 10 +
-    Math.max(0, input.favorites) * 25 +
-    Math.max(0, input.opBest) * 40 +
-    Math.max(0, input.dailyWins) * 50 +
-    Math.max(0, input.streak) * 30 +
-    100
-  );
+  const safeCompletedAnimes = Math.max(0, Math.floor(input.completedAnimes || 0));
+  const safeEpisodes = Math.max(0, Math.floor(input.episodes || 0));
+  return safeEpisodes * 15 + safeCompletedAnimes * 50;
 }
 
 export function getRankForXp(xp: number, isCreator = false): {
@@ -254,8 +316,8 @@ export function buildUserSeals(input: {
       labelEn: 'Binger',
       color: '#34d399',
       unlocked: input.episodes >= 10,
-      requirementPt: '10+ episódios',
-      requirementEn: '10+ episodes'
+      requirementPt: '10+ EPs concluídos',
+      requirementEn: '10+ completed EPs'
     },
     {
       id: 'marathon',
@@ -263,8 +325,8 @@ export function buildUserSeals(input: {
       labelEn: 'No Sleep',
       color: '#10b981',
       unlocked: input.episodes >= 100,
-      requirementPt: '100+ episódios',
-      requirementEn: '100+ episodes'
+      requirementPt: '100+ EPs concluídos',
+      requirementEn: '100+ completed EPs'
     },
     {
       id: 'reader',
@@ -272,8 +334,8 @@ export function buildUserSeals(input: {
       labelEn: 'Avid Reader',
       color: '#f472b6',
       unlocked: input.chapters >= 20,
-      requirementPt: '20+ capítulos',
-      requirementEn: '20+ chapters'
+      requirementPt: '20+ caps. concluídos',
+      requirementEn: '20+ completed ch.'
     },
     {
       id: 'op3',
