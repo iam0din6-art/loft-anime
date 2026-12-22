@@ -646,7 +646,20 @@
     "tv": "Smart TV / Consola",
     "tvSub": "Pantalla grande, mando",
     "mobile": "Móvil / Tablet",
-    "mobileSub": "En la mano, donde sea"
+    "mobileSub": "En la mano, donde sea",
+    "launchKicker": "Anime Loft · Recién lanzado",
+    "welcomeTitle": "¡Bienvenido a Anime Loft!",
+    "welcomeSubtitle": "El sitio acaba de lanzarse — hecho con cariño para disfrutar anime y manga a tu manera.",
+    "launchDownloadsTitle": "Pronto para descargar en cualquier pantalla",
+    "launchDownloadsDesc": "Muy pronto llegarán las versiones descargables para celular, computadora y TV.",
+    "launchFreeTitle": "Sin costo alguno, para todos",
+    "launchFreeDesc": "Un proyecto totalmente gratuito — tanto para el creador y las IA como para quien ve o lee.",
+    "launchDiscordTitle": "Lo más importante es fortalecer amistades",
+    "launchDiscordDesc": "Únete a nuestro Discord para charlar con más personas sobre tus animes o tu día a día.",
+    "joinDiscord": "Entrar al Discord",
+    "continueBtn": "Elegir dispositivo",
+    "backBtn": "Volver",
+    "skipBtn": "Ir directo al sitio"
   },
   "detail": {
     "episodesLimit": "Mostrando los primeros 200 episodios.",

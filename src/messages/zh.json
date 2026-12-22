@@ -646,7 +646,20 @@
     "tv": "智能电视 / 主机",
     "tvSub": "大屏，手柄",
     "mobile": "手机 / 平板",
-    "mobileSub": "随身，随时随地"
+    "mobileSub": "随身，随时随地",
+    "launchKicker": "Anime Loft · 刚刚上线",
+    "welcomeTitle": "欢迎来到 Anime Loft！",
+    "welcomeSubtitle": "网站刚刚上线，用心打造，让你自在看番与追漫。",
+    "launchDownloadsTitle": "手机、电脑、电视版即将上线",
+    "launchDownloadsDesc": "各平台下载版本正在筹备中，敬请期待。",
+    "launchFreeTitle": "完全免费，零成本",
+    "launchFreeDesc": "无论是创作者、AI 还是观看与阅读的你，都无需任何费用。",
+    "launchDiscordTitle": "最重要的是结交朋友",
+    "launchDiscordDesc": "加入我们的 Discord，一起聊聊动漫或日常生活。",
+    "joinDiscord": "加入 Discord",
+    "continueBtn": "选择设备",
+    "backBtn": "返回",
+    "skipBtn": "直接进入网站"
   },
   "detail": {
     "episodesLimit": "显示前 200 集。",

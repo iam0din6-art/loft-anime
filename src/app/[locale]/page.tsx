@@ -12,6 +12,7 @@ import { HomeSpotlightStrip } from '@/components/home-spotlight-strip';
 import { HomeClientFallback } from '@/components/home-client-fallback';
 import { MoodDiscoveryStrip } from '@/components/mood-discovery-strip';
 import { ContinueReadingManga } from '@/components/continue-reading-manga';
+import { LaunchStrip } from '@/components/launch-strip';
 import { getDailySpotlight, getHomeData, getMangaBrowse, HomeData, MangaMedia, Media } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
@@ -58,6 +59,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         {data ? (
           <>
             <Hero items={heroItems} locale={locale} />
+            <LaunchStrip />
             <HomeTabs
               labels={{
                 all: tTabs('all'),

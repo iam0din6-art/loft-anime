@@ -30,6 +30,7 @@ import {
 import { useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
 import { StatsExtras } from './stats-extras';
+import { FounderBadgeCard } from './founder-badge-card';
 
 interface TransferPayload {
   v: 1;
@@ -535,7 +536,7 @@ export function WatchStatsHub() {
   const weeklyTitle = isPt ? 'Atividade nos últimos 7 dias' : isEs ? 'Actividad últimos 7 días' : 'Last 7 days activity';
 
   return (
-    <div className="wrap py-8 md:py-12">
+    <div className="wrap space-y-8 py-8 md:py-12">
       <div className="flex flex-col gap-5 border-b border-line/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="text-xs font-semibold tracking-wide text-accent-hi">{copy.eyebrow}</p>
@@ -803,6 +804,14 @@ export function WatchStatsHub() {
           )}
         </div>
       </section>
+
+      <FounderBadgeCard
+        nickname={nickname}
+        episodes={stats.animeEpisodes}
+        chapters={stats.mangaChapters}
+        favorites={stats.totalFavorites}
+        streak={stats.streakDays}
+      />
 
       <StatsExtras activity={activity} stats={stats} />
     </div>

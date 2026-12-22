@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Cake,
+  CalendarDays,
   Check,
   ChevronRight,
   Crown,
   Dices,
   Download,
   Gamepad2,
+  Headphones,
   HelpCircle,
   Loader2,
   Play,
@@ -24,8 +26,11 @@ import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
+import { OpQuizGame } from './op-quiz-game';
+import { DailyAnimeGame } from './daily-anime-game';
+import { MoodPicker } from './mood-picker';
 
-type HubTab = 'roulette' | 'tier' | 'tournament' | 'quiz' | 'bingo' | 'birthdays';
+type HubTab = 'opquiz' | 'daily' | 'mood' | 'roulette' | 'tier' | 'tournament' | 'quiz' | 'bingo' | 'birthdays';
 
 interface SimpleItem {
   id: number;
@@ -127,7 +132,19 @@ export function FunHub() {
   const isEs = locale.startsWith('es');
   const { favs, continueMap } = useAuth();
 
-  const [tab, setTab] = useState<HubTab>('roulette');
+  const [tab, setTab] = useState<HubTab>('opquiz');
+
+  useEffect(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get('tab');
+      const allowed: HubTab[] = ['opquiz', 'daily', 'mood', 'roulette', 'tier', 'tournament', 'quiz', 'bingo', 'birthdays'];
+      if (param && (allowed as string[]).includes(param)) {
+        setTab(param as HubTab);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   // --- Shared seed pool from user library ---
   const userPool = useMemo<SimpleItem[]>(() => {
@@ -660,11 +677,14 @@ export function FunHub() {
   }, [tab, birthdays.length, bLoading, loadBirthdays, qTarget, qLoading, loadQuizQuestion, rPicks.length, rLoading, spinRoulette]);
 
   const tabs: { id: HubTab; label: string; Icon: typeof Dices }[] = [
+    { id: 'opquiz', label: isPt ? 'Adivinhe a OP' : isEs ? 'Adivina la OP' : 'OP Quiz', Icon: Headphones },
+    { id: 'daily', label: isPt ? 'Desafio Diário' : isEs ? 'Reto Diario' : 'Daily Anime', Icon: CalendarDays },
+    { id: 'mood', label: isPt ? 'Humor do Dia' : isEs ? 'Ánimo de hoy' : 'Moods', Icon: Sparkles },
     { id: 'roulette', label: isPt ? 'Roleta' : isEs ? 'Ruleta' : 'Roulette', Icon: Dices },
     { id: 'tier', label: 'Tier List', Icon: Trophy },
     { id: 'tournament', label: isPt ? 'Torneio' : isEs ? 'Torneo' : 'Tournament', Icon: Crown },
     { id: 'quiz', label: 'Quiz', Icon: HelpCircle },
-    { id: 'bingo', label: isPt ? 'Desafio' : isEs ? 'Desafío' : 'Bingo', Icon: Sparkles },
+    { id: 'bingo', label: isPt ? 'Bingo' : isEs ? 'Bingo' : 'Bingo', Icon: Sparkles },
     { id: 'birthdays', label: isPt ? 'Aniversários' : isEs ? 'Cumpleaños' : 'Birthdays', Icon: Cake }
   ];
 
@@ -718,6 +738,15 @@ export function FunHub() {
           );
         })}
       </div>
+
+      {/* OP / ED AUDIO QUIZ */}
+      {tab === 'opquiz' && <OpQuizGame />}
+
+      {/* DAILY ANIME CHALLENGE */}
+      {tab === 'daily' && <DailyAnimeGame />}
+
+      {/* MOOD PICKER */}
+      {tab === 'mood' && <MoodPicker />}
 
       {/* ROULETTE */}
       {tab === 'roulette' && (

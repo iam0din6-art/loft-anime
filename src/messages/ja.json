@@ -646,7 +646,20 @@
     "tv": "スマートTV / ゲーム機",
     "tvSub": "大画面・リモコン操作",
     "mobile": "スマホ / タブレット",
-    "mobileSub": "いつでもどこでも"
+    "mobileSub": "いつでもどこでも",
+    "launchKicker": "Anime Loft · 公開スタート",
+    "welcomeTitle": "Anime Loft へようこそ！",
+    "welcomeSubtitle": "サイトは公開したばかり。アニメもマンガも快適に楽しめます。",
+    "launchDownloadsTitle": "スマホ・PC・TV版もまもなく登場",
+    "launchDownloadsDesc": "各デバイス向けのダウンロード版を現在準備中です。",
+    "launchFreeTitle": "完全無料プロジェクト",
+    "launchFreeDesc": "制作側・AIから視聴・読書される皆さんまで、費用は一切かかりません。",
+    "launchDiscordTitle": "いちばん大切なのは仲間とのつながり",
+    "launchDiscordDesc": "Discordでアニメの話や日々のことを気軽に話しましょう。",
+    "joinDiscord": "Discordに参加",
+    "continueBtn": "デバイスを選ぶ",
+    "backBtn": "戻る",
+    "skipBtn": "そのままサイトへ"
   },
   "detail": {
     "episodesLimit": "最初の200話を表示しています。",
