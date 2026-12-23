@@ -1108,13 +1108,13 @@ export function HlsVideoPlayer({
         abrEwmaDefaultEstimate: 4_500_000,
         abrBandWidthFactor: 0.85,
         abrBandWidthUpFactor: 0.7,
-        manifestLoadingTimeOut: 12000,
-        manifestLoadingMaxRetry: 4,
-        levelLoadingTimeOut: 12000,
-        levelLoadingMaxRetry: 4,
-        fragLoadingTimeOut: 15000,
-        fragLoadingMaxRetry: 5,
-        fragLoadingRetryDelay: 400
+        manifestLoadingTimeOut: 6500,
+        manifestLoadingMaxRetry: 1,
+        levelLoadingTimeOut: 9000,
+        levelLoadingMaxRetry: 2,
+        fragLoadingTimeOut: 12000,
+        fragLoadingMaxRetry: 3,
+        fragLoadingRetryDelay: 350
       });
       hlsRef.current = hls;
       hls.subtitleDisplay = false;
@@ -1269,9 +1269,49 @@ export function HlsVideoPlayer({
         video.play().catch(() => {});
       });
 
+      let firstFrameTimer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+        if (hlsRef.current !== hls) return;
+        if (video.readyState < 2 && video.currentTime < 0.5) {
+          hls.destroy();
+          hlsRef.current = null;
+          if (onStreamErrorRef.current) {
+            onStreamErrorRef.current();
+          } else {
+            setErrorText(streamErrorLabelRef.current);
+          }
+        }
+      }, 8500);
+      const clearFirstFrameTimer = () => {
+        if (firstFrameTimer) {
+          clearTimeout(firstFrameTimer);
+          firstFrameTimer = null;
+        }
+      };
+      video.addEventListener('canplay', clearFirstFrameTimer, { once: true });
+      video.addEventListener('playing', clearFirstFrameTimer, { once: true });
+
       hls.on(Hls.Events.ERROR, (_evt, data) => {
         if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetryCountRef.current < 5) {
+        const httpCode = Number(data.response?.code || 0);
+        const isPermanentHttp = httpCode === 403 || httpCode === 404 || httpCode === 410 || httpCode === 415;
+        const isDeadManifest =
+          (data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR ||
+            data.details === Hls.ErrorDetails.MANIFEST_LOAD_TIMEOUT ||
+            data.details === Hls.ErrorDetails.MANIFEST_PARSING_ERROR) &&
+          (httpCode === 502 || httpCode === 503 || httpCode === 504 || isPermanentHttp || networkRetryCountRef.current >= 1);
+
+        if (isPermanentHttp || isDeadManifest) {
+          clearFirstFrameTimer();
+          hls.destroy();
+          hlsRef.current = null;
+          if (onStreamErrorRef.current) {
+            onStreamErrorRef.current();
+          } else {
+            setErrorText(streamErrorLabelRef.current);
+          }
+          return;
+        }
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetryCountRef.current < 3) {
           networkRetryCountRef.current += 1;
           const resumePos = video.currentTime;
           setTimeout(() => {
@@ -1290,6 +1330,7 @@ export function HlsVideoPlayer({
           }
           hls.recoverMediaError();
         } else {
+          clearFirstFrameTimer();
           hls.destroy();
           hlsRef.current = null;
           if (onStreamErrorRef.current) {
@@ -1301,6 +1342,9 @@ export function HlsVideoPlayer({
       });
 
       return () => {
+        clearFirstFrameTimer();
+        video.removeEventListener('canplay', clearFirstFrameTimer);
+        video.removeEventListener('playing', clearFirstFrameTimer);
         hls.destroy();
         hlsRef.current = null;
       };
@@ -1351,11 +1395,32 @@ export function HlsVideoPlayer({
         setErrorText(streamErrorLabelRef.current);
       }
     };
+    let nativeWatchdog: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+      if (!activeNative) return;
+      if (video.readyState < 2 && video.currentTime < 0.5) {
+        if (onStreamErrorRef.current) {
+          onStreamErrorRef.current();
+        } else {
+          setErrorText(streamErrorLabelRef.current);
+        }
+      }
+    }, 8500);
+    const clearNativeWatchdog = () => {
+      if (nativeWatchdog) {
+        clearTimeout(nativeWatchdog);
+        nativeWatchdog = null;
+      }
+    };
+    video.addEventListener('canplay', clearNativeWatchdog, { once: true });
+    video.addEventListener('playing', clearNativeWatchdog, { once: true });
     video.addEventListener('loadedmetadata', onNativeMeta);
     video.addEventListener('error', onNativeErr);
     return () => {
       activeNative = false;
+      clearNativeWatchdog();
       if (retryTimer) clearTimeout(retryTimer);
+      video.removeEventListener('canplay', clearNativeWatchdog);
+      video.removeEventListener('playing', clearNativeWatchdog);
       video.removeEventListener('loadedmetadata', onNativeMeta);
       video.removeEventListener('error', onNativeErr);
       video.removeAttribute('src');

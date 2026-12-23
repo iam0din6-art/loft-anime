@@ -797,10 +797,10 @@ export function Player({
     }
     if (hlsSourceIdx + 1 < activePresetPool.length) {
       setHlsSourceIdx((idx) => idx + 1);
-    } else if (auto) {
+    } else {
       setEngine('embed');
     }
-  }, [customStreamUrl, ep, hlsSourceIdx, activePresetPool.length, auto]);
+  }, [customStreamUrl, ep, hlsSourceIdx, activePresetPool.length]);
 
   useEffect(() => {
     let active = true;

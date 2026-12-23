@@ -61,6 +61,8 @@ export function AnimeThemes({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [loadingMap, setLoadingMap] = useState(false);
   const [loadedOnce, setLoadedOnce] = useState(false);
+  const [autoOpenings, setAutoOpenings] = useState<string[]>([]);
+  const [autoEndings, setAutoEndings] = useState<string[]>([]);
   const [availableLabels, setAvailableLabels] = useState<Set<string>>(new Set());
   const [activeTrack, setActiveTrack] = useState<ThemePreviewTrack | null>(null);
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -73,6 +75,8 @@ export function AnimeThemes({
   const [volume, setVolume] = useState(0.65);
 
   const canResolve = Boolean(idMal && idMal > 0);
+  const effectiveOpenings = openings.length > 0 ? openings : autoOpenings;
+  const effectiveEndings = endings.length > 0 ? endings : autoEndings;
 
   const ensurePreviews = useCallback(async (): Promise<Map<string, ThemePreviewTrack>> => {
     if (fetchedRef.current) return tracksMapRef.current;
@@ -90,13 +94,20 @@ export function AnimeThemes({
       const res = await fetch(`/api/v1/jukebox?${qs.toString()}`);
       const data = (await res.json()) as { tracks?: ThemePreviewTrack[] };
       const map = new Map<string, ThemePreviewTrack>();
+      const ops: string[] = [];
+      const eds: string[] = [];
       for (const tr of data.tracks || []) {
         if ((tr.kind === 'OP' || tr.kind === 'ED') && tr.url && tr.label) {
           map.set(tr.label, tr);
+          const line = tr.artist ? `"${tr.title}" by ${tr.artist}` : tr.title;
+          if (tr.kind === 'OP') ops.push(line);
+          else eds.push(line);
         }
       }
       tracksMapRef.current = map;
       setAvailableLabels(new Set(map.keys()));
+      if (ops.length > 0) setAutoOpenings(ops);
+      if (eds.length > 0) setAutoEndings(eds);
       fetchedRef.current = true;
       setLoadedOnce(true);
       return map;
@@ -114,6 +125,8 @@ export function AnimeThemes({
     fetchedRef.current = false;
     tracksMapRef.current = new Map();
     setAvailableLabels(new Set());
+    setAutoOpenings([]);
+    setAutoEndings([]);
     setLoadedOnce(false);
     setActiveTrack(null);
     setActiveKey(null);
@@ -129,13 +142,18 @@ export function AnimeThemes({
     }
   }, [idMal, animeId]);
 
+  // Auto-resolve OP/ED tracks on the client if SSR timed out or had no entries
+  useEffect(() => {
+    if (openings.length > 0 || endings.length > 0) return;
+    if (!canResolve || fetchedRef.current) return;
+    void ensurePreviews();
+  }, [openings.length, endings.length, canResolve, ensurePreviews]);
+
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
     el.volume = muted ? 0 : volume;
   }, [muted, volume]);
-
-  if (!openings.length && !endings.length) return null;
 
   function copyTrack(key: string, text: string) {
     const clean = cleanTrack(text);
@@ -165,7 +183,6 @@ export function AnimeThemes({
     const label = `${kind} ${idx + 1}`;
     const el = audioRef.current;
 
-    // Toggle play/pause if clicking the active track
     if (activeKey === key && activeTrack && el) {
       if (playing) {
         el.pause();
@@ -236,6 +253,18 @@ export function AnimeThemes({
       ? 'Vista previa no disponible'
       : 'Preview unavailable';
 
+  const emptyLabel = isPt
+    ? 'Nenhuma abertura ou encerramento cadastrado para este anime ainda.'
+    : isEs
+      ? 'Aún no hay aberturas ni cierres registrados para este anime.'
+      : 'No openings or endings registered for this anime yet.';
+
+  const loadingLabel = isPt
+    ? 'Carregando aberturas e encerramentos…'
+    : isEs
+      ? 'Cargando openings y endings…'
+      : 'Loading openings and endings…';
+
   const playHint = isPt ? 'Ouvir prévia' : isEs ? 'Escuchar vista previa' : 'Play preview';
   const pauseHint = isPt ? 'Pausar prévia' : isEs ? 'Pausar vista previa' : 'Pause preview';
   const subtitleNote = isPt
@@ -243,6 +272,9 @@ export function AnimeThemes({
     : isEs
       ? 'Vistas previas oficiales solo de los OPs y EDs de este anime'
       : 'Official previews strictly for this anime’s OPs & EDs';
+
+  const hasAnyTrack = effectiveOpenings.length > 0 || effectiveEndings.length > 0;
+  if (!hasAnyTrack && !embedded && !loadingMap) return null;
 
   function renderList(label: string, items: string[], kind: 'OP' | 'ED') {
     const prefix = kind === 'OP' ? 'op' : 'ed';
@@ -254,32 +286,26 @@ export function AnimeThemes({
         <ul className="divide-y divide-line/10">
           {items.map((track, idx) => {
             const key = `${prefix}-${idx}`;
-            const themeLabel = `${kind} ${idx + 1}`;
+            const trackLabel = `${kind} ${idx + 1}`;
             const copied = copiedKey === key;
             const isCurrent = activeKey === key;
-            const isRowUnavailable = missingKey === key || (loadedOnce && !availableLabels.has(themeLabel));
+            const isMissing = missingKey === key || (loadedOnce && canResolve && !availableLabels.has(trackLabel));
             const isRowLoading = (loadingMap && !loadedOnce && isCurrent) || (buffering && isCurrent);
             return (
               <li
                 key={key}
-                className={`flex items-center justify-between gap-2 rounded-xl px-2 py-2 transition-colors ${
-                  isCurrent ? 'bg-accent/12' : ''
+                className={`flex items-center justify-between gap-2.5 rounded-xl px-2 py-2.5 transition-colors ${
+                  isCurrent ? 'bg-accent/12' : 'hover:bg-raised/45'
                 }`}
               >
-                <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
-                  <span
-                    className={`w-6 shrink-0 font-mono text-xs font-bold tabular-nums ${
-                      isCurrent ? 'text-accent-hi' : 'text-muted'
-                    }`}
-                  >
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  <span className="mt-0.5 shrink-0 font-mono text-[11px] font-bold tabular-nums text-muted">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-medium text-text/90 sm:text-sm" title={track}>
-                      {track}
-                    </span>
-                    {isRowUnavailable && (
-                      <span className="block text-[11px] text-muted">{unavailableLabel}</span>
+                    <span className="line-clamp-1 text-xs font-medium text-text/95">{track}</span>
+                    {isMissing && (
+                      <span className="mt-0.5 block text-[11px] text-muted">{unavailableLabel}</span>
                     )}
                   </div>
                 </div>
@@ -287,11 +313,11 @@ export function AnimeThemes({
                   {canResolve && (
                     <button
                       type="button"
+                      disabled={isMissing}
                       onClick={() => void handlePlayRow(key, kind, idx)}
-                      disabled={isRowUnavailable && loadedOnce}
                       aria-label={isCurrent && playing ? pauseHint : playHint}
-                      title={isRowUnavailable && loadedOnce ? unavailableLabel : isCurrent && playing ? pauseHint : playHint}
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi disabled:cursor-not-allowed disabled:opacity-30 ${
+                      title={isMissing ? unavailableLabel : isCurrent && playing ? pauseHint : playHint}
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi disabled:cursor-not-allowed disabled:opacity-35 ${
                         isCurrent
                           ? 'bg-accent text-white shadow-sm'
                           : 'text-accent-hi hover:bg-accent hover:text-white'
@@ -362,7 +388,7 @@ export function AnimeThemes({
             {t('themesTitle')}
           </h2>
         </div>
-        {canResolve && (
+        {canResolve && hasAnyTrack && (
           <p className="text-xs text-muted">{subtitleNote}</p>
         )}
       </div>
@@ -456,10 +482,29 @@ export function AnimeThemes({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {openings.length > 0 && renderList(t('openingsLabel'), openings, 'OP')}
-        {endings.length > 0 && renderList(t('endingsLabel'), endings, 'ED')}
-      </div>
+      {!hasAnyTrack ? (
+        loadingMap || (canResolve && !loadedOnce) ? (
+          <div className="rounded-2xl border border-line/15 bg-surface/65 p-5">
+            <div className="mb-3 flex items-center gap-2 text-xs text-muted">
+              <Loader2 className="h-4 w-4 animate-spin text-accent-hi" aria-hidden="true" />
+              <span>{loadingLabel}</span>
+            </div>
+            <div className="space-y-2.5">
+              <div className="h-10 rounded-xl skeleton" />
+              <div className="h-10 rounded-xl skeleton" />
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-line/15 bg-surface/60 px-5 py-10 text-center text-sm text-muted">
+            {emptyLabel}
+          </div>
+        )
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {effectiveOpenings.length > 0 && renderList(t('openingsLabel'), effectiveOpenings, 'OP')}
+          {effectiveEndings.length > 0 && renderList(t('endingsLabel'), effectiveEndings, 'ED')}
+        </div>
+      )}
     </section>
   );
 }

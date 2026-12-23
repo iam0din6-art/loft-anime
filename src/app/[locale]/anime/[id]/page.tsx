@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
-import { getMedia, getMediaStatus, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
+import { getBrowse, getMedia, getMediaStatus, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
 import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { getAnimeThemes } from '@/lib/themes';
@@ -173,7 +173,7 @@ export default async function AnimePage({
       ? Promise.race([
           getAnimeThemes(m.idMal).catch(() => ({ openings: [], endings: [] })),
           new Promise<{ openings: string[]; endings: string[] }>((resolve) =>
-            setTimeout(() => resolve({ openings: [], endings: [] }), 450)
+            setTimeout(() => resolve({ openings: [], endings: [] }), 850)
           )
         ])
       : Promise.resolve({ openings: [], endings: [] })
@@ -189,9 +189,32 @@ export default async function AnimePage({
         : 'text-2xl leading-tight md:text-4xl';
 
   const canShowAdultRelated = allowAdult && m.isAdult;
-  const recommendations = (m.recommendations?.nodes ?? [])
+  const directRecs = (m.recommendations?.nodes ?? [])
     .map((n) => n.mediaRecommendation)
-    .filter((item): item is Media => Boolean(item && (canShowAdultRelated || !item.isAdult)));
+    .filter((item): item is Media => Boolean(item && item.id !== m.id && (canShowAdultRelated || !item.isAdult)));
+  const recSeen = new Set<number>([m.id, ...directRecs.map((r) => r.id)]);
+  const recommendations: Media[] = [...directRecs];
+  if (recommendations.length < 6 && m.genres?.length) {
+    const similarRes = await Promise.race([
+      getBrowse(
+        {
+          page: 1,
+          genre: m.genres[0],
+          sort: 'POPULARITY_DESC',
+          adultOnly: canShowAdultRelated
+        },
+        locale
+      ).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 750))
+    ]);
+    for (const item of similarRes?.media ?? []) {
+      if (recommendations.length >= 12) break;
+      if (!recSeen.has(item.id) && (canShowAdultRelated || !item.isAdult)) {
+        recSeen.add(item.id);
+        recommendations.push(item);
+      }
+    }
+  }
 
   const franchiseRelations: FranchiseEdge[] = (m.relations?.edges ?? [])
     .filter((edge): edge is FranchiseEdge => {
