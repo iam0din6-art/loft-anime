@@ -102,11 +102,13 @@ export function FunHub() {
   const [rPicks, setRPicks] = useState<SimpleItem[]>([]);
   const [rError, setRError] = useState('');
 
+  const [rSeenIds, setRSeenIds] = useState<number[]>([]);
+
   const spinRoulette = useCallback(async () => {
     setRLoading(true);
     setRError('');
     try {
-      const page = Math.floor(Math.random() * 5) + 1;
+      const page = Math.floor(Math.random() * 12) + 1;
       const vars: Record<string, unknown> = { page };
       const filters: string[] = [
         'type: ANIME',
@@ -159,7 +161,10 @@ export function FunHub() {
         setRError(isPt ? 'Nenhum anime encontrado com esses filtros.' : 'No anime matched these filters.');
         return;
       }
-      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+      const unseen = pool.filter((m) => !rSeenIds.includes(m.id));
+      const drawPool = unseen.length >= 3 ? unseen : pool;
+      const shuffled = [...drawPool].sort(() => Math.random() - 0.5).slice(0, 3);
+      setRSeenIds((prev) => [...prev, ...shuffled.map((m) => m.id)].slice(-36));
       setRPicks(
         shuffled.map((m) => ({
           id: m.id,
@@ -176,7 +181,7 @@ export function FunHub() {
     } finally {
       setRLoading(false);
     }
-  }, [rGenre, rFormat, rLength, isPt]);
+  }, [rGenre, rFormat, rLength, rSeenIds, isPt]);
 
   const tabs: { id: HubTab; label: string; Icon: typeof Dices }[] = [
     { id: 'opquiz', label: isPt ? 'Adivinhe a OP' : isEs ? 'Adivina el OP' : 'Guess the OP', Icon: Headphones },

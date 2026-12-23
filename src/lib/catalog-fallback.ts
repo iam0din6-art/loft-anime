@@ -804,12 +804,30 @@ export async function fallbackBrowseAnimeClient(
   }
 
   const isPtDub = vars.audio === 'pt-dub' || vars.dubLang === 'pt';
-  if (isPtDub && page === 1 && !vars.adultOnly) {
-    // Hydrate top PT-BR dubbed IDs cleanly via Kitsu batch lookup or AniZip
-    const batch = PT_BR_DUB_IDS.slice(0, 12);
-    const items = await Promise.all(batch.map((id) => fallbackAnimeDetail(id, false).catch(() => null)));
-    const media = items.filter((m): m is MediaDetail => Boolean(m));
-    if (media.length > 0) return { media, hasNext: false, total: media.length };
+  if (isPtDub && !vars.adultOnly) {
+    if (page > 1) return { media: [], hasNext: false, total: 0 };
+    const q = (vars.search || '').trim().toLowerCase();
+    const targetIds = vars.year || vars.season || vars.format || vars.genre || q
+      ? PT_BR_DUB_IDS
+      : PT_BR_DUB_IDS.slice(0, 18);
+    const items = await Promise.all(
+      targetIds.map((id) => fallbackAnimeDetail(id, false).catch(() => null))
+    );
+    const media = items.filter((m): m is MediaDetail => {
+      if (!m) return false;
+      if (vars.year && m.seasonYear !== vars.year) return false;
+      if (vars.season && (m.season || '').toUpperCase() !== vars.season.toUpperCase()) return false;
+      if (vars.format && m.format !== vars.format) return false;
+      if (vars.status && m.status !== vars.status) return false;
+      if (vars.minScore && (m.averageScore ?? 0) < vars.minScore) return false;
+      if (vars.genre && !(m.genres || []).some((g) => g.toLowerCase() === vars.genre!.toLowerCase())) return false;
+      if (q) {
+        const hay = `${m.title.english || ''} ${m.title.romaji || ''} ${m.title.native || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    return { media, hasNext: false, total: media.length };
   }
 
   const p = new URLSearchParams({

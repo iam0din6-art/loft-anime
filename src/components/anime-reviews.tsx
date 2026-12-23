@@ -13,7 +13,7 @@ interface ReviewItem {
   createdAt: number;
 }
 
-export function AnimeReviews({ animeId }: { animeId: number }) {
+export function AnimeReviews({ animeId, embedded = false }: { animeId: number; embedded?: boolean }) {
   const t = useTranslations('detail');
   const { viewer, discordUser } = useAuth();
 
@@ -77,7 +77,7 @@ export function AnimeReviews({ animeId }: { animeId: number }) {
     : null;
 
   return (
-    <section className="mt-10 space-y-4">
+    <section className={`${embedded ? 'mt-0' : 'mt-10'} space-y-4`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-text">{t('reviewsTitle')}</h2>
         {avg && (

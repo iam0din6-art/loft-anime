@@ -97,14 +97,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const cached = routeCache.get(cacheKey);
     if (cached && Date.now() < cached.expiresAt) {
       return NextResponse.json(cached.data, {
-        headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' }
+        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
       });
     }
     const edgeHit = await edgeCacheGet<StreamResponsePayload>(`stream-v3:${cacheKey}`);
     if (edgeHit && (edgeHit.hls.rawSources.length > 0 || edgeHit.hls.dubSources.length > 0)) {
-      routeCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 90 * 1000 });
+      routeCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 300 * 1000 });
       return NextResponse.json(edgeHit, {
-        headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' }
+        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
       });
     }
   }
@@ -152,17 +152,26 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         skipProbes
           ? Promise.resolve([])
           : resolveEmbedServers({ anilistId, malId, ep, audio }),
-        resolveHlsFromEndpoints({
-          anilistId,
-          title: resolvedTitle,
-          altTitles,
-          ep,
-          audio: 'sub',
-          customEndpoint,
-          customHentaiEndpoint: allowAdult && isAdult ? customHentaiEndpoint : undefined,
-          isAdult,
-          allowAdult
-        }),
+        skipProbes && audio === 'dub'
+          ? Promise.resolve({
+              configured: true,
+              sources: [],
+              tracks: [],
+              vidnestEmpty: false,
+              intro: null,
+              outro: null
+            } as Awaited<ReturnType<typeof resolveHlsFromEndpoints>>)
+          : resolveHlsFromEndpoints({
+              anilistId,
+              title: resolvedTitle,
+              altTitles,
+              ep,
+              audio: 'sub',
+              customEndpoint,
+              customHentaiEndpoint: allowAdult && isAdult ? customHentaiEndpoint : undefined,
+              isAdult,
+              allowAdult
+            }),
         resolveHlsFromEndpoints({
           anilistId,
           title: resolvedTitle,
@@ -266,8 +275,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         if (first) routeCache.delete(first);
       }
       if (payload.hls.rawSources.length > 0 || payload.hls.dubSources.length > 0) {
-        routeCache.set(cacheKey, { data: payload, expiresAt: Date.now() + 90 * 1000 });
-        await edgeCachePut(`stream-v3:${cacheKey}`, payload, 90);
+        routeCache.set(cacheKey, { data: payload, expiresAt: Date.now() + 300 * 1000 });
+        await edgeCachePut(`stream-v3:${cacheKey}`, payload, 300);
       }
       return payload;
     })().finally(() => {
@@ -283,7 +292,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: payload.error }, { status: payload.status });
     }
     return NextResponse.json(payload, {
-      headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' }
+      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
     });
   } catch {
     return NextResponse.json({ error: 'Stream aggregation failed' }, { status: 502 });

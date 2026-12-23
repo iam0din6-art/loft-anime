@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Check, Copy, Loader2, Search, Trophy, X } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { DAILY_ANIME_IDS } from '@/lib/op-quiz-pool';
 
 interface DailyAnime {
   id: number;
@@ -31,12 +32,6 @@ interface DailyState {
   streak: number;
 }
 
-const DAILY_IDS = [
-  16498, 1535, 5114, 101922, 113415, 20, 21, 269, 9253, 1,
-  30, 154587, 127230, 140960, 101348, 21507, 20605, 11061, 21459, 151807,
-  171018, 150672, 137822, 97940, 199, 28851, 20958, 11757, 21087, 20755
-];
-
 const MAX_GUESSES = 6;
 const STORAGE_KEY = 'loft_daily_anime_v1';
 const ANILIST_URL = 'https://graphql.anilist.co';
@@ -49,7 +44,9 @@ function todayUtcKey(): string {
 function dailyIndex(): number {
   const now = new Date();
   const daysSinceEpoch = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86400000);
-  return ((daysSinceEpoch % DAILY_IDS.length) + DAILY_IDS.length) % DAILY_IDS.length;
+  // Coprime stride jumps cleanly across genres & eras each day instead of cycling adjacent entries
+  const len = DAILY_ANIME_IDS.length;
+  return (((daysSinceEpoch * 37 + 13) % len) + len) % len;
 }
 
 function stripAndMask(raw: string, title: string, romaji: string): string {
@@ -98,7 +95,7 @@ export function DailyAnimeGame() {
   const locale = useLocale();
   const isPt = locale.startsWith('pt');
   const dayKey = useMemo(() => todayUtcKey(), []);
-  const targetId = useMemo(() => DAILY_IDS[dailyIndex()], []);
+  const targetId = useMemo(() => DAILY_ANIME_IDS[dailyIndex()], []);
 
   const [target, setTarget] = useState<DailyAnime | null>(null);
   const [loading, setLoading] = useState(true);
@@ -278,7 +275,7 @@ export function DailyAnimeGame() {
 
         <div className="flex items-center gap-4 text-xs">
           <div>
-            <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted">
+            <span className="flex items-center gap-1 text-[11px] text-muted">
               <Trophy className="h-3 w-3 text-amber-400" aria-hidden="true" />
               {isPt ? 'Vitórias' : 'Wins'}
             </span>
@@ -286,14 +283,14 @@ export function DailyAnimeGame() {
           </div>
           <div className="h-7 w-px bg-line/20" aria-hidden="true" />
           <div>
-            <span className="block text-[10px] uppercase tracking-wider text-muted">
+            <span className="block text-[11px] text-muted">
               {isPt ? 'Sequência' : 'Streak'}
             </span>
             <strong className="font-mono text-lg font-bold text-text tabular-nums">{state.streak}</strong>
           </div>
           <div className="h-7 w-px bg-line/20" aria-hidden="true" />
           <div>
-            <span className="block text-[10px] uppercase tracking-wider text-muted">
+            <span className="block text-[11px] text-muted">
               {isPt ? 'Tentativas' : 'Tries'}
             </span>
             <strong className="font-mono text-lg font-bold text-text tabular-nums">

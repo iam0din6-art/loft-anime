@@ -578,7 +578,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
 
   const localeDub = mediaFieldsForLocale(locale);
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `browse-v3:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
+  const cacheKey = `browse-v4:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<BrowseResult>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -723,15 +723,33 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
               if (cleanMinScore) ptArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
               if (normalizedVars.genre) ptArgs.push(`genre: ${JSON.stringify(normalizedVars.genre)}`);
               if (clause) ptArgs.push(clause);
-              const d = await queryAniList<{ Page: { media: Media[] } }>(
-                `query($ids: [Int]) {
-                  Page(page: 1, perPage: 50) {
-                    media(${ptArgs.join(', ')}) { ${MEDIA_FIELDS} }
-                  }
-                }`,
-                { ids: PT_BR_DUB_IDS }
+              const chunks: number[][] = [];
+              for (let i = 0; i < PT_BR_DUB_IDS.length; i += 50) {
+                chunks.push(PT_BR_DUB_IDS.slice(i, i + 50));
+              }
+              const pages = await Promise.all(
+                chunks.map((ids) =>
+                  queryAniList<{ Page: { media: Media[] } }>(
+                    `query($ids: [Int]) {
+                      Page(page: 1, perPage: 50) {
+                        media(${ptArgs.join(', ')}) { ${MEDIA_FIELDS} }
+                      }
+                    }`,
+                    { ids }
+                  ).catch(() => ({ Page: { media: [] as Media[] } }))
+                )
               );
-              return (d.Page?.media ?? []).filter((m) => matchesLength(m.episodes, cleanLength));
+              const seen = new Set<number>();
+              const combined: Media[] = [];
+              for (const p of pages) {
+                for (const m of p.Page?.media ?? []) {
+                  if (!seen.has(m.id) && matchesLength(m.episodes, cleanLength)) {
+                    seen.add(m.id);
+                    combined.push(m);
+                  }
+                }
+              }
+              return combined;
             })().catch(() => [])
           : Promise.resolve([]);
 
@@ -787,12 +805,21 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
       }
 
       if (merged.size < 18 && hasMoreScanPages) {
-        const scan3 = await queryAniList<{
-          Page: { pageInfo: { hasNextPage: boolean }; media: DubScanMedia[] };
-        }>(scanQuery, { p: scanStart + 2, ...searchVars }).catch(() => null);
-        if (scan3?.Page) {
-          collectMatches(scan3.Page.media ?? []);
-          hasMoreScanPages = Boolean(scan3.Page.pageInfo?.hasNextPage);
+        const extraPages = await Promise.all([
+          queryAniList<{ Page: { pageInfo: { hasNextPage: boolean }; media: DubScanMedia[] } }>(
+            scanQuery,
+            { p: scanStart + 2, ...searchVars }
+          ).catch(() => null),
+          queryAniList<{ Page: { pageInfo: { hasNextPage: boolean }; media: DubScanMedia[] } }>(
+            scanQuery,
+            { p: scanStart + 3, ...searchVars }
+          ).catch(() => null)
+        ]);
+        for (const extra of extraPages) {
+          if (extra?.Page) {
+            collectMatches(extra.Page.media ?? []);
+            hasMoreScanPages = Boolean(extra.Page.pageInfo?.hasNextPage);
+          }
         }
       }
 
@@ -802,8 +829,12 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
         hasNext: hasMoreScanPages && media.length >= 12,
         total: media.length
       };
-      setCached(cacheKey, result, 10 * 60 * 1000);
-      edgeCachePutBg(cacheKey, result, 10 * 60);
+      if (media.length > 0) {
+        setCached(cacheKey, result, 10 * 60 * 1000);
+        edgeCachePutBg(cacheKey, result, 10 * 60);
+      } else {
+        setCached(cacheKey, result, 30 * 1000);
+      }
       return result;
     } catch (err) {
       if (hit) return hit;

@@ -225,10 +225,39 @@ export default async function BrowsePage({
             </>
           ) : (
             <div className="py-20 text-center text-muted">
-              <p className="mb-4">{t('noMatch')}</p>
-              <Link href="/browse" className="loft-btn loft-btn-secondary">
-                {t('reset')}
-              </Link>
+              <p className="mb-2 text-base font-medium text-text">{t('noMatch')}</p>
+              {value.audio === 'dub' && value.dubLang === 'pt' && value.year && (
+                <p className="mx-auto mb-5 max-w-md text-xs text-muted">
+                  {locale.startsWith('pt')
+                    ? `Nenhum anime de ${value.year} corresponde a esta combinação com dublagem PT-BR confirmada no momento.`
+                    : locale.startsWith('es')
+                      ? `Ningún anime de ${value.year} coincide con esta combinación con doblaje PT-BR confirmado por ahora.`
+                      : `No ${value.year} anime matches this filter combination with a confirmed PT-BR dub yet.`}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {value.audio === 'dub' && value.dubLang === 'pt' && value.year && (
+                  <Link href={`/browse?year=${encodeURIComponent(value.year)}`} className="loft-btn loft-btn-primary">
+                    {locale.startsWith('pt')
+                      ? `Ver todos de ${value.year}`
+                      : locale.startsWith('es')
+                        ? `Ver todos de ${value.year}`
+                        : `View all ${value.year}`}
+                  </Link>
+                )}
+                {value.audio === 'dub' && value.dubLang === 'pt' && (value.year || value.genre || value.format || value.status) && (
+                  <Link href="/browse?audio=dub&dubLang=pt" className="loft-btn loft-btn-secondary">
+                    {locale.startsWith('pt')
+                      ? 'Todos dublados PT-BR'
+                      : locale.startsWith('es')
+                        ? 'Todos doblados PT-BR'
+                        : 'All PT-BR Dubs'}
+                  </Link>
+                )}
+                <Link href="/browse" className="loft-btn loft-btn-secondary">
+                  {t('reset')}
+                </Link>
+              </div>
             </div>
           )}
         </div>

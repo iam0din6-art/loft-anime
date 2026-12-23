@@ -39,13 +39,15 @@ export function AnimeThemes({
   animeId,
   animeTitle,
   openings,
-  endings
+  endings,
+  embedded = false
 }: {
   idMal?: number | null;
   animeId?: number;
   animeTitle?: string;
   openings: string[];
   endings: string[];
+  embedded?: boolean;
 }) {
   const t = useTranslations('detail');
   const locale = useLocale();
@@ -327,7 +329,7 @@ export function AnimeThemes({
   }
 
   return (
-    <section className="mt-10 space-y-3">
+    <section className={`${embedded ? 'mt-0' : 'mt-10'} space-y-3`}>
       <audio
         ref={audioRef}
         preload="none"

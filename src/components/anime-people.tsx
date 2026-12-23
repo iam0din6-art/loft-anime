@@ -10,13 +10,15 @@ export function AnimePeople({
   studioId,
   isAdult = false,
   staff,
-  characters
+  characters,
+  embedded = false
 }: {
   studio?: string | null;
   studioId?: number | null;
   isAdult?: boolean;
   staff: StaffEdge[];
   characters: CharacterEdge[];
+  embedded?: boolean;
 }) {
   const t = useTranslations('detail');
   const [vaLang, setVaLang] = useState<'JP' | 'EN'>('JP');
@@ -27,7 +29,9 @@ export function AnimePeople({
   if (!studio && !validStaff.length && !validChars.length) return null;
 
   return (
-    <div className="mt-10 space-y-8 rounded-2xl border border-line/15 bg-surface/55 p-4 backdrop-blur-md md:p-6">
+    <div
+      className={`${embedded ? 'mt-0' : 'mt-10'} space-y-8 rounded-2xl border border-line/15 bg-surface/55 p-4 backdrop-blur-md md:p-6`}
+    >
       {/* Studio Link Row */}
       {studio && (
         <div>

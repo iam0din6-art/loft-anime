@@ -129,9 +129,17 @@ export function CoverImage({
     const isBanner = imageRole === 'banner';
     const isMissingCover = !activeSrc;
     const natW = imgRef.current && imgRef.current.complete ? imgRef.current.naturalWidth : 0;
+    const natH = imgRef.current && imgRef.current.complete ? imgRef.current.naturalHeight : 0;
     const isLikelyLowRes = isBanner
       ? Boolean(natW > 0 && natW < 1000) ||
-        Boolean(src && (src.includes('/cover/') || src.includes('/small/') || src.includes('/medium/')))
+        Boolean(natH > 0 && natH < 600) ||
+        Boolean(
+          src &&
+            (src.includes('/banner/') ||
+              src.includes('/cover/') ||
+              src.includes('/small/') ||
+              src.includes('/medium/'))
+        )
       : Boolean(src && (src.includes('/cover/medium/') || src.includes('/cover/small/') || /\.(256|512)\.jpg/i.test(src))) ||
         (natW > 0 && natW < (loading === 'eager' ? 680 : 380));
     const alreadyHighResAniList = Boolean(
@@ -183,7 +191,10 @@ export function CoverImage({
             pre.referrerPolicy = 'no-referrer';
             pre.onload = () => {
               const isLandscape = pre.naturalWidth > pre.naturalHeight * 1.25;
-              const isBetter = pre.naturalWidth >= 960 && (natW === 0 || pre.naturalWidth >= natW);
+              const isTallHd = pre.naturalHeight >= 540;
+              const isBetter =
+                pre.naturalWidth >= 960 &&
+                (isTallHd || (natH > 0 && pre.naturalHeight > natH * 1.25) || natW === 0 || pre.naturalWidth >= natW);
               resolve(isLandscape && isBetter);
             };
             pre.onerror = () => resolve(false);

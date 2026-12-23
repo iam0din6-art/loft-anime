@@ -16,7 +16,6 @@ import { CollectionPickerButton } from '@/components/collection-picker-button';
 import { CoverImage } from '@/components/cover-image';
 import { TrailerButton } from '@/components/trailer-button';
 import { AnimeCard } from '@/components/anime-card';
-import { RailScroller } from '@/components/rail-scroller';
 import { AnimeDetailTabs } from '@/components/anime-detail-tabs';
 import { AnimePeople } from '@/components/anime-people';
 import { AnimeReviews } from '@/components/anime-reviews';
@@ -75,6 +74,31 @@ const RELATION_ORDER: Record<string, number> = {
   SUMMARY: 7
 };
 
+function formatSeasonLabel(season: string | null, year: number | null, locale: string): string | null {
+  if (!season && !year) return null;
+  const sMapPt: Record<string, string> = {
+    WINTER: 'Inverno',
+    SPRING: 'Primavera',
+    SUMMER: 'Verão',
+    FALL: 'Outono'
+  };
+  const sMapEs: Record<string, string> = {
+    WINTER: 'Invierno',
+    SPRING: 'Primavera',
+    SUMMER: 'Verano',
+    FALL: 'Otoño'
+  };
+  const sMapEn: Record<string, string> = {
+    WINTER: 'Winter',
+    SPRING: 'Spring',
+    SUMMER: 'Summer',
+    FALL: 'Fall'
+  };
+  const map = locale.startsWith('pt') ? sMapPt : locale.startsWith('es') ? sMapEs : sMapEn;
+  const label = season ? map[season.toUpperCase()] || season : '';
+  return [label, year].filter(Boolean).join(' ');
+}
+
 export default async function AnimePage({
   params
 }: {
@@ -84,6 +108,8 @@ export default async function AnimePage({
   setRequestLocale(locale);
   const t = await getTranslations('hero');
   const tt = await getTranslations();
+  const isPt = locale.startsWith('pt');
+  const isEs = locale.startsWith('es');
   const numId = Number(id);
   if (!Number.isInteger(numId) || numId <= 0) notFound();
   const [{ media: m, unavailable }, allowAdult] = await Promise.all([
@@ -132,14 +158,14 @@ export default async function AnimePage({
   const [{ poster: hiCover, fanart: hiBanner }, episodeMetaMap, discoveredAdultCount, themesData] = await Promise.all([
     Promise.race([
       resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult).catch(() => fallbackArt),
-      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 2000))
+      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 450))
     ]),
     Promise.race([
       getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title).catch(
         (): Awaited<ReturnType<typeof getEpisodeMetadataMap>> => ({})
       ),
       new Promise<Awaited<ReturnType<typeof getEpisodeMetadataMap>>>((resolve) =>
-        setTimeout(() => resolve({}), 1000)
+        setTimeout(() => resolve({}), 500)
       )
     ]),
     m.isAdult && !m.episodes ? discoverAdultEpisodeCount(title, altTitles).catch(() => 0) : Promise.resolve(0),
@@ -147,7 +173,7 @@ export default async function AnimePage({
       ? Promise.race([
           getAnimeThemes(m.idMal).catch(() => ({ openings: [], endings: [] })),
           new Promise<{ openings: string[]; endings: string[] }>((resolve) =>
-            setTimeout(() => resolve({ openings: [], endings: [] }), 1200)
+            setTimeout(() => resolve({ openings: [], endings: [] }), 450)
           )
         ])
       : Promise.resolve({ openings: [], endings: [] })
@@ -194,6 +220,12 @@ export default async function AnimePage({
       })
     : null;
 
+  const staffEdges = m.staff?.edges || [];
+  const charEdges = m.characters?.edges || [];
+  const hasPeople = Boolean(studio || staffEdges.length > 0 || charEdges.length > 0);
+  const themesCount = themesData.openings.length + themesData.endings.length;
+  const hasThemes = !m.isAdult && (themesCount > 0 || Boolean(m.idMal));
+
   const hasOverview = Boolean(desc || m.genres?.length || studio || m.seasonYear);
   const hasFranchise = franchiseRelations.length > 0;
   const hasMoreLikeThis = recommendations.length > 0;
@@ -205,40 +237,16 @@ export default async function AnimePage({
       ? [...startCandidates].sort((a, b) => (a.node.seasonYear || 9999) - (b.node.seasonYear || 9999))[0].node
       : null;
 
-  const overviewSection = (
-    <div className="space-y-4 rounded-2xl border border-line/15 bg-surface/75 p-4 backdrop-blur-md md:p-5">
-      {desc && (
-        <p className="max-w-4xl whitespace-pre-line text-pretty text-sm leading-relaxed text-text/85 md:text-[15px]">
-          {desc}
-        </p>
-      )}
-
-      {!!m.genres?.length && (
-        <div className="flex flex-wrap gap-2 border-t border-line/10 pt-3">
-          {m.genres.map((g) => (
-            <Link
-              key={g}
-              href={`/browse?genre=${encodeURIComponent(g)}${m.isAdult ? '&adult=1' : ''}`}
-              className="rounded-xl border border-line/20 bg-raised/70 px-3.5 py-1.5 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi hover:bg-raised hover:text-accent-hi"
-            >
-              {g}
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-
-  const franchiseSection = hasFranchise ? (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {franchiseRelations.map((edge) => {
+  const renderFranchiseCards = (edges: FranchiseEdge[]) => (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {edges.map((edge) => {
         const rel = edge.node;
         const relTitle = titleOf(rel, locale);
         return (
           <Link
             key={`${edge.relationType}-${rel.id}`}
             href={`/anime/${rel.id}`}
-            className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-surface/80 p-2.5 transition-colors hover:border-accent-hi hover:bg-raised"
+            className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/15 bg-surface/70 p-2.5 transition-colors hover:border-accent-hi hover:bg-raised"
           >
             <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-card">
               <CoverImage
@@ -271,25 +279,78 @@ export default async function AnimePage({
         );
       })}
     </div>
+  );
+
+  const overviewSection = (
+    <div className="space-y-4 rounded-2xl border border-line/15 bg-surface/65 p-4 backdrop-blur-md md:p-5">
+      {desc && (
+        <p className="max-w-4xl whitespace-pre-line text-pretty text-sm leading-relaxed text-text/85 md:text-[15px]">
+          {desc}
+        </p>
+      )}
+
+      {!!m.genres?.length && (
+        <div className="flex flex-wrap gap-2 border-t border-line/10 pt-3">
+          {m.genres.map((g) => (
+            <Link
+              key={g}
+              href={`/browse?genre=${encodeURIComponent(g)}${m.isAdult ? '&adult=1' : ''}`}
+              className="rounded-lg border border-line/20 bg-raised/65 px-3 py-1.5 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi hover:bg-raised hover:text-accent-hi"
+            >
+              {g}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const fullFranchiseSection = hasFranchise ? renderFranchiseCards(franchiseRelations) : null;
+  const previewFranchiseSection = hasFranchise ? renderFranchiseCards(franchiseRelations.slice(0, 3)) : null;
+
+  const fullRecsSection = hasMoreLikeThis ? (
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+      {recommendations.map((rec) => (
+        <AnimeCard key={rec.id} media={rec} locale={locale} />
+      ))}
+    </div>
   ) : null;
 
-  const moreLikeThisSection = hasMoreLikeThis ? (
-    <RailScroller>
-      {recommendations.map((rec) => (
-        <div key={rec.id} className="w-[146px] shrink-0 snap-start sm:w-[172px] md:w-[192px]">
-          <AnimeCard media={rec} locale={locale} />
-        </div>
+  const previewRecsSection = hasMoreLikeThis ? (
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+      {recommendations.slice(0, 5).map((rec) => (
+        <AnimeCard key={rec.id} media={rec} locale={locale} />
       ))}
-    </RailScroller>
+    </div>
   ) : null;
+
+  const seasonLabel = formatSeasonLabel(m.season, m.seasonYear, locale);
+  const metadataRows = [
+    { label: isPt ? 'Formato' : isEs ? 'Formato' : 'Format', value: m.format ? m.format.replace(/_/g, ' ') : null },
+    { label: isPt ? 'Episódios' : isEs ? 'Episodios' : 'Episodes', value: resolvedTotalEpisodes ? String(resolvedTotalEpisodes) : null },
+    { label: isPt ? 'Duração' : isEs ? 'Duración' : 'Duration', value: m.duration ? `${m.duration} min` : null },
+    { label: 'Status', value: m.status ? m.status.replace(/_/g, ' ') : null },
+    { label: isPt ? 'Temporada' : isEs ? 'Temporada' : 'Season', value: seasonLabel },
+    { label: isPt ? 'Nota média' : isEs ? 'Puntuación' : 'Mean score', value: score ? `★ ${score}` : null }
+  ].filter((row): row is { label: string; value: string } => Boolean(row.value));
 
   return (
     <>
       <AnimePresenceBridge animeId={m.id} title={title} cover={cover} genres={m.genres} />
       <Header />
       <main id="main" className="min-h-screen">
-        <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[380px]">
-          <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} animeId={m.id} imageRole="banner" preferHighRes isAdult={m.isAdult} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
+        <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[360px]">
+          <CoverImage
+            src={banner}
+            fallbackSrc={m.bannerImage || baseCover}
+            animeId={m.id}
+            imageRole="banner"
+            preferHighRes
+            isAdult={m.isAdult}
+            fallbackTitle={title}
+            loading="eager"
+            className="h-full w-full object-cover object-[center_22%]"
+          />
           {m.coverImage.color && (
             <div
               aria-hidden="true"
@@ -299,8 +360,8 @@ export default async function AnimePage({
               }}
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/85 to-black/35" />
-          <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-black/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-bg/92 via-bg/45 to-transparent" />
         </div>
 
         <div className="wrap relative z-10 -mt-20 md:-mt-28">
@@ -315,13 +376,22 @@ export default async function AnimePage({
                 isAdult={m.isAdult}
                 className="h-full w-full"
               >
-                <CoverImage src={cover} fallbackSrc={baseCover} animeId={m.id} isAdult={m.isAdult} alt={title} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
+                <CoverImage
+                  src={cover}
+                  fallbackSrc={baseCover}
+                  animeId={m.id}
+                  isAdult={m.isAdult}
+                  alt={title}
+                  fallbackTitle={title}
+                  loading="eager"
+                  className="h-full w-full object-cover"
+                />
               </ArtworkLightbox>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-2.5 pb-2">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
-                {m.status && <span className="rounded-md bg-raised px-2 py-0.5 text-text">{m.status}</span>}
-                {m.format && <span>{m.format}</span>}
+                {m.status && <span className="rounded-md bg-raised px-2 py-0.5 text-text">{m.status.replace(/_/g, ' ')}</span>}
+                {m.format && <span>{m.format.replace(/_/g, ' ')}</span>}
                 {score && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -381,15 +451,15 @@ export default async function AnimePage({
                 <AnimeStatusSelector animeId={m.id} title={title} cover={cover} totalEpisodes={m.episodes} />
                 <CollectionPickerButton animeId={m.id} title={title} cover={cover} mediaType="anime" />
                 {hasFranchise && (
-                  <a href="#watch-order" className="loft-btn loft-btn-secondary">
+                  <a href="#chronology" className="loft-btn loft-btn-secondary">
                     <GitBranch className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                     <span>{tt('detail.watchOrder')}</span>
                   </a>
                 )}
                 {hasMoreLikeThis && (
-                  <a href="#more-like-this" className="loft-btn loft-btn-secondary">
+                  <a href="#recommendations" className="loft-btn loft-btn-secondary">
                     <Sparkles className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                    <span>{tt('tabs.moreLikeThis')}</span>
+                    <span>{isPt ? 'Recomendações' : isEs ? 'Recomendaciones' : 'Recommendations'}</span>
                   </a>
                 )}
               </div>
@@ -468,59 +538,100 @@ export default async function AnimePage({
             </Link>
           )}
 
-          <AnimeDetailTabs
-            animeId={m.id}
-            animeTitle={title}
-            totalEpisodes={resolvedTotalEpisodes}
-            durationMin={m.duration}
-            animeCover={cover}
-            animeBanner={banner}
-            nextEpLabel={nextEpLabel}
-            episodeMetaMap={episodeMetaMap}
-            hasOverview={hasOverview}
-            hasFranchise={false}
-            hasMoreLikeThis={false}
-            overviewSection={overviewSection}
-            franchiseSection={null}
-            moreLikeThisSection={null}
-          />
-
-          {hasMoreLikeThis && (
-            <section id="more-like-this" className="mt-10 scroll-mt-24 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text md:text-2xl">
-                  <Sparkles className="h-5 w-5 text-accent-hi" aria-hidden="true" />
-                  <span>{tt('tabs.moreLikeThis')}</span>
+          {/* AniList-style 2-column layout: Metadata Sidebar + Organized Tabs */}
+          <div className="mt-8 grid grid-cols-1 gap-8 pb-10 lg:grid-cols-[232px_minmax(0,1fr)]">
+            <aside className="order-2 lg:order-1">
+              <div className="rounded-2xl border border-line/15 bg-surface/60 p-4 backdrop-blur-md lg:sticky lg:top-24">
+                <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
+                  {isPt ? 'Ficha técnica' : isEs ? 'Información' : 'Details'}
                 </h2>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-1 lg:gap-y-0 lg:divide-y lg:divide-line/10">
+                  {metadataRows.map((row) => (
+                    <div key={row.label} className="lg:py-2.5 lg:first:pt-0">
+                      <dt className="text-[11px] font-medium text-muted">{row.label}</dt>
+                      <dd className="mt-0.5 text-xs font-semibold tabular-nums text-text">{row.value}</dd>
+                    </div>
+                  ))}
+                  {studio && (
+                    <div className="lg:py-2.5">
+                      <dt className="text-[11px] font-medium text-muted">{tt('detail.studioLabel')}</dt>
+                      <dd className="mt-0.5 text-xs font-semibold">
+                        {studioId ? (
+                          <Link
+                            href={`/browse?studio=${studioId}${m.isAdult ? '&adult=1' : ''}`}
+                            className="text-accent-hi hover:underline"
+                          >
+                            {studio}
+                          </Link>
+                        ) : (
+                          <span className="text-text">{studio}</span>
+                        )}
+                      </dd>
+                    </div>
+                  )}
+                  {m.title.native && (
+                    <div className="col-span-2 sm:col-span-1 lg:col-span-1 lg:py-2.5">
+                      <dt className="text-[11px] font-medium text-muted">
+                        {isPt ? 'Título nativo' : isEs ? 'Título nativo' : 'Native title'}
+                      </dt>
+                      <dd className="mt-0.5 break-words text-xs font-medium text-text/85">{m.title.native}</dd>
+                    </div>
+                  )}
+                </dl>
               </div>
-              {moreLikeThisSection}
-            </section>
-          )}
+            </aside>
 
-          {hasFranchise && (
-            <section id="watch-order" className="mt-10 scroll-mt-24 space-y-3">
-              <h2 className="font-display text-lg font-bold tracking-tight text-text md:text-2xl">{tt('detail.watchOrder')}</h2>
-              {franchiseSection}
-            </section>
-          )}
-
-          <AnimePeople
-            studio={studio}
-            studioId={studioId}
-            isAdult={m.isAdult}
-            staff={m.staff?.edges || []}
-            characters={m.characters?.edges || []}
-          />
-
-          <AnimeThemes
-            idMal={m.idMal}
-            animeId={m.id}
-            animeTitle={title}
-            openings={themesData.openings}
-            endings={themesData.endings}
-          />
-
-          <AnimeReviews animeId={m.id} />
+            <div className="order-1 min-w-0 lg:order-2">
+              <AnimeDetailTabs
+                tabbedMode
+                animeId={m.id}
+                animeTitle={title}
+                totalEpisodes={resolvedTotalEpisodes}
+                durationMin={m.duration}
+                animeCover={cover}
+                animeBanner={banner}
+                nextEpLabel={nextEpLabel}
+                episodeMetaMap={episodeMetaMap}
+                hasOverview={hasOverview}
+                hasFranchise={hasFranchise}
+                hasMoreLikeThis={hasMoreLikeThis}
+                franchiseCount={franchiseRelations.length}
+                recommendationsCount={recommendations.length}
+                peopleCount={charEdges.length + staffEdges.length}
+                themesCount={themesCount}
+                overviewSection={overviewSection}
+                overviewPreviewFranchise={previewFranchiseSection}
+                overviewPreviewRecs={previewRecsSection}
+                franchiseSection={fullFranchiseSection}
+                moreLikeThisSection={fullRecsSection}
+                peopleSection={
+                  hasPeople ? (
+                    <AnimePeople
+                      embedded
+                      studio={studio}
+                      studioId={studioId}
+                      isAdult={m.isAdult}
+                      staff={staffEdges}
+                      characters={charEdges}
+                    />
+                  ) : undefined
+                }
+                themesSection={
+                  hasThemes ? (
+                    <AnimeThemes
+                      embedded
+                      idMal={m.idMal}
+                      animeId={m.id}
+                      animeTitle={title}
+                      openings={themesData.openings}
+                      endings={themesData.endings}
+                    />
+                  ) : undefined
+                }
+                reviewsSection={<AnimeReviews embedded animeId={m.id} />}
+              />
+            </div>
+          </div>
         </div>
       </main>
       <Footer />

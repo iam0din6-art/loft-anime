@@ -205,11 +205,29 @@ export function BrowseClientFallback({
                 if (cleanMinScore) ptArgs.push(`averageScore_greater: ${cleanMinScore - 1}`);
                 if (filter.genre) ptArgs.push(`genre: ${JSON.stringify(filter.genre)}`);
                 if (clause) ptArgs.push(clause);
-                const d = await runAniList<{ Page: { media: Media[] } }>(
-                  `query($ids: [Int]) { Page(page: 1, perPage: 50) { media(${ptArgs.join(', ')}) { ${MEDIA_FIELDS} } } }`,
-                  { ids: PT_BR_DUB_IDS }
+                const chunks: number[][] = [];
+                for (let i = 0; i < PT_BR_DUB_IDS.length; i += 50) {
+                  chunks.push(PT_BR_DUB_IDS.slice(i, i + 50));
+                }
+                const pages = await Promise.all(
+                  chunks.map((ids) =>
+                    runAniList<{ Page: { media: Media[] } }>(
+                      `query($ids: [Int]) { Page(page: 1, perPage: 50) { media(${ptArgs.join(', ')}) { ${MEDIA_FIELDS} } } }`,
+                      { ids }
+                    ).catch(() => ({ Page: { media: [] as Media[] } }))
+                  )
                 );
-                return (d.Page?.media ?? []).filter((m) => matchesLength(m.episodes, cleanLength));
+                const seen = new Set<number>();
+                const combined: Media[] = [];
+                for (const p of pages) {
+                  for (const m of p.Page?.media ?? []) {
+                    if (!seen.has(m.id) && matchesLength(m.episodes, cleanLength)) {
+                      seen.add(m.id);
+                      combined.push(m);
+                    }
+                  }
+                }
+                return combined;
               })().catch(() => [])
             : Promise.resolve([]);
 

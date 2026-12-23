@@ -118,6 +118,14 @@ export function resolveDubLanguage(preference: string | null | undefined, locale
 }
 
 export const PT_BR_DUB_IDS: number[] = [
+  172463, // JUJUTSU KAISEN Season 3: The Culling Game Part 1 (2026)
+  182255, // Frieren: Beyond Journey's End Season 2 (2026)
+  166613, // Hell's Paradise Season 2 (2026)
+  178789, // Mushoku Tensei: Jobless Reincarnation Season 3 (2026)
+  189046, // Re:ZERO -Starting Life in Another World- Season 4 (2026)
+  182205, // That Time I Got Reincarnated as a Slime Season 4 (2026)
+  167152, // Sentenced to Be a Hero (2026)
+  195539, // Cyberpunk: Edgerunners 2 (2026)
   154587, // Frieren: Beyond Journey's End
   151807, // Solo Leveling
   176496, // Solo Leveling: Arise from the Shadow

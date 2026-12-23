@@ -64,12 +64,12 @@ export default async function WatchPage({
         m.title.romaji || m.title.english || undefined
       ).catch(() => ({})),
       new Promise<Record<number, { title?: string; thumbnail?: string; length?: number }>>((resolve) =>
-        setTimeout(() => resolve({}), 1000)
+        setTimeout(() => resolve({}), 350)
       )
     ]),
     Promise.race([
       resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult).catch(() => fallbackArt),
-      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 900))
+      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 350))
     ]),
     m.isAdult && !m.episodes
       ? discoverAdultEpisodeCount(titleOf(m, locale), altTitles).catch(() => 0)
