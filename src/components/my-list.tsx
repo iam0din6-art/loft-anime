@@ -1093,26 +1093,24 @@ export function MyList() {
       {/* Media Switcher (Anime / Manga) + Studio Tools + Quick Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-2xl border border-line/20 bg-surface/80 p-1">
+          <div className="loft-seg">
             <button
               type="button"
+              data-active={mediaMode === 'anime'}
               onClick={() => setMediaMode('anime')}
-              className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                mediaMode === 'anime' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
-              }`}
+              className="loft-seg-item"
             >
               <Tv className="h-4 w-4" aria-hidden="true" />
               <span>{tAl('animeTab')}</span>
             </button>
             <button
               type="button"
+              data-active={mediaMode === 'manga'}
               onClick={() => {
                 setMediaMode('manga');
                 if (tab === 'external') setTab('saved');
               }}
-              className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                mediaMode === 'manga' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
-              }`}
+              className="loft-seg-item"
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               <span>{tAl('mangaTab')}</span>
@@ -1146,13 +1144,13 @@ export function MyList() {
             onChange={(e) => setListQuery(e.target.value)}
             placeholder={t('filterPlaceholder')}
             aria-label={t('filterPlaceholder')}
-            className="min-h-[42px] w-full rounded-xl border border-line/20 bg-surface/85 pe-3 ps-9 text-xs font-medium text-text placeholder:text-muted outline-none focus-visible:border-accent-hi focus-visible:ring-2 focus-visible:ring-accent-hi"
+            className="min-h-[42px] w-full rounded-xl border border-line/20 bg-surface/85 pe-3 ps-9 text-xs font-medium text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
           />
         </label>
       </div>
 
       {/* Streaming & Reading Library Tabs */}
-      <div className="rounded-2xl border border-line/20 bg-surface/80 p-1.5 shadow-lg backdrop-blur-xl">
+      <div className="rounded-2xl border border-line/15 bg-surface/85 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.22)] backdrop-blur-xl">
         <div role="tablist" aria-label={tNav('myList')} className="no-scrollbar flex items-center gap-1 overflow-x-auto">
           <button
             type="button"

@@ -528,7 +528,7 @@ export function FilterBar({
       )}
 
       {/* Main Blue-Bordered 6-Column Labeled Filter Bar */}
-      <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/90 p-3.5 shadow-lg backdrop-blur-xl md:p-4">
+      <div className="space-y-3 rounded-2xl border border-line/15 bg-surface/90 p-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.22)] backdrop-blur-xl md:p-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <label className="space-y-1.5">
             <span className={labelCls}>{t('year')}</span>
@@ -729,7 +729,7 @@ export function FilterBar({
             <button
               type="button"
               onClick={() => update({ genre: '', tag: '', adult: '' })}
-              className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
                 !value.genre && !isAdultFilter
                   ? 'border-accent-hi bg-accent text-white shadow-sm'
                   : 'border-line/20 bg-card text-muted hover:border-line/40 hover:text-text'
@@ -811,7 +811,7 @@ export function FilterBar({
             <button
               type="button"
               onClick={() => router.push(pathname, { scroll: false })}
-              className="inline-flex min-h-[32px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-raised px-3 py-1 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
+              className="loft-btn loft-btn-secondary loft-btn-sm shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('reset')}</span>

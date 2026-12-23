@@ -40,8 +40,15 @@ export function MangaCard({
       className="group relative flex min-w-0 flex-col gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg md:rounded-2xl"
     >
       <div
-        className="loft-card-cap relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-focus-within:-translate-y-1 group-hover:shadow-[0_18px_40px_rgb(var(--c-accent)/0.22)] md:rounded-2xl"
-        style={media.coverImage?.color ? { backgroundColor: media.coverImage.color } : undefined}
+        className="loft-card-cap relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/15 bg-card shadow-[0_8px_24px_rgba(0,0,0,0.24)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-focus-within:-translate-y-1 group-hover:shadow-[0_18px_40px_var(--card-aura,rgb(var(--c-accent)/0.25))] md:rounded-2xl"
+        style={
+          media.coverImage?.color
+            ? ({
+                backgroundColor: media.coverImage.color,
+                '--card-aura': `${media.coverImage.color}4d`
+              } as React.CSSProperties)
+            : undefined
+        }
       >
         <CoverImage
           src={cover}

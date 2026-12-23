@@ -585,9 +585,9 @@ export function WatchStatsHub() {
         ))}
       </section>
 
-      <section className="mt-6 rounded-2xl border border-line/15 bg-surface/80 p-5 sm:p-6">
+      <section className="mt-6 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold text-text">{weeklyTitle}</h2>
+          <h2 className="font-display text-lg font-bold tracking-tight text-text">{weeklyTitle}</h2>
           <span className="font-mono text-xs tabular-nums text-muted">
             {weeklyTotal} {isPt ? 'registros' : isEs ? 'registros' : 'entries'}
           </span>
@@ -617,9 +617,9 @@ export function WatchStatsHub() {
       </section>
 
       {mangaBreakdown.titles > 0 && (
-        <section className="mt-6 rounded-2xl border border-line/15 bg-surface/80 p-5 sm:p-6">
+        <section className="mt-6 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
               <BookOpen className="h-5 w-5 text-accent-hi" aria-hidden="true" />
               <span>{isPt ? 'Leitura (Mangá, Manhwa & Novel)' : isEs ? 'Lectura (Manga y Manhwa)' : 'Reading Breakdown'}</span>
             </h2>
@@ -648,8 +648,8 @@ export function WatchStatsHub() {
       )}
 
       <section className="mt-8 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-line/20 bg-surface/80 p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-text">{copy.genresTitle}</h2>
+        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+          <h2 className="font-display text-lg font-bold tracking-tight text-text">{copy.genresTitle}</h2>
           {topGenres.length ? (
             <div className="mt-5 space-y-3.5">
               {topGenres.map((g) => (
@@ -672,8 +672,8 @@ export function WatchStatsHub() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-line/20 bg-surface/80 p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-text">{copy.statusTitle}</h2>
+        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+          <h2 className="font-display text-lg font-bold tracking-tight text-text">{copy.statusTitle}</h2>
           <div className="mt-5 space-y-3.5">
             {(['CURRENT', 'COMPLETED', 'PLANNING', 'PAUSED', 'DROPPED'] as const).map((key) => {
               const count = stats.statusCounts[key] || 0;
@@ -697,8 +697,8 @@ export function WatchStatsHub() {
       </section>
 
       <section className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-2xl border border-line/20 bg-surface/80 p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
+        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
             <Smartphone className="h-5 w-5 text-accent-hi" aria-hidden="true" />
             <span>{copy.transferTitle}</span>
           </h2>
@@ -777,8 +777,8 @@ export function WatchStatsHub() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-line/20 bg-surface/80 p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-text">{copy.recentTitle}</h2>
+        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+          <h2 className="font-display text-lg font-bold tracking-tight text-text">{copy.recentTitle}</h2>
           {activity.length ? (
             <div className="mt-4 space-y-2.5">
               {activity.slice(0, 6).map((item) => (

@@ -27,33 +27,27 @@ export function SearchResults({
   return (
     <div className="space-y-6">
       {/* Unified Anime / Manga Search Segmented Bar */}
-      <div className="inline-flex items-center gap-1 rounded-2xl border border-line/20 bg-surface/80 p-1">
+      <div className="loft-seg">
         <button
           type="button"
+          data-active={tab === 'anime'}
           onClick={() => setTab('anime')}
-          className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-            tab === 'anime' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
-          }`}
+          className="loft-seg-item"
         >
           <Tv className="h-4 w-4" aria-hidden="true" />
           <span>{tAl('animeTab')}</span>
-          <span className={`text-xs tabular-nums ${tab === 'anime' ? 'text-white/85' : 'text-muted'}`}>
-            · {animeCount}
-          </span>
+          <span className="font-mono text-xs tabular-nums opacity-80">· {animeCount}</span>
         </button>
 
         <button
           type="button"
+          data-active={tab === 'manga'}
           onClick={() => setTab('manga')}
-          className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-            tab === 'manga' ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
-          }`}
+          className="loft-seg-item"
         >
           <BookOpen className="h-4 w-4" aria-hidden="true" />
           <span>{tAl('mangaTab')}</span>
-          <span className={`text-xs tabular-nums ${tab === 'manga' ? 'text-white/85' : 'text-muted'}`}>
-            · {mangaList.length}
-          </span>
+          <span className="font-mono text-xs tabular-nums opacity-80">· {mangaList.length}</span>
         </button>
       </div>
 

@@ -76,9 +76,9 @@ export function AccountButton() {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label={signedInName}
-          className="flex h-10 items-center gap-2 rounded-xl border border-line/15 bg-raised px-2.5 text-sm font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-surface"
+          className="flex h-10 items-center gap-2 rounded-xl border border-line/15 bg-raised/90 px-2.5 text-sm font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
         >
-          <span className="relative grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent text-xs font-bold text-white">
+          <span className="relative grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent text-xs font-bold text-white shadow-sm">
             {avatarUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={avatarUrl} alt={signedInName} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
@@ -87,7 +87,7 @@ export function AccountButton() {
             )}
           </span>
           <span className="hidden max-w-[110px] truncate md:inline">{signedInName}</span>
-          <ChevronDown className="hidden h-3.5 w-3.5 text-muted md:block" aria-hidden="true" />
+          <ChevronDown className={`hidden h-3.5 w-3.5 text-muted transition-transform duration-150 md:block ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
       ) : (
         <button
@@ -102,7 +102,7 @@ export function AccountButton() {
       )}
 
       {open && (
-        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-72 max-w-[calc(100vw-24px)] rounded-2xl border border-line/20 bg-surface p-2 text-text shadow-2xl">
+        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-72 max-w-[calc(100vw-24px)] rounded-2xl border border-line/20 bg-surface/95 p-2 text-text shadow-[0_20px_50px_rgba(0,0,0,0.48)] backdrop-blur-xl">
           {(discordUser || viewer) && (
             <div className="mb-1.5 space-y-1 border-b border-line/15 px-2.5 py-2">
               {discordUser && (

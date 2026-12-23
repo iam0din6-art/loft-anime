@@ -53,7 +53,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="hidden h-9 w-9 place-items-center rounded-xl bg-raised text-text transition-colors hover:bg-accent/20 md:grid"
+      className="hidden h-10 w-10 place-items-center rounded-xl border border-line/15 bg-raised/90 text-text transition-colors hover:border-accent-hi/50 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi md:grid"
       aria-label={t('theme')}
       title={`${t('theme')}: ${theme === 'cafe' ? 'Coffee & Cozy' : theme}`}
     >

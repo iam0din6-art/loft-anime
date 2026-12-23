@@ -340,10 +340,10 @@ export function FriendProfileHub() {
       {tab === 'my' ? (
         <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
           <div className="space-y-5">
-            <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5">
+            <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="flex items-center gap-2 text-base font-semibold text-text">
+                  <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-text">
                     {privacy.isPublic ? (
                       <Globe className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                     ) : (
@@ -439,9 +439,9 @@ export function FriendProfileHub() {
               </div>
             </section>
 
-            <section className="space-y-3 rounded-2xl border border-line/15 bg-surface/85 p-5">
+            <section className="space-y-3 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-text">
+                <h2 className="font-display text-base font-bold tracking-tight text-text">
                   {isPt ? 'Ocultar títulos específicos' : 'Hide specific titles'}
                 </h2>
                 <span className="font-mono text-xs text-muted">
@@ -498,8 +498,8 @@ export function FriendProfileHub() {
           </div>
 
           <div className="space-y-5">
-            <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-text">
+            <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm">
+              <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-text">
                 <Link2 className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                 <span>{isPt ? 'Compartilhar meu link' : 'Share my link'}</span>
               </h2>
@@ -674,7 +674,7 @@ export function FriendProfileHub() {
                 if (!list || !list.length) return null;
                 return (
                   <section key={title} className="space-y-3">
-                    <h3 className="text-lg font-semibold text-text">{title}</h3>
+                    <h3 className="font-display text-lg font-bold tracking-tight text-text">{title}</h3>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                       {list.map((item) => (
                         <Link

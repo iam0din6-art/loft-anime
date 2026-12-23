@@ -383,7 +383,7 @@ export function DownloadsHub() {
                   href={featured.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
+                  className="loft-btn loft-btn-primary"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>{copy.downloadNow}</span>
@@ -392,7 +392,7 @@ export function DownloadsHub() {
                   href={releases.releasesUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/25 bg-raised px-4 py-2.5 text-sm font-medium text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi"
+                  className="loft-btn loft-btn-secondary"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   <span>{copy.allReleases}</span>
@@ -448,8 +448,8 @@ export function DownloadsHub() {
       </section>
 
       <section className="mt-12 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
-        <div className="rounded-2xl border border-line/20 bg-surface/80 p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-text">{copy.guideTitle}</h2>
+        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+          <h2 className="font-display text-lg font-bold tracking-tight text-text">{copy.guideTitle}</h2>
           <div className="mt-4 flex flex-wrap gap-2 border-b border-line/15 pb-3">
             {(['android', 'tv', 'windows', 'linux', 'mac'] as GuideTab[]).map((tab) => (
               <button
@@ -493,9 +493,9 @@ export function DownloadsHub() {
           )}
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line/20 bg-surface/80 p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
           <div className="space-y-3">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
               <ShieldCheck className="h-5 w-5 text-emerald-400" aria-hidden="true" />
               <span>{copy.checksums}</span>
             </h2>
@@ -535,7 +535,7 @@ export function DownloadsHub() {
             href={`${releases.downloadBase}/SHA256SUMS.txt`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-line/25 bg-card px-4 py-2 text-sm font-semibold text-text transition-colors hover:border-emerald-400/50 hover:text-emerald-400"
+            className="loft-btn loft-btn-secondary w-full justify-center"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>{copy.checksumsBtn}</span>

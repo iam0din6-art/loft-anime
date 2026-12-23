@@ -14,8 +14,12 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
     <>
       <Header />
       <main id="main" className="min-h-screen">
-        <div className="wrap pb-12">
-          <h1 className="mb-6 text-2xl font-semibold md:text-3xl">{t('settings')}</h1>
+        <div className="wrap py-8 md:py-10">
+          <div className="mb-7 border-b border-line/15 pb-4">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-text md:text-4xl">
+              {t('settings')}
+            </h1>
+          </div>
           <Settings />
           <LocalProfilesPanel />
         </div>

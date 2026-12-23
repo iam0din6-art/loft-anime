@@ -36,12 +36,12 @@ export function AnimeCard({
   return (
     <div className="group relative flex min-w-0 flex-col gap-2">
       <div
-        className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-focus-within:-translate-y-1 group-hover:shadow-[0_18px_40px_var(--card-aura,rgb(var(--c-accent)/0.22))] md:rounded-2xl"
+        className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-line/15 bg-card shadow-[0_8px_24px_rgba(0,0,0,0.24)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-focus-within:-translate-y-1 group-hover:shadow-[0_18px_40px_var(--card-aura,rgb(var(--c-accent)/0.25))] md:rounded-2xl"
         style={
           media.coverImage.color
             ? ({
                 backgroundColor: media.coverImage.color,
-                '--card-aura': `${media.coverImage.color}48`
+                '--card-aura': `${media.coverImage.color}4d`
               } as React.CSSProperties)
             : undefined
         }
@@ -90,7 +90,7 @@ export function AnimeCard({
             </span>
           )}
           <div className="pointer-events-none absolute inset-0 z-10 hidden items-center justify-center bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 md:flex">
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white shadow-[0_8px_28px_rgb(var(--c-accent)/0.6)] transition-transform duration-300 group-hover:scale-105">
+            <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white shadow-[0_8px_28px_rgb(var(--c-accent)/0.65)] transition-transform duration-300 group-hover:scale-105">
               <Play className="h-5 w-5 fill-current ps-0.5" aria-hidden="true" />
             </span>
           </div>

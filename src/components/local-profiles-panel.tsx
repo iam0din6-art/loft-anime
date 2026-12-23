@@ -153,9 +153,9 @@ export function LocalProfilesPanel() {
   return (
     <div className="mt-10 grid gap-6 border-t border-line/15 pt-8 lg:grid-cols-2">
       {/* Local Profiles */}
-      <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
         <div>
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-text">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
             <Users className="h-5 w-5 text-accent-hi" aria-hidden="true" />
             <span>{isPt ? 'Perfis locais neste aparelho' : 'Local device profiles'}</span>
           </h2>
@@ -171,12 +171,12 @@ export function LocalProfilesPanel() {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={isPt ? 'Ex.: Sala / TV, João, Convidado...' : 'e.g. Living Room TV, Alex...'}
-            className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3 text-sm text-text outline-none focus:border-accent-hi"
+            className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3 text-sm text-text outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
           />
           <button
             type="submit"
             disabled={!newName.trim()}
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi disabled:opacity-45"
+            className="loft-btn loft-btn-primary loft-btn-sm shrink-0 disabled:opacity-45"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isPt ? 'Salvar' : 'Save'}</span>
@@ -190,8 +190,8 @@ export function LocalProfilesPanel() {
               return (
                 <div
                   key={p.id}
-                  className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 ${
-                    isActive ? 'border-accent-hi bg-accent/10' : 'border-line/15 bg-card/80'
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                    isActive ? 'border-accent-hi bg-accent/10' : 'border-line/15 bg-card/80 hover:border-line/35'
                   }`}
                 >
                   <button
@@ -206,7 +206,7 @@ export function LocalProfilesPanel() {
                     type="button"
                     onClick={() => removeProfile(p.id)}
                     aria-label="Delete"
-                    className="shrink-0 text-muted hover:text-red-400"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-red-400"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -219,9 +219,9 @@ export function LocalProfilesPanel() {
       </section>
 
       {/* Custom Accent Color Override */}
-      <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
         <div>
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-text">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
             <Palette className="h-5 w-5 text-accent-hi" aria-hidden="true" />
             <span>{isPt ? 'Cor de destaque personalizada' : 'Custom accent color'}</span>
           </h2>

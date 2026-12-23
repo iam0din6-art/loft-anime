@@ -116,7 +116,7 @@ export function SearchInlineBar({ initialQuery = '' }: { initialQuery?: string }
       <button
         type="submit"
         disabled={!value.trim()}
-        className="inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hi disabled:opacity-45"
+        className="loft-btn loft-btn-primary h-[46px] shrink-0 disabled:opacity-45"
       >
         <span>{isPt ? 'Buscar' : isEs ? 'Buscar' : 'Search'}</span>
       </button>

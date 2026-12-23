@@ -188,10 +188,7 @@ export function MangaFilters({
               className="min-h-[44px] w-full rounded-xl border border-line/20 bg-surface/90 pe-3 ps-9 text-sm text-text outline-none transition-colors focus-visible:border-accent-hi"
             />
           </div>
-          <button
-            type="submit"
-            className="min-h-[44px] shrink-0 rounded-xl bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
-          >
+          <button type="submit" className="loft-btn loft-btn-primary shrink-0">
             {t('searchBtn')}
           </button>
         </form>
@@ -323,7 +320,7 @@ export function MangaFilters({
       )}
 
       {/* Unified Glass Filter Panel matching Anime FilterBar */}
-      <div className="space-y-3 rounded-2xl border border-line/20 bg-surface/90 p-3.5 shadow-lg backdrop-blur-xl md:p-4">
+      <div className="space-y-3 rounded-2xl border border-line/15 bg-surface/90 p-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.22)] backdrop-blur-xl md:p-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <label className="space-y-1.5">
             <span className={labelCls}>{tb('format')}</span>
@@ -508,7 +505,7 @@ export function MangaFilters({
                 setSearchText('');
                 router.push('/manga', { scroll: false });
               }}
-              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line/20 bg-raised px-3 py-1 text-xs font-semibold text-text transition-colors hover:bg-accent hover:text-white"
+              className="loft-btn loft-btn-secondary loft-btn-sm shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{tb('reset')}</span>

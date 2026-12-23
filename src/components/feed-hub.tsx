@@ -144,7 +144,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
         <button
           type="button"
           onClick={() => openJukeboxWithQuery()}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-line/20 bg-surface px-4 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+          className="loft-btn loft-btn-secondary shrink-0"
         >
           <Radio className="h-4 w-4 text-accent-hi" aria-hidden="true" />
           <span>{isPt ? 'Abrir Jukebox' : 'Open Jukebox'}</span>
@@ -182,7 +182,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
             <button
               type="button"
               onClick={() => copyText(rssFullUrl, 'rss')}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+              className="loft-btn loft-btn-primary shrink-0"
             >
               {copiedRss ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               <span>{copiedRss ? (isPt ? 'Copiado' : 'Copied') : (isPt ? 'Copiar' : 'Copy')}</span>
@@ -191,7 +191,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
               href={rssPath}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-line/20 bg-card px-3 text-xs font-semibold text-text hover:border-accent-hi/50"
+              className="loft-btn loft-btn-secondary shrink-0"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               <span>XML</span>
@@ -213,7 +213,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
             <button
               type="submit"
               disabled={sendingWebhook || !webhookUrl.trim()}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hi disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+              className="loft-btn loft-btn-primary shrink-0 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isPt ? 'Enviar' : 'Send'}</span>
@@ -221,7 +221,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
             <button
               type="button"
               onClick={() => copyText(JSON.stringify(discordPayload, null, 2), 'discord')}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3 text-xs font-semibold text-text hover:border-accent-hi/50"
+              className="loft-btn loft-btn-secondary shrink-0"
             >
               {copiedDiscord ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
               <span>JSON</span>

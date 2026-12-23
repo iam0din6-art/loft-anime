@@ -1049,15 +1049,15 @@ export function MangaReader({
 
       {/* Chapters Empty State */}
       {!chapters.length ? (
-        <div className="rounded-2xl border border-line/15 bg-surface/80 p-8 text-center">
+        <div className="rounded-2xl border border-line/15 bg-surface/85 p-8 text-center backdrop-blur-sm">
           <BookOpen className="mx-auto mb-3 h-8 w-8 text-muted" aria-hidden="true" />
-          <h3 className="text-base font-bold text-text">{t('noChaptersTitle')}</h3>
-          <p className="mx-auto mt-1 max-w-md text-xs text-muted">{t('noChaptersDesc')}</p>
+          <h3 className="font-display text-lg font-bold tracking-tight text-text">{t('noChaptersTitle')}</h3>
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted">{t('noChaptersDesc')}</p>
           <a
             href={`https://mangadex.org/search?q=${encodeURIComponent(mangaTitle)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-5 text-xs font-bold text-white transition-colors hover:bg-accent-hi"
+            className="loft-btn loft-btn-primary mt-5"
           >
             <span>{t('openMangaDex')}</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1109,7 +1109,7 @@ export function MangaReader({
               <button
                 type="button"
                 onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-                className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-line/15 bg-surface px-3 text-xs font-semibold text-text transition-colors hover:bg-raised"
+                className="loft-btn loft-btn-secondary loft-btn-sm min-h-[40px]"
               >
                 <ArrowUpDown className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                 <span>{sortOrder === 'desc' ? t('sortDesc') : t('sortAsc')}</span>
@@ -1122,17 +1122,15 @@ export function MangaReader({
                   value={chapterQuery}
                   onChange={(e) => setChapterQuery(e.target.value)}
                   placeholder={t('searchChapter')}
-                  className="min-h-[40px] w-full min-w-[140px] rounded-xl border border-line/15 bg-surface pe-3 ps-8 text-xs text-text placeholder:text-muted outline-none focus-visible:ring-2 focus-visible:ring-accent-hi sm:w-52"
+                  className="min-h-[40px] w-full min-w-[140px] rounded-xl border border-line/20 bg-surface/90 pe-3 ps-8 text-xs text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20 sm:w-52"
                 />
               </label>
 
               <button
                 type="button"
                 onClick={() => setBatchOpen((v) => !v)}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition-colors ${
-                  batchOpen || batchRunning
-                    ? 'border-accent-hi bg-accent text-white shadow-sm'
-                    : 'border-line/15 bg-surface text-text hover:bg-raised'
+                className={`loft-btn loft-btn-sm min-h-[40px] ${
+                  batchOpen || batchRunning ? 'loft-btn-primary' : 'loft-btn-secondary'
                 }`}
               >
                 <Layers className={`h-3.5 w-3.5 ${batchOpen || batchRunning ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />

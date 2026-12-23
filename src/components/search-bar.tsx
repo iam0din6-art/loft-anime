@@ -181,10 +181,10 @@ export function SearchBar() {
   const showResultsDropdown = open && q.trim().length >= 2 && (totalFound > 0 || loading);
 
   return (
-    <div ref={wrapRef} className="relative flex-1 lg:max-w-sm">
+    <div ref={wrapRef} className="relative flex-1 lg:max-w-md">
       <form
         onSubmit={handleSubmit}
-        className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-line/25 bg-raised/70 px-3 py-1.5 focus-within:border-accent-hi"
+        className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-line/20 bg-surface/80 px-3 py-1.5 backdrop-blur-md transition-all hover:border-line/35 focus-within:border-accent-hi focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent-hi/20"
       >
         <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         <input
@@ -212,16 +212,16 @@ export function SearchBar() {
               inputRef.current?.focus();
             }}
             aria-label="Clear search"
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted hover:bg-surface hover:text-text"
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-text"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
-        <kbd className="hidden rounded border border-line/25 px-1.5 text-[10px] text-muted sm:block">S</kbd>
+        <kbd className="hidden rounded-md border border-line/20 bg-raised/60 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted sm:block">S</kbd>
       </form>
 
       {showRecentDropdown && (
-        <div className="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-2xl border border-line/25 bg-surface p-2 shadow-2xl">
+        <div className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-line/20 bg-surface/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.48)] backdrop-blur-xl">
           <div className="mb-1.5 flex items-center justify-between px-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
               <Clock className="h-3 w-3 text-accent-hi" aria-hidden="true" />
@@ -230,7 +230,7 @@ export function SearchBar() {
             <button
               type="button"
               onClick={clearRecent}
-              className="text-[11px] font-semibold text-muted hover:text-text"
+              className="text-[11px] font-semibold text-muted transition-colors hover:text-accent-hi"
             >
               {ts('clearRecent')}
             </button>
@@ -245,7 +245,7 @@ export function SearchBar() {
                   setOpen(true);
                   inputRef.current?.focus();
                 }}
-                className="flex min-h-[36px] items-center justify-between rounded-xl px-2.5 text-start text-xs font-medium text-text transition-colors hover:bg-raised hover:text-accent-hi"
+                className="flex min-h-[38px] items-center justify-between rounded-xl px-2.5 text-start text-xs font-medium text-text transition-colors hover:bg-raised hover:text-accent-hi"
               >
                 <span className="truncate">{term}</span>
                 <Search className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
@@ -256,9 +256,9 @@ export function SearchBar() {
       )}
 
       {showResultsDropdown && (
-        <div className="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-2xl border border-line/25 bg-surface shadow-2xl">
+        <div className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-line/20 bg-surface/95 shadow-[0_20px_50px_rgba(0,0,0,0.48)] backdrop-blur-xl">
           {/* Quick Anime / Manga Segmented Switcher */}
-          <div className="flex items-center gap-1 border-b border-line/15 bg-raised/50 p-1.5">
+          <div className="flex items-center gap-1 border-b border-line/15 bg-raised/60 p-1.5">
             <button
               type="button"
               onClick={() => {
