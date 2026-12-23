@@ -286,7 +286,7 @@ export function AnimeDetailClientFallback({
     <>
       <AnimePresenceBridge animeId={m.id} title={title} cover={cover} genres={m.genres} />
       <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[380px]">
-        <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} isAdult={m.isAdult} fallbackTitle={title} loading="eager" preferHighRes={false} className="h-full w-full object-cover" />
+        <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} animeId={m.id} imageRole="banner" preferHighRes isAdult={m.isAdult} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
         {m.coverImage.color && (
           <div
             aria-hidden="true"

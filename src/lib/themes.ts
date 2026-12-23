@@ -43,18 +43,21 @@ export function parseThemeEntry(raw: string): ParsedTheme {
     .replace(/\s+/g, ' ')
     .trim();
 
-  // Common MAL / Jikan format: "Song Title" by Artist Name
+  // Common MAL / Jikan format: "Song Title" by Artist Name (preserve "(CV: ...)" credits!)
+  const stripNonCvTrailing = (rawArtist: string) =>
+    rawArtist.replace(/\s*\((?!\s*CV\s*[:.])[^)]*\)\s*$/gi, '').trim();
+
   const quoted = cleaned.match(/^"([^"]+)"\s*(?:\([^)]*\))?\s*by\s+(.+)$/i);
   if (quoted) {
     const title = quoted[1].trim();
-    const artist = quoted[2].replace(/\s*\([^)]*\)\s*$/g, '').trim();
+    const artist = stripNonCvTrailing(quoted[2]);
     return { raw: cleaned, title, artist, query: `${title} ${artist}`.trim() };
   }
 
   const bySplit = cleaned.split(/\s+by\s+/i);
   if (bySplit.length >= 2) {
     const title = bySplit[0].replace(/^["'>\s]+|["'\s]+$/g, '').trim();
-    const artist = bySplit.slice(1).join(' by ').replace(/\s*\([^)]*\)\s*$/g, '').trim();
+    const artist = stripNonCvTrailing(bySplit.slice(1).join(' by '));
     return { raw: cleaned, title, artist, query: `${title} ${artist}`.trim() };
   }
 

@@ -60,6 +60,7 @@ export function CoverImage({
   mediaType = 'anime',
   isAdult = false,
   preferHighRes = true,
+  imageRole = 'poster',
   alt = '',
   className = 'h-full w-full object-cover',
   fallbackTitle,
@@ -71,6 +72,7 @@ export function CoverImage({
   mediaType?: 'anime' | 'manga';
   isAdult?: boolean;
   preferHighRes?: boolean;
+  imageRole?: 'poster' | 'banner';
   alt?: string;
   className?: string;
   fallbackTitle?: string;
@@ -124,12 +126,18 @@ export function CoverImage({
 
   useEffect(() => {
     if (!animeId || upgradedRef.current) return;
+    const isBanner = imageRole === 'banner';
     const isMissingCover = !activeSrc;
-    const isLikelyLowRes =
-      Boolean(src && (src.includes('/cover/medium/') || src.includes('/cover/small/') || /\.(256|512)\.jpg/i.test(src))) ||
-      (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0 && imgRef.current.naturalWidth < 360);
+    const natW = imgRef.current && imgRef.current.complete ? imgRef.current.naturalWidth : 0;
+    const isLikelyLowRes = isBanner
+      ? Boolean(natW > 0 && natW < 1000) ||
+        Boolean(src && (src.includes('/cover/') || src.includes('/small/') || src.includes('/medium/')))
+      : Boolean(src && (src.includes('/cover/medium/') || src.includes('/cover/small/') || /\.(256|512)\.jpg/i.test(src))) ||
+        (natW > 0 && natW < (loading === 'eager' ? 680 : 380));
     const alreadyHighResAniList = Boolean(
-      mediaType === 'anime' &&
+      !isBanner &&
+        mediaType === 'anime' &&
+        loading !== 'eager' &&
         src &&
         src.includes('/cover/large/') &&
         !isLikelyLowRes
@@ -147,9 +155,13 @@ export function CoverImage({
         return;
       }
 
-      const pool = [res.poster, ...(res.candidates || []), ...(isMissingCover ? [res.fanart] : [])].filter(
-        (u): u is string => Boolean(u && u !== activeSrc && !triedSetRef.current.has(u))
-      );
+      const pool = isBanner
+        ? [res.fanart, ...(isMissingCover ? [res.poster, ...(res.candidates || [])] : [])].filter(
+            (u): u is string => Boolean(u && u !== activeSrc && !triedSetRef.current.has(u))
+          )
+        : [res.poster, ...(res.candidates || []), ...(isMissingCover ? [res.fanart] : [])].filter(
+            (u): u is string => Boolean(u && u !== activeSrc && !triedSetRef.current.has(u))
+          );
       if (!pool.length) {
         if (isMissingCover && !cancelled) setFailed(true);
         return;
@@ -162,9 +174,33 @@ export function CoverImage({
         return;
       }
 
+      if (isBanner) {
+        for (const candidate of pool.slice(0, 2)) {
+          if (cancelled) return;
+          const upCand = upgradeCoverUrl(candidate) || candidate;
+          const ok = await new Promise<boolean>((resolve) => {
+            const pre = new window.Image();
+            pre.referrerPolicy = 'no-referrer';
+            pre.onload = () => {
+              const isLandscape = pre.naturalWidth > pre.naturalHeight * 1.25;
+              const isBetter = pre.naturalWidth >= 960 && (natW === 0 || pre.naturalWidth >= natW);
+              resolve(isLandscape && isBetter);
+            };
+            pre.onerror = () => resolve(false);
+            pre.src = upCand;
+          });
+          if (ok && !cancelled) {
+            setActiveSrc(upCand);
+            setFailed(false);
+            return;
+          }
+        }
+        return;
+      }
+
       const isSmallSource = src.includes('/cover/medium/') || src.includes('/cover/small/');
-      const minWidth = isSmallSource ? 280 : 380;
-      const minHeight = isSmallSource ? 380 : 500;
+      const minWidth = isSmallSource ? 280 : loading === 'eager' ? 560 : 380;
+      const minHeight = isSmallSource ? 380 : loading === 'eager' ? 760 : 500;
 
       for (const candidate of pool.slice(0, 3)) {
         if (cancelled) return;
@@ -174,7 +210,7 @@ export function CoverImage({
           pre.onload = () => {
             const isPortrait = pre.naturalHeight >= pre.naturalWidth * 1.02;
             const isCrisp = pre.naturalWidth >= minWidth && pre.naturalHeight >= minHeight;
-            resolve(isPortrait && isCrisp);
+            resolve(isPortrait && isCrisp && (natW === 0 || pre.naturalWidth > natW * 1.15));
           };
           pre.onerror = () => resolve(false);
           pre.src = candidate;
@@ -217,7 +253,7 @@ export function CoverImage({
       cancelled = true;
       io.disconnect();
     };
-  }, [animeId, mediaType, isAdult, preferHighRes, loading, activeSrc, src, fallbackTitle]);
+  }, [animeId, mediaType, isAdult, preferHighRes, imageRole, loading, activeSrc, src, fallbackTitle]);
 
   useEffect(() => {
     const img = imgRef.current;

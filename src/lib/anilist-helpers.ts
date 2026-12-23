@@ -192,14 +192,17 @@ export function upgradeCoverUrl(raw?: string | null): string {
     cleaned = cleaned.replace(/\.(256|512)\.jpg(\?.*)?$/i, '$2');
   }
 
-  // Kitsu: tiny/small/medium -> original full-res poster
-  if (/^https:\/\/media\.kitsu\.(io|app)\/(anime|manga)\/poster_images\/[^/]+\/(tiny|small|medium|large)\./i.test(cleaned)) {
+  // Kitsu: tiny/small/medium/large -> original full-res poster AND banner (cover_images)
+  if (/^https:\/\/media\.kitsu\.(io|app)\/(anime|manga)\/(poster_images|cover_images)\/[^/]+\/(tiny|small|medium|large)\./i.test(cleaned)) {
     cleaned = cleaned.replace(/\/(tiny|small|medium|large)\./i, '/original.');
   }
 
   // MyAnimeList / Jikan: strip small thumbnail resize prefix and upgrade to large image
   if (/^https:\/\/cdn\.myanimelist\.net\/r\/\d+x\d+\/images\/(anime|manga)\//i.test(cleaned)) {
     cleaned = cleaned.replace(/\/r\/\d+x\d+\//i, '/');
+  }
+  if (/^https:\/\/cdn\.myanimelist\.net\/images\/(anime|manga)\/\d+\/\d+[ts](\.(jpg|webp))(\?.*)?$/i.test(cleaned)) {
+    cleaned = cleaned.replace(/(\d+)[ts](\.(jpg|webp))(\?.*)?$/i, '$1l$2$4');
   }
   if (/^https:\/\/cdn\.myanimelist\.net\/images\/(anime|manga)\/\d+\/\d+(\.(jpg|webp))(\?.*)?$/i.test(cleaned)) {
     cleaned = cleaned.replace(/(\d+)(\.(jpg|webp))(\?.*)?$/i, '$1l$2$4');

@@ -119,7 +119,7 @@ export function CommandPalette() {
       },
       {
         id: 'jukebox',
-        label: isPt ? 'Jukebox (Rádio Anime 24h & OPs/EDs)' : isEs ? 'Jukebox (Radio y OPs/EDs)' : 'Jukebox (24/7 Radio & OP/ED)',
+        label: isPt ? 'Rádio Lo-Fi (Música para Leitura)' : isEs ? 'Radio Lo-Fi (Lectura)' : 'Lo-Fi Radio (Reading)',
         href: '#jukebox',
         Icon: Music2
       },

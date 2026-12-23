@@ -127,8 +127,20 @@ export function JukeboxPlayer() {
       setOpen(true);
       setMinimized(false);
     };
+    const onPauseRadio = () => {
+      const el = audioRef.current;
+      if (el && !el.paused) {
+        el.pause();
+      }
+      setPlaying(false);
+      setLoading(false);
+    };
     window.addEventListener('loft:open-jukebox', onOpen);
-    return () => window.removeEventListener('loft:open-jukebox', onOpen);
+    window.addEventListener('loft:pause-radio', onPauseRadio);
+    return () => {
+      window.removeEventListener('loft:open-jukebox', onOpen);
+      window.removeEventListener('loft:pause-radio', onPauseRadio);
+    };
   }, []);
 
   function closeAll() {

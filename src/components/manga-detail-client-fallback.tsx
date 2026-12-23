@@ -205,15 +205,23 @@ export function MangaDetailClientFallback({
     <>
       <div className="relative overflow-hidden border-b border-line/15 bg-surface">
         {backdropArt && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={backdropArt}
-            alt=""
-            referrerPolicy="no-referrer"
-            className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
-              hasBanner ? 'opacity-30' : 'scale-105 opacity-25 blur-sm'
-            }`}
-          />
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <CoverImage
+              src={backdropArt}
+              fallbackSrc={cover}
+              animeId={manga.id}
+              mediaType="manga"
+              isAdult={manga.isAdult}
+              alt=""
+              fallbackTitle={title}
+              loading="eager"
+              imageRole={hasBanner ? 'banner' : 'poster'}
+              preferHighRes={hasBanner}
+              className={`h-full w-full object-cover ${
+                hasBanner ? 'opacity-30' : 'scale-105 opacity-25 blur-sm'
+              }`}
+            />
+          </div>
         )}
         {manga.coverImage?.color && (
           <div

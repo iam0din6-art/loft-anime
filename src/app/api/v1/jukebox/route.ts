@@ -54,16 +54,18 @@ interface ResolvedAnime {
 }
 
 const g = globalThis as typeof globalThis & {
-  __loftJukeboxCacheV5?: Map<string, { payload: Record<string, unknown>; expiresAt: number }>;
-  __loftJukeboxAnimeCacheV5?: Map<string, { animes: ResolvedAnime[]; expiresAt: number }>;
+  __loftJukeboxCacheV6?: Map<string, { payload: Record<string, unknown>; expiresAt: number }>;
+  __loftJukeboxAnimeCacheV6?: Map<string, { animes: ResolvedAnime[]; expiresAt: number }>;
+  __loftJukeboxNativeCacheV6?: Map<number, { native: string; expiresAt: number }>;
 };
-const searchCache = g.__loftJukeboxCacheV5 ?? (g.__loftJukeboxCacheV5 = new Map());
-const animeCache = g.__loftJukeboxAnimeCacheV5 ?? (g.__loftJukeboxAnimeCacheV5 = new Map());
+const searchCache = g.__loftJukeboxCacheV6 ?? (g.__loftJukeboxCacheV6 = new Map());
+const animeCache = g.__loftJukeboxAnimeCacheV6 ?? (g.__loftJukeboxAnimeCacheV6 = new Map());
+const nativeCache = g.__loftJukeboxNativeCacheV6 ?? (g.__loftJukeboxNativeCacheV6 = new Map());
 
 // Strictly reject covers, remixes, karaoke, instrumentals, fandubs, and parody versions.
 // Official TV Size / Opening / Ending versions are intentionally kept.
 const REJECT_PATTERNS =
-  /\b(slowed|reverb|nightcore|8[- ]?bit|music box|lullaby|karaoke|instrumental|off vocal|no vocal|minus one|tribute|ringtone|orchestra|piano cover|piano solo|for piano|violin cover|acoustic cover|guitar cover|drum cover|bass cover|metal version|rock cover|spanish version|english version|english cover|portuguese version|pt[- ]?br|fandub|dublado|versao em portugues|cover by|parody|lo-?fi|sped up|speed up|bass boosted|phonk|remix|mashup|karaoke version|guide melody|vocaloid cover|synthesia|tutorial|bgm|ost version)\b/i;
+  /\b(slowed|reverb|nightcore|8[- ]?bit|music box|lullaby|karaoke|instrumental|off vocal|no vocal|minus one|tribute|ringtone|orchestra|piano cover|piano solo|for piano|violin cover|acoustic cover|guitar cover|drum cover|bass cover|metal version|rock cover|spanish version|english version|english cover|portuguese version|pt[- ]?br|fandub|dublado|versao em portugues|cover by|parody|lo-?fi|sped up|speed up|bass boosted|phonk|remix|mashup|karaoke version|guide melody|vocaloid cover|synthesia|tutorial|bgm|ost version)\b|ピアノアレンジ|オルゴール|カラオケ|カバー|インストゥルメンタル/i;
 
 const ARTIST_STOPWORDS = new Set(['feat', 'ft', 'featuring', 'with', 'and', 'the', 'x', 'vs']);
 
@@ -308,32 +310,174 @@ async function resolveAnimeCandidates(query: string): Promise<ResolvedAnime[]> {
   }
 }
 
-async function resolveBestOfficialPreview(
-  title: string,
-  artist: string,
-  meta: { kind: 'OP' | 'ED'; label: string; animeTitle: string }
-): Promise<JukeboxTrack | null> {
+const HAS_JAPANESE_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/;
+
+function extractCvNames(artist: string): string[] {
+  return Array.from(artist.matchAll(/CV\s*[:.]\s*([^),/]+)/gi))
+    .map((m) => m[1].trim())
+    .filter(Boolean);
+}
+
+function extractJapaneseArtistAliases(artistName: string): string[] {
+  const out = new Set<string>();
+  const full = artistName.trim();
+  if (full) out.add(full);
+  for (const m of full.matchAll(/CV\s*[:.]\s*([^),/×&]+)/gi)) {
+    const va = m[1].trim();
+    if (va) out.add(va);
+  }
+  const base = full.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (base && base.length >= 2) out.add(base);
+  return Array.from(out);
+}
+
+function extractTitleParts(title: string): { primaryTitle: string; altTitle: string } {
   const primaryTitle = title
     .replace(/\([^)]*\)/g, ' ')
     .replace(/[★☆♪♥♡]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  const altTitleMatch = title.match(/\(([^)]{2,45})\)/);
+  const altTitle = altTitleMatch ? altTitleMatch[1].trim() : '';
+  return { primaryTitle: primaryTitle || title, altTitle };
+}
+
+async function resolveNativeTitleByMal(idMal: number): Promise<string> {
+  const cached = nativeCache.get(idMal);
+  if (cached && Date.now() < cached.expiresAt) return cached.native;
+  try {
+    const res = await fetch('https://graphql.anilist.co', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      signal: AbortSignal.timeout(3500),
+      body: JSON.stringify({
+        query: 'query($m: Int) { Media(idMal: $m, type: ANIME) { title { native } } }',
+        variables: { m: idMal }
+      })
+    });
+    if (!res.ok) return '';
+    const json = (await res.json()) as { data?: { Media?: { title?: { native?: string | null } } } };
+    const native = (json.data?.Media?.title?.native || '').trim();
+    nativeCache.set(idMal, { native, expiresAt: Date.now() + 60 * 60 * 1000 });
+    return native;
+  } catch {
+    return '';
+  }
+}
+
+function albumMatchesAnime(album: string | undefined, nativeTitle: string): boolean {
+  if (!album || !nativeTitle) return false;
+  const normAlbum = normalize(album);
+  const normNative = normalize(nativeTitle);
+  if (!normAlbum || !normNative) return false;
+  if (normAlbum.includes(normNative)) return true;
+  if (normNative.length >= 6 && normAlbum.includes(normNative.slice(0, 6))) return true;
+  return false;
+}
+
+async function discoverNativeArtistHints(
+  jobs: Array<{ title: string; artist: string }>,
+  nativeTitle: string
+): Promise<Map<string, string[]>> {
+  const hints = new Map<string, string[]>();
+  if (!nativeTitle || !HAS_JAPANESE_RE.test(nativeTitle)) return hints;
+
+  // Pick up to 2 unique (CV:) entries, preferring ones with a Japanese altTitle
+  const picked: Array<{ key: string; queryTitle: string; altTitle: string; primaryTitle: string }> = [];
+  const seenKeys = new Set<string>();
+  const sorted = [...jobs].sort((a, b) => {
+    const aHasJp = HAS_JAPANESE_RE.test(a.title) ? 1 : 0;
+    const bHasJp = HAS_JAPANESE_RE.test(b.title) ? 1 : 0;
+    return bHasJp - aHasJp;
+  });
+  for (const job of sorted) {
+    const cvs = extractCvNames(job.artist);
+    if (!cvs.length) continue;
+    const key = normalize(cvs[0]);
+    if (!key || seenKeys.has(key)) continue;
+    const { primaryTitle, altTitle } = extractTitleParts(job.title);
+    const queryTitle = altTitle && HAS_JAPANESE_RE.test(altTitle) ? altTitle : primaryTitle;
+    if (!queryTitle) continue;
+    seenKeys.add(key);
+    picked.push({ key, queryTitle, altTitle, primaryTitle });
+    if (picked.length >= 2) break;
+  }
+
+  await Promise.all(
+    picked.map(async ({ key, queryTitle, altTitle, primaryTitle }) => {
+      const results = await searchItunes(`${queryTitle} ${nativeTitle}`, 6, 'JP');
+      const hit = results.find((track) => {
+        if (REJECT_PATTERNS.test(`${track.title} ${track.album || ''} ${track.artist}`)) return false;
+        const ts = Math.max(
+          scoreTitleMatch(track.title, primaryTitle),
+          altTitle ? scoreTitleMatch(track.title, altTitle) : 0
+        );
+        if (ts < 60) return false;
+        const hasAlbumLink = albumMatchesAnime(track.album, nativeTitle);
+        const hasCvCredit = /CV\s*[:.]/i.test(track.artist);
+        return hasAlbumLink || hasCvCredit;
+      });
+      if (!hit) return;
+      const aliases = extractJapaneseArtistAliases(hit.artist);
+      if (aliases.length) hints.set(key, aliases);
+    })
+  );
+
+  return hints;
+}
+
+async function resolveBestOfficialPreview(
+  title: string,
+  artist: string,
+  meta: {
+    kind: 'OP' | 'ED';
+    label: string;
+    animeTitle: string;
+    nativeTitle?: string;
+    extraArtistAliases?: string[];
+  }
+): Promise<JukeboxTrack | null> {
+  const { primaryTitle, altTitle } = extractTitleParts(title);
+  const cvMatches = extractCvNames(artist);
   const primaryArtist = artist
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const altTitleMatch = title.match(/\(([^)]{2,45})\)/);
-  const altTitle = altTitleMatch ? altTitleMatch[1].trim() : '';
-  const hasArtist = primaryArtist.length >= 2;
+  const extraAliases = (meta.extraArtistAliases || []).filter((s) => s.length >= 2);
+  const jpCvHint = extraAliases.find((s) => HAS_JAPANESE_RE.test(s) && !/\(/.test(s)) || extraAliases[0] || '';
+  const searchArtist = cvMatches.length > 0 ? cvMatches.join(' ') : primaryArtist;
+  const artistTargets = Array.from(
+    new Set([searchArtist, primaryArtist, ...cvMatches, ...extraAliases].filter((s) => s.length >= 2))
+  );
+  const hasArtist = artistTargets.length > 0;
 
   const searchTitle = primaryTitle || title;
-  const cleanQ = `${searchTitle} ${primaryArtist}`.trim();
-  const [dz, it] = await Promise.all([searchDeezer(cleanQ, 6), searchItunes(cleanQ, 6)]);
-  const pool: RawCandidateTrack[] = [...dz, ...it];
+  const hasJpAlt = Boolean(altTitle && HAS_JAPANESE_RE.test(altTitle));
+  const cleanQ = `${searchTitle} ${searchArtist}`.trim();
+
+  // When we already discovered a Japanese CV artist alias, query iTunes JP directly in parallel!
+  const jpDirectPromise =
+    jpCvHint && (hasJpAlt || cvMatches.length > 0)
+      ? searchItunes(`${hasJpAlt ? altTitle : searchTitle} ${jpCvHint}`.trim(), 6, 'JP')
+      : Promise.resolve<RawCandidateTrack[]>([]);
+
+  const [dz, it, jpDirect] = await Promise.all([
+    searchDeezer(cleanQ, 6),
+    searchItunes(cleanQ, 6),
+    jpDirectPromise
+  ]);
+  const pool: RawCandidateTrack[] = [...jpDirect, ...dz, ...it];
+
+  // If primary query used CV name and returned few results, also try character/unit name or alt title
+  if (cvMatches.length > 0 && primaryArtist && pool.length < 4) {
+    const charQ = `${searchTitle} ${primaryArtist}`.trim();
+    const [dzChar, itChar] = await Promise.all([searchDeezer(charQ, 4), searchItunes(charQ, 4, 'JP')]);
+    pool.push(...dzChar, ...itChar);
+  }
 
   if (altTitle && pool.length < 4) {
-    const altQ = `${altTitle} ${primaryArtist}`.trim();
-    const [dzAlt, itAlt] = await Promise.all([searchDeezer(altQ, 4), searchItunes(altQ, 4, 'JP')]);
+    const altQ = `${altTitle} ${jpCvHint || searchArtist}`.trim();
+    const [dzAlt, itAlt] = await Promise.all([searchDeezer(altQ, 4), searchItunes(altQ, 5, 'JP')]);
     pool.push(...dzAlt, ...itAlt);
   }
 
@@ -349,15 +493,19 @@ async function resolveBestOfficialPreview(
       const t1 = scoreTitleMatch(track.title, searchTitle);
       const t2 = altTitle ? scoreTitleMatch(track.title, altTitle) : 0;
       const titleScore = Math.max(t1, t2);
-      const artistScore = hasArtist ? scoreArtistMatch(track.artist, primaryArtist) : 0;
+      const artistScore = hasArtist
+        ? Math.max(...artistTargets.map((target) => scoreArtistMatch(track.artist, target)))
+        : 0;
+      const albumLinked = albumMatchesAnime(track.album, meta.nativeTitle || '');
 
       // Require BOTH title AND artist match whenever MAL specifies an artist,
-      // preventing unrelated songs with a similar word from leaking in.
+      // or an exact title match whose official album explicitly names the anime.
       const valid = hasArtist
-        ? titleScore >= 36 && artistScore >= 24 && titleScore + artistScore >= 68
+        ? (titleScore >= 36 && artistScore >= 24 && titleScore + artistScore >= 68) ||
+          (albumLinked && titleScore >= 60)
         : titleScore >= 50;
 
-      const total = titleScore + artistScore + (track.source === 'deezer' ? 2 : 0);
+      const total = titleScore + artistScore + (albumLinked ? 15 : 0) + (track.source === 'deezer' ? 2 : 0);
       return { track, valid, total };
     })
     .filter((entry) => entry.valid)
@@ -433,25 +581,38 @@ export async function GET(req: NextRequest) {
     for (const anime of candidates) {
       const themes = await getAnimeThemes(anime.idMal);
       const themeJobs = [
-        ...themes.openings.slice(0, 8).map((raw, i) => ({ raw, kind: 'OP' as const, label: `OP ${i + 1}` })),
-        ...themes.endings.slice(0, 6).map((raw, i) => ({ raw, kind: 'ED' as const, label: `ED ${i + 1}` }))
+        ...themes.openings.slice(0, 12).map((raw, i) => ({ raw, kind: 'OP' as const, label: `OP ${i + 1}` })),
+        ...themes.endings.slice(0, 12).map((raw, i) => ({ raw, kind: 'ED' as const, label: `ED ${i + 1}` }))
       ];
       if (!themeJobs.length) continue;
 
+      const parsedJobs = themeJobs.map((job) => {
+        const parsed = parseThemeEntry(job.raw);
+        return { ...job, title: parsed.title, artist: parsed.artist };
+      });
+      const needsNativeLookup = parsedJobs.some((job) => /CV\s*[:.]/i.test(job.artist));
+      const nativeTitle =
+        anime.native || (needsNativeLookup ? await resolveNativeTitleByMal(anime.idMal) : '');
+      const nativeArtistHints =
+        needsNativeLookup && nativeTitle ? await discoverNativeArtistHints(parsedJobs, nativeTitle) : new Map<string, string[]>();
+
       const resolved = await Promise.all(
-        themeJobs.map((job) => {
-          const parsed = parseThemeEntry(job.raw);
-          return resolveBestOfficialPreview(parsed.title, parsed.artist, {
+        parsedJobs.map((job) => {
+          const cvs = extractCvNames(job.artist);
+          const extraArtistAliases = cvs.flatMap((cv) => nativeArtistHints.get(normalize(cv)) || []);
+          return resolveBestOfficialPreview(job.title, job.artist, {
             kind: job.kind,
             label: job.label,
-            animeTitle: anime.title
+            animeTitle: anime.title,
+            nativeTitle,
+            extraArtistAliases
           });
         })
       );
 
       const verified = dedupeTracks(resolved.filter((t): t is JukeboxTrack => Boolean(t)));
       if (verified.length > 0) {
-        tracks = verified.slice(0, 14);
+        tracks = verified.slice(0, 24);
         matchedAnime = { id: anime.id, title: anime.title, cover: anime.cover };
         break;
       }

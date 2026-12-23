@@ -31,7 +31,7 @@ export async function Hero({ items, locale }: { items: Media[]; locale: string }
           m.isAdult
         ).catch(() => fallbackArt),
         new Promise<{ poster: string; fanart: string }>((resolve) =>
-          setTimeout(() => resolve(fallbackArt), 1100)
+          setTimeout(() => resolve(fallbackArt), 1800)
         )
       ]);
       const wideArt = art.fanart && art.fanart !== baseCover ? art.fanart : m.bannerImage || null;

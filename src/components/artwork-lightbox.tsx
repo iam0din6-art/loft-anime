@@ -166,7 +166,8 @@ export function ArtworkLightbox({
                   alt={title}
                   fallbackTitle={title}
                   loading="eager"
-                  preferHighRes={false}
+                  imageRole={mode === 'banner' && hasBanner ? 'banner' : 'poster'}
+                  preferHighRes
                   className="h-full w-full object-contain"
                 />
               </div>

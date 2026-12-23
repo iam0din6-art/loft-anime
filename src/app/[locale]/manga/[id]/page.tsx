@@ -197,7 +197,8 @@ export default async function MangaDetailPage({
                 alt=""
                 fallbackTitle={title}
                 loading="eager"
-                preferHighRes={false}
+                imageRole={hasBanner ? 'banner' : 'poster'}
+                preferHighRes={hasBanner}
                 className={`h-full w-full object-cover ${
                   hasBanner ? 'opacity-35' : 'scale-105 opacity-25 blur-sm'
                 }`}

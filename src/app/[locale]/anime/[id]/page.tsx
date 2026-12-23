@@ -132,7 +132,7 @@ export default async function AnimePage({
   const [{ poster: hiCover, fanart: hiBanner }, episodeMetaMap, discoveredAdultCount, themesData] = await Promise.all([
     Promise.race([
       resolveHighResArtwork(m.id, baseCover, m.bannerImage, m.title.romaji || m.title.english, m.isAdult).catch(() => fallbackArt),
-      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 900))
+      new Promise<{ poster: string; fanart: string }>((resolve) => setTimeout(() => resolve(fallbackArt), 2000))
     ]),
     Promise.race([
       getEpisodeMetadataMap(m.id, locale, m.streamingEpisodes, title).catch(
@@ -289,7 +289,7 @@ export default async function AnimePage({
       <Header />
       <main id="main" className="min-h-screen">
         <div className="relative h-[220px] w-full overflow-hidden bg-card md:h-[380px]">
-          <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} isAdult={m.isAdult} fallbackTitle={title} loading="eager" preferHighRes={false} className="h-full w-full object-cover" />
+          <CoverImage src={banner} fallbackSrc={m.bannerImage || baseCover} animeId={m.id} imageRole="banner" preferHighRes isAdult={m.isAdult} fallbackTitle={title} loading="eager" className="h-full w-full object-cover" />
           {m.coverImage.color && (
             <div
               aria-hidden="true"
@@ -512,7 +512,13 @@ export default async function AnimePage({
             characters={m.characters?.edges || []}
           />
 
-          <AnimeThemes openings={themesData.openings} endings={themesData.endings} />
+          <AnimeThemes
+            idMal={m.idMal}
+            animeId={m.id}
+            animeTitle={title}
+            openings={themesData.openings}
+            endings={themesData.endings}
+          />
 
           <AnimeReviews animeId={m.id} />
         </div>

@@ -147,7 +147,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
           className="loft-btn loft-btn-secondary shrink-0"
         >
           <Radio className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-          <span>{isPt ? 'Abrir Jukebox' : 'Open Jukebox'}</span>
+          <span>{isPt ? 'Rádio Lo-Fi' : 'Lo-Fi Radio'}</span>
         </button>
       </div>
 

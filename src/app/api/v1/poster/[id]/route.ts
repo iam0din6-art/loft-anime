@@ -135,7 +135,7 @@ async function resolveMangaPosterBundle(
     if (isUsableArtUrl(media?.coverImage?.extraLarge)) pushCandidate(media!.coverImage!.extraLarge!, true);
     if (isUsableArtUrl(media?.coverImage?.large)) pushCandidate(media!.coverImage!.large!);
     if (!poster && isUsableArtUrl(media?.coverImage?.medium)) pushCandidate(media!.coverImage!.medium!);
-    if (isUsableArtUrl(media?.bannerImage)) fanart = media!.bannerImage!;
+    if (isUsableArtUrl(media?.bannerImage)) fanart = upgradeCoverUrl(media!.bannerImage!) || media!.bannerImage!;
   } catch {
     // ignore AniList lookup error
   }
@@ -197,7 +197,7 @@ async function resolveMangaPosterBundle(
       const kPoster = attr?.posterImage?.original || attr?.posterImage?.large || attr?.posterImage?.medium;
       const kBanner = attr?.coverImage?.original || attr?.coverImage?.large;
       if (isUsableArtUrl(kPoster)) pushCandidate(kPoster);
-      if (!fanart && isUsableArtUrl(kBanner)) fanart = kBanner!;
+      if (isUsableArtUrl(kBanner)) fanart = upgradeCoverUrl(kBanner) || kBanner;
     }
 
     if (mdResult.status === 'fulfilled' && mdResult.value) {
@@ -253,7 +253,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const mediaType = req.nextUrl.searchParams.get('type') === 'manga' ? 'manga' : 'anime';
   const titleHint = (req.nextUrl.searchParams.get('title') || '').trim().slice(0, 120);
   const allowAdult = await serverAdultEnabled();
-  const cacheKey = `poster-v5:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
+  const cacheKey = `poster-v6:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
 
   const cached = posterCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt && (cached.poster || !titleHint)) {
@@ -330,13 +330,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     pushPosterCandidate(media?.coverImage?.extraLarge, true);
     pushPosterCandidate(media?.coverImage?.large);
     if (!poster) pushPosterCandidate(media?.coverImage?.medium);
-    if (isUsableArtUrl(media?.bannerImage)) fanart = media!.bannerImage!;
+    if (isUsableArtUrl(media?.bannerImage)) fanart = upgradeCoverUrl(media!.bannerImage!) || media!.bannerImage!;
   } catch {
     // ignore AniList lookup error
   }
 
   // Strictly lock +18 / Hentai artwork to authentic AniList posters — never fetch SFW Kitsu/AniZip fuzzy replacements
   if (!isAdult) {
+    let hdFanartFound = false;
+    let kitsuBannerFound = false;
     try {
       const zip = (await fetchAniZipRaw(anilistId)) as
         | (Awaited<ReturnType<typeof fetchAniZipRaw>> & {
@@ -350,10 +352,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         if (!isUsableArtUrl(img.url)) continue;
         if (img.coverType === 'Poster') {
           pushPosterCandidate(img.url);
-        } else if (img.coverType === 'Fanart' && !fanart) {
-          fanart = img.url;
-        } else if (img.coverType === 'Banner' && !fanart) {
-          fanart = img.url;
+        } else if (img.coverType === 'Fanart' && !hdFanartFound) {
+          // Always prioritize crisp 16:9 TVDB/AniZip Fanart over thin/cropped AniList banners
+          fanart = upgradeCoverUrl(img.url) || img.url;
+          hdFanartFound = true;
+        } else if (img.coverType === 'Banner' && !hdFanartFound && !fanart) {
+          fanart = upgradeCoverUrl(img.url) || img.url;
         }
       }
 
@@ -383,8 +387,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               const kPoster = attr?.posterImage?.original || attr?.posterImage?.large || attr?.posterImage?.medium;
               const kBanner = attr?.coverImage?.original || attr?.coverImage?.large;
               pushPosterCandidate(kPoster, !poster);
-              if (isUsableArtUrl(kBanner) && !fanart) {
-                fanart = kBanner;
+              if (isUsableArtUrl(kBanner) && (!hdFanartFound || !kitsuBannerFound)) {
+                const upBanner = upgradeCoverUrl(kBanner) || kBanner;
+                if (!hdFanartFound) {
+                  fanart = upBanner;
+                  kitsuBannerFound = true;
+                }
               }
             }
           }

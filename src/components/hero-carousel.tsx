@@ -92,9 +92,12 @@ export function HeroCarousel({
               <CoverImage
                 src={m.image}
                 fallbackSrc={m.cover}
+                animeId={m.id}
+                isAdult={m.isAdult}
+                imageRole="banner"
+                preferHighRes
                 fallbackTitle={m.title}
                 loading="eager"
-                preferHighRes={false}
                 className="h-full w-full object-cover object-[center_22%] brightness-105 contrast-[1.03] transition-transform duration-[7000ms] group-hover:scale-105"
               />
             ) : (

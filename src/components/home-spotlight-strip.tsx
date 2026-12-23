@@ -85,7 +85,8 @@ export async function HomeSpotlightStrip({
                 isAdult={item.isAdult}
                 alt={title}
                 fallbackTitle={title}
-                preferHighRes={false}
+                imageRole="banner"
+                preferHighRes
                 className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
               />
             </div>

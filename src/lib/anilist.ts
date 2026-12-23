@@ -36,6 +36,7 @@ import {
   filterStaffAdult,
   getDailySpotlight,
   titleOf,
+  upgradeCoverUrl,
   type CharacterEdge,
   type HomeData,
   type MangaDetail,
@@ -400,12 +401,12 @@ export async function resolveHighResArtwork(
     return { poster: baseCover, fanart: baseBanner };
   }
 
-  const cacheKey = `art-v2:${anilistId}`;
+  const cacheKey = `art-v3:${anilistId}`;
   const { hit, fresh } = getCached<{ poster: string | null; fanart: string | null }>(cacheKey);
   if (hit && fresh) {
     return {
-      poster: hit.poster || baseCover,
-      fanart: hit.fanart || baseBanner
+      poster: upgradeCoverUrl(hit.poster) || baseCover,
+      fanart: upgradeCoverUrl(hit.fanart) || baseBanner
     };
   }
 
@@ -413,8 +414,8 @@ export async function resolveHighResArtwork(
   if (edgeArt) {
     setCached(cacheKey, edgeArt, 12 * 60 * 60 * 1000);
     return {
-      poster: edgeArt.poster || baseCover,
-      fanart: edgeArt.fanart || baseBanner
+      poster: upgradeCoverUrl(edgeArt.poster) || baseCover,
+      fanart: upgradeCoverUrl(edgeArt.fanart) || baseBanner
     };
   }
 
@@ -430,11 +431,13 @@ export async function resolveHighResArtwork(
     if (json) {
       kitsuId = typeof json.mappings?.kitsu_id === 'number' ? json.mappings.kitsu_id : null;
       const imgs = Array.isArray(json.images) ? json.images : [];
-      poster = imgs.find((i) => i.coverType === 'Poster' && good(i.url))?.url || null;
-      fanart =
+      const rawPoster = imgs.find((i) => i.coverType === 'Poster' && good(i.url))?.url || null;
+      const rawFanart =
         imgs.find((i) => i.coverType === 'Fanart' && good(i.url))?.url ||
         imgs.find((i) => i.coverType === 'Banner' && good(i.url))?.url ||
         null;
+      poster = rawPoster ? upgradeCoverUrl(rawPoster) || rawPoster : null;
+      fanart = rawFanart ? upgradeCoverUrl(rawFanart) || rawFanart : null;
     }
   } catch {
     // ignore transient lookup failure
@@ -472,8 +475,8 @@ export async function resolveHighResArtwork(
         if (attr && (kitsuId || kitsuMatchesTitle(attr, searchTitle || ''))) {
           const kPoster = attr?.posterImage?.original || attr?.posterImage?.large;
           const kBanner = attr?.coverImage?.original || attr?.coverImage?.large;
-          if (!poster && good(kPoster)) poster = kPoster!;
-          if (!fanart && good(kBanner)) fanart = kBanner!;
+          if (!poster && good(kPoster)) poster = upgradeCoverUrl(kPoster!) || kPoster!;
+          if (!fanart && good(kBanner)) fanart = upgradeCoverUrl(kBanner!) || kBanner!;
         }
       }
     } catch {
@@ -484,8 +487,8 @@ export async function resolveHighResArtwork(
   setCached(cacheKey, { poster, fanart }, 12 * 60 * 60 * 1000);
   await edgeCachePut(cacheKey, { poster, fanart }, 12 * 60 * 60);
   return {
-    poster: poster || baseCover,
-    fanart: fanart || baseBanner
+    poster: poster || upgradeCoverUrl(baseCover) || baseCover,
+    fanart: fanart || upgradeCoverUrl(baseBanner) || baseBanner
   };
 }
 
