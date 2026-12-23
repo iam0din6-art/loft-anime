@@ -54,7 +54,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         }
       },
       {
-        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' }
+        headers: {
+          'Cache-Control': media.isAdult
+            ? 'private, no-store'
+            : 'public, s-maxage=300, stale-while-revalidate=900'
+        }
       }
     );
   } catch {

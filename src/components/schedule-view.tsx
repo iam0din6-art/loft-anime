@@ -326,10 +326,8 @@ export function ScheduleView({
             type="button"
             onClick={() => setMyListOnly((v) => !v)}
             aria-pressed={myListOnly}
-            className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
-              myListOnly
-                ? 'border-accent-hi bg-accent text-white shadow-sm'
-                : 'border-line/20 bg-surface/80 text-muted hover:border-accent-hi/50 hover:text-text'
+            className={`loft-btn loft-btn-sm shrink-0 ${
+              myListOnly ? 'loft-btn-primary' : 'loft-btn-secondary'
             }`}
           >
             <Heart className={`h-3.5 w-3.5 ${myListOnly ? 'fill-current' : 'text-accent-hi'}`} aria-hidden="true" />
@@ -368,7 +366,7 @@ export function ScheduleView({
           <button
             type="button"
             onClick={() => void loadScheduleFallback()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 font-semibold text-white"
+            className="loft-btn loft-btn-primary"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>{tb('retry')}</span>
@@ -465,7 +463,7 @@ export function ScheduleView({
                       )}
                       <Link
                         href={`/watch/${it.mediaId}?ep=${it.episode}`}
-                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-accent px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-accent-hi"
+                        className="loft-btn loft-btn-primary loft-btn-sm min-h-[34px] px-3"
                       >
                         <Play className="h-3 w-3 fill-current" aria-hidden="true" />
                         <span>{t('watchEp')}</span>

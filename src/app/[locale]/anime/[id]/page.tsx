@@ -336,7 +336,7 @@ export default async function AnimePage({
                   size="sm"
                 />
               </div>
-              <h1 title={title} className={`text-balance font-semibold text-text drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] ${titleClass}`}>
+              <h1 title={title} className={`text-balance font-display font-bold tracking-tight text-text drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] ${titleClass}`}>
                 {title}
               </h1>
               {altTitle && <p title={altTitle} className="line-clamp-1 text-sm text-muted">{altTitle}</p>}
@@ -462,7 +462,7 @@ export default async function AnimePage({
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-white transition-colors group-hover:bg-accent-hi">
+              <span className="loft-btn loft-btn-primary loft-btn-sm shrink-0">
                 {tt('detail.startHereBtn')}
               </span>
             </Link>
@@ -488,8 +488,8 @@ export default async function AnimePage({
           {hasMoreLikeThis && (
             <section id="more-like-this" className="mt-10 scroll-mt-24 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-text md:text-xl">
-                  <Sparkles className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text md:text-2xl">
+                  <Sparkles className="h-5 w-5 text-accent-hi" aria-hidden="true" />
                   <span>{tt('tabs.moreLikeThis')}</span>
                 </h2>
               </div>
@@ -499,7 +499,7 @@ export default async function AnimePage({
 
           {hasFranchise && (
             <section id="watch-order" className="mt-10 scroll-mt-24 space-y-3">
-              <h2 className="text-lg font-bold text-text md:text-xl">{tt('detail.watchOrder')}</h2>
+              <h2 className="font-display text-lg font-bold tracking-tight text-text md:text-2xl">{tt('detail.watchOrder')}</h2>
               {franchiseSection}
             </section>
           )}

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { queryAniList, serverAdultEnabled } from '@/lib/anilist';
+import { upgradeCoverUrl } from '@/lib/anilist-helpers';
 import { fetchAniZipRaw, isSafeExternalHttpsUrl } from '@/lib/anime-api';
 import { fetchWithTimeout } from '@/lib/edge-cache';
 
@@ -94,12 +95,16 @@ async function resolveMangaPosterBundle(
 
   const pushCandidate = (url: string | null | undefined, prioritize = false) => {
     if (!url) return;
+    const upgraded = upgradeCoverUrl(url) || url;
     if (prioritize) {
-      poster = url;
-      if (!candidates.includes(url)) candidates.unshift(url);
+      poster = upgraded;
+      if (!candidates.includes(upgraded)) candidates.unshift(upgraded);
     } else {
-      if (!poster) poster = url;
-      if (!candidates.includes(url)) candidates.push(url);
+      if (!poster) poster = upgraded;
+      if (!candidates.includes(upgraded)) candidates.push(upgraded);
+    }
+    if (upgraded !== url && !candidates.includes(url)) {
+      candidates.push(url);
     }
   };
 
@@ -127,9 +132,9 @@ async function resolveMangaPosterBundle(
       return { poster: null, fanart: null, candidates: [], expiresAt: Date.now() + 300_000 };
     }
     searchTitle = media?.title?.english || media?.title?.romaji || searchTitle;
-    if (isUsableArtUrl(media?.coverImage?.extraLarge)) pushCandidate(media!.coverImage!.extraLarge!);
+    if (isUsableArtUrl(media?.coverImage?.extraLarge)) pushCandidate(media!.coverImage!.extraLarge!, true);
     if (isUsableArtUrl(media?.coverImage?.large)) pushCandidate(media!.coverImage!.large!);
-    if (isUsableArtUrl(media?.coverImage?.medium)) pushCandidate(media!.coverImage!.medium!);
+    if (!poster && isUsableArtUrl(media?.coverImage?.medium)) pushCandidate(media!.coverImage!.medium!);
     if (isUsableArtUrl(media?.bannerImage)) fanart = media!.bannerImage!;
   } catch {
     // ignore AniList lookup error
@@ -248,7 +253,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const mediaType = req.nextUrl.searchParams.get('type') === 'manga' ? 'manga' : 'anime';
   const titleHint = (req.nextUrl.searchParams.get('title') || '').trim().slice(0, 120);
   const allowAdult = await serverAdultEnabled();
-  const cacheKey = `poster-v4:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
+  const cacheKey = `poster-v5:${mediaType}:${allowAdult ? 'nsfw' : 'sfw'}:${anilistId}`;
 
   const cached = posterCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt && (cached.poster || !titleHint)) {
@@ -285,12 +290,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const pushPosterCandidate = (url: string | null | undefined, prioritize = false) => {
     if (!isUsableArtUrl(url)) return;
+    const upgraded = upgradeCoverUrl(url) || url;
     if (prioritize) {
-      poster = url;
-      if (!candidates.includes(url)) candidates.unshift(url);
+      poster = upgraded;
+      if (!candidates.includes(upgraded)) candidates.unshift(upgraded);
     } else {
-      if (!poster) poster = url;
-      if (!candidates.includes(url)) candidates.push(url);
+      if (!poster) poster = upgraded;
+      if (!candidates.includes(upgraded)) candidates.push(upgraded);
+    }
+    if (upgraded !== url && isUsableArtUrl(url) && !candidates.includes(url)) {
+      candidates.push(url);
     }
   };
 
@@ -320,7 +329,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     searchTitle = media?.title?.romaji || media?.title?.english || searchTitle;
     pushPosterCandidate(media?.coverImage?.extraLarge, true);
     pushPosterCandidate(media?.coverImage?.large);
-    pushPosterCandidate(media?.coverImage?.medium);
+    if (!poster) pushPosterCandidate(media?.coverImage?.medium);
     if (isUsableArtUrl(media?.bannerImage)) fanart = media!.bannerImage!;
   } catch {
     // ignore AniList lookup error

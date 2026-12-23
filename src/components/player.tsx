@@ -109,27 +109,30 @@ interface AnimePerPref {
   dubLang?: string;
   subLang?: string;
   speed?: number;
-  hlsPreset?: 1 | 2 | 3 | 4;
+  hlsPreset?: 1 | 2 | 3;
   engine?: 'hls' | 'embed';
   serverId?: string;
 }
 
-function readSavedHlsPreset(animePref: AnimePerPref): 1 | 2 | 3 | 4 {
-  if (animePref.hlsPreset === 1 || animePref.hlsPreset === 2 || animePref.hlsPreset === 3 || animePref.hlsPreset === 4) {
-    return animePref.hlsPreset;
+function readSavedHlsPreset(animePref: AnimePerPref): 1 | 2 | 3 {
+  const rawPrefPreset: number | undefined = animePref.hlsPreset;
+  if (rawPrefPreset === 1 || rawPrefPreset === 2 || rawPrefPreset === 3) {
+    return rawPrefPreset;
   }
+  if (rawPrefPreset === 4) return 3;
   if (animePref.audio === 'dub') return 2;
-  if (animePref.audio === 'sub') return 1;
+  if (animePref.audio === 'sub') return 3;
   try {
     const rawGlobal = localStorage.getItem('loft_hls_preset');
-    if (rawGlobal === '1' || rawGlobal === '2' || rawGlobal === '3' || rawGlobal === '4') {
-      return Number(rawGlobal) as 1 | 2 | 3 | 4;
+    if (rawGlobal === '1' || rawGlobal === '2' || rawGlobal === '3') {
+      return Number(rawGlobal) as 1 | 2 | 3;
     }
+    if (rawGlobal === '4') return 3;
     if (localStorage.getItem('loft_audio') === 'dub') return 2;
   } catch {
     // ignore storage errors
   }
-  return 1;
+  return 3;
 }
 
 interface SceneBookmark {
@@ -386,7 +389,7 @@ export function Player({
       ? locale
       : 'en'
   );
-  const [hlsPreset, setHlsPreset] = useState<1 | 2 | 3 | 4>(1);
+  const [hlsPreset, setHlsPreset] = useState<1 | 2 | 3>(3);
   const [embeddedAudioTracks, setEmbeddedAudioTracks] = useState<AudioStreamTrack[]>([]);
   const [activeEmbeddedAudioId, setActiveEmbeddedAudioId] = useState<number>(-1);
   const [subNoticeDismissed, setSubNoticeDismissed] = useState(false);
@@ -532,7 +535,7 @@ export function Player({
   );
 
   const applyHlsPreset = useCallback(
-    (preset: 1 | 2 | 3 | 4, requestedDubLang = selectedDubLang) => {
+    (preset: 1 | 2 | 3, requestedDubLang = selectedDubLang) => {
       const curTime = videoStageRef.current?.querySelector('video')?.currentTime;
       if (typeof curTime === 'number' && Number.isFinite(curTime) && curTime > 1) {
         liveTimeRef.current = { ep, time: curTime };
@@ -569,12 +572,13 @@ export function Player({
           }
           if (audioAvailability !== null && hlsDubSources.length === 0) {
             setDubFallbackNotice(true);
-            setHlsPreset(1);
+            setHlsPreset(3);
             setAudio('sub');
+            setAutoSyncSubs(true);
             setHlsSourceIdx(0);
             localStorage.setItem('loft_audio', 'sub');
-            localStorage.setItem('loft_hls_preset', '1');
-            writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 1 });
+            localStorage.setItem('loft_hls_preset', '3');
+            writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 3 });
             return;
           }
         }
@@ -589,41 +593,32 @@ export function Player({
         window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: requestedLang } }));
         window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
       } else if (preset === 1) {
+        // HLS 1: Pure Japanese audio without subtitles
         setHlsPreset(1);
+        setHlsSourceIdx(0);
+        setAudio('sub');
+        setAutoSyncSubs(false);
+        localStorage.setItem('loft_audio', 'sub');
+        localStorage.setItem('loft_auto_sync_subs', '0');
+        writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 1 });
+        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: 'ja' } }));
+        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
+      } else {
+        // HLS 3: Japanese audio with multi-language subtitles
+        setHlsPreset(3);
         setHlsSourceIdx(0);
         setAudio('sub');
         setAutoSyncSubs(true);
         localStorage.setItem('loft_audio', 'sub');
         localStorage.setItem('loft_auto_sync_subs', '1');
-        writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 1 });
-        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: 'ja' } }));
-        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
-      } else if (preset === 3) {
-        setHlsPreset(3);
-        setHlsSourceIdx(hlsRawSources.length > 1 ? 1 : 0);
-        setAudio('sub');
-        localStorage.setItem('loft_audio', 'sub');
         writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 3 });
         window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: 'ja' } }));
-        if (autoSyncSubs) {
-          window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
-        }
-      } else {
-        setHlsPreset(4);
-        setHlsSourceIdx(hlsRawSources.length > 2 ? 2 : hlsRawSources.length > 1 ? 1 : 0);
-        setAudio('sub');
-        localStorage.setItem('loft_audio', 'sub');
-        writeAnimePref(anime.id, { audio: 'sub', engine: 'hls', hlsPreset: 4 });
-        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: 'ja' } }));
-        if (autoSyncSubs) {
-          window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
-        }
+        window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { lang: preferredSubLang } }));
       }
     },
     [
       anime.id,
       audioAvailability,
-      autoSyncSubs,
       embeddedDubLangs,
       ep,
       hasHealthyDubEmbed,
@@ -680,19 +675,9 @@ export function Player({
     if (hlsSourceIdx > 0 && activePresetPool[hlsSourceIdx]) {
       return activePresetPool[hlsSourceIdx];
     }
-    if (hlsPreset === 3) {
-      return (
-        activePresetPool.find((s, idx) => idx > 0 && s.cleanRaw) ||
-        activePresetPool[1] ||
-        activePresetPool[0]
-      );
-    }
-    if (hlsPreset === 4) {
-      return (
-        activePresetPool[2] ||
-        activePresetPool[1] ||
-        activePresetPool[0]
-      );
+    if (hlsPreset === 1) {
+      // Pure Japanese raw: prefer clean raw stream without burned-in subs
+      return activePresetPool.find((s) => s.cleanRaw !== false) || activePresetPool[0];
     }
     return activePresetPool[hlsSourceIdx] || activePresetPool[0];
   }, [activePresetPool, hlsPreset, hlsSourceIdx]);
@@ -944,6 +929,7 @@ export function Player({
     const savedPreset = readSavedHlsPreset(animePref);
     setHlsPreset(savedPreset);
     setAudio(savedPreset === 2 ? 'dub' : 'sub');
+    setAutoSyncSubs(savedPreset === 3);
     const savedAuto = localStorage.getItem('loft_auto_switch');
     if (savedAuto === '0') setAuto(false);
     const savedNext = localStorage.getItem('loft_autonext');
@@ -1323,8 +1309,12 @@ export function Player({
     if (savedPreset === 2) {
       setAudio('dub');
       setAutoSyncSubs(false);
+    } else if (savedPreset === 1) {
+      setAudio('sub');
+      setAutoSyncSubs(false);
     } else {
       setAudio('sub');
+      setAutoSyncSubs(true);
     }
     if (animePref.engine === 'embed') {
       setEngine('embed');
@@ -1525,7 +1515,7 @@ export function Player({
               setEngine('embed');
             } else if (d?.audioAvailability?.dub === false) {
               setDubFallbackNotice(true);
-              setHlsPreset(1);
+              setHlsPreset(3);
               setAutoSyncSubs(true);
               setAudio('sub');
             }
@@ -1659,7 +1649,7 @@ export function Player({
           );
         } else if (audioAvailability !== null && !audioAvailability.dub && !hasEmbeddedDubRef.current) {
           setDubFallbackNotice(true);
-          setHlsPreset(1);
+          setHlsPreset(3);
           setAutoSyncSubs(true);
           setAudio('sub');
         }
@@ -2015,7 +2005,7 @@ export function Player({
                     title={dubUnavailable ? t('dubUnavailable') : undefined}
                     onClick={() => {
                       if (engine === 'hls') {
-                        applyHlsPreset(a === 'dub' ? 2 : hlsPreset === 2 ? 1 : hlsPreset);
+                        applyHlsPreset(a === 'dub' ? 2 : hlsPreset === 2 ? 3 : hlsPreset);
                       } else {
                         setDubFallbackNotice(false);
                         setAudio(a);
@@ -2769,24 +2759,25 @@ export function Player({
                     role="menu"
                     className="absolute bottom-full start-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line/30 bg-surface p-2 shadow-[0_22px_54px_rgba(0,0,0,0.85)]"
                   >
-                    <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-hi">
-                      Theater HD ({t('auto')})
+                    <p className="flex items-center justify-between px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-hi">
+                      <span>HLS HD</span>
+                      <span className="font-mono text-[10px] font-semibold text-muted">720p–1080p</span>
                     </p>
-                    <div className="space-y-0.5">
+                    <div className="space-y-1">
                       {(
                         [
-                          { id: 1 as const, label: t('hlsRawClean') },
+                          { id: 1 as const, badge: 'JP', label: t('hlsRawClean') },
                           {
                             id: 2 as const,
+                            badge: 'DUB',
                             label:
                               playableDubCodes.length > 0
                                 ? `${t('hlsLocaleDub')} (${playableDubCodes.join(' · ')})`
                                 : hasAnyDub && dubInitials.length > 0
-                                  ? `${t('hlsLocaleDub')} (${dubInitials.slice(0, 4).join(' · ')})`
+                                  ? `${t('hlsLocaleDub')} (${dubInitials.slice(0, 6).join(' · ')})`
                                   : t('hlsLocaleDub')
                           },
-                          { id: 3 as const, label: t('hlsRaw1') },
-                          { id: 4 as const, label: t('hlsRaw2') }
+                          { id: 3 as const, badge: 'SUB', label: t('hlsRaw1') }
                         ]
                       ).map((preset) => {
                         const active = !offlineMode && engine === 'hls' && hlsPreset === preset.id && !customStreamUrl;
@@ -2800,17 +2791,23 @@ export function Player({
                               applyHlsPreset(preset.id);
                               setShowServerMenu(false);
                             }}
-                            className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                            className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                               active
-                                ? 'bg-accent text-white shadow-sm'
+                                ? 'border-accent-hi/70 bg-accent text-white shadow-[0_6px_18px_rgb(var(--c-accent)/0.35)]'
                                 : dubDisabled
-                                  ? 'text-muted/60 hover:bg-raised'
-                                  : 'text-text hover:bg-raised'
+                                  ? 'border-transparent text-muted/50'
+                                  : 'border-transparent text-text hover:border-line/20 hover:bg-raised'
                             }`}
                           >
-                            <span className="inline-flex items-center gap-2 text-start">
-                              <TvMinimalPlay className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-accent-hi'}`} aria-hidden="true" />
-                              <span>{preset.label}</span>
+                            <span className="inline-flex min-w-0 items-center gap-2 text-start">
+                              <span
+                                className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                  active ? 'bg-white/20 text-white' : 'bg-raised text-accent-hi'
+                                }`}
+                              >
+                                {preset.badge}
+                              </span>
+                              <span className="truncate">{preset.label}</span>
                             </span>
                             {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                           </button>
@@ -2942,11 +2939,11 @@ export function Player({
                       <button
                         type="button"
                         onClick={() => {
-                          if (engine === 'hls') applyHlsPreset(hlsPreset === 2 ? 1 : hlsPreset);
+                          if (engine === 'hls') applyHlsPreset(hlsPreset === 2 ? 3 : hlsPreset);
                           else {
                             setAudio('sub');
                             localStorage.setItem('loft_audio', 'sub');
-                            writeAnimePref(anime.id, { audio: 'sub', hlsPreset: 1 });
+                            writeAnimePref(anime.id, { audio: 'sub', hlsPreset: 3 });
                           }
                         }}
                         className={`min-h-[32px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${

@@ -743,7 +743,7 @@ export function MyList() {
               type="button"
               onClick={refreshAniListLibrary}
               disabled={anilistLoading}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card disabled:opacity-50"
+              className="loft-btn loft-btn-secondary loft-btn-sm disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${anilistLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
               {tAl('refresh')}
@@ -752,7 +752,7 @@ export function MyList() {
               href={viewer.siteUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-card"
+              className="loft-btn loft-btn-secondary loft-btn-sm"
             >
               {tNav('aniListProfile')}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -780,7 +780,7 @@ export function MyList() {
                   const ok = login(chosen);
                   if (!ok) setClientIdMissingErr(true);
                 }}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hi"
+                className="loft-btn loft-btn-primary"
               >
                 <Cloud className="h-4 w-4" aria-hidden="true" />
                 {tAl('connect')}
@@ -1122,7 +1122,7 @@ export function MyList() {
           <button
             type="button"
             onClick={() => setCollageOpen(true)}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line/20 bg-surface/85 px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:bg-raised"
+            className="loft-btn loft-btn-secondary loft-btn-sm"
           >
             <Grid3X3 className="h-4 w-4 text-accent-hi" aria-hidden="true" />
             <span>{t('openCollage')}</span>
@@ -1131,7 +1131,7 @@ export function MyList() {
           <button
             type="button"
             onClick={() => setCompareOpen(true)}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line/20 bg-surface/85 px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:bg-raised"
+            className="loft-btn loft-btn-secondary loft-btn-sm"
           >
             <Scale className="h-4 w-4 text-accent-hi" aria-hidden="true" />
             <span>{t('openCompare')}</span>

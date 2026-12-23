@@ -179,7 +179,7 @@ function kitsuToMedia(
   const { anilistId, malId } = extractIdsFromKitsu(res, 'anime', mappingMap);
   if (!anilistId) return null;
 
-  const poster = cleanStr(attr.posterImage?.large || attr.posterImage?.original || attr.posterImage?.medium || attr.posterImage?.small);
+  const poster = cleanStr(attr.posterImage?.original || attr.posterImage?.large || attr.posterImage?.medium || attr.posterImage?.small);
   const banner = cleanStr(attr.coverImage?.original || attr.coverImage?.large) || null;
   const scoreRaw = attr.averageRating ? Number(attr.averageRating) : NaN;
   const year = attr.startDate ? toIntOrNull(attr.startDate.slice(0, 4)) : null;
@@ -220,7 +220,7 @@ function kitsuToMangaMedia(
   const { anilistId, malId } = extractIdsFromKitsu(res, 'manga', mappingMap);
   if (!anilistId) return null;
 
-  const poster = cleanStr(attr.posterImage?.large || attr.posterImage?.original || attr.posterImage?.medium || attr.posterImage?.small);
+  const poster = cleanStr(attr.posterImage?.original || attr.posterImage?.large || attr.posterImage?.medium || attr.posterImage?.small);
   const banner = cleanStr(attr.coverImage?.original || attr.coverImage?.large) || null;
   const scoreRaw = attr.averageRating ? Number(attr.averageRating) : NaN;
   const year = attr.startDate ? toIntOrNull(attr.startDate.slice(0, 4)) : null;
@@ -454,7 +454,7 @@ function mangaDexToMedia(item: MangaDexItem): MangaMedia | null {
   const coverRel = (item.relationships || []).find((r) => r.type === 'cover_art');
   const fileName = cleanStr(coverRel?.attributes?.fileName);
   const coverUrl = fileName
-    ? `/api/v1/manga/image?url=${encodeURIComponent(`https://uploads.mangadex.org/covers/${item.id}/${fileName}.512.jpg`)}`
+    ? `/api/v1/manga/image?url=${encodeURIComponent(`https://uploads.mangadex.org/covers/${item.id}/${fileName}`)}`
     : '';
   const enTitle = cleanStr(attr.title?.en || Object.values(attr.title || {})[0] || 'Untitled');
   const jaRo = attr.altTitles?.find((t) => t['ja-ro'])?.['ja-ro'] || attr.title?.['ja-ro'] || enTitle;
@@ -1102,7 +1102,7 @@ export async function fallbackAnimeDetail(
       jikanData?.images?.jpg?.image_url
   );
   const poster =
-    cleanStr(kAttr?.posterImage?.large || kAttr?.posterImage?.original || kAttr?.posterImage?.medium || kAttr?.posterImage?.small) ||
+    cleanStr(kAttr?.posterImage?.original || kAttr?.posterImage?.large || kAttr?.posterImage?.medium || kAttr?.posterImage?.small) ||
     cleanStr(imgs.find((i) => i.coverType === 'Poster')?.url) ||
     jikanPoster;
   const banner =
@@ -1258,7 +1258,7 @@ export async function fallbackMangaDetail(
     const isAdult = Boolean(kAttr.nsfw || kAttr.ageRating === 'R18');
     if (isAdult && !allowAdult) return null;
     const poster = cleanStr(
-      kAttr.posterImage?.large || kAttr.posterImage?.original || kAttr.posterImage?.medium || kAttr.posterImage?.small
+      kAttr.posterImage?.original || kAttr.posterImage?.large || kAttr.posterImage?.medium || kAttr.posterImage?.small
     );
     const banner = cleanStr(kAttr.coverImage?.original || kAttr.coverImage?.large) || null;
     const scoreRaw = kAttr.averageRating ? Number(kAttr.averageRating) : NaN;

@@ -1093,27 +1093,31 @@ export function HlsVideoPlayer({
         enableWorker: true,
         lowLatencyMode: false,
         startFragPrefetch: true,
-        backBufferLength: 60,
-        maxBufferLength: 45,
-        maxMaxBufferLength: 90,
-        maxBufferHole: 2.5,
-        highBufferWatchdogPeriod: 6,
-        nudgeOffset: 0.02,
-        nudgeMaxRetry: 6,
-        maxFragLookUpTolerance: 0.5,
+        capLevelToPlayerSize: false,
+        backBufferLength: 30,
+        maxBufferLength: 60,
+        maxMaxBufferLength: 120,
+        maxBufferSize: 120 * 1000 * 1000,
+        maxBufferHole: 0.5,
+        highBufferWatchdogPeriod: 2,
+        nudgeOffset: 0.25,
+        nudgeMaxRetry: 8,
+        maxFragLookUpTolerance: 0.25,
         maxStarvationDelay: 4,
         maxLoadingDelay: 4,
-        abrBandWidthFactor: 0.9,
+        abrEwmaDefaultEstimate: 4_500_000,
+        abrBandWidthFactor: 0.85,
         abrBandWidthUpFactor: 0.7,
-        manifestLoadingTimeOut: 16000,
-        manifestLoadingMaxRetry: 5,
-        levelLoadingTimeOut: 16000,
-        levelLoadingMaxRetry: 5,
-        fragLoadingTimeOut: 24000,
-        fragLoadingMaxRetry: 6,
-        fragLoadingRetryDelay: 600
+        manifestLoadingTimeOut: 12000,
+        manifestLoadingMaxRetry: 4,
+        levelLoadingTimeOut: 12000,
+        levelLoadingMaxRetry: 4,
+        fragLoadingTimeOut: 15000,
+        fragLoadingMaxRetry: 5,
+        fragLoadingRetryDelay: 400
       });
       hlsRef.current = hls;
+      hls.subtitleDisplay = false;
       hls.loadSource(src);
       hls.attachMedia(video);
 
@@ -1182,11 +1186,12 @@ export function HlsVideoPlayer({
           label: lv.height ? `${lv.height}p` : `${Math.round((lv.bitrate || 0) / 1000)}k`
         }));
 
+        // Strictly target 720p..1080p variants (never below 720p, never above 1080p when any 720p-1080p variant exists)
         const best1080 = rawLevels
-          .filter((l) => l.height >= 900 || l.width >= 1700)
+          .filter((l) => ((l.height >= 900 && l.height <= 1080) || (l.width >= 1700 && l.width <= 1920)))
           .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate)[0];
         const best720 = rawLevels
-          .filter((l) => (l.height >= 650 && l.height < 900) || (l.width >= 1150 && l.width < 1700))
+          .filter((l) => ((l.height >= 700 && l.height < 900) || (l.width >= 1200 && l.width < 1700)))
           .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate)[0];
 
         const parsedLevels: QualityLevel[] = [];
@@ -1197,11 +1202,12 @@ export function HlsVideoPlayer({
           parsedLevels.push({ index: best720.index, height: best720.height || 720, label: '720p' });
         }
 
-        // Safe fallback only if the upstream stream has no >=720p variant at all
+        // Safe fallback only if upstream exposes no 720p-1080p variant
         if (parsedLevels.length === 0 && rawLevels.length > 0) {
-          const sortedFallback = [...rawLevels].sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
+          const sortedAbove = rawLevels.filter((l) => l.height >= 700).sort((a, b) => a.height - b.height || a.bitrate - b.bitrate);
+          const fallbackPool = sortedAbove.length > 0 ? [sortedAbove[0]] : [...rawLevels].sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
           const seenLabels = new Set<string>();
-          for (const lv of sortedFallback) {
+          for (const lv of fallbackPool) {
             if (seenLabels.has(lv.label)) continue;
             seenLabels.add(lv.label);
             parsedLevels.push({ index: lv.index, height: lv.height, label: lv.label });
@@ -1214,23 +1220,35 @@ export function HlsVideoPlayer({
         syncHlsAudioTracks();
 
         if (parsedLevels.length > 0) {
-          let target = parsedLevels[0];
-          if (defaultQuality !== 'highest' && defaultQuality !== 'auto') {
-            const rawTargetHeight = Number(defaultQuality.replace(/\D/g, ''));
-            const clampedTarget = rawTargetHeight > 0 && rawTargetHeight < 720 ? 720 : rawTargetHeight;
-            if (clampedTarget >= 900) {
-              target = parsedLevels.find((l) => l.label === '1080p') || parsedLevels[0];
-            } else if (clampedTarget === 720) {
-              target = parsedLevels.find((l) => l.label === '720p') || parsedLevels[parsedLevels.length - 1];
-            } else {
-              target = parsedLevels.find((l) => l.height === clampedTarget) || parsedLevels[0];
+          const maxCapIdx = parsedLevels[0].index; // highest allowed (<= 1080p)
+          hls.autoLevelCapping = maxCapIdx;
+
+          if (defaultQuality === 'auto') {
+            // Start cleanly at 720p for instant playback, then ABR smoothly upgrades up to 1080p (never below 720p!)
+            const startOpt = parsedLevels.find((l) => l.label === '720p') || parsedLevels[parsedLevels.length - 1];
+            hls.startLevel = startOpt.index;
+            hls.currentLevel = -1;
+            setActiveLevel(-1);
+            if (startOpt.height > 0) setMeasuredHeight(startOpt.height);
+          } else {
+            let target = parsedLevels[0];
+            if (defaultQuality !== 'highest') {
+              const rawTargetHeight = Number(defaultQuality.replace(/\D/g, ''));
+              const clampedTarget = rawTargetHeight > 0 && rawTargetHeight < 720 ? 720 : Math.min(rawTargetHeight || 1080, 1080);
+              if (clampedTarget >= 900) {
+                target = parsedLevels.find((l) => l.label === '1080p') || parsedLevels[0];
+              } else if (clampedTarget === 720) {
+                target = parsedLevels.find((l) => l.label === '720p') || parsedLevels[parsedLevels.length - 1];
+              } else {
+                target = parsedLevels.find((l) => l.height === clampedTarget) || parsedLevels[0];
+              }
             }
+            hls.startLevel = target.index;
+            hls.nextLevel = target.index;
+            hls.currentLevel = target.index;
+            setActiveLevel(target.index);
+            if (target.height > 0) setMeasuredHeight(target.height);
           }
-          hls.startLevel = target.index;
-          hls.nextLevel = target.index;
-          hls.currentLevel = target.index;
-          setActiveLevel(target.index);
-          if (target.height > 0) setMeasuredHeight(target.height);
         }
 
         const qSeek = pendingQualitySeekRef.current;
@@ -1253,15 +1271,22 @@ export function HlsVideoPlayer({
 
       hls.on(Hls.Events.ERROR, (_evt, data) => {
         if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetryCountRef.current < 4) {
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetryCountRef.current < 5) {
           networkRetryCountRef.current += 1;
           const resumePos = video.currentTime;
-          hls.startLoad(resumePos > 0 ? resumePos : -1);
-        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveryCountRef.current < 2) {
+          setTimeout(() => {
+            if (hlsRef.current === hls) {
+              hls.startLoad(resumePos > 0 ? resumePos : -1);
+            }
+          }, 220 * networkRetryCountRef.current);
+        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveryCountRef.current < 3) {
           const savedPos = video.currentTime;
           mediaRecoveryCountRef.current += 1;
           if (savedPos > 1) {
             pendingQualitySeekRef.current = savedPos;
+          }
+          if (mediaRecoveryCountRef.current === 2) {
+            hls.swapAudioCodec();
           }
           hls.recoverMediaError();
         } else {
@@ -1370,30 +1395,47 @@ export function HlsVideoPlayer({
         setBuffering(true);
       }
 
-      if (stalledForMs >= 6000) {
+      if (stalledForMs >= 4500) {
         stalledSinceRef.current = now;
         stallRecoveryAttemptsRef.current += 1;
         const stuckAt = v.currentTime;
 
-        if (hlsRef.current) {
-          if (stallRecoveryAttemptsRef.current === 1) {
-            hlsRef.current.startLoad(stuckAt > 0 ? stuckAt : -1);
-          } else if (stallRecoveryAttemptsRef.current === 2) {
-            if (stuckAt > 1) pendingQualitySeekRef.current = stuckAt;
-            hlsRef.current.recoverMediaError();
-          } else {
-            onStreamErrorRef.current?.();
+        // If data is already buffered slightly ahead (micro-gap), nudge straight past it without reloading
+        let nudgedGap = false;
+        if (stallRecoveryAttemptsRef.current === 1 && v.buffered.length > 0) {
+          for (let i = 0; i < v.buffered.length; i++) {
+            const start = v.buffered.start(i);
+            const end = v.buffered.end(i);
+            if (start > stuckAt && start - stuckAt <= 2.5 && end > start + 0.5) {
+              v.currentTime = start + 0.1;
+              v.play().catch(() => {});
+              nudgedGap = true;
+              break;
+            }
           }
-        } else {
-          if (stallRecoveryAttemptsRef.current <= 2) {
-            if (stuckAt > 1) pendingQualitySeekRef.current = stuckAt;
-            const sep = src.includes('?') ? '&' : '?';
-            const cleanBase = src.replace(/([?&])_r=\d+/g, '').replace(/[?&]$/, '');
-            v.src = `${cleanBase}${cleanBase.includes('?') ? '&' : sep}_r=${Date.now()}`;
-            v.playbackRate = speedRef.current;
-            v.load();
+        }
+
+        if (!nudgedGap) {
+          if (hlsRef.current) {
+            if (stallRecoveryAttemptsRef.current <= 2) {
+              hlsRef.current.startLoad(stuckAt > 0 ? stuckAt : -1);
+            } else if (stallRecoveryAttemptsRef.current === 3) {
+              if (stuckAt > 1) pendingQualitySeekRef.current = stuckAt;
+              hlsRef.current.recoverMediaError();
+            } else {
+              onStreamErrorRef.current?.();
+            }
           } else {
-            onStreamErrorRef.current?.();
+            if (stallRecoveryAttemptsRef.current <= 2) {
+              if (stuckAt > 1) pendingQualitySeekRef.current = stuckAt;
+              const sep = src.includes('?') ? '&' : '?';
+              const cleanBase = src.replace(/([?&])_r=\d+/g, '').replace(/[?&]$/, '');
+              v.src = `${cleanBase}${cleanBase.includes('?') ? '&' : sep}_r=${Date.now()}`;
+              v.playbackRate = speedRef.current;
+              v.load();
+            } else {
+              onStreamErrorRef.current?.();
+            }
           }
         }
       }
@@ -1700,6 +1742,16 @@ export function HlsVideoPlayer({
 
   // Select default subtitle track based on autoSyncSubs + strictPreferredLang + cleanRaw default styling
   useEffect(() => {
+    const v = videoRef.current;
+    if (v?.textTracks) {
+      for (let i = 0; i < v.textTracks.length; i++) {
+        v.textTracks[i].mode = 'disabled';
+      }
+    }
+    if (hlsRef.current) {
+      hlsRef.current.subtitleDisplay = false;
+      hlsRef.current.subtitleTrack = -1;
+    }
     if (!autoSyncSubs || !orderedTracks.length) {
       setActiveTrack(-1);
       return;
@@ -2245,9 +2297,18 @@ export function HlsVideoPlayer({
   }, [src]);
 
   const initScrubberPreviewEngine = useCallback(() => {
-    // Never open a second competing download connection for direct MP4s or while main stream is buffering
+    // Never open a second competing download connection for direct MP4s or while main stream lacks buffered headroom
     if (!isHlsSource || previewInitStartedRef.current || !previewSafeSrc) return;
-    if (videoRef.current && videoRef.current.readyState < 3) return;
+    const mv = videoRef.current;
+    if (!mv || mv.readyState < 4) return;
+    let ahead = 0;
+    for (let i = 0; i < mv.buffered.length; i++) {
+      if (mv.buffered.start(i) <= mv.currentTime + 0.5 && mv.buffered.end(i) > mv.currentTime) {
+        ahead = mv.buffered.end(i) - mv.currentTime;
+        break;
+      }
+    }
+    if (ahead < 8) return;
     const pv = previewVideoRef.current;
     if (!pv) return;
     previewInitStartedRef.current = true;
@@ -2585,9 +2646,9 @@ export function HlsVideoPlayer({
       {!errorText && buffering && playing && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/55 p-3 backdrop-blur-sm"
+          className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-black/60 p-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.55)] backdrop-blur-md"
         >
-          <span className="block h-7 w-7 animate-spin rounded-full border-2 border-white/25 border-t-accent-hi" />
+          <span className="block h-7 w-7 animate-spin rounded-full border-[2.5px] border-white/20 border-t-accent-hi" />
         </div>
       )}
 

@@ -2484,21 +2484,39 @@ async function resolveVidnestHls(opts: {
             let hasMultiAudio = false;
             let detectedLangs: string[] = hintedIso && hintedIso !== 'ja' ? [hintedIso] : [];
 
-            if (epDef.provider === 'hianime' && idx === 0) {
+            const shouldInspectManifest = idx <= 1 && /\.m3u8(\?|$)/i.test(s.rawUrl);
+            if (shouldInspectManifest) {
               const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
               const dubOnlyLangs = meta.audioLangs.filter((l) => l !== 'ja');
-              if (hianimeSubUrls && hianimeSubUrls.has(s.rawUrl)) {
-                hasDubAudio = dubOnlyLangs.length > 0;
-                hasMultiAudio = meta.audioLangs.length > 1;
-                if (!hasDubAudio) return;
-                detectedLangs = meta.audioLangs;
-              } else {
+              if (epDef.provider === 'hianime') {
+                if (hianimeSubUrls && hianimeSubUrls.has(s.rawUrl)) {
+                  hasDubAudio = dubOnlyLangs.length > 0;
+                  hasMultiAudio = meta.audioLangs.length > 1;
+                  if (!hasDubAudio) return;
+                  detectedLangs = meta.audioLangs;
+                } else {
+                  hasDubAudio = true;
+                  if (meta.audioLangs.length > 0) {
+                    detectedLangs =
+                      dubOnlyLangs.length > 0
+                        ? meta.audioLangs
+                        : [...(hintedIso ? [hintedIso] : []), ...meta.audioLangs];
+                    hasMultiAudio = meta.audioLangs.length > 1;
+                  }
+                }
+              } else if (epDef.provider === 'animehub') {
+                if (animehubSubUrls && animehubSubUrls.has(s.rawUrl) && dubOnlyLangs.length === 0) {
+                  return;
+                }
                 hasDubAudio = true;
                 if (meta.audioLangs.length > 0) {
-                  detectedLangs =
-                    dubOnlyLangs.length > 0
-                      ? meta.audioLangs
-                      : [...(hintedIso ? [hintedIso] : []), ...meta.audioLangs];
+                  detectedLangs = dubOnlyLangs.length > 0 ? meta.audioLangs : [...detectedLangs, ...meta.audioLangs];
+                  hasMultiAudio = meta.audioLangs.length > 1;
+                }
+              } else {
+                hasDubAudio = !s.rawUrl.includes('shiora') || dubOnlyLangs.length > 0;
+                if (meta.audioLangs.length > 0) {
+                  detectedLangs = dubOnlyLangs.length > 0 ? meta.audioLangs : [...detectedLangs, ...meta.audioLangs];
                   hasMultiAudio = meta.audioLangs.length > 1;
                 }
               }
@@ -2531,7 +2549,7 @@ async function resolveVidnestHls(opts: {
             const isCleanRaw = epDef.provider === 'hianime' || nonThumbTracks.length > 0;
             let detectedLangs: string[] = ['ja'];
             let hasMultiAudio = false;
-            if (epDef.provider === 'hianime' && idx === 0) {
+            if (idx === 0 && /\.m3u8(\?|$)/i.test(s.rawUrl)) {
               const meta = await inspectM3u8MultiAudio(s.rawUrl, s.refUrl);
               if (meta.audioLangs.length > 0) {
                 detectedLangs = meta.audioLangs;
@@ -2611,7 +2629,7 @@ export async function resolveHlsFromEndpoints(opts: {
   const inflight = hlsInflight.get(cacheKey);
   if (inflight) return inflight;
 
-  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v3:${cacheKey}`);
+  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v4:${cacheKey}`);
   if (edgeHit && edgeHit.sources.length > 0) {
     capMap(hlsCache, 220);
     hlsCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 4 * 60 * 1000 });
@@ -2623,7 +2641,7 @@ export async function resolveHlsFromEndpoints(opts: {
       capMap(hlsCache, 220);
       hlsCache.set(cacheKey, { data: result, expiresAt: Date.now() + (result.sources.length > 0 ? 4 : 1) * 60 * 1000 });
       if (result.sources.length > 0) {
-        await edgeCachePut(`hls-v3:${cacheKey}`, result, 4 * 60);
+        await edgeCachePut(`hls-v4:${cacheKey}`, result, 4 * 60);
       }
       return result;
     })

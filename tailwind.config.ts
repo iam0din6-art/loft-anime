@@ -4,7 +4,7 @@ const config: Config = {
   darkMode: [
     'variant',
     [
-      '&:where([data-theme="anilili"] *, [data-theme="animeflix"] *, [data-theme="dark"] *, [data-theme="oled"] *, [data-theme="sakura"] *, [data-theme="emerald"] *, [data-theme="sunset"] *, [data-theme="midnight"] *, [data-theme="crimson"] *)'
+      '&:where([data-theme="anilili"] *, [data-theme="animeflix"] *, [data-theme="dark"] *, [data-theme="oled"] *, [data-theme="cafe"] *, [data-theme="sakura"] *, [data-theme="emerald"] *, [data-theme="sunset"] *, [data-theme="midnight"] *, [data-theme="crimson"] *)'
     ]
   ],
   content: ['./src/**/*.{ts,tsx,mdx}'],

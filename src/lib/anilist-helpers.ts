@@ -159,12 +159,60 @@ export function titleOf(m: Pick<Media, 'title'>, locale: string): string {
   return m.title.english || m.title.romaji || m.title.native || 'Untitled';
 }
 
+export function upgradeCoverUrl(raw?: string | null): string {
+  if (!raw) return '';
+  let cleaned = raw.trim();
+  if (!cleaned || cleaned.endsWith('/default.jpg')) return '';
+
+  // Unwrap local MangaDex proxy to upgrade the inner URL, then re-wrap cleanly
+  if (cleaned.startsWith('/api/v1/manga/image?')) {
+    try {
+      const u = new URL(cleaned, 'https://loft.local');
+      const inner = u.searchParams.get('url');
+      if (inner) {
+        const upgraded = upgradeCoverUrl(inner);
+        if (upgraded && upgraded !== inner) {
+          u.searchParams.set('url', upgraded);
+          return `${u.pathname}${u.search}`;
+        }
+      }
+    } catch {
+      // keep original
+    }
+    return cleaned;
+  }
+
+  // AniList: /cover/small/ or /cover/medium/ -> /cover/large/ (AniList extraLarge CDN path)
+  if (/anilist\.co\/file\/anilistcdn\/media\/.+\/cover\/(small|medium)\//i.test(cleaned)) {
+    cleaned = cleaned.replace(/\/cover\/(small|medium)\//i, '/cover/large/');
+  }
+
+  // MangaDex: strip .256.jpg / .512.jpg thumbnails to load full-resolution cover art
+  if (/^https:\/\/uploads\.mangadex\.org\/covers\/[^/]+\/[^/]+\.(256|512)\.jpg(\?.*)?$/i.test(cleaned)) {
+    cleaned = cleaned.replace(/\.(256|512)\.jpg(\?.*)?$/i, '$2');
+  }
+
+  // Kitsu: tiny/small/medium -> original full-res poster
+  if (/^https:\/\/media\.kitsu\.(io|app)\/(anime|manga)\/poster_images\/[^/]+\/(tiny|small|medium|large)\./i.test(cleaned)) {
+    cleaned = cleaned.replace(/\/(tiny|small|medium|large)\./i, '/original.');
+  }
+
+  // MyAnimeList / Jikan: strip small thumbnail resize prefix and upgrade to large image
+  if (/^https:\/\/cdn\.myanimelist\.net\/r\/\d+x\d+\/images\/(anime|manga)\//i.test(cleaned)) {
+    cleaned = cleaned.replace(/\/r\/\d+x\d+\//i, '/');
+  }
+  if (/^https:\/\/cdn\.myanimelist\.net\/images\/(anime|manga)\/\d+\/\d+(\.(jpg|webp))(\?.*)?$/i.test(cleaned)) {
+    cleaned = cleaned.replace(/(\d+)(\.(jpg|webp))(\?.*)?$/i, '$1l$2$4');
+  }
+
+  return cleaned;
+}
+
 export function coverOf(m: Pick<Media, 'coverImage' | 'bannerImage'>): string {
   const candidates = [m.coverImage?.extraLarge, m.coverImage?.large, m.bannerImage];
   for (const c of candidates) {
-    if (!c) continue;
-    const cleaned = c.trim();
-    if (cleaned && !cleaned.endsWith('/default.jpg')) return cleaned;
+    const upgraded = upgradeCoverUrl(c);
+    if (upgraded) return upgraded;
   }
   return '';
 }

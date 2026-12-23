@@ -216,24 +216,28 @@ async function resolveVidnestClient(
     {
       provider: 'hianime' as const,
       url: `https://promox.vidnest.fun/hianime/anime/${anilistId}/${ep}/${audio}/hd-2`,
-      ref: 'https://megaplay.buzz/'
+      ref: 'https://megaplay.buzz/',
+      isHd1: false
     },
     {
       provider: 'animehub' as const,
       url: `https://promox.vidnest.fun/animehub/${anilistId}/${ep}/${audio}`,
-      ref: 'https://play2.echovideo.ru/'
+      ref: 'https://play2.echovideo.ru/',
+      isHd1: false
     },
     {
       provider: 'aniwave' as const,
       url: `https://promox.vidnest.fun/aniwave_hls/${anilistId}/${ep}/${audio}`,
-      ref: 'https://play.vhscdn.to/'
+      ref: 'https://play.vhscdn.to/',
+      isHd1: false
     },
     ...(audio === 'dub'
       ? [
           {
             provider: 'hianime' as const,
             url: `https://promox.vidnest.fun/hianime/anime/${anilistId}/${ep}/dub/hd-1`,
-            ref: 'https://megaplay.buzz/'
+            ref: 'https://megaplay.buzz/',
+            isHd1: true
           }
         ]
       : [])
@@ -314,11 +318,11 @@ async function resolveVidnestClient(
     for (const s of rawSources) {
       const safe = isSafeHttps(s.url || s.file || '');
       if (!safe || seenSrc.has(safe)) continue;
-      if (audio === 'dub' && subUrlSet?.has(safe) && def.provider !== 'aniwave') continue;
+      if (audio === 'dub' && subUrlSet?.has(safe) && def.provider !== 'aniwave' && !def.isHd1) continue;
       seenSrc.add(safe);
       const ref = isSafeHttps(s.referer || '') || def.ref;
       const isM3U8 = !/\.mp4(\?|$)/i.test(safe);
-      const audioLang = normalizeAudioLanguage(s.lang || '');
+      const audioLang = normalizeAudioLanguage(s.lang || s.label || '');
       sources.push({
         url: buildProxyUrl(safe, ref, isM3U8 ? undefined : 'mp4'),
         isM3U8,

@@ -810,11 +810,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const fresh = sp.get('fresh') === '1';
   const cacheKey = `${anilistId}:${userLocale}:${allowAdult ? '1' : '0'}`;
 
+  const cacheHeader = allowAdult
+    ? 'private, no-store'
+    : 'public, s-maxage=300, stale-while-revalidate=600';
+
   if (!fresh) {
     const cached = mangaRouteCache.get(cacheKey);
     if (cached && Date.now() < cached.expiresAt) {
       return NextResponse.json(cached.data, {
-        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
+        headers: { 'Cache-Control': cacheHeader, 'X-Loft-Cache': 'HIT' }
       });
     }
     const inflight = mangaRouteInflight.get(cacheKey);
@@ -822,7 +826,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       const res = await inflight;
       if ('error' in res) return NextResponse.json({ error: res.error }, { status: res.status });
       return NextResponse.json(res, {
-        headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
+        headers: { 'Cache-Control': cacheHeader, 'X-Loft-Cache': 'COALESCED' }
       });
     }
   }
@@ -1000,13 +1004,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     // Run mirror aggregation for ALL series (including +18 & ongoing/long runs) whenever chapters may still be ahead
     const targetBaseline = Math.max(expectedTotal, highestAny, highestEn);
+    const isVerifiedComplete =
+      manga.status === 'FINISHED' &&
+      expectedTotal > 0 &&
+      enIntSet.size >= expectedTotal &&
+      highestEn >= expectedTotal;
     const needsFallback =
-      initialChapters.length === 0 ||
-      manga.status === 'RELEASING' ||
-      targetBaseline === 0 ||
-      enIntSet.size < targetBaseline * 0.96 ||
-      highestEn < targetBaseline ||
-      enChaps.length < 2000;
+      !isVerifiedComplete &&
+      (initialChapters.length === 0 ||
+        manga.status === 'RELEASING' ||
+        targetBaseline === 0 ||
+        enIntSet.size < targetBaseline * 0.96 ||
+        highestEn < targetBaseline ||
+        enChaps.length < 2000);
 
     const [wcChapters, mkgChapters, mpChapters, mkChapters] = needsFallback
       ? await Promise.all([
@@ -1093,6 +1103,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
   return NextResponse.json(result, {
-    headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
+    headers: { 'Cache-Control': cacheHeader, 'X-Loft-Cache': 'MISS' }
   });
 }

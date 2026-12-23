@@ -39,14 +39,101 @@ function makeProxyHref(targetUrl: string, referer?: string | null, isSeg = false
   return `/api/v1/stream-proxy?${qs.toString()}`;
 }
 
+function parseStreamInfHeight(attrLine: string): number {
+  const resMatch = attrLine.match(/\bRESOLUTION\s*=\s*(\d+)\s*x\s*(\d+)/i);
+  if (resMatch) {
+    const w = Number(resMatch[1]);
+    const h = Number(resMatch[2]);
+    if (Number.isFinite(h) && h > 0) return h;
+    if (Number.isFinite(w) && w > 0) return Math.round((w * 9) / 16);
+  }
+  const nameMatch = attrLine.match(/\b(?:NAME|VIDEO)\s*=\s*"([^"]+)"/i);
+  if (nameMatch) {
+    const pMatch = nameMatch[1].match(/\b(2160|1440|1080|720|540|480|360|240)p\b/i);
+    if (pMatch) return Number(pMatch[1]);
+  }
+  return 0;
+}
+
+function filterMasterVariantsTo720to1080(lines: string[]): string[] {
+  interface VariantBlock {
+    startIdx: number;
+    endIdx: number; // inclusive
+    height: number;
+    lines: string[];
+  }
+  const variants: VariantBlock[] = [];
+  const otherLines: string[] = [];
+
+  let i = 0;
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+    if (/^#EXT-X-STREAM-INF:/i.test(trimmed)) {
+      const block = [lines[i]];
+      let j = i + 1;
+      while (j < lines.length) {
+        const nextTrim = lines[j].trim();
+        block.push(lines[j]);
+        if (nextTrim && !nextTrim.startsWith('#')) {
+          break;
+        }
+        j++;
+      }
+      variants.push({
+        startIdx: i,
+        endIdx: j,
+        height: parseStreamInfHeight(trimmed),
+        lines: block
+      });
+      i = j + 1;
+      continue;
+    }
+    otherLines.push(lines[i]);
+    i++;
+  }
+
+  if (variants.length <= 1) return lines;
+
+  // Keep only 720p..1080p variants when at least one variant falls in that range
+  const withHeight = variants.filter((v) => v.height > 0);
+  if (withHeight.length === 0) return lines;
+
+  const inRange = withHeight.filter((v) => v.height >= 700 && v.height <= 1080);
+  let selected: VariantBlock[];
+  if (inRange.length > 0) {
+    selected = inRange;
+  } else {
+    // Safety fallback: if stream has >1080p only, pick lowest >=720p; otherwise keep highest available so playback never breaks
+    const above720 = withHeight.filter((v) => v.height >= 700).sort((a, b) => a.height - b.height);
+    if (above720.length > 0) {
+      selected = [above720[0]];
+    } else {
+      const sortedDesc = [...withHeight].sort((a, b) => b.height - a.height);
+      selected = [sortedDesc[0]];
+    }
+  }
+
+  const out: string[] = [];
+  for (const line of otherLines) {
+    out.push(line);
+  }
+  for (const v of selected) {
+    out.push(...v.lines);
+  }
+  return out;
+}
+
 function rewriteM3u8(manifestText: string, baseUrl: string, referer?: string | null): string {
-  const lines = manifestText.split(/\r?\n/);
+  const rawLines = manifestText.split(/\r?\n/);
+  const lines = rawLines.some((l) => /^#EXT-X-STREAM-INF:/i.test(l.trim()))
+    ? filterMasterVariantsTo720to1080(rawLines)
+    : rawLines;
   return lines
     .map((line) => {
       const trimmed = line.trim();
       if (!trimmed) return line;
       if (trimmed.startsWith('#')) {
-        // Rewrite URI="..." inside #EXT-X-KEY, #EXT-X-MAP, #EXT-X-MEDIA, etc.
+        // Rewrite URI="..." inside #EXT-X-KEY, #EXT-X-MAP, #EXT-X-MEDIA, #EXT-X-I-FRAME-STREAM-INF, etc.
         if (trimmed.includes('URI="')) {
           return line.replace(/URI="([^"]+)"/g, (_m, rawUri: string) => {
             const abs = resolvePlaylistUri(baseUrl, rawUri);
@@ -112,17 +199,18 @@ function hasAudioAdtsOrId3Header(buf: Uint8Array): boolean {
 
 const DIRECT_VIDEO_CHUNK_BYTES = 6 * 1024 * 1024; // 6 MB bounded range window bypasses Googlevideo open-range throttling (~340 KB/s -> ~20+ MB/s)
 
-const STREAM_READ_IDLE_MS = 24000;
+const STREAM_READ_IDLE_MS = 10000;
 
 async function readChunkWithIdleTimeout(
-  reader: ReadableStreamDefaultReader<Uint8Array>
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  timeoutMs = STREAM_READ_IDLE_MS
 ): Promise<ReadableStreamReadResult<Uint8Array>> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   try {
     return await Promise.race([
       reader.read(),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('Upstream stream read stalled')), STREAM_READ_IDLE_MS);
+        timer = setTimeout(() => reject(new Error('Upstream stream read stalled')), timeoutMs);
       })
     ]);
   } finally {
@@ -195,27 +283,40 @@ async function readRemaining(
   return concatUint8(chunks, total);
 }
 
-async function fetchUpstreamWithRetry(targetUrl: string, headers: Record<string, string>): Promise<Response> {
+async function fetchUpstreamWithRetry(
+  targetUrl: string,
+  headers: Record<string, string>,
+  clientSignal?: AbortSignal
+): Promise<Response> {
   let lastErr: unknown = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const maxAttempts = 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (clientSignal?.aborted) {
+      throw new Error('Client aborted request');
+    }
     const connectCtrl = new AbortController();
-    const connectTimer = setTimeout(() => connectCtrl.abort(), 14000);
+    const connectTimer = setTimeout(() => connectCtrl.abort(), 9000);
+    const onClientAbort = () => connectCtrl.abort();
+    clientSignal?.addEventListener('abort', onClientAbort, { once: true });
     try {
       const res = await fetch(targetUrl, {
         headers,
         redirect: 'follow',
         signal: connectCtrl.signal
       });
-      if (res.status >= 500 && attempt === 0) {
+      if ((res.status >= 500 || res.status === 429) && attempt < maxAttempts - 1) {
         await res.body?.cancel().catch(() => {});
+        await new Promise((r) => setTimeout(r, 180 * (attempt + 1)));
         continue;
       }
       return res;
     } catch (err) {
       lastErr = err;
-      if (attempt === 1) throw err;
+      if (clientSignal?.aborted || attempt >= maxAttempts - 1) throw err;
+      await new Promise((r) => setTimeout(r, 180 * (attempt + 1)));
     } finally {
       clearTimeout(connectTimer);
+      clientSignal?.removeEventListener('abort', onClientAbort);
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error('Upstream fetch failed');
@@ -267,7 +368,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const upstream = await fetchUpstreamWithRetry(safeTarget.toString(), reqHeaders);
+    const upstream = await fetchUpstreamWithRetry(safeTarget.toString(), reqHeaders, req.signal);
 
     if (upstream.status === 416) {
       const cr416 = upstream.headers.get('content-range');
@@ -320,6 +421,7 @@ export async function GET(req: NextRequest) {
       safeTarget.pathname.includes('/cdn');
 
     const isDirectMediaStream =
+      !hasSegHint &&
       !isLikelyPlaylist &&
       !isLikelySubtitle &&
       (isDirectVideoHint ||
@@ -338,11 +440,16 @@ export async function GET(req: NextRequest) {
     const headChunks: Uint8Array[] = [];
     let headBytes = 0;
 
-    // Sniff initial bytes (512B for direct media streams, up to 4KB for HLS/cloaked segments so hidden 0x47 sync is never missed)
-    const minSniffBytes = isDirectMediaStream ? 512 : 4096;
+    // Sniff initial bytes fast (512B for direct media, 1KB for normal segments, 4KB only when cloaked as image/text/unknown)
+    const isCloakedMime =
+      contentType.startsWith('image/') ||
+      contentType.startsWith('text/plain') ||
+      contentType.includes('trolltech') ||
+      !MEDIA_EXT_RE.test(safeTarget.pathname);
+    const minSniffBytes = isDirectMediaStream ? 512 : isCloakedMime ? 4096 : 1024;
     if (reader) {
       while (headBytes < minSniffBytes) {
-        const { value, done } = await reader.read();
+        const { value, done } = await readChunkWithIdleTimeout(reader, 8000);
         if (done) break;
         if (value && value.byteLength > 0) {
           headChunks.push(value);
@@ -457,9 +564,15 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const isCacheableSegment =
+      hasSegHint ||
+      (!isDirectMediaStream && /\.(ts|m4s|m4a|aac|key)(\?|$)/i.test(safeTarget.pathname));
+
     const outHeaders = new Headers({
       'Content-Type': outMime,
-      'Cache-Control': 'no-store',
+      'Cache-Control': isCacheableSegment
+        ? 'public, max-age=3600, stale-while-revalidate=600'
+        : 'no-store',
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges',
       'Cross-Origin-Resource-Policy': 'cross-origin',

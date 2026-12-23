@@ -33,8 +33,8 @@ export async function GET(req: NextRequest) {
         'AniSkip',
         'OpenSubtitles Stremio v3',
         'Embed Prober',
-        'HiAnime Clean Raw HLS (1–5)',
-        ...(adultEnabled ? ['HentaiMama +18 Streams', 'AllAnime +18', 'AnimesDigital +18'] : [])
+        '3-Mode Adaptive HLS (720p–1080p: JP Pure, Multi-Dub, JP + Multi-Lang Subs)',
+        ...(adultEnabled ? ['+18 Catalog & Direct Resolver'] : [])
       ],
       endpoints: {
         search: {

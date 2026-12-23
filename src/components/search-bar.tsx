@@ -308,7 +308,7 @@ export function SearchBar() {
               >
                 <div className="h-12 w-8 shrink-0 overflow-hidden rounded-md bg-card">
                   <CoverImage
-                    src={item.coverImage.large || item.coverImage.extraLarge}
+                    src={item.coverImage.extraLarge || item.coverImage.large}
                     animeId={item.id}
                     mediaType={searchTab}
                     isAdult={item.isAdult}

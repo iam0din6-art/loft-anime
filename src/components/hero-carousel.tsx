@@ -212,14 +212,14 @@ export function HeroCarousel({
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <Link
                 href={`/watch/${m.id}`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-accent-hi"
+                className="loft-btn loft-btn-primary min-h-[46px] px-6 text-sm"
               >
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                 {labels.watchNow}
               </Link>
               <Link
                 href={`/anime/${m.id}`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-black/55 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                className="loft-btn min-h-[46px] border border-white/20 bg-black/55 px-5 text-sm text-white backdrop-blur-md hover:border-white/35 hover:bg-white/15"
               >
                 <Info className="h-4 w-4" aria-hidden="true" />
                 {labels.details}
@@ -228,7 +228,7 @@ export function HeroCarousel({
                 <button
                   type="button"
                   onClick={() => setTrailerId(m.trailerYoutubeId || null)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-black/55 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-accent-hi hover:bg-accent/25"
+                  className="loft-btn min-h-[46px] border border-white/20 bg-black/55 px-4 text-sm text-white backdrop-blur-md hover:border-accent-hi/70 hover:bg-accent/20"
                 >
                   <Film className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                   <span>{labels.trailer}</span>

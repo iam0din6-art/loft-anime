@@ -1381,13 +1381,33 @@ export function MangaReader({
       ) : (
         /* ----------------------------- Distraction-Free Reader View ----------------------------- */
         <div className="space-y-4">
-          {/* Sticky Top Reading Progress Bar */}
-          <div className="sticky top-0 z-30 -mx-1 rounded-xl border border-line/15 bg-surface/90 px-3 py-2 backdrop-blur-md shadow-md">
-            <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold tabular-nums text-muted">
-              <span className="truncate text-text">
-                {activeChapter ? t('chapterNum', { ch: activeChapter.chapter }) : mangaTitle}
-              </span>
-              <span>
+          {/* Sticky Top Reading Progress Bar with Quick Chapter Jump */}
+          <div className="sticky top-0 z-30 -mx-1 rounded-2xl border border-line/15 bg-surface/92 px-3 py-2 shadow-lg backdrop-blur-xl">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold tabular-nums text-muted">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={!prevChapter}
+                  onClick={() => prevChapter && openChapter(prevChapter)}
+                  aria-label={t('prevChapter')}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-line/15 bg-raised/80 text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi disabled:opacity-30"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <span className="truncate font-display text-xs font-bold text-text">
+                  {activeChapter ? t('chapterNum', { ch: activeChapter.chapter }) : mangaTitle}
+                </span>
+                <button
+                  type="button"
+                  disabled={!nextChapter}
+                  onClick={() => nextChapter && openChapter(nextChapter)}
+                  aria-label={t('nextChapter')}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-line/15 bg-raised/80 text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi disabled:opacity-30"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              <span className="shrink-0 font-mono">
                 {readerMode !== 'webtoon' && pages.length > 0
                   ? `${pageIdx + 1}${readerMode === 'double' && pageIdx + 1 < pages.length ? `–${pageIdx + 2}` : ''} / ${pages.length} · ${scrollReadPct}%`
                   : `${scrollReadPct}%`}
@@ -1402,12 +1422,12 @@ export function MangaReader({
           </div>
 
           {/* Reader Control Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/20 bg-surface p-3.5 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/20 bg-surface/95 p-3.5 shadow-xl backdrop-blur-md">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={closeReaderToChapters}
-                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-line/25 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-card"
+                className="loft-btn loft-btn-secondary loft-btn-sm min-h-[42px]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t('backToChapters')}</span>

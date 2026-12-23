@@ -148,10 +148,8 @@ export default async function MangaBrowsePage({
               <Link
                 key={preset.href}
                 href={preset.href}
-                className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  preset.active
-                    ? 'border-accent-hi bg-accent text-white shadow-sm'
-                    : 'border-line/15 bg-surface/80 text-muted hover:border-accent-hi/50 hover:text-text'
+                className={`loft-btn loft-btn-sm shrink-0 ${
+                  preset.active ? 'loft-btn-primary' : 'loft-btn-ghost border border-line/15 bg-surface/75'
                 }`}
               >
                 {preset.label}
@@ -185,10 +183,7 @@ export default async function MangaBrowsePage({
               {(page > 1 || result.hasNext) && (
                 <div className="mt-10 flex items-center justify-center gap-3">
                   {page > 1 && (
-                    <Link
-                      href={pageHref(page - 1)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card"
-                    >
+                    <Link href={pageHref(page - 1)} className="loft-btn loft-btn-secondary">
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                       {tb('prevPage')}
                     </Link>
@@ -197,10 +192,7 @@ export default async function MangaBrowsePage({
                     {tb('pageNum', { page })}
                   </span>
                   {result.hasNext && (
-                    <Link
-                      href={pageHref(page + 1)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card"
-                    >
+                    <Link href={pageHref(page + 1)} className="loft-btn loft-btn-secondary">
                       {tb('nextPage')}
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
@@ -211,7 +203,7 @@ export default async function MangaBrowsePage({
           ) : (
             <div className="py-20 text-center text-muted">
               <p className="mb-4">{tb('noMatch')}</p>
-              <Link href="/manga" className="inline-flex min-h-[44px] items-center rounded-xl border border-line/20 bg-raised px-5 py-2.5 font-semibold text-text transition-colors hover:bg-card">
+              <Link href="/manga" className="loft-btn loft-btn-secondary">
                 {tb('reset')}
               </Link>
             </div>

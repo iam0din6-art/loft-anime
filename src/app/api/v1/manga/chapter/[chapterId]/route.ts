@@ -11,6 +11,19 @@ const AS_CH_RE = /^as:([a-z0-9-]+):(\d+(?:\.\d+)?)$/i;
 const MK_CH_RE = /^mk:([a-z0-9-]+\.\d+\/[a-z0-9._-]+)$/i;
 const MKG_CH_RE = /^mkg:([a-z0-9-]+\/[a-z0-9._-]+)$/i;
 
+const gChap = globalThis as typeof globalThis & {
+  __loftMangaChapCache?: Map<string, { data: { chapterId: string; pages: string[]; dataSaverPages: string[] }; expiresAt: number }>;
+};
+const chapCache = gChap.__loftMangaChapCache ?? (gChap.__loftMangaChapCache = new Map());
+
+function saveChapCache(key: string, data: { chapterId: string; pages: string[]; dataSaverPages: string[] }) {
+  if (chapCache.size > 120) {
+    const first = chapCache.keys().next().value;
+    if (first) chapCache.delete(first);
+  }
+  chapCache.set(key, { data, expiresAt: Date.now() + 8 * 60 * 1000 });
+}
+
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ chapterId: string }> }) {
   const { chapterId: rawChapterId } = await params;
   const chapterId = (rawChapterId || '').trim();
@@ -22,6 +35,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ cha
 
   if (!UUID_RE.test(chapterId) && !wcMatch && !mpMatch && !asMatch && !mkMatch && !mkgMatch) {
     return NextResponse.json({ error: 'Invalid chapter ID' }, { status: 400 });
+  }
+
+  const cachedChap = chapCache.get(chapterId);
+  if (cachedChap && Date.now() < cachedChap.expiresAt) {
+    return NextResponse.json(cachedChap.data, {
+      headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200', 'X-Loft-Cache': 'HIT' }
+    });
   }
 
   try {
@@ -235,11 +255,20 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ cha
       );
     }
 
-    const res = await fetch(`https://api.mangadex.org/at-home/server/${encodeURIComponent(chapterId)}`, {
+    let res = await fetch(`https://api.mangadex.org/at-home/server/${encodeURIComponent(chapterId)}`, {
       cache: 'no-store',
       headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/2.0' },
-      signal: AbortSignal.timeout(5500)
+      signal: AbortSignal.timeout(6000)
     });
+
+    if (res.status === 429 || res.status >= 500) {
+      await new Promise((r) => setTimeout(r, 220));
+      res = await fetch(`https://api.mangadex.org/at-home/server/${encodeURIComponent(chapterId)}`, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/2.0' },
+        signal: AbortSignal.timeout(6000)
+      });
+    }
 
     if (!res.ok) {
       return NextResponse.json({ error: 'Chapter server unavailable' }, { status: 502 });
@@ -272,16 +301,16 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ cha
       return `/api/v1/manga/image?url=${encodeURIComponent(target)}`;
     });
 
-    return NextResponse.json(
-      {
-        chapterId,
-        pages: highPages,
-        dataSaverPages: saverPages
-      },
-      {
-        headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200' }
-      }
-    );
+    const payload = {
+      chapterId,
+      pages: highPages,
+      dataSaverPages: saverPages
+    };
+    saveChapCache(chapterId, payload);
+
+    return NextResponse.json(payload, {
+      headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200', 'X-Loft-Cache': 'MISS' }
+    });
   } catch {
     return NextResponse.json({ error: 'Failed to load chapter pages' }, { status: 502 });
   }

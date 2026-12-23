@@ -269,7 +269,7 @@ async function fetchKitsuUserList(username: string): Promise<{ profileName: stri
         anilistId: null,
         malId: null,
         title: meta.canonicalTitle,
-        cover: meta.posterImage?.large || meta.posterImage?.original || meta.posterImage?.medium || '',
+        cover: meta.posterImage?.original || meta.posterImage?.large || meta.posterImage?.medium || '',
         status: mapKitsuStatus(row.attributes?.status),
         progress: Number(row.attributes?.progress) || 0,
         totalEpisodes: typeof meta.episodeCount === 'number' ? meta.episodeCount : null,

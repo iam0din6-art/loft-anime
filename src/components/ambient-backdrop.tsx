@@ -829,45 +829,89 @@ export function AmbientBackdrop() {
         )}
 
         {/* HOLIDAY OVERLAYS */}
-        {/* Dec 23 (23h+) through Dec 25: Flying Santa & Reindeer Sleigh + Corner Tree & Gifts */}
+        {/* Christmas: Refined Sleigh Silhouette + Layered Pine Tree & Gifts */}
         {activeHoliday === 'christmas' && (
           <>
-            <div className="loft-santa-flight pointer-events-none fixed top-20 start-0 h-16 w-48 opacity-45">
-              <svg viewBox="0 0 220 64" className="h-full w-full">
-                {/* Sleigh + Santa */}
-                <path d="M12 46 Q24 54 48 52 L56 42 L20 42 Z" fill="rgba(239,68,68,0.8)" />
-                <circle cx="32" cy="34" r="6" fill="rgba(254,226,226,0.9)" />
-                <path d="M26 32 L38 32 L32 22 Z" fill="rgba(239,68,68,0.9)" />
+            <div className="loft-santa-flight pointer-events-none fixed top-20 start-0 h-16 w-52 opacity-40">
+              <svg viewBox="0 0 240 68" className="h-full w-full">
+                {/* Soft golden stardust trail */}
+                <path
+                  d="M4 50 Q48 56 88 46"
+                  stroke="rgba(253,230,138,0.32)"
+                  strokeWidth="1.5"
+                  strokeDasharray="3 6"
+                  fill="none"
+                  strokeLinecap="round"
+                />
+                {/* Sleigh runner & body */}
+                <path
+                  d="M14 54 Q30 58 58 54 Q66 52 68 46"
+                  stroke="rgba(253,230,138,0.8)"
+                  strokeWidth="2"
+                  fill="none"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M18 46 L56 46 L61 38 L46 39 L30 33 L20 38 Z"
+                  fill="rgba(190,18,60,0.78)"
+                  stroke="rgba(253,230,138,0.35)"
+                  strokeWidth="0.9"
+                />
+                <circle cx="34" cy="29" r="5" fill="rgba(255,241,242,0.9)" />
+                <path d="M29 27 L39 27 L33 19 Z" fill="rgba(225,29,72,0.9)" />
+                <circle cx="33" cy="19" r="1.8" fill="rgba(255,255,255,0.92)" />
                 {/* Reins */}
-                <path d="M54 44 L175 34" stroke="rgba(251,191,36,0.6)" strokeWidth="1.2" />
-                {/* Reindeer silhouettes */}
-                <g fill="rgba(245,158,11,0.85)">
-                  <ellipse cx="102" cy="38" rx="9" ry="5" />
-                  <circle cx="112" cy="31" r="3.5" />
-                  <ellipse cx="140" cy="34" rx="9" ry="5" />
-                  <circle cx="150" cy="27" r="3.5" />
-                  <ellipse cx="178" cy="32" rx="9" ry="5" />
-                  <circle cx="188" cy="25" r="3.5" />
-                  <circle cx="192" cy="25" r="2" fill="rgba(239,68,68,0.95)" />
+                <path d="M58 41 L192 31" stroke="rgba(253,230,138,0.45)" strokeWidth="1" />
+                {/* Reindeer trio with tiny antlers */}
+                <g fill="rgba(217,119,6,0.78)">
+                  <ellipse cx="108" cy="39" rx="9" ry="4.6" />
+                  <circle cx="118" cy="32" r="3.2" />
+                  <path d="M117 29 L115 24 M119 29 L121 24" stroke="rgba(253,230,138,0.55)" strokeWidth="1" />
+                  <ellipse cx="148" cy="35" rx="9" ry="4.6" />
+                  <circle cx="158" cy="28" r="3.2" />
+                  <path d="M157 25 L155 20 M159 25 L161 20" stroke="rgba(253,230,138,0.55)" strokeWidth="1" />
+                  <ellipse cx="188" cy="32" rx="9.5" ry="4.8" />
+                  <circle cx="198" cy="25" r="3.3" />
+                  <path d="M197 22 L195 17 M199 22 L201 17" stroke="rgba(253,230,138,0.55)" strokeWidth="1" />
+                  <circle cx="202" cy="25" r="2" fill="rgba(244,63,94,0.95)" />
                 </g>
               </svg>
             </div>
 
-            {/* Corner Christmas Tree & Gifts */}
-            <svg viewBox="0 0 140 160" className="pointer-events-none fixed bottom-2 start-2 h-28 w-24 opacity-45 sm:h-36 sm:w-32">
-              <polygon points="56,18 28,62 84,62" fill="rgba(16,185,129,0.55)" />
-              <polygon points="56,42 20,92 92,92" fill="rgba(16,185,129,0.62)" />
-              <polygon points="56,70 12,124 100,124" fill="rgba(5,150,105,0.68)" />
-              <rect x="48" y="124" width="16" height="22" fill="rgba(146,64,14,0.7)" />
-              <circle cx="56" cy="14" r="5" fill="rgba(251,191,36,0.95)" />
-              <circle cx="44" cy="54" r="3" fill="rgba(239,68,68,0.9)" />
-              <circle cx="68" cy="80" r="3" fill="rgba(251,191,36,0.9)" />
-              <circle cx="38" cy="108" r="3" fill="rgba(56,189,248,0.9)" />
+            {/* Layered Boutique Pine Tree & Wrapped Gifts */}
+            <svg viewBox="0 0 150 170" className="pointer-events-none fixed bottom-2 start-2 h-28 w-24 opacity-40 sm:h-36 sm:w-32">
+              <defs>
+                <radialGradient id="loftTreeStar" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="rgba(255,251,235,1)" />
+                  <stop offset="45%" stopColor="rgba(253,224,71,0.9)" />
+                  <stop offset="100%" stopColor="rgba(251,191,36,0)" />
+                </radialGradient>
+              </defs>
+              <circle cx="56" cy="20" r="14" fill="url(#loftTreeStar)" />
+              <polygon points="56,24 30,64 82,64" fill="rgba(6,95,70,0.72)" />
+              <polygon points="56,24 44,64 82,64" fill="rgba(16,185,129,0.28)" />
+              <polygon points="56,48 21,98 91,98" fill="rgba(6,78,59,0.76)" />
+              <polygon points="56,48 42,98 91,98" fill="rgba(16,185,129,0.24)" />
+              <polygon points="56,74 12,132 100,132" fill="rgba(4,47,46,0.8)" />
+              <polygon points="56,74 38,132 100,132" fill="rgba(5,150,105,0.25)" />
+              <rect x="48" y="132" width="16" height="22" rx="2" fill="rgba(120,53,15,0.78)" />
+              {/* Warm garland arc */}
+              <path d="M36 58 Q56 67 74 56" stroke="rgba(253,230,138,0.55)" strokeWidth="1.2" fill="none" />
+              <path d="M27 90 Q56 102 85 88" stroke="rgba(253,230,138,0.5)" strokeWidth="1.3" fill="none" />
+              <path d="M19 122 Q56 135 92 120" stroke="rgba(253,230,138,0.45)" strokeWidth="1.3" fill="none" />
+              {/* Star topper */}
+              <polygon points="56,12 58.6,18.2 65.2,18.8 60.2,23.2 61.8,29.6 56,26.1 50.2,29.6 51.8,23.2 46.8,18.8 53.4,18.2" fill="rgba(253,230,138,0.96)" />
+              {/* Ornaments */}
+              <circle cx="44" cy="59" r="3" fill="rgba(244,63,94,0.9)" />
+              <circle cx="67" cy="84" r="3.2" fill="rgba(253,224,71,0.9)" />
+              <circle cx="38" cy="112" r="3.2" fill="rgba(251,113,133,0.9)" />
+              <circle cx="72" cy="117" r="2.8" fill="rgba(253,230,138,0.9)" />
               {/* Gift boxes */}
-              <rect x="86" y="126" width="22" height="20" rx="2" fill="rgba(239,68,68,0.75)" />
-              <rect x="95" y="126" width="4" height="20" fill="rgba(251,191,36,0.9)" />
-              <rect x="112" y="132" width="18" height="14" rx="2" fill="rgba(59,130,246,0.75)" />
-              <rect x="119" y="132" width="4" height="14" fill="rgba(251,191,36,0.9)" />
+              <rect x="86" y="134" width="24" height="20" rx="2.5" fill="rgba(190,18,60,0.78)" />
+              <rect x="96" y="134" width="4" height="20" fill="rgba(253,230,138,0.88)" />
+              <rect x="86" y="142" width="24" height="3" fill="rgba(253,230,138,0.75)" />
+              <rect x="114" y="140" width="20" height="14" rx="2.5" fill="rgba(15,118,110,0.78)" />
+              <rect x="122" y="140" width="3.5" height="14" fill="rgba(253,230,138,0.88)" />
             </svg>
           </>
         )}
@@ -927,14 +971,34 @@ export function AmbientBackdrop() {
 
       {/* Top Twinkling Christmas Lights (Pisca-pisca) OR Festa Junina Flags OR Lunar Lanterns */}
       {activeHoliday === 'christmas' && (
-        <div aria-hidden="true" className="loft-holiday-lights pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-around overflow-hidden px-2">
-          {Array.from({ length: 18 }).map((_, idx) => (
-            <span
-              key={idx}
-              className="loft-light-bulb"
-              style={{ animationDelay: `${(idx % 4) * 0.4}s` }}
+        <div aria-hidden="true" className="loft-holiday-lights pointer-events-none fixed inset-x-0 top-0 z-50 h-5 overflow-hidden">
+          <svg
+            viewBox="0 0 1200 18"
+            preserveAspectRatio="none"
+            className="absolute inset-x-0 top-0 h-[14px] w-full opacity-55"
+          >
+            <path
+              d="M0 2 Q75 15 150 3 T300 3 T450 3 T600 3 T750 3 T900 3 T1050 3 T1200 2"
+              stroke="rgba(20,83,45,0.85)"
+              strokeWidth="1.6"
+              fill="none"
             />
-          ))}
+          </svg>
+          <div className="relative flex justify-around px-2 pt-[2px]">
+            {Array.from({ length: 18 }).map((_, idx) => {
+              const sag = [0, 3, 6, 7, 5, 2][idx % 6];
+              return (
+                <span
+                  key={idx}
+                  className="loft-light-bulb"
+                  style={{
+                    marginTop: `${sag}px`,
+                    animationDelay: `${(idx % 5) * 0.45}s`
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
       )}
 

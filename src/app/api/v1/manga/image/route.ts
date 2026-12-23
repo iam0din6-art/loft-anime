@@ -147,13 +147,14 @@ export async function GET(req: NextRequest) {
       12000
     );
 
-    if (upstream.status === 403 && !isMd) {
+    if (upstream.status === 403 || upstream.status === 429 || upstream.status >= 500) {
+      await new Promise((r) => setTimeout(r, 140));
       upstream = await fetchWithTimeout(
         parsed.toString(),
         {
           method: 'GET',
           redirect: 'follow',
-          headers: buildHeaders(true)
+          headers: buildHeaders(isMd ? false : true)
         },
         12000
       );

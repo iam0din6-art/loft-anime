@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { coverOf, getBrowse, getSearch, type Media } from '@/lib/anilist';
+import { coverOf, getBrowse, getSearch, serverAdultEnabled, type Media } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +38,9 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const q = (sp.get('q') || '').trim().slice(0, 120);
 
+  const adultEnabled = await serverAdultEnabled();
+  const cacheHeader = (pub: string) => (adultEnabled ? 'private, no-store' : pub);
+
   try {
     if (q) {
       const results = await getSearch(q);
@@ -52,7 +55,7 @@ export async function GET(req: NextRequest) {
           results: results.map(formatMediaItem)
         },
         {
-          headers: { 'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300' }
+          headers: { 'Cache-Control': cacheHeader('public, s-maxage=120, stale-while-revalidate=300') }
         }
       );
     }
@@ -86,10 +89,10 @@ export async function GET(req: NextRequest) {
         results: browse.media.map(formatMediaItem)
       },
       {
-        headers: { 'Cache-Control': 'public, s-maxage=180, stale-while-revalidate=600' }
+        headers: { 'Cache-Control': cacheHeader('public, s-maxage=180, stale-while-revalidate=600') }
       }
     );
   } catch {
-    return NextResponse.json({ error: 'Upstream catalog unavailable' }, { status: 502 });
+    return NextResponse.json({ error: 'Upstream catalog unavailable', results: [] }, { status: 503 });
   }
 }

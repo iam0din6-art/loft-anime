@@ -85,7 +85,7 @@ export function HomeTabs({
                           ? { duration: 0.1 }
                           : { type: 'spring', stiffness: 400, damping: 34 }
                       }
-                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-accent-hi"
+                      className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-accent-hi shadow-[0_0_12px_rgb(var(--c-accent-hi)/0.55)]"
                     />
                   )}
                 </button>
@@ -96,10 +96,10 @@ export function HomeTabs({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('loft:open-command'))}
-            className="mb-1 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line/20 bg-surface/80 px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-accent-hi/50 hover:text-text lg:inline-flex"
+            className="loft-btn loft-btn-secondary loft-btn-sm mb-1.5 hidden shrink-0 lg:inline-flex"
           >
             <Search className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-            <span>Ctrl+K</span>
+            <span className="font-mono text-[11px] tracking-wide">Ctrl+K</span>
           </button>
         </div>
       </div>

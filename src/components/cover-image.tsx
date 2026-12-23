@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Film } from 'lucide-react';
+import { upgradeCoverUrl } from '@/lib/anilist-helpers';
 
 interface PosterResolution {
   poster: string | null;
@@ -75,9 +76,11 @@ export function CoverImage({
   fallbackTitle?: string;
   loading?: 'lazy' | 'eager';
 }) {
-  const [activeSrc, setActiveSrc] = useState(src || fallbackSrc || '');
+  const upgradedSrc = upgradeCoverUrl(src) || src;
+  const upgradedFallback = upgradeCoverUrl(fallbackSrc) || fallbackSrc || '';
+  const [activeSrc, setActiveSrc] = useState(upgradedSrc || upgradedFallback || '');
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(!src && !fallbackSrc && !animeId);
+  const [failed, setFailed] = useState(!upgradedSrc && !upgradedFallback && !animeId);
   const triedSetRef = useRef<Set<string>>(new Set());
   const retriedOnceRef = useRef(false);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -105,11 +108,13 @@ export function CoverImage({
     retriedOnceRef.current = false;
     upgradedRef.current = false;
     setLoaded(false);
-    if (src) {
-      setActiveSrc(src);
+    const nextUpgradedSrc = upgradeCoverUrl(src) || src;
+    const nextUpgradedFallback = upgradeCoverUrl(fallbackSrc) || fallbackSrc || '';
+    if (nextUpgradedSrc) {
+      setActiveSrc(nextUpgradedSrc);
       setFailed(false);
-    } else if (fallbackSrc) {
-      setActiveSrc(fallbackSrc);
+    } else if (nextUpgradedFallback) {
+      setActiveSrc(nextUpgradedFallback);
       setFailed(false);
     } else {
       setActiveSrc('');
@@ -120,7 +125,15 @@ export function CoverImage({
   useEffect(() => {
     if (!animeId || upgradedRef.current) return;
     const isMissingCover = !activeSrc;
-    const alreadyHighResAniList = Boolean(src && src.includes('/cover/large/'));
+    const isLikelyLowRes =
+      Boolean(src && (src.includes('/cover/medium/') || src.includes('/cover/small/') || /\.(256|512)\.jpg/i.test(src))) ||
+      (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0 && imgRef.current.naturalWidth < 360);
+    const alreadyHighResAniList = Boolean(
+      mediaType === 'anime' &&
+        src &&
+        src.includes('/cover/large/') &&
+        !isLikelyLowRes
+    );
     if (!isMissingCover && (!preferHighRes || isAdult || alreadyHighResAniList)) return;
 
     let cancelled = false;
@@ -225,13 +238,18 @@ export function CoverImage({
       return true;
     };
 
-    // 1. Proxy the failed external URL via our same-origin cover/manga proxy
+    // 1. If we upgraded the URL (e.g. stripped .512.jpg or upgraded /cover/medium/), try the original raw URL too
+    if (src && src !== activeSrc && tryNext(src)) return;
+
+    // 2. Proxy the failed external URL via our same-origin cover/manga proxy
     if (activeSrc.startsWith('https://')) {
       if (tryNext(makeCoverProxyUrl(activeSrc))) return;
     }
 
-    // 2. Try fallbackSrc directly and then proxied
+    // 3. Try fallbackSrc directly and then proxied
     if (fallbackSrc) {
+      const upFb = upgradeCoverUrl(fallbackSrc) || fallbackSrc;
+      if (tryNext(upFb)) return;
       if (tryNext(fallbackSrc)) return;
       if (fallbackSrc.startsWith('https://') && tryNext(makeCoverProxyUrl(fallbackSrc))) return;
     }

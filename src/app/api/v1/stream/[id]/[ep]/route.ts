@@ -100,7 +100,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' }
       });
     }
-    const edgeHit = await edgeCacheGet<StreamResponsePayload>(`stream-v2:${cacheKey}`);
+    const edgeHit = await edgeCacheGet<StreamResponsePayload>(`stream-v3:${cacheKey}`);
     if (edgeHit && (edgeHit.hls.rawSources.length > 0 || edgeHit.hls.dubSources.length > 0)) {
       routeCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 90 * 1000 });
       return NextResponse.json(edgeHit, {
@@ -267,7 +267,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       }
       if (payload.hls.rawSources.length > 0 || payload.hls.dubSources.length > 0) {
         routeCache.set(cacheKey, { data: payload, expiresAt: Date.now() + 90 * 1000 });
-        await edgeCachePut(`stream-v2:${cacheKey}`, payload, 90);
+        await edgeCachePut(`stream-v3:${cacheKey}`, payload, 90);
       }
       return payload;
     })().finally(() => {

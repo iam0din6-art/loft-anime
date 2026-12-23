@@ -789,7 +789,9 @@
 
 [data-seasonal-decor='off'] .loft-card-cap::after,
 [data-seasonal-decor='off'] .loft-seasonal-header::after,
-[data-seasonal-decor='off'] .loft-seasonal-footer::before {
+[data-seasonal-decor='off'] .loft-seasonal-footer::before,
+[data-seasonal-decor='off'] .loft-holiday-lights,
+[data-seasonal-decor='off'] .loft-santa-flight {
   display: none !important;
 }
 
@@ -816,55 +818,95 @@ html:not([data-entrance='off']) main.min-h-screen > div:first-child {
 
 @keyframes loftSantaGlide {
   0% {
-    transform: translate3d(-22vw, 8px, 0) rotate(-2deg);
+    transform: translate3d(-24vw, 6px, 0) rotate(-1.5deg);
   }
   50% {
-    transform: translate3d(52vw, -12px, 0) rotate(1deg);
+    transform: translate3d(50vw, -10px, 0) rotate(0.8deg);
   }
   100% {
-    transform: translate3d(118vw, 6px, 0) rotate(-2deg);
+    transform: translate3d(118vw, 4px, 0) rotate(-1.5deg);
   }
 }
 
 .loft-santa-flight {
-  animation: loftSantaGlide 28s linear infinite;
+  animation: loftSantaGlide 34s linear infinite;
   will-change: transform;
 }
 
 @keyframes loftTwinkleLight {
   0%,
   100% {
-    opacity: 0.4;
-    transform: scale(0.92);
+    opacity: 0.52;
+    transform: translateY(0) scale(0.94);
   }
   50% {
     opacity: 1;
-    transform: scale(1.12);
+    transform: translateY(0.5px) scale(1.06);
   }
 }
 
 .loft-light-bulb {
-  width: 9px;
-  height: 13px;
-  border-radius: 50% 50% 60% 60%;
-  animation: loftTwinkleLight 1.6s ease-in-out infinite;
-  box-shadow: 0 2px 10px currentColor;
+  position: relative;
+  width: 7px;
+  height: 10px;
+  border-radius: 45% 45% 58% 58%;
+  animation: loftTwinkleLight 2.4s ease-in-out infinite;
+  box-shadow:
+    0 2px 10px currentColor,
+    0 0 18px currentColor;
+}
+.loft-light-bulb::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 5px;
+  height: 3.5px;
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(180deg, #4b5563 0%, #1f2937 100%);
+  transform: translateX(-50%);
 }
 .loft-light-bulb:nth-child(4n + 1) {
-  background: #ef4444;
-  color: rgba(239, 68, 68, 0.85);
+  background: radial-gradient(circle at 50% 42%, #fffbeb 0%, #fcd34d 55%, #d97706 100%);
+  color: rgba(251, 191, 36, 0.55);
 }
 .loft-light-bulb:nth-child(4n + 2) {
-  background: #10b981;
-  color: rgba(16, 185, 129, 0.85);
+  background: radial-gradient(circle at 50% 42%, #fff1f2 0%, #fb7185 52%, #e11d48 100%);
+  color: rgba(244, 63, 94, 0.5);
 }
 .loft-light-bulb:nth-child(4n + 3) {
-  background: #fbbf24;
-  color: rgba(251, 191, 36, 0.85);
+  background: radial-gradient(circle at 50% 42%, #ecfdf5 0%, #6ee7b7 52%, #059669 100%);
+  color: rgba(52, 211, 153, 0.48);
 }
 .loft-light-bulb:nth-child(4n + 4) {
-  background: #38bdf8;
-  color: rgba(56, 189, 248, 0.85);
+  background: radial-gradient(circle at 50% 42%, #fffef5 0%, #fde68a 58%, #f59e0b 100%);
+  color: rgba(253, 230, 138, 0.52);
+}
+
+/* Subtle warm festive frost trim on header & cards during Christmas */
+html[data-holiday='christmas']:not([data-seasonal-decor='off']) header.loft-seasonal-header {
+  border-bottom-color: rgba(251, 191, 36, 0.22);
+}
+html[data-holiday='christmas']:not([data-seasonal-decor='off']) .loft-card-cap::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  pointer-events: none;
+  z-index: 12;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 28%,
+    rgba(253, 230, 138, 0.45) 52%,
+    rgba(255, 255, 255, 0.48) 76%,
+    transparent 100%
+  );
+  opacity: 0.72;
+}
+html[data-holiday='christmas']:not([data-seasonal-decor='off']) footer.loft-seasonal-footer {
+  border-top-color: rgba(251, 191, 36, 0.18);
 }
 
 @keyframes loftCoffeeSteam {
@@ -900,7 +942,11 @@ html:not([data-entrance='off']) main.min-h-screen > div:first-child {
 
 @media (prefers-reduced-motion: reduce) {
   .loft-aurora-top,
-  .loft-aurora-side {
+  .loft-aurora-side,
+  .loft-santa-flight,
+  .loft-light-bulb,
+  .loft-lantern-sway,
+  .loft-coffee-steam {
     animation: none !important;
   }
   *,

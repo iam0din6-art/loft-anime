@@ -92,7 +92,7 @@ function isLunarNewYear(now: Date): boolean {
 
 /**
  * Resolves the active commemorative event based on local date/time:
- * - Dec 23 from 23:00 onwards & all of Dec 24–25 -> 'christmas'
+ * - Dec 20–26 -> 'christmas'
  * - Dec 31 & Jan 1 -> 'newyear'
  * - Dynamic Lunar New Year window -> 'lunar'
  * - Jun 12 (Brazil Dia dos Namorados) & Feb 14 -> 'valentines'
@@ -108,10 +108,9 @@ export function resolveHoliday(pref: HolidayPref = 'auto', now: Date = new Date(
 
   const month = now.getMonth() + 1; // 1..12
   const day = now.getDate();
-  const hour = now.getHours();
 
-  // Start the Christmas theme late on Dec 23, then keep it through Dec 25.
-  if ((month === 12 && day === 23 && hour >= 23) || (month === 12 && (day === 24 || day === 25))) {
+  // Keep the Christmas theme active through the full festive week (Dec 20–26).
+  if (month === 12 && day >= 20 && day <= 26) {
     return 'christmas';
   }
 
