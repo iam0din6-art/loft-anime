@@ -110,11 +110,11 @@ export function AnimeCard({
         tabIndex={-1}
         className="flex min-w-0 flex-col gap-0.5 rounded-md focus-visible:outline-none"
       >
-        <span className="clamp-2 text-[13px] font-semibold leading-snug text-text transition-colors group-hover:text-accent-hi md:text-sm">
+        <span className="clamp-2 text-[13px] font-semibold leading-snug text-text/95 transition-colors group-hover:text-accent-hi md:text-sm">
           {title}
         </span>
-        <span className="flex items-center gap-1 truncate font-mono text-[11px] font-medium text-muted tabular-nums md:text-xs">
-          <span className="truncate">{[media.format, year].filter(Boolean).join(' · ')}</span>
+        <span className="flex items-center gap-1.5 truncate font-mono text-[11px] font-medium tabular-nums text-muted/90 md:text-xs">
+          <span className="truncate">{[media.format?.replace(/_/g, ' '), year].filter(Boolean).join(' · ')}</span>
           {score && (
             <>
               {(media.format || year) && <span aria-hidden="true">·</span>}

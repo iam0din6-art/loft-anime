@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   Award,
   BookOpen,
@@ -121,6 +121,7 @@ const STATUS_ICONS: Record<AniListStatus, typeof Play> = {
 };
 
 export function MyList() {
+  const locale = useLocale();
   const t = useTranslations('list');
   const tNav = useTranslations('nav');
   const tTabs = useTranslations('tabs');
@@ -168,6 +169,7 @@ export function MyList() {
   const [externalEntries, setExternalEntries] = useState<SyncedTrackerItem[]>([]);
   const [externalFilter, setExternalFilter] = useState<'all' | 'mal' | 'kitsu' | 'simkl'>('all');
   const [listQuery, setListQuery] = useState('');
+  const [listSort, setListSort] = useState<'default' | 'title' | 'progress' | 'rating'>('default');
   const [personalRatings, setPersonalRatings] = useState<Record<string, number>>({});
   const [collections, setCollections] = useState<CustomCollection[]>([]);
   const [activeCollectionId, setActiveCollectionId] = useState<string>('');
@@ -562,33 +564,64 @@ export function MyList() {
 
   const normQ = listQuery.trim().toLowerCase();
 
-  const filteredAnimeFavs = useMemo(
-    () => (normQ ? favs.filter((f) => f.title.toLowerCase().includes(normQ)) : favs),
-    [favs, normQ]
-  );
+  const sortByTitle = <T extends { title: string }>(arr: T[]) =>
+    [...arr].sort((a, b) => a.title.localeCompare(b.title, locale));
 
-  const filteredMangaFavs = useMemo(
-    () => (normQ ? mangaFavs.filter((f) => f.title.toLowerCase().includes(normQ)) : mangaFavs),
-    [mangaFavs, normQ]
-  );
+  const filteredAnimeFavs = useMemo(() => {
+    const base = normQ ? favs.filter((f) => f.title.toLowerCase().includes(normQ)) : favs;
+    if (listSort === 'title') return sortByTitle(base);
+    if (listSort === 'rating') {
+      return [...base].sort((a, b) => (personalRatings[`anime:${b.id}`] ?? 0) - (personalRatings[`anime:${a.id}`] ?? 0));
+    }
+    return base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [favs, normQ, listSort, personalRatings, locale]);
 
-  const filteredAnimeHistory = useMemo(
-    () => (normQ ? historyItems.filter((c) => c.title.toLowerCase().includes(normQ)) : historyItems),
-    [historyItems, normQ]
-  );
+  const filteredMangaFavs = useMemo(() => {
+    const base = normQ ? mangaFavs.filter((f) => f.title.toLowerCase().includes(normQ)) : mangaFavs;
+    if (listSort === 'title') return sortByTitle(base);
+    if (listSort === 'rating') {
+      return [...base].sort((a, b) => (personalRatings[`manga:${b.id}`] ?? 0) - (personalRatings[`manga:${a.id}`] ?? 0));
+    }
+    return base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mangaFavs, normQ, listSort, personalRatings, locale]);
 
-  const filteredMangaHistory = useMemo(
-    () => (normQ ? mangaHistory.filter((m) => m.title.toLowerCase().includes(normQ)) : mangaHistory),
-    [mangaHistory, normQ]
-  );
+  const filteredAnimeHistory = useMemo(() => {
+    const base = normQ ? historyItems.filter((c) => c.title.toLowerCase().includes(normQ)) : historyItems;
+    if (listSort === 'title') return sortByTitle(base);
+    if (listSort === 'progress') return [...base].sort((a, b) => (b.ep ?? 0) - (a.ep ?? 0));
+    if (listSort === 'rating') {
+      return [...base].sort((a, b) => (personalRatings[`anime:${b.id}`] ?? 0) - (personalRatings[`anime:${a.id}`] ?? 0));
+    }
+    return base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyItems, normQ, listSort, personalRatings, locale]);
+
+  const filteredMangaHistory = useMemo(() => {
+    const base = normQ ? mangaHistory.filter((m) => m.title.toLowerCase().includes(normQ)) : mangaHistory;
+    if (listSort === 'title') return sortByTitle(base);
+    if (listSort === 'progress') {
+      return [...base].sort((a, b) => (parseFloat(b.chapterNum) || 0) - (parseFloat(a.chapterNum) || 0));
+    }
+    if (listSort === 'rating') {
+      return [...base].sort((a, b) => (personalRatings[`manga:${b.id}`] ?? 0) - (personalRatings[`manga:${a.id}`] ?? 0));
+    }
+    return base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mangaHistory, normQ, listSort, personalRatings, locale]);
 
   const filteredExternalEntries = useMemo(() => {
     const byProv =
       externalFilter === 'all'
         ? externalEntries
         : externalEntries.filter((entry) => entry.provider === externalFilter);
-    return normQ ? byProv.filter((e) => e.title.toLowerCase().includes(normQ)) : byProv;
-  }, [externalEntries, externalFilter, normQ]);
+    const base = normQ ? byProv.filter((e) => e.title.toLowerCase().includes(normQ)) : byProv;
+    if (listSort === 'title') return sortByTitle(base);
+    if (listSort === 'progress') return [...base].sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0));
+    return base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalEntries, externalFilter, normQ, listSort, locale]);
 
   const activeStatusEntries = useMemo(() => {
     if (
@@ -602,8 +635,20 @@ export function MyList() {
       return [];
     }
     const list = activeListsMap[tab] || [];
-    return normQ ? list.filter((e) => e.title.toLowerCase().includes(normQ)) : list;
-  }, [activeListsMap, tab, normQ]);
+    const base = normQ ? list.filter((e) => e.title.toLowerCase().includes(normQ)) : list;
+    if (listSort === 'title') return sortByTitle(base);
+    if (listSort === 'progress') return [...base].sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0));
+    if (listSort === 'rating') {
+      const kind = mediaMode === 'manga' ? 'manga' : 'anime';
+      return [...base].sort(
+        (a, b) =>
+          (personalRatings[`${kind}:${b.mediaId}`] ?? b.score ?? 0) -
+          (personalRatings[`${kind}:${a.mediaId}`] ?? a.score ?? 0)
+      );
+    }
+    return base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeListsMap, tab, normQ, listSort, personalRatings, mediaMode, locale]);
 
   const activeCollection = useMemo(
     () => collections.find((c) => c.id === activeCollectionId) || collections[0] || null,
@@ -612,10 +657,18 @@ export function MyList() {
 
   const filteredCollectionItems = useMemo(() => {
     if (!activeCollection) return [];
-    return normQ
+    const base = normQ
       ? activeCollection.items.filter((x) => x.title.toLowerCase().includes(normQ))
       : activeCollection.items;
-  }, [activeCollection, normQ]);
+    if (listSort === 'title') return sortByTitle(base);
+    if (listSort === 'rating') {
+      return [...base].sort(
+        (a, b) => (personalRatings[`${b.mediaType}:${b.id}`] ?? 0) - (personalRatings[`${a.mediaType}:${a.id}`] ?? 0)
+      );
+    }
+    return base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCollection, normQ, listSort, personalRatings, locale]);
 
   const filteredDiaryEntries = useMemo(
     () => (normQ ? activityEntries.filter((a) => a.title.toLowerCase().includes(normQ)) : activityEntries),
@@ -1136,17 +1189,39 @@ export function MyList() {
           </button>
         </div>
 
-        <label className="relative inline-flex min-h-[42px] w-full items-center sm:w-64">
-          <Search className="pointer-events-none absolute start-3 h-4 w-4 text-muted" aria-hidden="true" />
-          <input
-            type="search"
-            value={listQuery}
-            onChange={(e) => setListQuery(e.target.value)}
-            placeholder={t('filterPlaceholder')}
-            aria-label={t('filterPlaceholder')}
-            className="min-h-[42px] w-full rounded-xl border border-line/20 bg-surface/85 pe-3 ps-9 text-xs font-medium text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
-          />
-        </label>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <select
+            value={listSort}
+            onChange={(e) => setListSort(e.target.value as 'default' | 'title' | 'progress' | 'rating')}
+            aria-label={locale.startsWith('pt') ? 'Ordenar lista' : locale.startsWith('es') ? 'Ordenar lista' : 'Sort list'}
+            className="min-h-[42px] rounded-xl border border-line/20 bg-surface/85 px-3 text-xs font-semibold text-text outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
+          >
+            <option value="default">
+              {locale.startsWith('pt') ? 'Ordem: Padrão' : locale.startsWith('es') ? 'Orden: Predeterminado' : 'Sort: Default'}
+            </option>
+            <option value="title">
+              {locale.startsWith('pt') ? 'Título (A–Z)' : locale.startsWith('es') ? 'Título (A–Z)' : 'Title (A–Z)'}
+            </option>
+            <option value="progress">
+              {locale.startsWith('pt') ? 'Progresso' : locale.startsWith('es') ? 'Progreso' : 'Progress'}
+            </option>
+            <option value="rating">
+              {locale.startsWith('pt') ? 'Minha Nota' : locale.startsWith('es') ? 'Mi Nota' : 'My Rating'}
+            </option>
+          </select>
+
+          <label className="relative inline-flex min-h-[42px] flex-1 items-center sm:w-60 sm:flex-none">
+            <Search className="pointer-events-none absolute start-3 h-4 w-4 text-muted" aria-hidden="true" />
+            <input
+              type="search"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+              placeholder={t('filterPlaceholder')}
+              aria-label={t('filterPlaceholder')}
+              className="min-h-[42px] w-full rounded-xl border border-line/20 bg-surface/85 pe-3 ps-9 text-xs font-medium text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
+            />
+          </label>
+        </div>
       </div>
 
       {/* Streaming & Reading Library Tabs */}

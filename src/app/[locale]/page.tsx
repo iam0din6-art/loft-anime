@@ -12,6 +12,7 @@ import { HomeSpotlightStrip } from '@/components/home-spotlight-strip';
 import { HomeClientFallback } from '@/components/home-client-fallback';
 import { ContinueReadingManga } from '@/components/continue-reading-manga';
 import { LaunchStrip } from '@/components/launch-strip';
+import { CuratedShelves } from '@/components/curated-shelves';
 import { getDailySpotlight, getHomeData, getMangaBrowse, HomeData, MangaMedia, Media } from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +37,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     getTranslations('nav'),
     Promise.all([
       getHomeData(locale),
-      getMangaBrowse({ sort: 'TRENDING_DESC', page: 1 }).catch(() => ({ media: [] as MangaMedia[] }))
+      Promise.race([
+        getMangaBrowse({ sort: 'TRENDING_DESC', page: 1 }).catch(() => ({ media: [] as MangaMedia[] })),
+        new Promise<{ media: MangaMedia[] }>((resolve) => setTimeout(() => resolve({ media: [] }), 1200))
+      ])
     ]).catch(() => null)
   ]);
 
@@ -73,6 +77,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               }}
               continueSection={<ContinueWatching />}
               continueReadingSection={<ContinueReadingManga className="wrap mt-8 md:mt-10" />}
+              curatedSection={<CuratedShelves />}
               trendingSection={<Row title={t('trending')} items={data.trending} locale={locale} href="/browse?sort=TRENDING_DESC" ranked />}
               seasonSection={<Row title={t('season')} items={data.season} locale={locale} href="/browse?sort=POPULARITY_DESC" />}
               airingSection={<Row title={t('airing')} items={data.airing} locale={locale} href="/browse?sort=TRENDING_DESC" />}

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { AlertTriangle, Compass, ExternalLink, GitBranch, Play, Sparkles } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarClock, Compass, ExternalLink, GitBranch, Play, Sparkles } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
-import { getBrowse, getMedia, getMediaStatus, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
+import { getMedia, getMediaStatus, getSimilarAnime, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
 import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { getAnimeThemes } from '@/lib/themes';
@@ -17,6 +17,7 @@ import { CoverImage } from '@/components/cover-image';
 import { TrailerButton } from '@/components/trailer-button';
 import { AnimeCard } from '@/components/anime-card';
 import { AnimeDetailTabs } from '@/components/anime-detail-tabs';
+import { SimilarAnimeGridClient } from '@/components/similar-titles-fallback';
 import { AnimePeople } from '@/components/anime-people';
 import { AnimeReviews } from '@/components/anime-reviews';
 import { AnimeThemes } from '@/components/anime-themes';
@@ -44,7 +45,9 @@ export async function generateMetadata({
   params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
   const { locale, id } = await params;
-  const m = await getMedia(Number(id));
+  const numId = Number(id);
+  if (!Number.isInteger(numId) || numId <= 0) return { title: 'Anime not found — Anime Loft' };
+  const m = await getMedia(numId);
   if (!m) return { title: 'Anime not found — Anime Loft' };
   const title = titleOf(m, locale);
   const desc = strip(m.description).slice(0, 160);
@@ -189,33 +192,6 @@ export default async function AnimePage({
         : 'text-2xl leading-tight md:text-4xl';
 
   const canShowAdultRelated = allowAdult && m.isAdult;
-  const directRecs = (m.recommendations?.nodes ?? [])
-    .map((n) => n.mediaRecommendation)
-    .filter((item): item is Media => Boolean(item && item.id !== m.id && (canShowAdultRelated || !item.isAdult)));
-  const recSeen = new Set<number>([m.id, ...directRecs.map((r) => r.id)]);
-  const recommendations: Media[] = [...directRecs];
-  if (recommendations.length < 6 && m.genres?.length) {
-    const similarRes = await Promise.race([
-      getBrowse(
-        {
-          page: 1,
-          genre: m.genres[0],
-          sort: 'POPULARITY_DESC',
-          adultOnly: canShowAdultRelated
-        },
-        locale
-      ).catch(() => null),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 750))
-    ]);
-    for (const item of similarRes?.media ?? []) {
-      if (recommendations.length >= 12) break;
-      if (!recSeen.has(item.id) && (canShowAdultRelated || !item.isAdult)) {
-        recSeen.add(item.id);
-        recommendations.push(item);
-      }
-    }
-  }
-
   const franchiseRelations: FranchiseEdge[] = (m.relations?.edges ?? [])
     .filter((edge): edge is FranchiseEdge => {
       const relType = edge?.relationType;
@@ -234,6 +210,51 @@ export default async function AnimePage({
       return (a.node.seasonYear || 9999) - (b.node.seasonYear || 9999);
     });
 
+  const franchiseIds = franchiseRelations.map((edge) => edge.node.id);
+  const franchiseIdSet = new Set<number>(franchiseIds);
+
+  // Detect real source/adaptation Manga or Light Novel from relations
+  const mangaSourceEdge = (m.relations?.edges ?? []).find(
+    (edge) =>
+      edge?.node &&
+      edge.node.type === 'MANGA' &&
+      (canShowAdultRelated || !edge.node.isAdult) &&
+      (edge.relationType === 'SOURCE' || edge.relationType === 'ADAPTATION')
+  );
+  const mangaSource = mangaSourceEdge?.node ?? null;
+
+  // Detect announced sequel (NOT_YET_RELEASED) from relations
+  const announcedSequelEdge = franchiseRelations.find(
+    (edge) => edge.relationType === 'SEQUEL' && edge.node.status === 'NOT_YET_RELEASED'
+  );
+  const announcedSequel = announcedSequelEdge?.node ?? null;
+
+  // Filter AniList user recommendations by shared genre (when genres exist) so picks stay genuinely similar
+  const myGenreSet = new Set((m.genres || []).map((g) => g.toLowerCase()));
+  const directRecs = (m.recommendations?.nodes ?? [])
+    .map((n) => n.mediaRecommendation)
+    .filter((item): item is Media => {
+      if (!item || item.id === m.id || franchiseIdSet.has(item.id)) return false;
+      if (!canShowAdultRelated && item.isAdult) return false;
+      if (myGenreSet.size === 0 || !item.genres?.length) return true;
+      return item.genres.some((g) => myGenreSet.has(g.toLowerCase()));
+    });
+  const recSeen = new Set<number>([m.id, ...franchiseIds, ...directRecs.map((r) => r.id)]);
+  const recommendations: Media[] = [...directRecs].slice(0, 12);
+  if (recommendations.length < 12) {
+    const similarHits = await Promise.race([
+      getSimilarAnime(m, canShowAdultRelated, Array.from(recSeen), locale).catch(() => []),
+      new Promise<Media[]>((resolve) => setTimeout(() => resolve([]), 2400))
+    ]);
+    for (const item of similarHits) {
+      if (recommendations.length >= 12) break;
+      if (!recSeen.has(item.id) && (canShowAdultRelated || !item.isAdult)) {
+        recSeen.add(item.id);
+        recommendations.push(item);
+      }
+    }
+  }
+
   const nextEpLabel = m.nextAiringEpisode
     ? tt('detail.nextEpisode', {
         ep: m.nextAiringEpisode.episode,
@@ -251,7 +272,7 @@ export default async function AnimePage({
 
   const hasOverview = Boolean(desc || m.genres?.length || studio || m.seasonYear);
   const hasFranchise = franchiseRelations.length > 0;
-  const hasMoreLikeThis = recommendations.length > 0;
+  const hasMoreLikeThis = recommendations.length > 0 || (m.genres?.length ?? 0) > 0;
   const startCandidates = franchiseRelations.filter(
     (edge) => edge.relationType === 'PREQUEL' || edge.relationType === 'PARENT'
   );
@@ -332,20 +353,28 @@ export default async function AnimePage({
   const previewFranchiseSection = hasFranchise ? renderFranchiseCards(franchiseRelations.slice(0, 3)) : null;
 
   const fullRecsSection = hasMoreLikeThis ? (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
-      {recommendations.map((rec) => (
-        <AnimeCard key={rec.id} media={rec} locale={locale} />
-      ))}
-    </div>
+    <SimilarAnimeGridClient
+      mediaId={m.id}
+      genres={m.genres || []}
+      tags={m.tags}
+      format={m.format}
+      isAdult={m.isAdult}
+      allowAdult={canShowAdultRelated}
+      excludeIds={franchiseIds}
+      initialItems={recommendations}
+      locale={locale}
+      maxItems={12}
+    />
   ) : null;
 
-  const previewRecsSection = hasMoreLikeThis ? (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
-      {recommendations.slice(0, 5).map((rec) => (
-        <AnimeCard key={rec.id} media={rec} locale={locale} />
-      ))}
-    </div>
-  ) : null;
+  const previewRecsSection =
+    recommendations.length > 0 ? (
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+        {recommendations.slice(0, 6).map((rec) => (
+          <AnimeCard key={rec.id} media={rec} locale={locale} />
+        ))}
+      </div>
+    ) : undefined;
 
   const seasonLabel = formatSeasonLabel(m.season, m.seasonYear, locale);
   const metadataRows = [
@@ -482,7 +511,7 @@ export default async function AnimePage({
                 {hasMoreLikeThis && (
                   <a href="#recommendations" className="loft-btn loft-btn-secondary">
                     <Sparkles className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                    <span>{isPt ? 'Recomendações' : isEs ? 'Recomendaciones' : 'Recommendations'}</span>
+                    <span>{isPt ? 'Títulos semelhantes' : isEs ? 'Títulos similares' : 'Similar titles'}</span>
                   </a>
                 )}
               </div>
@@ -522,6 +551,57 @@ export default async function AnimePage({
                   ))}
                 </div>
               </div>
+            </div>
+          )}
+
+          {(announcedSequel || mangaSource) && (
+            <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {announcedSequel && (
+                <Link
+                  href={`/anime/${announcedSequel.id}`}
+                  className="group flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/8 p-3.5 transition-colors hover:border-amber-400/60"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-300">
+                    <CalendarClock className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-semibold text-amber-300">
+                      {isPt ? 'Continuação anunciada' : isEs ? 'Secuela anunciada' : 'Sequel announced'}
+                    </p>
+                    <p className="truncate text-sm font-semibold text-text group-hover:text-amber-200">
+                      {titleOf(announcedSequel, locale)}
+                    </p>
+                  </div>
+                </Link>
+              )}
+              {mangaSource && (
+                <Link
+                  href={`/manga/${mangaSource.id}`}
+                  className="group flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/70 p-3.5 transition-colors hover:border-accent-hi/55"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
+                    <BookOpen className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-semibold text-accent-hi">
+                      {mangaSourceEdge?.relationType === 'SOURCE'
+                        ? isPt
+                          ? 'Obra original · Ler mangá / novel'
+                          : isEs
+                            ? 'Obra original · Leer manga / novela'
+                            : 'Original source · Read manga / novel'
+                        : isPt
+                          ? 'Adaptação em mangá · Ler agora'
+                          : isEs
+                            ? 'Adaptación en manga · Leer ahora'
+                            : 'Manga adaptation · Read now'}
+                    </p>
+                    <p className="truncate text-sm font-semibold text-text group-hover:text-accent-hi">
+                      {titleOf(mangaSource, locale)}
+                    </p>
+                  </div>
+                </Link>
+              )}
             </div>
           )}
 

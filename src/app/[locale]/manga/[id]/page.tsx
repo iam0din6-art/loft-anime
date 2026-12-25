@@ -1,13 +1,22 @@
 import type { Metadata } from 'next';
-import { ArrowLeft, BookOpen, Star, User } from 'lucide-react';
+import { ArrowLeft, BookOpen, Sparkles, Star, User } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CoverImage } from '@/components/cover-image';
 import { MangaDetailClientFallback } from '@/components/manga-detail-client-fallback';
+import { MangaDetailTabs } from '@/components/manga-detail-tabs';
 import { MangaReader } from '@/components/manga-reader';
+import { SimilarMangaGridClient } from '@/components/similar-titles-fallback';
 import { ArtworkLightbox } from '@/components/artwork-lightbox';
-import { type MangaMedia, coverOf, getMangaDetailStatus, serverAdultEnabled, titleOf } from '@/lib/anilist';
+import {
+  type MangaMedia,
+  coverOf,
+  getMangaDetailStatus,
+  getSimilarManga,
+  serverAdultEnabled,
+  titleOf
+} from '@/lib/anilist';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -58,6 +67,8 @@ export default async function MangaDetailPage({
   const sp = (await searchParams) || {};
   setRequestLocale(locale);
   const t = await getTranslations('manga');
+  const isPt = locale.startsWith('pt');
+  const isEs = locale.startsWith('es');
   const numId = Number(id);
   const { manga, unavailable } = await getMangaDetailStatus(numId);
   const preferredLang = sp.lang || '';
@@ -110,6 +121,7 @@ export default async function MangaDetailPage({
   const hasBanner = Boolean(manga.bannerImage);
   const backdropArt = manga.bannerImage || cover;
   const score = manga.averageScore ? (manga.averageScore / 10).toFixed(1) : null;
+  const canShowAdultRelated = adultEnabled && manga.isAdult;
 
   // Deduplicate authors & staff, prioritizing Story & Art / Story / Original Creator
   const rawStaffEdges = (manga.staff?.edges || []).filter(
@@ -149,11 +161,12 @@ export default async function MangaDetailPage({
     const works = edge.node?.staffMedia?.nodes || [];
     for (const w of works) {
       if (!w || w.id === manga.id || sameAuthorMap.has(w.id)) continue;
+      if (!canShowAdultRelated && w.isAdult) continue;
       sameAuthorMap.set(w.id, w);
     }
-    if (sameAuthorMap.size >= 10) break;
+    if (sameAuthorMap.size >= 12) break;
   }
-  const sameAuthorWorks = Array.from(sameAuthorMap.values()).slice(0, 10);
+  const sameAuthorWorks = Array.from(sameAuthorMap.values()).slice(0, 12);
 
   // Deduplicate related manga & anime adaptations
   const relationsMap = new Map<
@@ -164,6 +177,7 @@ export default async function MangaDetailPage({
     const node = edge?.node;
     if (!node || !node.id || (node.type !== 'ANIME' && node.type !== 'MANGA')) continue;
     if (node.type === 'MANGA' && node.id === manga.id) continue;
+    if (!canShowAdultRelated && node.isAdult) continue;
     const key = `${node.type}-${node.id}`;
     if (!relationsMap.has(key)) {
       relationsMap.set(key, {
@@ -174,11 +188,40 @@ export default async function MangaDetailPage({
       });
     }
   }
-  const relations = Array.from(relationsMap.values()).slice(0, 10);
+  const relations = Array.from(relationsMap.values()).slice(0, 12);
+  const relationMangaIds = relations.filter((r) => r.type === 'MANGA').map((r) => r.id);
+  const relationMangaIdSet = new Set(relationMangaIds);
 
-  const recs = (manga.recommendations?.nodes || [])
+  // Build up to 12 genuinely similar manga/manhwa/manhua (filter AniList recs by shared genre when present, pad via similarity engine)
+  const myGenreSet = new Set((manga.genres || []).map((g) => g.toLowerCase()));
+  const directRecs = (manga.recommendations?.nodes || [])
     .map((n) => n.mediaRecommendation)
-    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    .filter((x): x is MangaMedia => {
+      if (!x || x.id === manga.id || relationMangaIdSet.has(x.id)) return false;
+      if (!canShowAdultRelated && x.isAdult) return false;
+      if (myGenreSet.size === 0 || !x.genres?.length) return true;
+      return x.genres.some((g) => myGenreSet.has(g.toLowerCase()));
+    });
+
+  const recSeen = new Set<number>([manga.id, ...relationMangaIds, ...directRecs.map((r) => r.id)]);
+  const similarItems: MangaMedia[] = [...directRecs].slice(0, 12);
+  if (similarItems.length < 12) {
+    const similarHits = await Promise.race([
+      getSimilarManga(manga, canShowAdultRelated, Array.from(recSeen)).catch(() => []),
+      new Promise<MangaMedia[]>((resolve) => setTimeout(() => resolve([]), 2400))
+    ]);
+    for (const item of similarHits) {
+      if (similarItems.length >= 12) break;
+      if (!recSeen.has(item.id) && (canShowAdultRelated || !item.isAdult)) {
+        recSeen.add(item.id);
+        similarItems.push(item);
+      }
+    }
+  }
+
+  const hasSimilar = similarItems.length > 0 || (manga.genres?.length ?? 0) > 0;
+  const hasRelations = relations.length > 0;
+  const hasAuthors = authors.length > 0 || sameAuthorWorks.length > 0;
 
   return (
     <>
@@ -285,7 +328,7 @@ export default async function MangaDetailPage({
                   )}
                 </div>
 
-                <h1 className="text-balance text-2xl font-extrabold leading-tight text-text md:text-3xl">
+                <h1 className="text-balance font-display text-2xl font-bold leading-tight tracking-tight text-text md:text-3xl">
                   {title}
                 </h1>
 
@@ -319,211 +362,197 @@ export default async function MangaDetailPage({
                     ))}
                   </div>
                 )}
+
+                {hasSimilar && (
+                  <div className="pt-1">
+                    <a
+                      href="#similar"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface/80 px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:text-accent-hi"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                      <span>{isPt ? 'Títulos semelhantes' : isEs ? 'Títulos similares' : 'Similar titles'}</span>
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Interactive Chapters List + Reader + Author Works & Relations */}
-        <div className="wrap space-y-12 py-8">
-          <MangaReader
-            mangaId={manga.id}
-            mangaTitle={manga.title.english || manga.title.romaji || title}
-            mangaCover={cover}
-            totalChapters={manga.chapters}
-            countryOfOrigin={manga.countryOfOrigin}
-            format={manga.format}
-            year={manga.startDate?.year ?? null}
-            score={manga.averageScore ?? null}
-            preferredLang={preferredLang}
-            initialChapterId={initialChapterId}
-          />
-
-          {/* Author & Staff */}
-          {authors.length > 0 && (
-            <section>
-              <h2 className="mb-4 text-lg font-bold text-text">{t('authorLabel')}</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {authors.map((a) => (
-                  <div
-                    key={a.id}
-                    className="flex items-center gap-3 rounded-xl border border-line/20 bg-surface p-3"
-                  >
-                    <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-raised text-muted">
-                      {a.image ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={a.image}
-                          alt={a.name}
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <User className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-text">{a.name}</p>
-                      {a.role && <p className="truncate text-xs text-muted">{a.role}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Works by the Same Author */}
-          {sameAuthorWorks.length > 0 && (
-            <section>
-              <h2 className="mb-4 text-lg font-bold text-text">{t('sameAuthorWorks')}</h2>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-                {sameAuthorWorks.map((w) => {
-                  const wTitle = titleOf(w, locale);
-                  const wScore = w.averageScore ? (w.averageScore / 10).toFixed(1) : null;
-                  return (
-                    <Link
-                      key={w.id}
-                      href={`/manga/${w.id}${preferredLang ? `?lang=${encodeURIComponent(preferredLang)}` : ''}`}
-                      className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
-                    >
-                      <div
-                        className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1"
-                        style={w.coverImage?.color ? { backgroundColor: w.coverImage.color } : undefined}
+        {/* Organized Tabs: Chapters | Similar Titles (max 12) | Related | Author & Works */}
+        <div className="wrap py-8">
+          <MangaDetailTabs
+            mangaTitle={title}
+            hasSimilar={hasSimilar}
+            similarCount={similarItems.length}
+            hasRelations={hasRelations}
+            relationsCount={relations.length}
+            hasAuthors={hasAuthors}
+            authorsCount={authors.length + sameAuthorWorks.length}
+            chaptersSection={
+              <MangaReader
+                mangaId={manga.id}
+                mangaTitle={manga.title.english || manga.title.romaji || title}
+                mangaCover={cover}
+                totalChapters={manga.chapters}
+                countryOfOrigin={manga.countryOfOrigin}
+                format={manga.format}
+                year={manga.startDate?.year ?? null}
+                score={manga.averageScore ?? null}
+                preferredLang={preferredLang}
+                initialChapterId={initialChapterId}
+              />
+            }
+            similarSection={
+              <SimilarMangaGridClient
+                mangaId={manga.id}
+                genres={manga.genres || []}
+                tags={manga.tags}
+                countryOfOrigin={manga.countryOfOrigin}
+                isAdult={manga.isAdult}
+                allowAdult={canShowAdultRelated}
+                preferredLang={preferredLang}
+                excludeIds={relationMangaIds}
+                initialItems={similarItems}
+                locale={locale}
+                maxItems={12}
+              />
+            }
+            relationsSection={
+              <div>
+                <h2 className="mb-4 font-display text-lg font-bold text-text">{t('relatedWorks')}</h2>
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+                  {relations.map((rel) => {
+                    const rTitle = titleOf(rel.media, locale);
+                    const rScore = rel.media.averageScore ? (rel.media.averageScore / 10).toFixed(1) : null;
+                    const href =
+                      rel.type === 'ANIME'
+                        ? `/anime/${rel.id}`
+                        : `/manga/${rel.id}${preferredLang ? `?lang=${encodeURIComponent(preferredLang)}` : ''}`;
+                    return (
+                      <Link
+                        key={`${rel.type}-${rel.id}`}
+                        href={href}
+                        className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                       >
-                        <CoverImage
-                          src={coverOf(w)}
-                          fallbackSrc={w.coverImage?.large}
-                          animeId={w.id}
-                          mediaType="manga"
-                          isAdult={w.isAdult}
-                          alt={wTitle}
-                          fallbackTitle={wTitle}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        {adultEnabled && w.isAdult && (
-                          <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
-                            18+
-                          </span>
-                        )}
-                      </div>
-                      <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
-                        {wTitle}
-                      </p>
-                      <p className="text-[11px] tabular-nums text-muted">
-                        {originKind(w.countryOfOrigin)}
-                        {w.startDate?.year ? ` · ${w.startDate.year}` : ''}
-                        {wScore ? ` · ★ ${wScore}` : ''}
-                      </p>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* Related Works & Anime Adaptations */}
-          {relations.length > 0 && (
-            <section>
-              <h2 className="mb-4 text-lg font-bold text-text">{t('relatedWorks')}</h2>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-                {relations.map((rel) => {
-                  const rTitle = titleOf(rel.media, locale);
-                  const rScore = rel.media.averageScore ? (rel.media.averageScore / 10).toFixed(1) : null;
-                  const href =
-                    rel.type === 'ANIME'
-                      ? `/anime/${rel.id}`
-                      : `/manga/${rel.id}${preferredLang ? `?lang=${encodeURIComponent(preferredLang)}` : ''}`;
-                  return (
-                    <Link
-                      key={`${rel.type}-${rel.id}`}
-                      href={href}
-                      className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
-                    >
-                      <div
-                        className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1"
-                        style={rel.media.coverImage?.color ? { backgroundColor: rel.media.coverImage.color } : undefined}
-                      >
-                        <CoverImage
-                          src={coverOf(rel.media)}
-                          fallbackSrc={rel.media.coverImage?.large}
-                          animeId={rel.id}
-                          mediaType={rel.type === 'ANIME' ? 'anime' : 'manga'}
-                          isAdult={rel.media.isAdult}
-                          alt={rTitle}
-                          fallbackTitle={rTitle}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        {adultEnabled && rel.media.isAdult && (
-                          <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
-                            18+
-                          </span>
-                        )}
-                      </div>
-                      <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
-                        {rTitle}
-                      </p>
-                      <p className="text-[11px] tabular-nums text-muted">
-                        {rel.type === 'ANIME' ? 'Anime' : originKind(rel.media.countryOfOrigin)}
-                        {rel.relationType ? ` · ${rel.relationType.replace(/_/g, ' ')}` : ''}
-                        {rScore ? ` · ★ ${rScore}` : ''}
-                      </p>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* More Like This Recommendations */}
-          {recs.length > 0 && (
-            <section>
-              <h2 className="mb-4 text-lg font-bold text-text">{t('moreLikeThis')}</h2>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-                {recs.slice(0, 5).map((r) => {
-                  const rTitle = titleOf(r, locale);
-                  const rScore = r.averageScore ? (r.averageScore / 10).toFixed(1) : null;
-                  return (
-                    <Link
-                      key={r.id}
-                      href={`/manga/${r.id}${preferredLang ? `?lang=${encodeURIComponent(preferredLang)}` : ''}`}
-                      className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
-                    >
-                      <div
-                        className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/20 bg-card transition-transform duration-300 group-hover:-translate-y-1"
-                        style={r.coverImage?.color ? { backgroundColor: r.coverImage.color } : undefined}
-                      >
-                        <CoverImage
-                          src={coverOf(r)}
-                          fallbackSrc={r.coverImage?.large}
-                          animeId={r.id}
-                          mediaType="manga"
-                          isAdult={r.isAdult}
-                          alt={rTitle}
-                          fallbackTitle={rTitle}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        {adultEnabled && r.isAdult && (
-                          <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
-                            18+
-                          </span>
-                        )}
-                      </div>
-                      <p className="clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
-                        {rTitle}
-                      </p>
-                      {(rScore || r.startDate?.year) && (
-                        <p className="text-[11px] tabular-nums text-muted">
-                          {originKind(r.countryOfOrigin)}
-                          {r.startDate?.year ? ` · ${r.startDate.year}` : ''}
+                        <div
+                          className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/15 bg-card transition-transform duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/60"
+                          style={rel.media.coverImage?.color ? { backgroundColor: rel.media.coverImage.color } : undefined}
+                        >
+                          <CoverImage
+                            src={coverOf(rel.media)}
+                            fallbackSrc={rel.media.coverImage?.large}
+                            animeId={rel.id}
+                            mediaType={rel.type === 'ANIME' ? 'anime' : 'manga'}
+                            isAdult={rel.media.isAdult}
+                            alt={rTitle}
+                            fallbackTitle={rTitle}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                          {adultEnabled && rel.media.isAdult && (
+                            <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                              18+
+                            </span>
+                          )}
+                        </div>
+                        <p className="clamp-2 text-[13px] font-semibold leading-snug text-text group-hover:text-accent-hi">
+                          {rTitle}
+                        </p>
+                        <p className="font-mono text-[11px] tabular-nums text-muted">
+                          {rel.type === 'ANIME' ? 'Anime' : originKind(rel.media.countryOfOrigin)}
+                          {rel.relationType ? ` · ${rel.relationType.replace(/_/g, ' ')}` : ''}
                           {rScore ? ` · ★ ${rScore}` : ''}
                         </p>
-                      )}
-                    </Link>
-                  );
-                })}
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-            </section>
-          )}
+            }
+            authorsSection={
+              <>
+                {authors.length > 0 && (
+                  <div>
+                    <h2 className="mb-4 font-display text-lg font-bold text-text">{t('authorLabel')}</h2>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {authors.map((a) => (
+                        <div
+                          key={a.id}
+                          className="flex items-center gap-3 rounded-xl border border-line/15 bg-surface/80 p-3"
+                        >
+                          <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-raised text-muted">
+                            {a.image ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={a.image}
+                                alt={a.name}
+                                referrerPolicy="no-referrer"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <User className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-text">{a.name}</p>
+                            {a.role && <p className="truncate text-xs text-muted">{a.role}</p>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {sameAuthorWorks.length > 0 && (
+                  <div>
+                    <h2 className="mb-4 font-display text-lg font-bold text-text">{t('sameAuthorWorks')}</h2>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+                      {sameAuthorWorks.map((w) => {
+                        const wTitle = titleOf(w, locale);
+                        const wScore = w.averageScore ? (w.averageScore / 10).toFixed(1) : null;
+                        return (
+                          <Link
+                            key={w.id}
+                            href={`/manga/${w.id}${preferredLang ? `?lang=${encodeURIComponent(preferredLang)}` : ''}`}
+                            className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                          >
+                            <div
+                              className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/15 bg-card transition-transform duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/60"
+                              style={w.coverImage?.color ? { backgroundColor: w.coverImage.color } : undefined}
+                            >
+                              <CoverImage
+                                src={coverOf(w)}
+                                fallbackSrc={w.coverImage?.large}
+                                animeId={w.id}
+                                mediaType="manga"
+                                isAdult={w.isAdult}
+                                alt={wTitle}
+                                fallbackTitle={wTitle}
+                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                              {adultEnabled && w.isAdult && (
+                                <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                                  18+
+                                </span>
+                              )}
+                            </div>
+                            <p className="clamp-2 text-[13px] font-semibold leading-snug text-text group-hover:text-accent-hi">
+                              {wTitle}
+                            </p>
+                            <p className="font-mono text-[11px] tabular-nums text-muted">
+                              {originKind(w.countryOfOrigin)}
+                              {w.startDate?.year ? ` · ${w.startDate.year}` : ''}
+                              {wScore ? ` · ★ ${wScore}` : ''}
+                            </p>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            }
+          />
         </div>
       </main>
       <Footer />

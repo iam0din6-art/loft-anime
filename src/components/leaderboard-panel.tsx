@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Trophy } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from './auth-provider';
 
 type LeaderboardRow = { nickname: string; points: number };
@@ -22,6 +22,7 @@ async function postLeaderboard(body: Record<string, string | number>) {
 }
 
 export function LeaderboardPanel() {
+  const locale = useLocale();
   const t = useTranslations('leaderboard');
   const { discordUser } = useAuth();
   const [data, setData] = useState<LeaderboardData | null>(null);
@@ -29,19 +30,24 @@ export function LeaderboardPanel() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch('/api/v1/leaderboard', { cache: 'no-store' });
+      if (response.status === 503) {
+        setData(null);
+        setMessage(t('unavailable'));
+        return;
+      }
       if (!response.ok) throw new Error(`Leaderboard request failed (${response.status})`);
       const result = (await response.json()) as LeaderboardData;
       setData(result);
       if (result.participant.joined && result.participant.nickname) {
         setNickname(result.participant.nickname);
       }
-    } catch (error) {
-      console.error('Could not load leaderboard', error);
+    } catch {
       setMessage(t('unavailable'));
     } finally {
       setLoading(false);
@@ -80,7 +86,12 @@ export function LeaderboardPanel() {
   };
 
   const leave = () => {
-    if (window.confirm(t('confirmLeave'))) void save('leave');
+    if (!confirmingLeave) {
+      setConfirmingLeave(true);
+      return;
+    }
+    setConfirmingLeave(false);
+    void save('leave');
   };
 
   const joined = Boolean(data?.participant.joined);
@@ -129,14 +140,30 @@ export function LeaderboardPanel() {
                   <p className="text-sm font-semibold text-text">
                     {t('yourPoints', { count: data?.participant.points ?? 0 })}
                   </p>
-                  <button
-                    type="button"
-                    onClick={leave}
-                    disabled={saving}
-                    className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-50"
-                  >
-                    {t('leave')}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {confirmingLeave && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingLeave(false)}
+                        disabled={saving}
+                        className="min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-raised disabled:opacity-50"
+                      >
+                        {locale.startsWith('pt') || locale.startsWith('es') ? 'Cancelar' : 'Cancel'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={leave}
+                      disabled={saving}
+                      className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
+                        confirmingLeave
+                          ? 'bg-red-500/20 text-red-300 hover:bg-red-500/30'
+                          : 'text-red-400 hover:bg-red-500/10'
+                      }`}
+                    >
+                      {confirmingLeave ? t('confirmLeave') : t('leave')}
+                    </button>
+                  </div>
                 </div>
               )}
             </>
@@ -194,16 +221,19 @@ export function LeaderboardClaimButton({
     let active = true;
     fetch('/api/v1/leaderboard', { cache: 'no-store' })
       .then(async (response) => {
-        if (!response.ok) throw new Error(`Leaderboard request failed (${response.status})`);
+        if (!response.ok) return null;
         return (await response.json()) as LeaderboardData;
       })
       .then((result) => {
         if (!active) return;
+        if (!result) {
+          setStatus('unavailable');
+          return;
+        }
         setJoined(result.participant.joined);
         setStatus('ready');
       })
-      .catch((error: unknown) => {
-        console.error('Could not check leaderboard participation', error);
+      .catch(() => {
         if (active) setStatus('unavailable');
       });
     return () => {
@@ -236,10 +266,7 @@ export function LeaderboardClaimButton({
     }
   };
 
-  if (status === 'loading') return null;
-  if (status === 'unavailable') {
-    return <span role="status" className="px-2.5 text-[11px] text-amber-400">{t('unavailable')}</span>;
-  }
+  if (status === 'loading' || status === 'unavailable') return null;
   if (!joined) return null;
 
   return (

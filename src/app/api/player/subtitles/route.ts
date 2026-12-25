@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
-  const anilistId = Number(searchParams.get('anilistId'));
+  const anilistId = Number(searchParams.get('anilistId') || searchParams.get('id'));
   const ep = Number(searchParams.get('ep') || 1);
   const format = (searchParams.get('format') || '').trim().toUpperCase().slice(0, 20);
   const lang = (searchParams.get('lang') || '').trim().toLowerCase().slice(0, 8);

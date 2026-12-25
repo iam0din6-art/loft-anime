@@ -5,7 +5,15 @@ import { AnimeCard } from '@/components/anime-card';
 import { SearchClientFallback } from '@/components/search-client-fallback';
 import { SearchEmptyHub, SearchInlineBar } from '@/components/search-empty-hub';
 import { SearchResults } from '@/components/search-results';
-import { getMangaBrowse, getSearch, serverAdultEnabled, type MangaMedia, type Media } from '@/lib/anilist';
+import {
+  getMangaBrowse,
+  getSearch,
+  getStaffSearch,
+  serverAdultEnabled,
+  type MangaMedia,
+  type Media,
+  type StaffSearchItem
+} from '@/lib/anilist';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,21 +34,28 @@ export default async function SearchPage({
 
   let animeList: Media[] = [];
   let mangaList: MangaMedia[] = [];
+  let peopleList: StaffSearchItem[] = [];
   let failed = false;
 
   if (q) {
-    const [animeRes, mangaRes] = await Promise.allSettled([
+    const [animeRes, mangaRes, peopleRes] = await Promise.allSettled([
       getSearch(q, locale),
-      getMangaBrowse({ search: q, page: 1 })
+      getMangaBrowse({ search: q, page: 1 }),
+      getStaffSearch(q)
     ]);
     if (animeRes.status === 'fulfilled') animeList = animeRes.value;
     if (mangaRes.status === 'fulfilled') mangaList = mangaRes.value.media;
-    if (animeRes.status === 'rejected' && mangaRes.status === 'rejected') {
+    if (peopleRes.status === 'fulfilled') peopleList = peopleRes.value;
+    if (
+      animeRes.status === 'rejected' &&
+      mangaRes.status === 'rejected' &&
+      peopleRes.status === 'rejected'
+    ) {
       failed = true;
     }
   }
 
-  const totalCount = animeList.length + mangaList.length;
+  const totalCount = animeList.length + mangaList.length + peopleList.length;
 
   return (
     <>
@@ -67,6 +82,7 @@ export default async function SearchPage({
             <SearchClientFallback query={q} locale={locale} adultEnabled={adultEnabled} />
           ) : totalCount > 0 ? (
             <SearchResults
+              query={q}
               animeCount={animeList.length}
               animeGrid={
                 <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
@@ -76,6 +92,7 @@ export default async function SearchPage({
                 </div>
               }
               mangaList={mangaList}
+              peopleList={peopleList}
               adultEnabled={adultEnabled}
             />
           ) : (

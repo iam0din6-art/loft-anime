@@ -21,6 +21,20 @@ const config: Config = {
         accent: 'rgb(var(--c-accent) / <alpha-value>)',
         'accent-hi': 'rgb(var(--c-accent-hi) / <alpha-value>)'
       },
+      opacity: {
+        8: '0.08',
+        12: '0.12',
+        18: '0.18',
+        78: '0.78',
+        82: '0.82',
+        84: '0.84',
+        86: '0.86',
+        88: '0.88',
+        92: '0.92',
+        94: '0.94',
+        96: '0.96',
+        97: '0.97'
+      },
       fontFamily: {
         sans: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
         display: ['var(--font-outfit)', 'var(--font-jakarta)', 'system-ui', 'sans-serif'],

@@ -946,12 +946,20 @@ export function HlsVideoPlayer({
     window.dispatchEvent(new CustomEvent('loft:hls-loop-sync', { detail: { loopA, loopB } }));
   }, [loopA, loopB]);
 
-  // Safely apply Web Audio DynamicsCompressor (Night Mode) + Gain (Volume Boost) when requested
+  // Safely apply Web Audio DynamicsCompressor (Night Mode) + Gain (Volume Boost) on desktop only.
+  // On mobile/touch devices (iOS Safari / Android Chrome), routing <video> through createMediaElementSource
+  // permanently silences audio whenever AudioContext becomes suspended or interrupted.
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
     const existing = VIDEO_AUDIO_GRAPH_CACHE.get(v);
     if (!existing && audioBoost === 1 && !nightMode) return;
+    if (!existing && typeof window !== 'undefined') {
+      const isTouchDevice =
+        window.matchMedia?.('(pointer: coarse)').matches ||
+        /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+      if (isTouchDevice) return;
+    }
 
     try {
       let graph = existing;
@@ -970,7 +978,7 @@ export function HlsVideoPlayer({
         graph = { ctx, source, comp, gain };
         VIDEO_AUDIO_GRAPH_CACHE.set(v, graph);
       }
-      if (graph.ctx.state === 'suspended') {
+      if (graph.ctx.state === 'suspended' || (graph.ctx.state as string) === 'interrupted') {
         graph.ctx.resume().catch(() => {});
       }
       if (nightMode) {
@@ -989,6 +997,30 @@ export function HlsVideoPlayer({
       // Fall back to untouched native <video> audio on browsers/sources restricting Web Audio
     }
   }, [audioBoost, nightMode, src, playing]);
+
+  // Recover audio state after returning from background apps, screen lock, or bfcache restore.
+  useEffect(() => {
+    const recoverAudio = () => {
+      const v = videoRef.current;
+      if (!v) return;
+      const graph = VIDEO_AUDIO_GRAPH_CACHE.get(v);
+      if (graph && (graph.ctx.state === 'suspended' || (graph.ctx.state as string) === 'interrupted')) {
+        graph.ctx.resume().catch(() => {});
+      }
+      if (!v.muted && v.volume === 0) {
+        v.volume = 1;
+      }
+    };
+    const onVisibility = () => {
+      if (!document.hidden) recoverAudio();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', recoverAudio);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', recoverAudio);
+    };
+  }, []);
 
   useEffect(() => {
     onAudioTracksChangeRef.current?.(audioTracks, activeAudioTrack);
@@ -2105,10 +2137,22 @@ export function HlsVideoPlayer({
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
-    if (v.paused) v.play().catch(() => {});
-    else v.pause();
+    const graph = VIDEO_AUDIO_GRAPH_CACHE.get(v);
+    if (graph && (graph.ctx.state === 'suspended' || (graph.ctx.state as string) === 'interrupted')) {
+      graph.ctx.resume().catch(() => {});
+    }
+    if (v.paused) {
+      if (!muted && v.volume === 0) {
+        v.volume = 1;
+        setVolume(1);
+        localStorage.setItem('loft_hls_volume', '1');
+      }
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
     scheduleHide();
-  }, [scheduleHide]);
+  }, [muted, scheduleHide]);
 
   function handleVideoTouchStart(e: React.TouchEvent<HTMLVideoElement>) {
     lastTouchTimeRef.current = Date.now();
@@ -2126,6 +2170,13 @@ export function HlsVideoPlayer({
     const origin = touchOriginRef.current;
     touchOriginRef.current = null;
     if (!touch) return;
+    const vid = videoRef.current;
+    if (vid) {
+      const graph = VIDEO_AUDIO_GRAPH_CACHE.get(vid);
+      if (graph && (graph.ctx.state === 'suspended' || (graph.ctx.state as string) === 'interrupted')) {
+        graph.ctx.resume().catch(() => {});
+      }
+    }
 
     // Ignore drags/scroll gestures so swiping the screen never mis-triggers taps
     if (origin) {
@@ -2717,6 +2768,34 @@ export function HlsVideoPlayer({
         </div>
       )}
 
+      {playing && (muted || volume === 0) && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            const v = videoRef.current;
+            if (v) {
+              v.muted = false;
+              if (v.volume === 0) v.volume = 1;
+              const graph = VIDEO_AUDIO_GRAPH_CACHE.get(v);
+              if (graph && (graph.ctx.state === 'suspended' || (graph.ctx.state as string) === 'interrupted')) {
+                graph.ctx.resume().catch(() => {});
+              }
+            }
+            setMuted(false);
+            setVolume((prev) => (prev === 0 ? 1 : prev));
+            localStorage.setItem('loft_hls_muted', '0');
+            if (volume === 0) localStorage.setItem('loft_hls_volume', '1');
+            scheduleHide();
+          }}
+          className="absolute left-3 top-3 z-30 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-black/80 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition-transform active:scale-95 hover:bg-black"
+          aria-label={labels.volume || 'Ativar som'}
+        >
+          <VolumeX className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+          <span>{labels.volume ? `${labels.volume} · 0%` : 'Ativar som'}</span>
+        </button>
+      )}
+
       {/* Low-bitrate hidden scrubber video & canvas for true full-episode timeline thumbnails */}
       <canvas ref={previewCanvasRef} width={160} height={90} className="hidden" />
       <video
@@ -3251,7 +3330,7 @@ export function HlsVideoPlayer({
           e.stopPropagation();
         }}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-2.5 pb-2 pt-8 transition-opacity duration-200 sm:px-3.5 sm:pb-3 ${
+        className={`absolute inset-x-0 bottom-0 z-20 bg-[linear-gradient(to_top,rgba(0,0,0,0.96)_0%,rgba(0,0,0,0.82)_55%,rgba(0,0,0,0.32)_82%,rgba(0,0,0,0)_100%)] px-2.5 pb-2 pt-14 transition-opacity duration-200 sm:px-3.5 sm:pb-3 ${
           showControls || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >

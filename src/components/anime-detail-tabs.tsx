@@ -187,8 +187,8 @@ export function AnimeDetailTabs({
     if (hasMoreLikeThis) {
       list.push({
         id: 'recommendations',
-        label: isPt ? 'Recomendações' : isEs ? 'Recomendaciones' : 'Recommendations',
-        count: recommendationsCount || undefined,
+        label: isPt ? 'Títulos semelhantes' : isEs ? 'Títulos similares' : 'Similar titles',
+        count: recommendationsCount > 0 ? Math.min(12, recommendationsCount) : undefined,
         icon: Sparkles
       });
     }
@@ -913,7 +913,7 @@ export function AnimeDetailTabs({
               <div className="flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-text md:text-lg">
                   <Sparkles className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                  <span>{isPt ? 'Recomendações' : isEs ? 'Recomendaciones' : 'Recommendations'}</span>
+                  <span>{isPt ? 'Títulos semelhantes' : isEs ? 'Títulos similares' : 'Similar titles'}</span>
                 </h2>
                 <button
                   type="button"
@@ -977,10 +977,12 @@ export function AnimeDetailTabs({
           <div className="flex items-center justify-between gap-2 border-b border-line/10 pb-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text md:text-xl">
               <Sparkles className="h-5 w-5 text-accent-hi" aria-hidden="true" />
-              <span>{isPt ? 'Recomendações' : isEs ? 'Recomendaciones' : 'Recommendations'}</span>
-              <span className="font-mono text-sm font-medium tabular-nums text-muted">
-                {recommendationsCount}
-              </span>
+              <span>{isPt ? 'Títulos semelhantes' : isEs ? 'Títulos similares' : 'Similar titles'}</span>
+              {recommendationsCount > 0 && (
+                <span className="font-mono text-sm font-medium tabular-nums text-muted">
+                  {Math.min(12, recommendationsCount)}
+                </span>
+              )}
             </h2>
           </div>
           {moreLikeThisSection}

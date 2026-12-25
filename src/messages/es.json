@@ -431,11 +431,11 @@
       "livePreviewTitle": "Vista previa en vivo"
     },
     "holidayLabel": "Fechas Conmemorativas y Eventos",
-    "holidayDesc": "Se activa automáticamente el 23/12 desde las 23h, Año Nuevo y fiestas.",
+    "holidayDesc": "Navidad hasta el 26/12 a medianoche y Año Nuevo desde el 31/12 a las 23h.",
     "holidayOptions": {
-      "auto": "Automático (Calendario local)",
+      "auto": "Automático (Navidad hasta 26/12 00h, Año Nuevo 31/12 23h)",
       "christmas": "Vista previa: Navidad (Luces, Renos y Papá Noel)",
-      "newyear": "Vista previa: Año Nuevo (Fuegos y Frase Motivacional)",
+      "newyear": "Vista previa: Año Nuevo (Luces Doradas, Fuegos y Frase)",
       "carnival": "Vista previa: Carnaval",
       "junina": "Vista previa: San Juan",
       "valentines": "Vista previa: San Valentín",

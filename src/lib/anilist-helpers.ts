@@ -58,6 +58,7 @@ export interface MangaMedia {
   countryOfOrigin: string | null;
   genres: string[];
   isAdult: boolean;
+  tags?: MediaTag[] | null;
   description?: string | null;
   startDate?: { year: number | null } | null;
 }
@@ -420,6 +421,7 @@ export interface MangaDetail extends MangaMedia {
 export const MANGA_DETAIL_QUERY = `query($id: Int) {
   Media(id: $id, type: MANGA) {
     ${MANGA_FIELDS}
+    tags { name rank isMediaSpoiler isAdult }
     description(asHtml: false)
     staff(sort: [RELEVANCE, ID], perPage: 6) {
       edges {
@@ -443,7 +445,7 @@ export const MANGA_DETAIL_QUERY = `query($id: Int) {
         }
       }
     }
-    recommendations(perPage: 10, sort: RATING_DESC) {
+    recommendations(perPage: 12, sort: RATING_DESC) {
       nodes {
         mediaRecommendation { ${MANGA_FIELDS} }
       }

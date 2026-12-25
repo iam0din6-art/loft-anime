@@ -125,8 +125,8 @@ export function HeroCarousel({
         </AnimatePresence>
 
         {/* Cinema dark directional scrims so hero typography stays razor-sharp in all 11 themes including Light */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050b14]/92 via-[#050b14]/55 via-50% to-transparent" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/45 via-40% to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050b14]/95 via-[#050b14]/60 via-50% to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/70 via-45% to-transparent" />
 
         {/* Slide switcher */}
         {slides.length > 1 && (

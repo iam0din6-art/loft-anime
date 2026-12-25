@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from '@/i18n/navigation';
 import { type SeasonId, getSavedSeasonPref, resolveSeason } from '@/lib/season';
 import { type ParticlesLevel, loadPersonalization } from '@/lib/personalization';
-import { type HolidayId, getSavedHolidayPref, resolveHoliday } from '@/lib/holidays';
+import { type HolidayId, getNewYearTargetYear, getSavedHolidayPref, resolveHoliday } from '@/lib/holidays';
 
 interface Particle {
   x: number;
@@ -187,7 +187,33 @@ function drawConfetti(
   ctx.restore();
 }
 
+function drawStarSparkle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number,
+  rgb: string,
+  alpha: number
+) {
+  const s = r * 1.9;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot * 0.25);
+  ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+  ctx.beginPath();
+  ctx.moveTo(0, -s);
+  ctx.quadraticCurveTo(s * 0.14, -s * 0.14, s, 0);
+  ctx.quadraticCurveTo(s * 0.14, s * 0.14, 0, s);
+  ctx.quadraticCurveTo(-s * 0.14, s * 0.14, -s, 0);
+  ctx.quadraticCurveTo(-s * 0.14, -s * 0.14, 0, -s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 const FESTIVE_PALETTE = ['251, 191, 36', '244, 63, 94', '56, 189, 248', '52, 211, 153', '192, 132, 252'];
+const NEW_YEAR_PALETTE = ['253, 230, 138', '251, 191, 36', '255, 251, 235', '245, 208, 138', '253, 186, 116'];
 
 export function AmbientBackdrop() {
   const pathname = usePathname();
@@ -228,6 +254,7 @@ export function AmbientBackdrop() {
     let isSyncing = false;
 
     function isSnowyState(): boolean {
+      if (holiday === 'newyear') return false;
       if (season === 'winter') return true;
       if (holiday !== 'christmas') return false;
       const seasonPref = getSavedSeasonPref();
@@ -318,21 +345,22 @@ export function AmbientBackdrop() {
     function spawnFireworkBurst(cx?: number, cy?: number) {
       if (fireworkSparks.length > 260) return;
       const originX = cx ?? width * (0.14 + Math.random() * 0.72);
-      const originY = cy ?? height * (0.12 + Math.random() * 0.38);
-      const baseRgb = FESTIVE_PALETTE[Math.floor(Math.random() * FESTIVE_PALETTE.length)];
-      const count = 26 + Math.floor(Math.random() * 14);
+      const originY = cy ?? height * (0.12 + Math.random() * 0.36);
+      const palette = holiday === 'newyear' ? NEW_YEAR_PALETTE : FESTIVE_PALETTE;
+      const baseRgb = palette[Math.floor(Math.random() * palette.length)];
+      const count = holiday === 'newyear' ? 30 + Math.floor(Math.random() * 14) : 26 + Math.floor(Math.random() * 14);
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
-        const speed = 1.6 + Math.random() * 2.9;
+        const speed = 1.5 + Math.random() * 2.8;
         fireworkSparks.push({
           x: originX,
           y: originY,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           life: 0,
-          maxLife: 48 + Math.random() * 24,
-          rgb: Math.random() > 0.28 ? baseRgb : '255, 255, 255',
-          size: 1.6 + Math.random() * 1.5
+          maxLife: 52 + Math.random() * 26,
+          rgb: Math.random() > 0.25 ? baseRgb : '255, 251, 235',
+          size: 1.5 + Math.random() * 1.6
         });
       }
     }
@@ -437,7 +465,7 @@ export function AmbientBackdrop() {
     window.addEventListener('loft:replay-entrance', onReplayEntrance);
     window.addEventListener('loft:personalization-changed', onPersonalizationChanged);
 
-    // Re-evaluate the Dec 23 23:00 Christmas rollover once per minute
+    // Re-evaluate holiday rollover once per minute (Dec 26 00:00 Christmas end, Dec 31 23:00 New Year start)
     const clockInterval = window.setInterval(() => {
       if (getSavedHolidayPref() === 'auto') {
         const nextHol = resolveHoliday('auto');
@@ -515,7 +543,27 @@ export function AmbientBackdrop() {
         targetCtx.fill();
         return;
       }
-      if (holiday === 'carnival' || holiday === 'newyear' || holiday === 'childrens') {
+      if (holiday === 'newyear') {
+        const rgb = NEW_YEAR_PALETTE[p.tintIdx % NEW_YEAR_PALETTE.length];
+        if (p.tintIdx % 3 === 0) {
+          drawStarSparkle(targetCtx, p.x, p.y, p.r, p.rot, rgb, a * 0.9);
+          return;
+        }
+        if (p.tintIdx % 3 === 1) {
+          drawConfetti(targetCtx, p.x, p.y, p.r * 0.9, p.rot, rgb, a * 0.72);
+          return;
+        }
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(p.x, p.y, p.r * 0.85, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(255, 251, 235, ${a.toFixed(3)})`;
+        targetCtx.fill();
+        return;
+      }
+      if (holiday === 'carnival' || holiday === 'childrens') {
         if (p.tintIdx % 2 === 0) {
           drawConfetti(targetCtx, p.x, p.y, p.r, p.rot, FESTIVE_PALETTE[p.tintIdx % FESTIVE_PALETTE.length], a * 0.92);
           return;
@@ -630,9 +678,15 @@ export function AmbientBackdrop() {
           sp.vy += 0.032 * dt;
           sp.vx *= 0.985;
           const fade = Math.max(0, 1 - sp.life / sp.maxLife);
+          if (holiday === 'newyear' && sp.size > 2.2) {
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, sp.size * 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${sp.rgb}, ${(fade * 0.22 * opacityScale).toFixed(3)})`;
+            ctx.fill();
+          }
           ctx.beginPath();
           ctx.arc(sp.x, sp.y, sp.size * (0.6 + fade * 0.5), 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${sp.rgb}, ${(fade * 0.85 * opacityScale).toFixed(3)})`;
+          ctx.fillStyle = `rgba(${sp.rgb}, ${(fade * 0.88 * opacityScale).toFixed(3)})`;
           ctx.fill();
         }
       }
@@ -674,13 +728,15 @@ export function AmbientBackdrop() {
 
         // Seasonal entrance wind streaks (blizzard for winter, soft petal breeze for spring/autumn, shimmer rays for summer)
         if (targetCtx) {
-          const windRgb = snowNow
-            ? '224, 242, 254'
-            : season === 'spring'
-              ? '251, 207, 232'
-              : season === 'autumn'
-                ? '251, 146, 60'
-                : '253, 224, 71';
+          const windRgb = holiday === 'newyear'
+            ? '253, 230, 138'
+            : snowNow
+              ? '224, 242, 254'
+              : season === 'spring'
+                ? '251, 207, 232'
+                : season === 'autumn'
+                  ? '251, 146, 60'
+                  : '253, 224, 71';
           targetCtx.strokeStyle = `rgba(${windRgb}, ${((snowNow ? 0.18 : 0.12) * fade * opacityScale).toFixed(3)})`;
           targetCtx.lineWidth = snowNow ? 1.3 : 1.05;
           targetCtx.lineCap = 'round';
@@ -916,6 +972,39 @@ export function AmbientBackdrop() {
           </>
         )}
 
+        {/* New Year: Elegant Champagne Starbursts & Target Year Corner Detail */}
+        {activeHoliday === 'newyear' && seasonalDecor && (
+          <>
+            <svg viewBox="0 0 180 120" className="pointer-events-none fixed end-3 top-16 h-24 w-36 opacity-55">
+              <g className="loft-ny-sparkle" style={{ transformOrigin: '132px 38px' }}>
+                <path d="M132 14 L135 35 L156 38 L135 41 L132 62 L129 41 L108 38 L129 35 Z" fill="rgba(253,230,138,0.88)" />
+              </g>
+              <g className="loft-ny-sparkle" style={{ transformOrigin: '86px 68px', animationDelay: '1.1s' }}>
+                <path d="M86 54 L88 66 L100 68 L88 70 L86 82 L84 70 L72 68 L84 66 Z" fill="rgba(255,251,235,0.75)" />
+              </g>
+              <circle cx="152" cy="72" r="2.2" fill="rgba(251,191,36,0.7)" />
+              <circle cx="108" cy="24" r="1.8" fill="rgba(255,251,235,0.65)" />
+              <circle cx="64" cy="40" r="1.5" fill="rgba(253,230,138,0.6)" />
+            </svg>
+            <div className="pointer-events-none fixed bottom-2 end-3 flex flex-col items-end opacity-40 sm:bottom-3 sm:end-5">
+              <span className="font-display text-3xl font-semibold tracking-[0.14em] text-amber-200/85 drop-shadow-[0_0_20px_rgba(251,191,36,0.35)] sm:text-4xl">
+                {getNewYearTargetYear()}
+              </span>
+              <span className="mt-0.5 h-px w-16 bg-gradient-to-l from-amber-200/75 to-transparent" />
+            </div>
+            <svg viewBox="0 0 180 140" className="pointer-events-none fixed bottom-0 start-0 h-28 w-40 opacity-40 sm:h-32 sm:w-44">
+              <path d="M0 140 Q60 95 140 140" stroke="rgba(253,230,138,0.35)" strokeWidth="1" fill="none" />
+              <g className="loft-ny-sparkle" style={{ transformOrigin: '42px 86px', animationDelay: '0.6s' }}>
+                <path d="M42 70 L44.5 83.5 L58 86 L44.5 88.5 L42 102 L39.5 88.5 L26 86 L39.5 83.5 Z" fill="rgba(253,230,138,0.8)" />
+              </g>
+              <g className="loft-ny-sparkle" style={{ transformOrigin: '86px 104px', animationDelay: '1.6s' }}>
+                <path d="M86 94 L87.8 102.2 L96 104 L87.8 105.8 L86 114 L84.2 105.8 L76 104 L84.2 102.2 Z" fill="rgba(255,251,235,0.68)" />
+              </g>
+              <circle cx="64" cy="68" r="1.8" fill="rgba(251,191,36,0.65)" />
+            </svg>
+          </>
+        )}
+
         {/* Halloween: Crescent Moon + Flying Bats + Corner Pumpkin */}
         {activeHoliday === 'halloween' && (
           <>
@@ -994,6 +1083,38 @@ export function AmbientBackdrop() {
                   style={{
                     marginTop: `${sag}px`,
                     animationDelay: `${(idx % 5) * 0.45}s`
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activeHoliday === 'newyear' && (
+        <div aria-hidden="true" className="loft-holiday-lights pointer-events-none fixed inset-x-0 top-0 z-50 h-5 overflow-hidden">
+          <svg
+            viewBox="0 0 1200 18"
+            preserveAspectRatio="none"
+            className="absolute inset-x-0 top-0 h-[14px] w-full opacity-45"
+          >
+            <path
+              d="M0 2 Q75 14 150 3 T300 3 T450 3 T600 3 T750 3 T900 3 T1050 3 T1200 2"
+              stroke="rgba(253,230,138,0.65)"
+              strokeWidth="1.2"
+              fill="none"
+            />
+          </svg>
+          <div className="relative flex justify-around px-2 pt-[2px]">
+            {Array.from({ length: 18 }).map((_, idx) => {
+              const sag = [0, 3, 5, 6, 4, 2][idx % 6];
+              return (
+                <span
+                  key={idx}
+                  className="loft-ny-bulb"
+                  style={{
+                    marginTop: `${sag}px`,
+                    animationDelay: `${(idx % 6) * 0.4}s`
                   }}
                 />
               );

@@ -20,6 +20,7 @@ import { ADULT_EXTERNAL_SOURCES } from '@/lib/servers';
 import { AiringCountdown } from './airing-countdown';
 import { AnimeCard } from './anime-card';
 import { AnimeDetailTabs } from './anime-detail-tabs';
+import { SimilarAnimeGridClient } from './similar-titles-fallback';
 import { AnimeDubBadges } from './anime-dub-badges';
 import { AnimePeople } from './anime-people';
 import { AnimeReviews } from './anime-reviews';
@@ -215,9 +216,15 @@ export function AnimeDetailClientFallback({
         : 'text-2xl leading-tight md:text-4xl';
 
   const canShowAdultRelated = effectiveAdult && m.isAdult;
+  const myGenreSet = new Set((m.genres || []).map((g) => g.toLowerCase()));
   const recommendations = (m.recommendations?.nodes ?? [])
     .map((n) => n.mediaRecommendation)
-    .filter((item): item is Media => Boolean(item && (canShowAdultRelated || !item.isAdult)));
+    .filter((item): item is Media => {
+      if (!item || item.id === m.id || (!canShowAdultRelated && item.isAdult)) return false;
+      if (myGenreSet.size === 0 || !item.genres?.length) return true;
+      return item.genres.some((g) => myGenreSet.has(g.toLowerCase()));
+    })
+    .slice(0, 12);
 
   type FranchiseEdge = { relationType: string; node: Media & { type?: string | null } };
   const franchiseRelations = (m.relations?.edges ?? [])
@@ -250,7 +257,7 @@ export function AnimeDetailClientFallback({
   const episodeMetaMap = buildStreamingEpisodeMeta(m.streamingEpisodes);
   const hasOverview = Boolean(desc || m.genres?.length || studio || m.seasonYear);
   const hasFranchise = franchiseRelations.length > 0;
-  const hasMoreLikeThis = recommendations.length > 0;
+  const hasMoreLikeThis = recommendations.length > 0 || (m.genres?.length ?? 0) > 0;
   const startCandidates = franchiseRelations.filter(
     (edge) => edge.relationType === 'PREQUEL' || edge.relationType === 'PARENT'
   );
@@ -449,6 +456,7 @@ export function AnimeDetailClientFallback({
         )}
 
         <AnimeDetailTabs
+          tabbedMode
           animeId={m.id}
           animeTitle={title}
           totalEpisodes={resolvedTotalEpisodes}
@@ -458,82 +466,130 @@ export function AnimeDetailClientFallback({
           nextEpLabel={nextEpLabel}
           episodeMetaMap={episodeMetaMap}
           hasOverview={hasOverview}
-          hasFranchise={false}
-          hasMoreLikeThis={false}
+          hasFranchise={hasFranchise}
+          hasMoreLikeThis={hasMoreLikeThis}
+          franchiseCount={franchiseRelations.length}
+          recommendationsCount={recommendations.length}
+          peopleCount={(m.characters?.edges?.length || 0) + (m.staff?.edges?.length || 0)}
           overviewSection={overviewSection}
-          franchiseSection={null}
-          moreLikeThisSection={null}
+          overviewPreviewFranchise={
+            hasFranchise ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {franchiseRelations.slice(0, 3).map((edge) => {
+                  const rel = edge.node;
+                  const relTitle = titleOf(rel, locale);
+                  return (
+                    <Link
+                      key={`${edge.relationType}-${rel.id}`}
+                      href={`/anime/${rel.id}`}
+                      className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-surface/80 p-2.5 transition-colors hover:border-accent-hi hover:bg-raised"
+                    >
+                      <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-card">
+                        <CoverImage
+                          src={coverOf(rel)}
+                          animeId={rel.id}
+                          isAdult={rel.isAdult}
+                          alt={relTitle}
+                          fallbackTitle={relTitle}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-hi">
+                          {tt(`detail.relations.${edge.relationType}`)}
+                        </span>
+                        <p className="mt-0.5 line-clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
+                          {relTitle}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : undefined
+          }
+          overviewPreviewRecs={
+            recommendations.length > 0 ? (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+                {recommendations.slice(0, 6).map((rec) => (
+                  <AnimeCard key={rec.id} media={rec} locale={locale} />
+                ))}
+              </div>
+            ) : undefined
+          }
+          franchiseSection={
+            hasFranchise ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {franchiseRelations.map((edge) => {
+                  const rel = edge.node;
+                  const relTitle = titleOf(rel, locale);
+                  return (
+                    <Link
+                      key={`${edge.relationType}-${rel.id}`}
+                      href={`/anime/${rel.id}`}
+                      className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-surface/80 p-2.5 transition-colors hover:border-accent-hi hover:bg-raised"
+                    >
+                      <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-card">
+                        <CoverImage
+                          src={coverOf(rel)}
+                          animeId={rel.id}
+                          isAdult={rel.isAdult}
+                          alt={relTitle}
+                          fallbackTitle={relTitle}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-hi">
+                          {tt(`detail.relations.${edge.relationType}`)}
+                        </span>
+                        <p className="mt-0.5 line-clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
+                          {relTitle}
+                        </p>
+                        <span className="mt-1 flex items-center gap-1.5 text-[11px] tabular-nums text-muted">
+                          {rel.format && <span>{rel.format}</span>}
+                          {rel.seasonYear && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{rel.seasonYear}</span>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null
+          }
+          moreLikeThisSection={
+            hasMoreLikeThis ? (
+              <SimilarAnimeGridClient
+                mediaId={m.id}
+                genres={m.genres || []}
+                tags={m.tags}
+                format={m.format}
+                isAdult={m.isAdult}
+                allowAdult={canShowAdultRelated}
+                excludeIds={franchiseRelations.map((e) => e.node.id)}
+                initialItems={recommendations}
+                locale={locale}
+                maxItems={12}
+              />
+            ) : null
+          }
+          peopleSection={
+            <AnimePeople
+              embedded
+              studio={studio}
+              studioId={studioId}
+              isAdult={m.isAdult}
+              staff={m.staff?.edges || []}
+              characters={m.characters?.edges || []}
+            />
+          }
+          reviewsSection={<AnimeReviews embedded animeId={m.id} />}
         />
-
-        <AnimePeople
-          studio={studio}
-          studioId={studioId}
-          isAdult={m.isAdult}
-          staff={m.staff?.edges || []}
-          characters={m.characters?.edges || []}
-        />
-
-        {hasMoreLikeThis && (
-          <section className="mt-10 space-y-3">
-            <h2 className="text-lg font-bold text-text md:text-xl">{tt('tabs.moreLikeThis')}</h2>
-            <RailScroller>
-              {recommendations.map((rec) => (
-                <div key={rec.id} className="w-[146px] shrink-0 snap-start sm:w-[172px] md:w-[192px]">
-                  <AnimeCard media={rec} locale={locale} />
-                </div>
-              ))}
-            </RailScroller>
-          </section>
-        )}
-
-        {hasFranchise && (
-          <section id="watch-order" className="mt-10 space-y-3">
-            <h2 className="text-lg font-bold text-text md:text-xl">{tt('detail.watchOrder')}</h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {franchiseRelations.map((edge) => {
-                const rel = edge.node;
-                const relTitle = titleOf(rel, locale);
-                return (
-                  <Link
-                    key={`${edge.relationType}-${rel.id}`}
-                    href={`/anime/${rel.id}`}
-                    className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-surface/80 p-2.5 transition-colors hover:border-accent-hi hover:bg-raised"
-                  >
-                    <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-card">
-                      <CoverImage
-                        src={coverOf(rel)}
-                        animeId={rel.id}
-                        isAdult={rel.isAdult}
-                        alt={relTitle}
-                        fallbackTitle={relTitle}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-hi">
-                        {tt(`detail.relations.${edge.relationType}`)}
-                      </span>
-                      <p className="mt-0.5 line-clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
-                        {relTitle}
-                      </p>
-                      <span className="mt-1 flex items-center gap-1.5 text-[11px] tabular-nums text-muted">
-                        {rel.format && <span>{rel.format}</span>}
-                        {rel.seasonYear && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{rel.seasonYear}</span>
-                          </>
-                        )}
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <AnimeReviews animeId={m.id} />
       </div>
     </>
   );

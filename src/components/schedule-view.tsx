@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CalendarPlus, Clock, Heart, Play, RefreshCw, Sparkles } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Clock, Heart, Play, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import {
@@ -64,6 +64,7 @@ export function ScheduleView({
   const [nowMs, setNowMs] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'aired'>('all');
   const [myListOnly, setMyListOnly] = useState(false);
+  const [scheduleQuery, setScheduleQuery] = useState('');
 
   const loadScheduleFallback = useCallback(async () => {
     setLoadingFallback(true);
@@ -189,16 +190,19 @@ export function ScheduleView({
     }
   }, [days, selectedDay]);
 
+  const normQuery = scheduleQuery.trim().toLowerCase();
+
   const grouped = useMemo(() => {
     const map: Record<string, SerializedScheduleItem[]> = {};
     for (const d of days) map[d.key] = [];
     for (const item of items) {
       if (myListOnly && !myAnimeIds.has(item.mediaId)) continue;
+      if (normQuery && !item.title.toLowerCase().includes(normQuery)) continue;
       const k = dayKey(item.airingAt);
       if (map[k]) map[k].push(item);
     }
     return map;
-  }, [days, items, myListOnly, myAnimeIds]);
+  }, [days, items, myListOnly, myAnimeIds, normQuery]);
 
   const dayItems = useMemo(() => grouped[selectedDay] ?? [], [grouped, selectedDay]);
   const activeItems = useMemo(() => {
@@ -213,6 +217,16 @@ export function ScheduleView({
     () => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
     [locale]
   );
+
+  const tzLabel = useMemo(() => {
+    if (nowMs === null) return '';
+    try {
+      const parts = new Intl.DateTimeFormat(locale, { timeZoneName: 'short' }).formatToParts(new Date(nowMs));
+      return parts.find((p) => p.type === 'timeZoneName')?.value ?? '';
+    } catch {
+      return '';
+    }
+  }, [locale, nowMs]);
 
   const topUpcoming = useMemo(() => {
     if (nowMs === null) return [];
@@ -320,8 +334,43 @@ export function ScheduleView({
           })}
         </div>
 
-        {/* All / Upcoming / Aired + My List Only */}
+        {/* Search + Timezone + All / Upcoming / Aired + My List Only */}
         <div className="flex flex-wrap items-center gap-2 self-start">
+          <label className="relative inline-flex min-h-[38px] w-44 items-center sm:w-52">
+            <Search className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-muted" aria-hidden="true" />
+            <input
+              type="search"
+              value={scheduleQuery}
+              onChange={(e) => setScheduleQuery(e.target.value)}
+              placeholder={
+                locale.startsWith('pt')
+                  ? 'Filtrar por título...'
+                  : locale.startsWith('es')
+                    ? 'Filtrar por título...'
+                    : 'Filter by title...'
+              }
+              aria-label="Filter schedule by title"
+              className="min-h-[38px] w-full rounded-xl border border-line/20 bg-surface/80 pe-7 ps-8 text-xs font-medium text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
+            />
+            {scheduleQuery && (
+              <button
+                type="button"
+                onClick={() => setScheduleQuery('')}
+                aria-label="Clear filter"
+                className="absolute end-1.5 grid h-6 w-6 place-items-center rounded-lg text-muted hover:text-text"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </label>
+
+          {tzLabel && (
+            <span className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-line/15 bg-surface/65 px-2.5 font-mono text-[11px] font-semibold text-muted">
+              <Clock className="h-3 w-3 text-accent-hi" aria-hidden="true" />
+              {tzLabel}
+            </span>
+          )}
+
           <button
             type="button"
             onClick={() => setMyListOnly((v) => !v)}
@@ -376,6 +425,26 @@ export function ScheduleView({
         <div className="rounded-2xl border border-line/15 bg-surface/60 py-16 text-center text-muted">
           <CalendarDays className="mx-auto mb-3 h-8 w-8 text-accent-hi" aria-hidden="true" />
           <p>{myListOnly ? t('myListEmpty') : t('empty')}</p>
+          {(myListOnly || statusFilter !== 'all' || normQuery) && (
+            <button
+              type="button"
+              onClick={() => {
+                setMyListOnly(false);
+                setStatusFilter('all');
+                setScheduleQuery('');
+              }}
+              className="loft-btn loft-btn-secondary loft-btn-sm mt-4"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {locale.startsWith('pt')
+                  ? 'Limpar filtros'
+                  : locale.startsWith('es')
+                    ? 'Limpiar filtros'
+                    : 'Clear filters'}
+              </span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">

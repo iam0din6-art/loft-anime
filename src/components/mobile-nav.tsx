@@ -20,7 +20,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line/15 bg-surface/94 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_rgba(0,0,0,0.42)] backdrop-blur-xl md:hidden [[data-device=tv]_&]:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line/20 bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl md:hidden [[data-device=tv]_&]:hidden"
       aria-label={t('mobile')}
     >
       {items.map((it) => {

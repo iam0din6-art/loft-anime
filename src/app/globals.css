@@ -579,28 +579,40 @@
 
 /* ---------- Device adaptation (PC / TV / Mobile) ---------- */
 [data-device='tv'] {
-  font-size: 118%;
+  font-size: 115%;
 }
 [data-device='tv'] main.min-h-screen {
-  padding-bottom: 3rem;
+  padding-bottom: 3.5rem;
 }
 [data-device='tv'] .card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
-  gap: 1.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+  gap: 1.5rem;
 }
 [data-device='tv'] :focus-visible {
   outline: 3px solid rgb(var(--c-accent-hi));
   outline-offset: 3px;
 }
 [data-device='tv'] .wrap {
-  padding-left: 3rem;
-  padding-right: 3rem;
+  max-width: 1760px;
+  padding-left: 3.5rem;
+  padding-right: 3.5rem;
 }
 [data-device='tv'] button:focus-visible,
 [data-device='tv'] a:focus-visible,
-[data-device='tv'] select:focus-visible {
+[data-device='tv'] select:focus-visible,
+[data-device='tv'] [role='tab']:focus-visible {
   transform: scale(1.03);
   box-shadow: 0 0 0 3px rgb(var(--c-accent-hi) / 0.45);
+}
+@media (min-width: 1920px) {
+  .wrap {
+    max-width: 1680px;
+    padding-left: 3rem;
+    padding-right: 3rem;
+  }
+  .card-grid {
+    gap: 1.35rem;
+  }
 }
 
 [data-device='mobile'] .card-grid {
@@ -610,6 +622,14 @@
 @media (max-width: 767px) {
   main.min-h-screen {
     overflow-x: clip;
+  }
+  .wrap {
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+  }
+  button,
+  select {
+    touch-action: manipulation;
   }
 }
 @media (min-width: 640px) {
@@ -909,6 +929,81 @@ html[data-holiday='christmas']:not([data-seasonal-decor='off']) footer.loft-seas
   border-top-color: rgba(251, 191, 36, 0.18);
 }
 
+/* Champagne-gold twinkling lights & subtle trim for New Year */
+.loft-ny-bulb {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  animation: loftTwinkleLight 2.6s ease-in-out infinite;
+  box-shadow:
+    0 0 8px currentColor,
+    0 0 16px currentColor;
+}
+.loft-ny-bulb::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 2px;
+  height: 3.5px;
+  background: rgba(253, 230, 138, 0.5);
+  transform: translateX(-50%);
+}
+.loft-ny-bulb:nth-child(3n + 1) {
+  background: radial-gradient(circle, #fffef7 0%, #fde68a 62%, #d97706 100%);
+  color: rgba(253, 230, 138, 0.58);
+}
+.loft-ny-bulb:nth-child(3n + 2) {
+  background: radial-gradient(circle, #ffffff 0%, #fef3c7 65%, #f59e0b 100%);
+  color: rgba(255, 251, 235, 0.5);
+}
+.loft-ny-bulb:nth-child(3n + 3) {
+  background: radial-gradient(circle, #fffbeb 0%, #fcd34d 58%, #b45309 100%);
+  color: rgba(251, 191, 36, 0.52);
+}
+
+@keyframes loftNySparkle {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.loft-ny-sparkle {
+  animation: loftNySparkle 3.2s ease-in-out infinite;
+}
+
+html[data-holiday='newyear']:not([data-seasonal-decor='off']) header.loft-seasonal-header {
+  border-bottom-color: rgba(253, 230, 138, 0.24);
+}
+html[data-holiday='newyear']:not([data-seasonal-decor='off']) .loft-card-cap::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  pointer-events: none;
+  z-index: 12;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 251, 235, 0.42) 26%,
+    rgba(253, 230, 138, 0.65) 50%,
+    rgba(255, 251, 235, 0.42) 74%,
+    transparent 100%
+  );
+  opacity: 0.72;
+}
+html[data-holiday='newyear']:not([data-seasonal-decor='off']) footer.loft-seasonal-footer {
+  border-top-color: rgba(253, 230, 138, 0.2);
+}
+
 @keyframes loftCoffeeSteam {
   0%,
   100% {
@@ -945,6 +1040,8 @@ html[data-holiday='christmas']:not([data-seasonal-decor='off']) footer.loft-seas
   .loft-aurora-side,
   .loft-santa-flight,
   .loft-light-bulb,
+  .loft-ny-bulb,
+  .loft-ny-sparkle,
   .loft-lantern-sway,
   .loft-coffee-steam {
     animation: none !important;

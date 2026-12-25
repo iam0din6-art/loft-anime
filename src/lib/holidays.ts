@@ -92,8 +92,8 @@ function isLunarNewYear(now: Date): boolean {
 
 /**
  * Resolves the active commemorative event based on local date/time:
- * - Dec 20–26 -> 'christmas'
- * - Dec 31 & Jan 1 -> 'newyear'
+ * - Dec 20–25 (ends Dec 26 at 00:00) -> 'christmas'
+ * - Dec 31 23:00 through Jan 1 23:59 -> 'newyear'
  * - Dynamic Lunar New Year window -> 'lunar'
  * - Jun 12 (Brazil Dia dos Namorados) & Feb 14 -> 'valentines'
  * - Dynamic Brazil Carnival Saturday–Tuesday -> 'carnival'
@@ -108,14 +108,15 @@ export function resolveHoliday(pref: HolidayPref = 'auto', now: Date = new Date(
 
   const month = now.getMonth() + 1; // 1..12
   const day = now.getDate();
+  const hour = now.getHours();
 
-  // Keep the Christmas theme active through the full festive week (Dec 20–26).
-  if (month === 12 && day >= 20 && day <= 26) {
+  // Keep the Christmas theme active through Dec 25; ends automatically at Dec 26 00:00.
+  if (month === 12 && day >= 20 && day <= 25) {
     return 'christmas';
   }
 
-  // New Year's Eve & New Year's Day
-  if ((month === 12 && day === 31) || (month === 1 && day === 1)) {
+  // New Year's theme starts Dec 31 at 23:00 and lasts through Jan 1.
+  if ((month === 12 && day === 31 && hour >= 23) || (month === 1 && day === 1)) {
     return 'newyear';
   }
 
@@ -191,21 +192,24 @@ export function applyHolidayPref(pref: HolidayPref): HolidayId | null {
 export const HOLIDAY_QUOTES: Record<HolidayId, Record<string, string[]>> = {
   newyear: {
     pt: [
-      'Que este novo ano abra capítulos onde sua coragem fale mais alto que qualquer medo. O melhor episódio da sua história começa hoje!',
-      'Você sobreviveu a cada tempestade do ano que passou — agora é hora de colher paz, boas amizades e conquistas gigantes.',
+      'Que o novo ano traga paz no coração, sonhos realizados e capítulos inesquecíveis dentro e fora da tela. O melhor episódio da sua história começa agora!',
+      'Que este novo ano abra capítulos onde sua coragem fale mais alto que qualquer medo. Feliz Novo Ano!',
+      'Você atravessou cada desafio do ano que passou — agora é hora de colher leveza, boas amizades e conquistas gigantes.',
       'Não tenha pressa de chegar ao topo: celebre cada pequeno passo, cuide de quem caminha com você e faça deste ano inesquecível.',
       'Novo ano, página em branco: escreva metas gentis consigo mesmo, transforme sonhos em rotina e nunca duvide da sua própria força.',
       'Que nunca falte saúde, um café quentinho nos dias frios e motivos sinceros para sorrir em cada nova estação que vem pela frente.'
     ],
     en: [
-      'May this new year open chapters where your courage speaks louder than any doubt. Your brightest season begins right now.',
+      'May the new year bring peace to your heart, dreams coming true, and unforgettable chapters on and off the screen. Your brightest season begins now!',
+      'May this new year open chapters where your courage speaks louder than any doubt. Happy New Year!',
       'You made it through every challenge of the past year—now step forward with quiet confidence, joy, and purpose.',
       'Do not rush the climb: honor every small step, cherish the people beside you, and make this year truly yours.',
       'A fresh year and a blank canvas: set kind goals, turn bold dreams into daily habits, and trust your own strength.',
       'Wishing you steady health, warm moments on cold nights, and countless reasons to smile through every season ahead.'
     ],
     es: [
-      'Que este nuevo año abra capítulos donde tu valentía supere cualquier duda. ¡Tu mejor temporada comienza hoy!',
+      'Que el nuevo año traiga paz al corazón, sueños cumplidos y capítulos inolvidables dentro y fuera de la pantalla. ¡Tu mejor temporada comienza ahora!',
+      'Que este nuevo año abra capítulos donde tu valentía supere cualquier duda. ¡Feliz Año Nuevo!',
       'Superaste cada reto del año que termina; ahora avanza con serenidad, alegría y metas que te llenen el corazón.',
       'Sin prisa pero sin pausa: celebra cada pequeño avance, cuida a quienes quieres y haz de este año algo inolvidable.',
       'Año nuevo, página en blanco: traza metas amables contigo, convierte tus sueños en hábitos y confía en tu fuerza.',
@@ -642,3 +646,23 @@ export function pickHolidayMessage(holiday: HolidayId, locale: string, seedIndex
 export function pickNewYearMessage(locale: string, seedIndex?: number): string {
   return pickHolidayMessage('newyear', locale, seedIndex);
 }
+
+/** Returns the year being celebrated (next year on Dec 31, current year otherwise). */
+export function getNewYearTargetYear(now: Date = new Date()): number {
+  return now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+}
+
+/** Returns remaining minutes/seconds during the final hour of Dec 31 (23:00–23:59). */
+export function getNewYearCountdown(now: Date = new Date()): { minutes: number; seconds: number } | null {
+  if (now.getMonth() !== 11 || now.getDate() !== 31 || now.getHours() !== 23) {
+    return null;
+  }
+  const midnight = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0).getTime();
+  const remaining = Math.max(0, midnight - now.getTime());
+  const totalSec = Math.floor(remaining / 1000);
+  return {
+    minutes: Math.floor(totalSec / 60),
+    seconds: totalSec % 60
+  };
+}
+

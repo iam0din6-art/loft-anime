@@ -1139,6 +1139,299 @@ export async function getMedia(id: number): Promise<MediaDetail | null> {
   return res.media;
 }
 
+const GENERIC_SIMILARITY_TAGS = new Set<string>([
+  'male protagonist',
+  'female protagonist',
+  'primarily teen cast',
+  'primarily adult cast',
+  'primarily male cast',
+  'primarily female cast',
+  'primarily child cast',
+  'ensemble cast',
+  'shounen',
+  'seinen',
+  'shoujo',
+  'josei',
+  'kids',
+  'foreign',
+  'coming of age',
+  'episodic',
+  'anthology',
+  'heterosexual',
+  'nudity',
+  'gore',
+  'language barrier',
+  'urban',
+  'work',
+  'school'
+]);
+
+export async function getSimilarAnime(
+  media: MediaDetail,
+  allowAdult: boolean,
+  excludeIds: number[] = [],
+  locale = 'en'
+): Promise<Media[]> {
+  const genres = (media.genres || []).filter((g) => g && (allowAdult || g !== 'Hentai')).slice(0, 4);
+  const strongTags = (media.tags || [])
+    .filter(
+      (t) =>
+        t?.name &&
+        !t.isMediaSpoiler &&
+        (allowAdult || !t.isAdult) &&
+        (t.rank ?? 0) >= 50 &&
+        !GENERIC_SIMILARITY_TAGS.has(t.name.toLowerCase())
+    )
+    .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
+    .slice(0, 6)
+    .map((t) => t.name);
+
+  if (genres.length === 0 && strongTags.length === 0) return [];
+
+  const cacheKey = `similar-anime-v2:${media.id}:${allowAdult ? '18' : 'sfw'}:${locale}`;
+  const { hit, fresh } = getCached<Media[]>(cacheKey);
+  if (hit && fresh) return hit.filter((x) => !excludeIds.includes(x.id)).slice(0, 12);
+
+  const edgeHit = await edgeCacheGet<Media[]>(cacheKey);
+  if (edgeHit && edgeHit.length > 0) {
+    setCached(cacheKey, edgeHit, 30 * 60 * 1000);
+    return edgeHit.filter((x) => !excludeIds.includes(x.id)).slice(0, 12);
+  }
+
+  const excludeSet = new Set<number>([media.id, ...excludeIds]);
+  const mediaGenreSet = new Set(genres.map((g) => g.toLowerCase()));
+  const mediaTagSet = new Set(strongTags.map((t) => t.toLowerCase()));
+  const adultClause = allowAdult && media.isAdult ? 'isAdult: true' : 'isAdult: false';
+
+  type ScoredCandidate = Media & {
+    tags?: Array<{ name: string; rank?: number; isMediaSpoiler?: boolean }>;
+  };
+
+  const byTagQuery =
+    strongTags.length > 0
+      ? queryAniList<{ Page: { media: ScoredCandidate[] } }>(
+          `query($tags: [String]) {
+            Page(page: 1, perPage: 36) {
+              media(type: ANIME, ${adultClause}, tag_in: $tags, sort: [SCORE_DESC, POPULARITY_DESC]) {
+                ${MEDIA_FIELDS}
+                tags { name rank isMediaSpoiler }
+              }
+            }
+          }`,
+          { tags: strongTags }
+        ).catch(() => null)
+      : Promise.resolve(null);
+
+  const byGenreQuery =
+    genres.length >= 1
+      ? queryAniList<{ Page: { media: ScoredCandidate[] } }>(
+          `query($genres: [String]) {
+            Page(page: 1, perPage: 36) {
+              media(type: ANIME, ${adultClause}, genre_in: $genres, sort: [SCORE_DESC, POPULARITY_DESC]) {
+                ${MEDIA_FIELDS}
+                tags { name rank isMediaSpoiler }
+              }
+            }
+          }`,
+          { genres: genres.slice(0, 3) }
+        ).catch(() => null)
+      : Promise.resolve(null);
+
+  const [tagRes, genreRes] = await Promise.all([byTagQuery, byGenreQuery]);
+  const candidateMap = new Map<number, ScoredCandidate>();
+  for (const item of [...(tagRes?.Page?.media ?? []), ...(genreRes?.Page?.media ?? [])]) {
+    if (!item || excludeSet.has(item.id)) continue;
+    if (!allowAdult && item.isAdult) continue;
+    if (!candidateMap.has(item.id)) candidateMap.set(item.id, item);
+  }
+
+  const scoredAll = Array.from(candidateMap.values())
+    .map((item) => {
+      const sharedTags = (item.tags || []).filter(
+        (t) => t?.name && !t.isMediaSpoiler && (t.rank ?? 0) >= 45 && mediaTagSet.has(t.name.toLowerCase())
+      ).length;
+      const sharedGenres = (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length;
+      const sameFormat = Boolean(media.format && item.format === media.format);
+      const simScore = sharedTags * 5 + sharedGenres * 3 + (sameFormat ? 1 : 0);
+      return { item, sharedTags, sharedGenres, simScore };
+    })
+    .filter((entry) => entry.sharedTags >= 1 || entry.sharedGenres >= 2 || (genres.length === 1 && entry.sharedGenres >= 1))
+    .sort(
+      (a, b) =>
+        b.simScore - a.simScore || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0)
+    );
+
+  // Relax to single shared genre only if strict match yields fewer than 6 items
+  const fallbackPool =
+    scoredAll.length < 6
+      ? Array.from(candidateMap.values())
+          .map((item) => {
+            const sharedGenres = (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length;
+            return { item, sharedGenres };
+          })
+          .filter((entry) => entry.sharedGenres >= 1)
+          .sort((a, b) => b.sharedGenres - a.sharedGenres || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0))
+          .map((entry) => entry.item)
+      : [];
+
+  const picked: Media[] = [];
+  const pickedIds = new Set<number>();
+  for (const entry of scoredAll) {
+    if (picked.length >= 12) break;
+    if (pickedIds.has(entry.item.id)) continue;
+    pickedIds.add(entry.item.id);
+    const { tags: _dropTags, ...clean } = entry.item;
+    void _dropTags;
+    picked.push(clean as Media);
+  }
+  for (const item of fallbackPool) {
+    if (picked.length >= 12) break;
+    if (pickedIds.has(item.id)) continue;
+    pickedIds.add(item.id);
+    const { tags: _dropTags, ...clean } = item;
+    void _dropTags;
+    picked.push(clean as Media);
+  }
+
+  if (picked.length > 0) {
+    setCached(cacheKey, picked, 60 * 60 * 1000);
+    edgeCachePutBg(cacheKey, picked, 60 * 60);
+  }
+  return picked.slice(0, 12);
+}
+
+export async function getSimilarManga(
+  manga: MangaDetail,
+  allowAdult: boolean,
+  excludeIds: number[] = []
+): Promise<MangaMedia[]> {
+  const genres = (manga.genres || []).filter((g) => g && (allowAdult || g !== 'Hentai')).slice(0, 4);
+  const strongTags = (manga.tags || [])
+    .filter(
+      (t) =>
+        t?.name &&
+        !t.isMediaSpoiler &&
+        (allowAdult || !t.isAdult) &&
+        (t.rank ?? 0) >= 50 &&
+        !GENERIC_SIMILARITY_TAGS.has(t.name.toLowerCase())
+    )
+    .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
+    .slice(0, 6)
+    .map((t) => t.name);
+
+  if (genres.length === 0 && strongTags.length === 0) return [];
+
+  const cacheKey = `similar-manga-v1:${manga.id}:${allowAdult ? '18' : 'sfw'}`;
+  const { hit, fresh } = getCached<MangaMedia[]>(cacheKey);
+  if (hit && fresh) return hit.filter((x) => !excludeIds.includes(x.id)).slice(0, 12);
+
+  const edgeHit = await edgeCacheGet<MangaMedia[]>(cacheKey);
+  if (edgeHit && edgeHit.length > 0) {
+    setCached(cacheKey, edgeHit, 60 * 60 * 1000);
+    return edgeHit.filter((x) => !excludeIds.includes(x.id)).slice(0, 12);
+  }
+
+  const excludeSet = new Set<number>([manga.id, ...excludeIds]);
+  const mediaGenreSet = new Set(genres.map((g) => g.toLowerCase()));
+  const mediaTagSet = new Set(strongTags.map((t) => t.toLowerCase()));
+  const adultClause = allowAdult && manga.isAdult ? 'isAdult: true' : 'isAdult: false';
+
+  type ScoredManga = MangaMedia & {
+    tags?: Array<{ name: string; rank?: number; isMediaSpoiler?: boolean }>;
+  };
+
+  const byTagQuery =
+    strongTags.length > 0
+      ? queryAniList<{ Page: { media: ScoredManga[] } }>(
+          `query($tags: [String]) {
+            Page(page: 1, perPage: 36) {
+              media(type: MANGA, ${adultClause}, tag_in: $tags, sort: [SCORE_DESC, POPULARITY_DESC]) {
+                ${MANGA_FIELDS}
+                tags { name rank isMediaSpoiler }
+              }
+            }
+          }`,
+          { tags: strongTags }
+        ).catch(() => null)
+      : Promise.resolve(null);
+
+  const byGenreQuery =
+    genres.length >= 1
+      ? queryAniList<{ Page: { media: ScoredManga[] } }>(
+          `query($genres: [String]) {
+            Page(page: 1, perPage: 36) {
+              media(type: MANGA, ${adultClause}, genre_in: $genres, sort: [SCORE_DESC, POPULARITY_DESC]) {
+                ${MANGA_FIELDS}
+                tags { name rank isMediaSpoiler }
+              }
+            }
+          }`,
+          { genres: genres.slice(0, 3) }
+        ).catch(() => null)
+      : Promise.resolve(null);
+
+  const [tagRes, genreRes] = await Promise.all([byTagQuery, byGenreQuery]);
+  const candidateMap = new Map<number, ScoredManga>();
+  for (const item of [...(tagRes?.Page?.media ?? []), ...(genreRes?.Page?.media ?? [])]) {
+    if (!item || excludeSet.has(item.id)) continue;
+    if (!allowAdult && item.isAdult) continue;
+    if (!candidateMap.has(item.id)) candidateMap.set(item.id, item);
+  }
+
+  const scoredAll = Array.from(candidateMap.values())
+    .map((item) => {
+      const sharedTags = (item.tags || []).filter(
+        (t) => t?.name && !t.isMediaSpoiler && (t.rank ?? 0) >= 45 && mediaTagSet.has(t.name.toLowerCase())
+      ).length;
+      const sharedGenres = (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length;
+      const sameOrigin = Boolean(manga.countryOfOrigin && item.countryOfOrigin === manga.countryOfOrigin);
+      const simScore = sharedTags * 5 + sharedGenres * 3 + (sameOrigin ? 1 : 0);
+      return { item, sharedTags, sharedGenres, simScore };
+    })
+    .filter((entry) => entry.sharedTags >= 1 || entry.sharedGenres >= 2 || (genres.length === 1 && entry.sharedGenres >= 1))
+    .sort(
+      (a, b) =>
+        b.simScore - a.simScore || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0)
+    );
+
+  const fallbackPool =
+    scoredAll.length < 6
+      ? Array.from(candidateMap.values())
+          .map((item) => {
+            const sharedGenres = (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length;
+            return { item, sharedGenres };
+          })
+          .filter((entry) => entry.sharedGenres >= 1)
+          .sort((a, b) => b.sharedGenres - a.sharedGenres || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0))
+          .map((entry) => entry.item)
+      : [];
+
+  const picked: MangaMedia[] = [];
+  const pickedIds = new Set<number>();
+  for (const entry of scoredAll) {
+    if (picked.length >= 12) break;
+    if (pickedIds.has(entry.item.id)) continue;
+    pickedIds.add(entry.item.id);
+    const { tags: _dropTags, ...clean } = entry.item;
+    void _dropTags;
+    picked.push(clean as MangaMedia);
+  }
+  for (const item of fallbackPool) {
+    if (picked.length >= 12) break;
+    if (pickedIds.has(item.id)) continue;
+    pickedIds.add(item.id);
+    const { tags: _dropTags, ...clean } = item;
+    void _dropTags;
+    picked.push(clean as MangaMedia);
+  }
+
+  if (picked.length > 0) {
+    setCached(cacheKey, picked, 60 * 60 * 1000);
+    edgeCachePutBg(cacheKey, picked, 60 * 60);
+  }
+  return picked.slice(0, 12);
+}
+
 /* ----------------------------- Weekly Schedule ----------------------------- */
 
 export async function getWeeklyScheduleWithStatus(): Promise<{ entries: ScheduleEntry[]; unavailable: boolean }> {
@@ -1445,7 +1738,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
 export async function getMangaDetailStatus(id: number): Promise<{ manga: MangaDetail | null; unavailable: boolean }> {
   if (!Number.isInteger(id) || id <= 0) return { manga: null, unavailable: false };
   const allowAdult = await serverAdultEnabled();
-  const cacheKey = `manga-detail-v2:${id}`;
+  const cacheKey = `manga-detail-v3:${id}`;
   const { hit, fresh } = getCached<MangaDetail | null>(cacheKey);
 
   const fetchAndStore = async (): Promise<MangaDetail | null> => {
@@ -1531,3 +1824,76 @@ export async function getStaffPerson(id: number): Promise<StaffPerson | null> {
   const res = await getStaffPersonStatus(id);
   return res.person;
 }
+
+export interface StaffSearchItem {
+  id: number;
+  name: string;
+  nativeName: string | null;
+  image: string | null;
+  primaryOccupations: string[];
+  favourites: number;
+}
+
+const STAFF_SEARCH_QUERY = `query($search: String) {
+  Page(page: 1, perPage: 18) {
+    staff(search: $search, sort: [SEARCH_MATCH, FAVOURITES_DESC]) {
+      id
+      name { full native }
+      image { large medium }
+      primaryOccupations
+      favourites
+    }
+  }
+}`;
+
+export async function getStaffSearch(query: string): Promise<StaffSearchItem[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const cacheKey = `staff-search-v1:${q.toLowerCase()}`;
+  const { hit, fresh } = getCached<StaffSearchItem[]>(cacheKey);
+
+  const fetchAndStore = async (): Promise<StaffSearchItem[]> => {
+    const d = await queryAniList<{
+      Page?: {
+        staff?: {
+          id: number;
+          name?: { full?: string | null; native?: string | null } | null;
+          image?: { large?: string | null; medium?: string | null } | null;
+          primaryOccupations?: (string | null)[] | null;
+          favourites?: number | null;
+        }[];
+      };
+    }>(STAFF_SEARCH_QUERY, { search: q });
+    const list: StaffSearchItem[] = (d.Page?.staff ?? [])
+      .filter((s) => Boolean(s && s.id && s.name?.full))
+      .map((s) => ({
+        id: s.id,
+        name: s.name?.full || '',
+        nativeName: s.name?.native || null,
+        image: s.image?.large || s.image?.medium || null,
+        primaryOccupations: (s.primaryOccupations ?? []).filter((o): o is string => Boolean(o)).slice(0, 2),
+        favourites: s.favourites ?? 0
+      }));
+    setCached(cacheKey, list, 30 * 60 * 1000);
+    edgeCachePutBg(cacheKey, list, 30 * 60);
+    return list;
+  };
+
+  if (hit) {
+    if (!fresh) revalidateInBg(cacheKey, fetchAndStore);
+    return hit;
+  }
+
+  const edgeHit = await edgeCacheGet<StaffSearchItem[]>(cacheKey);
+  if (edgeHit) {
+    setCached(cacheKey, edgeHit, 30 * 60 * 1000);
+    return edgeHit;
+  }
+
+  try {
+    return await fetchAndStore();
+  } catch {
+    return [];
+  }
+}
+

@@ -431,11 +431,11 @@
       "livePreviewTitle": "Prévia ao vivo do estilo"
     },
     "holidayLabel": "Datas Comemorativas e Eventos",
-    "holidayDesc": "Ativa sozinho dia 23/12 às 23h, Ano Novo, Carnaval, São João e mais — ou teste agora.",
+    "holidayDesc": "Natal até 26/12 à meia-noite e Ano Novo a partir de 31/12 às 23h — além de Carnaval, São João e mais.",
     "holidayOptions": {
-      "auto": "Automático (Calendário e Natal dia 23 às 23h)",
+      "auto": "Automático (Calendário — Natal até 26/12 00h, Ano Novo 31/12 23h)",
       "christmas": "Prévia: Natal (Pisca-pisca, Papai Noel, Renas e Árvore)",
-      "newyear": "Prévia: Ano Novo (Fogos e Mensagem Motivacional)",
+      "newyear": "Prévia: Ano Novo (Luzes Douradas, Fogos e Frase)",
       "carnival": "Prévia: Carnaval (Confetes festivos)",
       "junina": "Prévia: Festa Junina / São João (Bandeirinhas)",
       "valentines": "Prévia: Dia dos Namorados / Valentine (Corações)",

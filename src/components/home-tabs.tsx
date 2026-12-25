@@ -10,6 +10,7 @@ export function HomeTabs({
   labels,
   continueSection,
   continueReadingSection,
+  curatedSection,
   moodSection,
   trendingSection,
   seasonSection,
@@ -26,6 +27,7 @@ export function HomeTabs({
   labels: Record<TabId, string>;
   continueSection: React.ReactNode;
   continueReadingSection?: React.ReactNode;
+  curatedSection?: React.ReactNode;
   moodSection?: React.ReactNode;
   trendingSection: React.ReactNode;
   seasonSection: React.ReactNode;
@@ -108,6 +110,7 @@ export function HomeTabs({
         <>
           {continueSection}
           {continueReadingSection}
+          {curatedSection}
           {moodSection}
           {trendingSection}
           {seasonSection}

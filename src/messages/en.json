@@ -431,11 +431,11 @@
       "livePreviewTitle": "Live style preview"
     },
     "holidayLabel": "Commemorative Dates & Events",
-    "holidayDesc": "Auto-triggers Dec 23 (23:00+), New Year fireworks, Brazil & global holidays — or preview anytime.",
+    "holidayDesc": "Christmas ends Dec 26 at midnight and New Year begins Dec 31 at 23:00 — plus global holidays.",
     "holidayOptions": {
-      "auto": "Automatic (Local Calendar & Christmas from Dec 23 at 23:00)",
+      "auto": "Automatic (Local Calendar — Xmas ends Dec 26 00:00, NYE Dec 31 23:00)",
       "christmas": "Preview: Christmas (Lights, Reindeer, Santa & Tree)",
-      "newyear": "Preview: New Year (Fireworks & Motivational Quote)",
+      "newyear": "Preview: New Year (Champagne Lights, Fireworks & Quote)",
       "carnival": "Preview: Carnival (Confetti & Samba Vibe)",
       "junina": "Preview: Festa Junina / São João (Paper Flags)",
       "valentines": "Preview: Valentine’s / Dia dos Namorados (Hearts)",

@@ -15,7 +15,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
   const { locale, id } = await params;
-  const [m, allowAdult] = await Promise.all([getMedia(Number(id)), serverAdultEnabled()]);
+  const numId = Number(id);
+  if (!Number.isInteger(numId) || numId <= 0) {
+    return { title: 'Anime Loft', robots: { index: false, follow: false } };
+  }
+  const [m, allowAdult] = await Promise.all([getMedia(numId), serverAdultEnabled()]);
   if (!m || (m.isAdult && !allowAdult)) {
     return { title: 'Anime Loft', robots: { index: false, follow: false } };
   }
@@ -38,7 +42,8 @@ export default async function WatchPage({
   setRequestLocale(locale);
   const numId = Number(id);
   if (!Number.isInteger(numId) || numId <= 0) notFound();
-  const initialEp = Number(sp.ep) || 1;
+  const parsedEp = Number(sp.ep);
+  const initialEp = Number.isFinite(parsedEp) && parsedEp >= 1 ? Math.min(5000, Math.floor(parsedEp)) : 1;
   const [{ media: m, unavailable }, allowAdult] = await Promise.all([
     getMediaStatus(numId),
     serverAdultEnabled()

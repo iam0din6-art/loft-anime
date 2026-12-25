@@ -721,7 +721,7 @@ export function MangaReader({
   useEffect(() => {
     if (viewMode !== 'reader' || readerMode === 'webtoon' || pages.length === 0) return;
     const preloaded: HTMLImageElement[] = [];
-    for (const offset of [1, 2, 3]) {
+    for (const offset of [1, 2, 3, 4]) {
       const nextUrl = pages[pageIdx + offset];
       if (!nextUrl) continue;
       const img = new window.Image();
@@ -1264,8 +1264,35 @@ export function MangaReader({
           )}
 
           <div className="max-h-[580px] divide-y divide-line/10 overflow-y-auto rounded-2xl border border-line/15 bg-surface/85">
-            {displayedChapters.map((c) => {
+            {displayedChapters.map((c, idx) => {
               const chNum = parseChapterNumber(c.chapter);
+              const prevCh = idx > 0 ? displayedChapters[idx - 1] : null;
+              const prevNum = prevCh ? parseChapterNumber(prevCh.chapter) : null;
+              const gapFrom =
+                prevNum !== null && chNum > 0 && prevNum > 0
+                  ? Math.min(Math.floor(prevNum), Math.floor(chNum)) + 1
+                  : null;
+              const gapTo =
+                prevNum !== null && chNum > 0 && prevNum > 0
+                  ? Math.max(Math.floor(prevNum), Math.floor(chNum)) - 1
+                  : null;
+              const hasGap =
+                !chapterQuery.trim() && gapFrom !== null && gapTo !== null && gapTo >= gapFrom && gapTo - gapFrom < 500;
+              const gapText =
+                hasGap && gapFrom !== null && gapTo !== null
+                  ? locale.startsWith('pt')
+                    ? gapFrom === gapTo
+                      ? `Cap. ${gapFrom} ausente neste idioma`
+                      : `Caps. ${gapFrom}–${gapTo} ausentes neste idioma`
+                    : locale.startsWith('es')
+                      ? gapFrom === gapTo
+                        ? `Cap. ${gapFrom} no disponible en este idioma`
+                        : `Caps. ${gapFrom}–${gapTo} no disponibles en este idioma`
+                      : gapFrom === gapTo
+                        ? `Ch. ${gapFrom} missing in this language`
+                        : `Ch. ${gapFrom}–${gapTo} missing in this language`
+                  : null;
+
               const isCurrent = savedProgress?.chapterId === c.id;
               const isRead =
                 !isCurrent &&
@@ -1282,16 +1309,21 @@ export function MangaReader({
               const isDownloadingThis = downloadingChapterId === c.id;
 
               return (
-                <div
-                  key={c.id}
-                  className={`group flex items-center justify-between gap-2 px-4 py-3 transition-colors sm:px-5 ${
-                    isCurrent
-                      ? 'bg-accent/10 hover:bg-accent/15'
-                      : isRead
-                        ? 'opacity-75 hover:bg-raised/60 hover:opacity-100'
-                        : 'hover:bg-raised/70'
-                  }`}
-                >
+                <div key={c.id}>
+                  {gapText && (
+                    <div className="bg-amber-500/[0.06] px-4 py-1.5 text-[11px] font-medium text-amber-300/85 sm:px-5">
+                      {gapText}
+                    </div>
+                  )}
+                  <div
+                    className={`group flex items-center justify-between gap-2 px-4 py-3 transition-colors sm:px-5 ${
+                      isCurrent
+                        ? 'bg-accent/10 hover:bg-accent/15'
+                        : isRead
+                          ? 'opacity-75 hover:bg-raised/60 hover:opacity-100'
+                          : 'hover:bg-raised/70'
+                    }`}
+                  >
                   <button
                     type="button"
                     onClick={() => openChapter(c)}
@@ -1370,6 +1402,7 @@ export function MangaReader({
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </button>
+                  </div>
                   </div>
                 </div>
               );

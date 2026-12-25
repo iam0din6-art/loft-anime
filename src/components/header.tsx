@@ -7,7 +7,6 @@ import { ThemeToggle } from './theme-toggle';
 import { SearchBar } from './search-bar';
 import { MobileHeaderSearch } from './mobile-header-search';
 import { ReleaseBell } from './release-bell';
-import { JukeboxTriggerButton } from './jukebox-player';
 
 export async function Header() {
   const t = await getTranslations('nav');
@@ -45,7 +44,6 @@ export async function Header() {
         </div>
 
         <MobileHeaderSearch>
-          <JukeboxTriggerButton />
           <ReleaseBell />
           <ThemeToggle />
           <AccountButton />

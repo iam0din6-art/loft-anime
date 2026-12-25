@@ -340,8 +340,15 @@ export async function GET(req: NextRequest) {
       'Accept-Encoding': 'identity'
     };
     if (safeRef) {
-      reqHeaders.Referer = `${safeRef.origin}/`;
-      reqHeaders.Origin = safeRef.origin;
+      const isZillaHost = safeTarget.hostname.endsWith('zilla-networks.com');
+      reqHeaders.Referer = isZillaHost ? safeRef.toString() : `${safeRef.origin}/`;
+      if (!isZillaHost) {
+        reqHeaders.Origin = safeRef.origin;
+      }
+      reqHeaders['Sec-Fetch-Dest'] = 'empty';
+      reqHeaders['Sec-Fetch-Mode'] = 'cors';
+      reqHeaders['Sec-Fetch-Site'] =
+        safeRef.origin === safeTarget.origin ? 'same-origin' : 'cross-site';
     }
 
     const isDirectVideoHint =
@@ -595,5 +602,54 @@ export async function GET(req: NextRequest) {
     });
   } catch {
     return Response.json({ error: 'Failed to proxy stream' }, { status: 502 });
+  }
+}
+
+export async function HEAD(req: NextRequest) {
+  const rawUrl = (req.nextUrl.searchParams.get('url') || '').trim();
+  const safeTarget = isSafeExternalHttpsUrl(rawUrl);
+  if (!safeTarget) {
+    return new Response(null, { status: 400 });
+  }
+  const rawRef = (req.nextUrl.searchParams.get('referer') || '').trim();
+  const safeRef = rawRef ? isSafeExternalHttpsUrl(rawRef) : null;
+  const reqHeaders: Record<string, string> = {
+    'User-Agent': PROXY_UA,
+    Accept: '*/*',
+    Range: 'bytes=0-1'
+  };
+  if (safeRef) {
+    const isZillaHost = safeTarget.hostname.endsWith('zilla-networks.com');
+    reqHeaders.Referer = isZillaHost ? safeRef.toString() : `${safeRef.origin}/`;
+    reqHeaders['Sec-Fetch-Dest'] = 'empty';
+    reqHeaders['Sec-Fetch-Mode'] = 'cors';
+    reqHeaders['Sec-Fetch-Site'] =
+      safeRef.origin === safeTarget.origin ? 'same-origin' : 'cross-site';
+  }
+  try {
+    const upstream = await fetchUpstreamWithRetry(safeTarget.toString(), reqHeaders, req.signal);
+    const outHeaders = new Headers({
+      'Accept-Ranges': 'bytes',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges'
+    });
+    const ct = upstream.headers.get('content-type');
+    if (ct) outHeaders.set('Content-Type', ct.split(';')[0]);
+    const cr = upstream.headers.get('content-range');
+    if (cr) {
+      outHeaders.set('Content-Range', cr);
+      const totalMatch = cr.match(/\/(\d+)$/);
+      if (totalMatch) outHeaders.set('Content-Length', totalMatch[1]);
+    } else {
+      const cl = upstream.headers.get('content-length');
+      if (cl) outHeaders.set('Content-Length', cl);
+    }
+    await upstream.body?.cancel().catch(() => {});
+    return new Response(null, {
+      status: upstream.status === 206 || upstream.ok ? 200 : upstream.status,
+      headers: outHeaders
+    });
+  } catch {
+    return new Response(null, { status: 502 });
   }
 }

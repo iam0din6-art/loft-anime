@@ -142,23 +142,28 @@ export default async function BrowsePage({
       <Header />
       <main id="main" className="min-h-screen">
         <div className="wrap py-2 md:py-4">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line/15 pb-4">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold tracking-tight text-text md:text-4xl">{t('title')}</h1>
               {activeSummary && (
-                <p className="mt-1.5 truncate font-mono text-xs font-medium text-accent-hi">{activeSummary}</p>
+                <p className="mt-1 truncate text-xs font-medium text-muted md:text-sm">{activeSummary}</p>
               )}
             </div>
             {result.total > 0 && (
-              <span className="font-mono text-sm tabular-nums text-muted">{t('titles', { n: result.total.toLocaleString() })}</span>
+              <span className="font-mono text-xs tabular-nums text-muted md:text-sm">
+                {t('titles', { n: result.total.toLocaleString() })}
+              </span>
             )}
           </div>
 
-          <div className="no-scrollbar mb-5 flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="no-scrollbar mb-4 flex items-center gap-1.5 overflow-x-auto pb-1">
             {[
               { href: '/browse', label: t('title'), active: !value.audio && !value.length && !value.format && !value.status && value.sort === 'POPULARITY_DESC' && !value.genre && !value.year },
               { href: '/browse?sort=TRENDING_DESC', label: locale.startsWith('pt') ? 'Em Alta' : locale.startsWith('es') ? 'Tendencias' : 'Trending', active: value.sort === 'TRENDING_DESC' && !value.format && !value.audio },
-              { href: '/browse?audio=dub&sort=POPULARITY_DESC', label: t('audioDub'), active: value.audio === 'dub' },
+              { href: '/browse?audio=dub&dubLang=pt&sort=POPULARITY_DESC', label: `${t('audioDub')} PT-BR`, active: value.audio === 'dub' && value.dubLang === 'pt' },
+              { href: '/browse?audio=dub&dubLang=en&sort=POPULARITY_DESC', label: `${t('audioDub')} EN`, active: value.audio === 'dub' && value.dubLang === 'en' },
+              { href: '/browse?audio=dub&dubLang=es&sort=POPULARITY_DESC', label: `${t('audioDub')} ES`, active: value.audio === 'dub' && value.dubLang === 'es' },
+              { href: '/browse?audio=dub&sort=POPULARITY_DESC', label: t('audioDub'), active: value.audio === 'dub' && !value.dubLang },
               { href: '/browse?status=RELEASING&sort=TRENDING_DESC', label: t('statusReleasing'), active: value.status === 'RELEASING' },
               { href: '/browse?length=short&sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Curtos (≤12)' : locale.startsWith('es') ? 'Cortos (≤12)' : 'Short (≤12)', active: value.length === 'short' },
               { href: '/browse?format=MOVIE&sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Filmes' : locale.startsWith('es') ? 'Películas' : 'Movies', active: value.format === 'MOVIE' },
@@ -167,8 +172,10 @@ export default async function BrowsePage({
               <Link
                 key={preset.href}
                 href={preset.href}
-                className={`loft-btn loft-btn-sm shrink-0 ${
-                  preset.active ? 'loft-btn-primary' : 'loft-btn-ghost border border-line/15 bg-surface/75'
+                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold transition-colors ${
+                  preset.active
+                    ? 'bg-accent text-white shadow-sm'
+                    : 'bg-surface/80 text-muted hover:bg-raised hover:text-text'
                 }`}
               >
                 {preset.label}
@@ -193,7 +200,7 @@ export default async function BrowsePage({
             />
           ) : result.media.length ? (
             <>
-              <div className="card-grid mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              <div className="card-grid mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5 lg:gap-5 xl:grid-cols-6">
                 {result.media.map((m) => (
                   <AnimeCard
                     key={m.id}

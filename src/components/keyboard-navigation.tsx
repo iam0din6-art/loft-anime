@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { usePathname } from '@/i18n/navigation';
 
 const CARD_SELECTOR = '[data-nav-card="true"]';
+const TV_FOCUS_SELECTOR =
+  '[data-nav-card="true"], header a[href], header button:not(:disabled), main a[href], main button:not(:disabled), main select:not(:disabled), main [role="tab"]:not(:disabled), footer a[href]';
 
 function isEditableElement(el: Element | null): boolean {
   if (!el || !(el instanceof HTMLElement)) return false;
@@ -11,34 +13,50 @@ function isEditableElement(el: Element | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
 }
 
-function getVisibleCards(): HTMLElement[] {
-  const nodes = Array.from(document.querySelectorAll<HTMLElement>(CARD_SELECTOR));
+function isTvMode(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.getAttribute('data-device') === 'tv';
+}
+
+function getFocusableTargets(selector: string): HTMLElement[] {
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>(selector));
   return nodes.filter((el) => {
     if (el.offsetParent === null) return false;
+    if (el.tabIndex < 0) return false;
+    if (el.getAttribute('aria-hidden') === 'true') return false;
     const rect = el.getBoundingClientRect();
-    return rect.width > 4 && rect.height > 4;
+    return rect.width > 6 && rect.height > 6;
   });
 }
 
+function getVisibleCards(): HTMLElement[] {
+  return getFocusableTargets(CARD_SELECTOR);
+}
+
 function moveFocusSpatially(key: string) {
-  const cards = getVisibleCards();
-  if (!cards.length) return;
+  const tv = isTvMode();
+  const selector = tv ? TV_FOCUS_SELECTOR : CARD_SELECTOR;
+  const targets = getFocusableTargets(selector);
+  if (!targets.length) return;
 
   const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const currentCard = active?.closest<HTMLElement>(CARD_SELECTOR) ?? null;
+  const current = tv
+    ? active && targets.includes(active)
+      ? active
+      : active?.closest<HTMLElement>(selector) ?? null
+    : active?.closest<HTMLElement>(CARD_SELECTOR) ?? null;
 
-  // Enter the grid from body/document root on first arrow press
-  if (!currentCard) {
+  // Enter navigation from body/document root on first arrow press
+  if (!current) {
     if (active && active !== document.body && active !== document.documentElement) {
       return;
     }
-    const target = cards[0];
+    const target = getVisibleCards()[0] ?? targets[0];
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
     return;
   }
 
-  const curRect = currentCard.getBoundingClientRect();
+  const curRect = current.getBoundingClientRect();
   const cx = curRect.left + curRect.width / 2;
   const cy = curRect.top + curRect.height / 2;
 
@@ -50,13 +68,13 @@ function moveFocusSpatially(key: string) {
     let bestSameRowEl: HTMLElement | null = null;
     let bestSameRowScore = Infinity;
 
-    for (const el of cards) {
-      if (el === currentCard) continue;
+    for (const el of targets) {
+      if (el === current || el.contains(current) || current.contains(el)) continue;
       const r = el.getBoundingClientRect();
       const dx = r.left + r.width / 2 - cx;
-      if (dir * dx <= 10) continue;
+      if (dir * dx <= 8) continue;
       const dy = Math.abs(r.top + r.height / 2 - cy);
-      const sameRow = dy < Math.max(curRect.height, r.height) * 0.65;
+      const sameRow = dy < Math.max(curRect.height, r.height) * 0.72;
       const score = Math.abs(dx) + dy * 3.2;
 
       if (sameRow && score < bestSameRowScore) {
@@ -77,13 +95,13 @@ function moveFocusSpatially(key: string) {
   }
 
   const dir = key === 'ArrowDown' ? 1 : -1;
-  for (const el of cards) {
-    if (el === currentCard) continue;
+  for (const el of targets) {
+    if (el === current || el.contains(current) || current.contains(el)) continue;
     const r = el.getBoundingClientRect();
     const dy = r.top + r.height / 2 - cy;
-    if (dir * dy <= 10) continue;
+    if (dir * dy <= 8) continue;
     const dx = Math.abs(r.left + r.width / 2 - cx);
-    const score = Math.abs(dy) + dx * 2.2;
+    const score = Math.abs(dy) + dx * 2.1;
     if (score < bestScore) {
       bestScore = score;
       bestEl = el;
@@ -137,9 +155,14 @@ export function KeyboardNavigation() {
         e.key === 'ArrowRight'
       ) {
         const active = document.activeElement;
+        const tv = isTvMode();
         const onCard = active instanceof HTMLElement && Boolean(active.closest(CARD_SELECTOR));
+        const onControl =
+          tv &&
+          active instanceof HTMLElement &&
+          (active.tagName === 'BUTTON' || active.tagName === 'A' || active.getAttribute('role') === 'tab');
         const onBody = active === document.body || active === document.documentElement;
-        if (!onCard && !onBody) return;
+        if (!onCard && !onControl && !onBody) return;
 
         e.preventDefault();
         moveFocusSpatially(e.key);

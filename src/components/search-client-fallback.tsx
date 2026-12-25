@@ -10,6 +10,7 @@ import {
   type MangaMedia,
   type Media
 } from '@/lib/anilist-helpers';
+import type { StaffSearchItem } from '@/lib/anilist';
 import {
   fallbackMangaBrowseClient,
   fallbackSearchAnimeClient,
@@ -17,6 +18,18 @@ import {
 } from '@/lib/catalog-fallback';
 import { AnimeCard } from './anime-card';
 import { SearchResults } from './search-results';
+
+const STAFF_FALLBACK_QUERY = `query($q: String) {
+  Page(page: 1, perPage: 18) {
+    staff(search: $q, sort: [SEARCH_MATCH, FAVOURITES_DESC]) {
+      id
+      name { full native }
+      image { large medium }
+      primaryOccupations
+      favourites
+    }
+  }
+}`;
 
 export function SearchClientFallback({
   query,
@@ -31,6 +44,7 @@ export function SearchClientFallback({
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [animeList, setAnimeList] = useState<Media[]>([]);
   const [mangaList, setMangaList] = useState<MangaMedia[]>([]);
+  const [peopleList, setPeopleList] = useState<StaffSearchItem[]>([]);
 
   const [effectiveAdult, setEffectiveAdult] = useState(adultEnabled);
 
@@ -48,6 +62,7 @@ export function SearchClientFallback({
         ]);
         setAnimeList(aFb);
         setMangaList(mFb.media);
+        setPeopleList([]);
         setStatus('ready');
         return true;
       } catch {
@@ -56,7 +71,7 @@ export function SearchClientFallback({
     };
 
     try {
-      const [animeRes, mangaRes] = await Promise.all([
+      const [animeRes, mangaRes, staffRes] = await Promise.all([
         fetch(ANILIST_API, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -76,10 +91,18 @@ export function SearchClientFallback({
             }`,
             variables: { q: query }
           })
-        })
+        }),
+        fetch(ANILIST_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            query: STAFF_FALLBACK_QUERY,
+            variables: { q: query }
+          })
+        }).catch(() => null)
       ]);
 
-      if (!animeRes.ok && !mangaRes.ok) {
+      if (!animeRes.ok && !mangaRes.ok && !staffRes?.ok) {
         if (await tryFallback()) return;
         setStatus('error');
         return;
@@ -91,9 +114,37 @@ export function SearchClientFallback({
       const mangaJson = mangaRes.ok
         ? ((await mangaRes.json()) as { data?: { Page?: { media?: MangaMedia[] } } })
         : null;
+      const staffJson =
+        staffRes && staffRes.ok
+          ? ((await staffRes.json()) as {
+              data?: {
+                Page?: {
+                  staff?: {
+                    id: number;
+                    name?: { full?: string | null; native?: string | null } | null;
+                    image?: { large?: string | null; medium?: string | null } | null;
+                    primaryOccupations?: (string | null)[] | null;
+                    favourites?: number | null;
+                  }[];
+                };
+              };
+            })
+          : null;
 
       setAnimeList(animeJson?.data?.Page?.media ?? []);
       setMangaList(mangaJson?.data?.Page?.media ?? []);
+      setPeopleList(
+        (staffJson?.data?.Page?.staff ?? [])
+          .filter((s) => Boolean(s && s.id && s.name?.full))
+          .map((s) => ({
+            id: s.id,
+            name: s.name?.full || '',
+            nativeName: s.name?.native || null,
+            image: s.image?.large || s.image?.medium || null,
+            primaryOccupations: (s.primaryOccupations ?? []).filter((o): o is string => Boolean(o)).slice(0, 2),
+            favourites: s.favourites ?? 0
+          }))
+      );
       setStatus('ready');
     } catch {
       if (await tryFallback()) return;
@@ -131,12 +182,13 @@ export function SearchClientFallback({
     );
   }
 
-  if (animeList.length + mangaList.length === 0) {
+  if (animeList.length + mangaList.length + peopleList.length === 0) {
     return <div className="py-20 text-center text-muted">{t('noResults')}</div>;
   }
 
   return (
     <SearchResults
+      query={query}
       animeCount={animeList.length}
       animeGrid={
         <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
@@ -146,6 +198,7 @@ export function SearchClientFallback({
         </div>
       }
       mangaList={mangaList}
+      peopleList={peopleList}
       adultEnabled={effectiveAdult}
     />
   );
