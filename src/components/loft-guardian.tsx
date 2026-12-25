@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity,
   AlertTriangle,
@@ -605,13 +606,14 @@ export function LoftGuardianModal() {
     }
   }
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const envValue = previewSections.length ? previewSections.join(',') : 'manga';
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-5"
+      data-loft-modal="true"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label={t('title')}
@@ -892,6 +894,7 @@ export function LoftGuardianModal() {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

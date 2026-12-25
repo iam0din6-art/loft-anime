@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Film } from 'lucide-react';
-import { upgradeCoverUrl } from '@/lib/anilist-helpers';
+import { isPlaceholderCoverUrl, upgradeCoverUrl } from '@/lib/anilist-helpers';
 
 interface PosterResolution {
   poster: string | null;
@@ -78,8 +78,10 @@ export function CoverImage({
   fallbackTitle?: string;
   loading?: 'lazy' | 'eager';
 }) {
-  const upgradedSrc = upgradeCoverUrl(src) || src;
-  const upgradedFallback = upgradeCoverUrl(fallbackSrc) || fallbackSrc || '';
+  const safeSrc = isPlaceholderCoverUrl(src) ? '' : src;
+  const safeFallback = isPlaceholderCoverUrl(fallbackSrc) ? '' : fallbackSrc || '';
+  const upgradedSrc = upgradeCoverUrl(safeSrc) || safeSrc;
+  const upgradedFallback = upgradeCoverUrl(safeFallback) || safeFallback;
   const [activeSrc, setActiveSrc] = useState(upgradedSrc || upgradedFallback || '');
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(!upgradedSrc && !upgradedFallback && !animeId);
@@ -110,8 +112,10 @@ export function CoverImage({
     retriedOnceRef.current = false;
     upgradedRef.current = false;
     setLoaded(false);
-    const nextUpgradedSrc = upgradeCoverUrl(src) || src;
-    const nextUpgradedFallback = upgradeCoverUrl(fallbackSrc) || fallbackSrc || '';
+    const nextSafeSrc = isPlaceholderCoverUrl(src) ? '' : src;
+    const nextSafeFallback = isPlaceholderCoverUrl(fallbackSrc) ? '' : fallbackSrc || '';
+    const nextUpgradedSrc = upgradeCoverUrl(nextSafeSrc) || nextSafeSrc;
+    const nextUpgradedFallback = upgradeCoverUrl(nextSafeFallback) || nextSafeFallback;
     if (nextUpgradedSrc) {
       setActiveSrc(nextUpgradedSrc);
       setFailed(false);
@@ -127,27 +131,27 @@ export function CoverImage({
   useEffect(() => {
     if (!animeId || upgradedRef.current) return;
     const isBanner = imageRole === 'banner';
-    const isMissingCover = !activeSrc;
+    const isMissingCover = !activeSrc || isPlaceholderCoverUrl(activeSrc);
     const natW = imgRef.current && imgRef.current.complete ? imgRef.current.naturalWidth : 0;
     const natH = imgRef.current && imgRef.current.complete ? imgRef.current.naturalHeight : 0;
     const isLikelyLowRes = isBanner
       ? Boolean(natW > 0 && natW < 1000) ||
         Boolean(natH > 0 && natH < 600) ||
         Boolean(
-          src &&
-            (src.includes('/banner/') ||
-              src.includes('/cover/') ||
-              src.includes('/small/') ||
-              src.includes('/medium/'))
+          safeSrc &&
+            (safeSrc.includes('/banner/') ||
+              safeSrc.includes('/cover/') ||
+              safeSrc.includes('/small/') ||
+              safeSrc.includes('/medium/'))
         )
-      : Boolean(src && (src.includes('/cover/medium/') || src.includes('/cover/small/') || /\.(256|512)\.jpg/i.test(src))) ||
+      : Boolean(safeSrc && (safeSrc.includes('/cover/medium/') || safeSrc.includes('/cover/small/'))) ||
         (natW > 0 && natW < (loading === 'eager' ? 680 : 380));
     const alreadyHighResAniList = Boolean(
       !isBanner &&
-        mediaType === 'anime' &&
+        !isMissingCover &&
         loading !== 'eager' &&
-        src &&
-        src.includes('/cover/large/') &&
+        safeSrc &&
+        safeSrc.includes('/cover/large/') &&
         !isLikelyLowRes
     );
     if (!isMissingCover && (!preferHighRes || isAdult || alreadyHighResAniList)) return;
@@ -165,10 +169,10 @@ export function CoverImage({
 
       const pool = isBanner
         ? [res.fanart, ...(isMissingCover ? [res.poster, ...(res.candidates || [])] : [])].filter(
-            (u): u is string => Boolean(u && u !== activeSrc && !triedSetRef.current.has(u))
+            (u): u is string => Boolean(u && !isPlaceholderCoverUrl(u) && u !== activeSrc && !triedSetRef.current.has(u))
           )
         : [res.poster, ...(res.candidates || []), ...(isMissingCover ? [res.fanart] : [])].filter(
-            (u): u is string => Boolean(u && u !== activeSrc && !triedSetRef.current.has(u))
+            (u): u is string => Boolean(u && !isPlaceholderCoverUrl(u) && u !== activeSrc && !triedSetRef.current.has(u))
           );
       if (!pool.length) {
         if (isMissingCover && !cancelled) setFailed(true);
@@ -209,7 +213,7 @@ export function CoverImage({
         return;
       }
 
-      const isSmallSource = src.includes('/cover/medium/') || src.includes('/cover/small/');
+      const isSmallSource = safeSrc.includes('/cover/medium/') || safeSrc.includes('/cover/small/');
       const minWidth = isSmallSource ? 280 : loading === 'eager' ? 560 : 380;
       const minHeight = isSmallSource ? 380 : loading === 'eager' ? 760 : 500;
 
@@ -264,7 +268,7 @@ export function CoverImage({
       cancelled = true;
       io.disconnect();
     };
-  }, [animeId, mediaType, isAdult, preferHighRes, imageRole, loading, activeSrc, src, fallbackTitle]);
+  }, [animeId, mediaType, isAdult, preferHighRes, imageRole, loading, activeSrc, safeSrc, fallbackTitle]);
 
   useEffect(() => {
     const img = imgRef.current;
@@ -285,8 +289,8 @@ export function CoverImage({
       return true;
     };
 
-    // 1. If we upgraded the URL (e.g. stripped .512.jpg or upgraded /cover/medium/), try the original raw URL too
-    if (src && src !== activeSrc && tryNext(src)) return;
+    // 1. If we upgraded the URL (e.g. upgraded /cover/medium/), try the original raw non-placeholder URL too
+    if (safeSrc && safeSrc !== activeSrc && tryNext(safeSrc)) return;
 
     // 2. Proxy the failed external URL via our same-origin cover/manga proxy
     if (activeSrc.startsWith('https://')) {
@@ -294,18 +298,18 @@ export function CoverImage({
     }
 
     // 3. Try fallbackSrc directly and then proxied
-    if (fallbackSrc) {
-      const upFb = upgradeCoverUrl(fallbackSrc) || fallbackSrc;
+    if (safeFallback) {
+      const upFb = upgradeCoverUrl(safeFallback) || safeFallback;
       if (tryNext(upFb)) return;
-      if (tryNext(fallbackSrc)) return;
-      if (fallbackSrc.startsWith('https://') && tryNext(makeCoverProxyUrl(fallbackSrc))) return;
+      if (tryNext(safeFallback)) return;
+      if (safeFallback.startsWith('https://') && tryNext(makeCoverProxyUrl(safeFallback))) return;
     }
 
-    // 3. Resolve additional artwork candidates from AniList/Kitsu/MangaDex/Jikan/AniZip
+    // 4. Resolve additional artwork candidates from AniList/Kitsu/MangaDex/Jikan/AniZip
     if (animeId) {
       const res = await fetchPosterResolution(animeId, mediaType, fallbackTitle);
       const rawPool = [res?.poster, ...(res?.candidates || []), res?.fanart].filter(
-        (u): u is string => Boolean(u)
+        (u): u is string => Boolean(u && !isPlaceholderCoverUrl(u))
       );
       for (const u of rawPool) {
         if (tryNext(u)) return;
@@ -313,10 +317,10 @@ export function CoverImage({
       }
     }
 
-    // 4. One graceful delayed retry against proxied primary URL for transient rate limits / drops
-    if (!retriedOnceRef.current && (src || fallbackSrc)) {
+    // 5. One graceful delayed retry against proxied primary URL for transient rate limits / drops
+    if (!retriedOnceRef.current && (safeSrc || safeFallback)) {
       retriedOnceRef.current = true;
-      const base = src || fallbackSrc || '';
+      const base = safeSrc || safeFallback || '';
       const retryUrl = base.startsWith('https://')
         ? `${makeCoverProxyUrl(base)}&_r=1`
         : base;

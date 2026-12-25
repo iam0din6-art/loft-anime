@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Keyboard, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -17,6 +18,11 @@ const SHORTCUTS_LIST = [
 
 export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTranslations('settings');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -27,16 +33,21 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      data-loft-modal="true"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={t('shortcutsTitle')}
+      onClick={onClose}
     >
-      <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5 text-text shadow-2xl">
+      <div
+        className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5 text-text shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Keyboard className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -63,7 +74,8 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
           ))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

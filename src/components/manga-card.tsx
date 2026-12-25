@@ -4,6 +4,7 @@ import { BookOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { type MangaMedia } from '@/lib/anilist';
+import { coverOf } from '@/lib/anilist-helpers';
 import { CoverImage } from './cover-image';
 
 export function MangaCard({
@@ -17,8 +18,7 @@ export function MangaCard({
 }) {
   const t = useTranslations('manga');
   const title = media.title.english || media.title.romaji || media.title.native || 'Untitled';
-  const cover =
-    media.coverImage?.extraLarge || media.coverImage?.large || media.bannerImage || '';
+  const cover = coverOf(media);
   const score = media.averageScore ? (media.averageScore / 10).toFixed(1) : null;
   const originLabel =
     media.countryOfOrigin === 'KR'

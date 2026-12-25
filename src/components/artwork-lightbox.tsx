@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CoverImage } from './cover-image';
 
@@ -32,8 +33,13 @@ export function ArtworkLightbox({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [mode, setMode] = useState<'poster' | 'banner'>('poster');
   const [zoomed, setZoomed] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const hasBanner = Boolean(banner && banner !== poster);
   const activeUrl = mode === 'banner' && hasBanner ? (banner as string) : poster;
@@ -72,15 +78,17 @@ export function ArtworkLightbox({
         </span>
       </button>
 
-      {open && (
-        <div
-          data-loft-modal="true"
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-[110] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-md"
-        >
+      {open &&
+        mounted &&
+        createPortal(
+          <div
+            data-loft-modal="true"
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-md"
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="flex w-full max-w-5xl flex-col gap-3"
@@ -173,7 +181,8 @@ export function ArtworkLightbox({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

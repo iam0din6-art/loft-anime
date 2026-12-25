@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Captions,
   Check,
@@ -295,10 +296,12 @@ export function OfflineDownloadModal({
 
   const batchCompleted = batchItems.filter((i) => i.status === 'done' || i.status === 'subs-only').length;
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       data-loft-modal="true"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={t('modalTitle')}
@@ -612,6 +615,7 @@ export function OfflineDownloadModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

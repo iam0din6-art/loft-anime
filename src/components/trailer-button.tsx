@@ -1,10 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Play, X } from 'lucide-react';
 
 export function TrailerButton({ youtubeId, label }: { youtubeId: string; label: string }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -26,39 +32,42 @@ export function TrailerButton({ youtubeId, label }: { youtubeId: string; label: 
         {label}
       </button>
 
-      {open && (
-        <div
-          data-loft-modal="true"
-          role="dialog"
-          aria-modal="true"
-          aria-label={label}
-          className="fixed inset-0 z-[95] grid place-items-center bg-black/85 p-4 backdrop-blur-sm"
-          onClick={() => setOpen(false)}
-        >
+      {open &&
+        mounted &&
+        createPortal(
           <div
-            className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            data-loft-modal="true"
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            className="fixed inset-0 z-[120] grid place-items-center bg-black/85 p-4 backdrop-blur-sm"
+            onClick={() => setOpen(false)}
           >
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close trailer"
-              className="absolute end-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white hover:bg-black"
+            <div
+              className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <div className="aspect-video w-full">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1`}
-                title={label}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full border-0"
-              />
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close trailer"
+                className="absolute end-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white hover:bg-black"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <div className="aspect-video w-full">
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1`}
+                  title={label}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

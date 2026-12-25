@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BarChart3,
   BookOpen,
@@ -386,7 +387,9 @@ export function CommandPalette() {
     }
   }
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       data-loft-modal="true"
       role="dialog"
@@ -628,6 +631,7 @@ export function CommandPalette() {
           <span className="font-mono">Ctrl+K / Esc</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

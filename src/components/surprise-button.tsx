@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Dices, Loader2, Play, RefreshCw, Star, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -40,6 +41,7 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
   const th = useTranslations('hero');
 
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [genre, setGenre] = useState('');
   const [lengthMode, setLengthMode] = useState<'' | 'short' | 'long' | 'movie'>('');
   const [audioMode, setAudioMode] = useState<string>('');
@@ -47,6 +49,24 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
   const [loading, setLoading] = useState(false);
   const [picked, setPicked] = useState<PickedAnime | null>(null);
   const [emptyError, setEmptyError] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onEscape = () => setOpen(false);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('loft:escape', onEscape);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('loft:escape', onEscape);
+    };
+  }, [open]);
 
   async function rollAnime() {
     setLoading(true);
@@ -184,88 +204,91 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
         </button>
       )}
 
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('pickerTitle')}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          onClick={() => setOpen(false)}
-        >
+      {open &&
+        mounted &&
+        createPortal(
           <div
-            className="w-full max-w-lg rounded-2xl border border-line/25 bg-surface p-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            data-loft-modal="true"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('pickerTitle')}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-4"
+            onClick={() => setOpen(false)}
           >
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Dices className="h-5 w-5 text-accent-hi" aria-hidden="true" />
-                <h2 className="text-base font-bold text-text">{t('pickerTitle')}</h2>
+            <div
+              className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line/25 bg-surface p-4 shadow-2xl sm:p-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Dices className="h-5 w-5 text-accent-hi" aria-hidden="true" />
+                  <h2 className="text-base font-bold text-text">{t('pickerTitle')}</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close"
+                  className="grid h-9 w-9 place-items-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-text"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close"
-                className="grid h-9 w-9 place-items-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-text"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
 
-            {/* Quick Filters */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <select
-                value={genre}
-                onChange={(e) => setGenre(e.target.value)}
-                aria-label={tb('genre')}
-                className="loft-select min-h-[38px] rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text outline-none"
-              >
-                <option value="">{tb('anyGenre')}</option>
-                {PICKER_GENRES.filter(Boolean).map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
+              {/* Quick Filters */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <select
+                  value={genre}
+                  onChange={(e) => setGenre(e.target.value)}
+                  aria-label={tb('genre')}
+                  className="loft-select min-h-[40px] w-full min-w-0 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text outline-none"
+                >
+                  <option value="">{tb('anyGenre')}</option>
+                  {PICKER_GENRES.filter(Boolean).map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
 
-              <select
-                value={lengthMode}
-                onChange={(e) => setLengthMode(e.target.value as '' | 'short' | 'long' | 'movie')}
-                aria-label={tb('lengthLabel')}
-                className="loft-select min-h-[38px] rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text outline-none"
-              >
-                <option value="">{tb('anyLength')}</option>
-                <option value="short">{tb('lengthShort')}</option>
-                <option value="long">{tb('lengthLong')}</option>
-                <option value="movie">{t('pickerMovie')}</option>
-              </select>
+                <select
+                  value={lengthMode}
+                  onChange={(e) => setLengthMode(e.target.value as '' | 'short' | 'long' | 'movie')}
+                  aria-label={tb('lengthLabel')}
+                  className="loft-select min-h-[40px] w-full min-w-0 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text outline-none"
+                >
+                  <option value="">{tb('anyLength')}</option>
+                  <option value="short">{tb('lengthShort')}</option>
+                  <option value="long">{tb('lengthLong')}</option>
+                  <option value="movie">{t('pickerMovie')}</option>
+                </select>
 
-              <select
-                value={audioMode}
-                onChange={(e) => setAudioMode(e.target.value)}
-                aria-label={tb('audio')}
-                className="loft-select min-h-[38px] rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text outline-none"
-              >
-                <option value="">{tb('audioAll')}</option>
-                <option value="dub">{tb('dubLangAll')}</option>
-                {DUB_LANGUAGES.map((lang) => (
-                  <option key={lang.code} value={lang.code}>
-                    {tb('audioDub')} · {lang.label}
-                  </option>
-                ))}
-              </select>
+                <select
+                  value={audioMode}
+                  onChange={(e) => setAudioMode(e.target.value)}
+                  aria-label={tb('audio')}
+                  className="loft-select min-h-[40px] w-full min-w-0 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text outline-none"
+                >
+                  <option value="">{tb('audioAll')}</option>
+                  <option value="dub">{tb('dubLangAll')}</option>
+                  {DUB_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {tb('audioDub')} · {lang.label}
+                    </option>
+                  ))}
+                </select>
 
-              <select
-                value={minScore}
-                onChange={(e) => setMinScore(Number(e.target.value))}
-                aria-label={tb('minScoreLabel')}
-                className="loft-select min-h-[38px] rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text outline-none"
-              >
-                <option value={0}>{tb('anyScore')}</option>
-                <option value={70}>70+</option>
-                <option value={75}>75+</option>
-                <option value={80}>80+</option>
-              </select>
-            </div>
+                <select
+                  value={minScore}
+                  onChange={(e) => setMinScore(Number(e.target.value))}
+                  aria-label={tb('minScoreLabel')}
+                  className="loft-select min-h-[40px] w-full min-w-0 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text outline-none"
+                >
+                  <option value={0}>{tb('anyScore')}</option>
+                  <option value={70}>70+</option>
+                  <option value={75}>75+</option>
+                  <option value={80}>80+</option>
+                </select>
+              </div>
 
             {/* Result Card */}
             <div className="mt-4 min-h-[168px] rounded-2xl border border-line/15 bg-card/70 p-3.5">
@@ -368,7 +391,8 @@ export function SurpriseButton({ variant = 'icon' }: { variant?: 'icon' | 'butto
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import {
   Check,
@@ -202,13 +203,15 @@ export function AnimeComparator({ open, onClose, candidates }: AnimeComparatorPr
     setActivePickerSlot((prev) => (prev + 1) % selectedIds.length);
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       data-loft-modal="true"
       role="dialog"
       aria-modal="true"
       aria-label={t('compareTitle')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
       onClick={onClose}
     >
       <div
@@ -501,6 +504,7 @@ export function AnimeComparator({ open, onClose, candidates }: AnimeComparatorPr
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

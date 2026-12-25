@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Compass, ExternalLink, GitBranch, Play, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Compass, ExternalLink, Play, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import {
@@ -31,6 +31,7 @@ import { AnimePresenceBridge } from './discord-presence-tracker';
 import { FavoriteButton } from './favorite-button';
 import { RailScroller } from './rail-scroller';
 import { TrailerButton } from './trailer-button';
+import { WatchOrderButton } from './watch-order-button';
 import { ContentAdvisoryBanner, ContentRatingBadge } from './content-rating-badge';
 
 function stripHtml(html: string | null | undefined): string {
@@ -371,13 +372,7 @@ export function AnimeDetailClientFallback({
               <AnimeStatusSelector animeId={m.id} title={title} cover={cover} totalEpisodes={m.episodes} />
               <CollectionPickerButton animeId={m.id} title={title} cover={cover} mediaType="anime" />
               {hasFranchise && (
-                <a
-                  href="#watch-order"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/25 bg-surface px-4 py-2.5 text-sm font-semibold text-text transition-colors hover:border-accent-hi hover:bg-raised"
-                >
-                  <GitBranch className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                  <span>{tt('detail.watchOrder')}</span>
-                </a>
+                <WatchOrderButton animeId={m.id} label={tt('detail.watchOrder')} />
               )}
             </div>
           </div>

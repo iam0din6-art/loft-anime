@@ -27,7 +27,22 @@ function isAllowedCoverHost(host: string): boolean {
     lower === 'artworks.thetvdb.com' ||
     lower === 'image.tmdb.org' ||
     lower === 'images.fanart.tv' ||
-    lower === 'assets.fanart.tv'
+    lower === 'assets.fanart.tv' ||
+    lower === 'mangapill.com' ||
+    lower.endsWith('.mangapill.com') ||
+    lower === 'readdetectiveconan.com' ||
+    lower.endsWith('.readdetectiveconan.com') ||
+    lower === 'weebcentral.com' ||
+    lower.endsWith('.weebcentral.com') ||
+    lower === 'mangakakalot.gg' ||
+    lower.endsWith('.mangakakalot.gg') ||
+    lower === '2xstorage.com' ||
+    lower.endsWith('.2xstorage.com') ||
+    lower === 'natomanga.com' ||
+    lower.endsWith('.natomanga.com') ||
+    lower === 'nelomanga.com' ||
+    lower.endsWith('.nelomanga.com') ||
+    /^(?:[a-z0-9-]+\.)?mkklcdnv\d*(?:temp)?\.com$/i.test(lower)
   );
 }
 
@@ -62,6 +77,15 @@ export async function GET(req: NextRequest) {
   try {
     const lowerHost = parsed.hostname.toLowerCase();
     const isMd = lowerHost === 'uploads.mangadex.org' || lowerHost.endsWith('.mangadex.org') || lowerHost.endsWith('.mangadex.network');
+    const referer = isMd
+      ? 'https://mangadex.org/'
+      : lowerHost.endsWith('anilist.co')
+        ? 'https://anilist.co/'
+        : lowerHost.endsWith('kitsu.io') || lowerHost.endsWith('kitsu.app')
+          ? 'https://kitsu.io/'
+          : lowerHost.endsWith('myanimelist.net')
+            ? 'https://myanimelist.net/'
+            : '';
     let upstream = await fetchWithTimeout(
       parsed.toString(),
       {
@@ -69,13 +93,14 @@ export async function GET(req: NextRequest) {
         redirect: 'follow',
         headers: {
           Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+          ...(referer ? { Referer: referer } : {}),
           'User-Agent': isMd ? 'AnimeLoft/2.0' : 'Mozilla/5.0 (compatible; AnimeLoft/2.0)'
         }
       },
       10000
     );
 
-    if (upstream.status === 403 && !isMd) {
+    if ((upstream.status === 403 || upstream.status === 429) && !isMd) {
       upstream = await fetchWithTimeout(
         parsed.toString(),
         {
@@ -83,6 +108,7 @@ export async function GET(req: NextRequest) {
           redirect: 'follow',
           headers: {
             Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+            ...(referer ? { Referer: referer } : {}),
             'User-Agent': 'AnimeLoft/2.0'
           }
         },

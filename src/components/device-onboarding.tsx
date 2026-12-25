@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
@@ -181,13 +182,15 @@ export function DeviceOnboarding() {
     }
   ] as const;
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       data-loft-modal="true"
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
-      className="fixed inset-0 z-[90] grid place-items-center bg-black/78 p-3 backdrop-blur-md sm:p-4"
+      className="fixed inset-0 z-[120] grid place-items-center bg-black/78 p-3 backdrop-blur-md sm:p-4"
     >
       <motion.div
         initial={reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -490,6 +493,7 @@ export function DeviceOnboarding() {
           </AnimatePresence>
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 }

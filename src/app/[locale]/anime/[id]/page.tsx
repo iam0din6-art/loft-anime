@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AlertTriangle, BookOpen, CalendarClock, Compass, ExternalLink, GitBranch, Play, Sparkles } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarClock, Compass, ExternalLink, Play, Sparkles } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
@@ -15,6 +15,7 @@ import { AnimeStatusSelector } from '@/components/anime-status-selector';
 import { CollectionPickerButton } from '@/components/collection-picker-button';
 import { CoverImage } from '@/components/cover-image';
 import { TrailerButton } from '@/components/trailer-button';
+import { WatchOrderButton } from '@/components/watch-order-button';
 import { AnimeCard } from '@/components/anime-card';
 import { AnimeDetailTabs } from '@/components/anime-detail-tabs';
 import { SimilarAnimeGridClient } from '@/components/similar-titles-fallback';
@@ -349,7 +350,21 @@ export default async function AnimePage({
     </div>
   );
 
-  const fullFranchiseSection = hasFranchise ? renderFranchiseCards(franchiseRelations) : null;
+  const fullFranchiseSection = hasFranchise ? (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-muted">
+          {isPt
+            ? 'Relações diretas desta obra. Abra a linha completa para ver todas as partes na ordem de assistir.'
+            : isEs
+              ? 'Relaciones directas de esta obra. Abre la línea completa para ver todas las partes en orden.'
+              : 'Direct relations for this entry. Open the full timeline to see every part in watch order.'}
+        </p>
+        <WatchOrderButton animeId={m.id} label={tt('detail.watchOrder')} compact />
+      </div>
+      {renderFranchiseCards(franchiseRelations)}
+    </div>
+  ) : null;
   const previewFranchiseSection = hasFranchise ? renderFranchiseCards(franchiseRelations.slice(0, 3)) : null;
 
   const fullRecsSection = hasMoreLikeThis ? (
@@ -503,10 +518,7 @@ export default async function AnimePage({
                 <AnimeStatusSelector animeId={m.id} title={title} cover={cover} totalEpisodes={m.episodes} />
                 <CollectionPickerButton animeId={m.id} title={title} cover={cover} mediaType="anime" />
                 {hasFranchise && (
-                  <a href="#chronology" className="loft-btn loft-btn-secondary">
-                    <GitBranch className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-                    <span>{tt('detail.watchOrder')}</span>
-                  </a>
+                  <WatchOrderButton animeId={m.id} label={tt('detail.watchOrder')} />
                 )}
                 {hasMoreLikeThis && (
                   <a href="#recommendations" className="loft-btn loft-btn-secondary">

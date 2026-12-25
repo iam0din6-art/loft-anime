@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Film, Info, Play, X } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
@@ -293,19 +294,21 @@ export function HeroCarousel({
         )}
       </div>
 
-      {trailerId && (
-        <div
-          data-loft-modal="true"
-          role="dialog"
-          aria-modal="true"
-          aria-label={labels.trailer}
-          className="fixed inset-0 z-[95] grid place-items-center bg-black/85 p-4 backdrop-blur-sm"
-          onClick={() => setTrailerId(null)}
-        >
+      {trailerId &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            data-loft-modal="true"
+            role="dialog"
+            aria-modal="true"
+            aria-label={labels.trailer}
+            className="fixed inset-0 z-[120] grid place-items-center bg-black/85 p-4 backdrop-blur-sm"
+            onClick={() => setTrailerId(null)}
           >
+            <div
+              className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
             <button
               type="button"
               onClick={() => setTrailerId(null)}
@@ -323,9 +326,10 @@ export function HeroCarousel({
                 className="h-full w-full border-0"
               />
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, Smartphone, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
@@ -48,33 +49,36 @@ export function InstallPrompt() {
           <Smartphone className="h-4 w-4 text-accent-hi" aria-hidden="true" />
           {t('prompt')}
         </button>
-        {showIOSGuide && (
-          <div
-            data-loft-modal="true"
-            role="dialog"
-            aria-modal="true"
-            className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
-            onClick={() => setShowIOSGuide(false)}
-          >
+        {showIOSGuide &&
+          typeof document !== 'undefined' &&
+          createPortal(
             <div
-              className="w-full max-w-sm rounded-3xl border border-line/25 bg-surface p-6 text-text shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
+              data-loft-modal="true"
+              role="dialog"
+              aria-modal="true"
+              className="fixed inset-0 z-[120] grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
+              onClick={() => setShowIOSGuide(false)}
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold">{ts('installBtn')}</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowIOSGuide(false)}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-raised"
-                  aria-label="Close"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
+              <div
+                className="w-full max-w-sm rounded-3xl border border-line/25 bg-surface p-6 text-text shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-semibold">{ts('installBtn')}</h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowIOSGuide(false)}
+                    className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-raised"
+                    aria-label="Close"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-muted">{ts('iosGuide')}</p>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-muted">{ts('iosGuide')}</p>
-            </div>
-          </div>
-        )}
+            </div>,
+            document.body
+          )}
       </>
     );
   }

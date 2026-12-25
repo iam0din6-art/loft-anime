@@ -160,10 +160,22 @@ export function titleOf(m: Pick<Media, 'title'>, locale: string): string {
   return m.title.english || m.title.romaji || m.title.native || 'Untitled';
 }
 
+export function isPlaceholderCoverUrl(raw?: string | null): boolean {
+  if (!raw) return true;
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned) return true;
+  return (
+    /\/default\.(jpg|jpeg|png|webp)(\?.*)?$/i.test(cleaned) ||
+    cleaned.includes('/banners/blank/') ||
+    cleaned.includes('/no-image') ||
+    cleaned.includes('questionmark')
+  );
+}
+
 export function upgradeCoverUrl(raw?: string | null): string {
   if (!raw) return '';
   let cleaned = raw.trim();
-  if (!cleaned || cleaned.endsWith('/default.jpg')) return '';
+  if (!cleaned || isPlaceholderCoverUrl(cleaned)) return '';
 
   // Unwrap local MangaDex proxy to upgrade the inner URL, then re-wrap cleanly
   if (cleaned.startsWith('/api/v1/manga/image?')) {
@@ -188,14 +200,14 @@ export function upgradeCoverUrl(raw?: string | null): string {
     cleaned = cleaned.replace(/\/cover\/(small|medium)\//i, '/cover/large/');
   }
 
-  // MangaDex: strip .256.jpg / .512.jpg thumbnails to load full-resolution cover art
-  if (/^https:\/\/uploads\.mangadex\.org\/covers\/[^/]+\/[^/]+\.(256|512)\.jpg(\?.*)?$/i.test(cleaned)) {
-    cleaned = cleaned.replace(/\.(256|512)\.jpg(\?.*)?$/i, '$2');
+  // MangaDex: upgrade tiny .256.jpg thumbs to crisp .512.jpg (avoid multi-MB full PNGs on card grids)
+  if (/^https:\/\/uploads\.mangadex\.org\/covers\/[^/]+\/[^/]+\.256\.jpg(\?.*)?$/i.test(cleaned)) {
+    cleaned = cleaned.replace(/\.256\.jpg(\?.*)?$/i, '.512.jpg$1');
   }
 
-  // Kitsu: tiny/small/medium/large -> original full-res poster AND banner (cover_images)
-  if (/^https:\/\/media\.kitsu\.(io|app)\/(anime|manga)\/(poster_images|cover_images)\/[^/]+\/(tiny|small|medium|large)\./i.test(cleaned)) {
-    cleaned = cleaned.replace(/\/(tiny|small|medium|large)\./i, '/original.');
+  // Kitsu: tiny/small/medium -> large (reliable fast high-res) instead of huge original PNGs that can 404/timeout
+  if (/^https:\/\/media\.kitsu\.(io|app)\/(anime|manga)\/(poster_images|cover_images)\/[^/]+\/(tiny|small|medium)\./i.test(cleaned)) {
+    cleaned = cleaned.replace(/\/(tiny|small|medium)\./i, '/large.');
   }
 
   // MyAnimeList / Jikan: strip small thumbnail resize prefix and upgrade to large image
@@ -212,8 +224,12 @@ export function upgradeCoverUrl(raw?: string | null): string {
   return cleaned;
 }
 
-export function coverOf(m: Pick<Media, 'coverImage' | 'bannerImage'>): string {
-  const candidates = [m.coverImage?.extraLarge, m.coverImage?.large, m.bannerImage];
+export function coverOf(
+  m: Pick<Media, 'bannerImage'> & {
+    coverImage?: { extraLarge?: string | null; large?: string | null; medium?: string | null } | null;
+  }
+): string {
+  const candidates = [m.coverImage?.extraLarge, m.coverImage?.large, m.coverImage?.medium, m.bannerImage];
   for (const c of candidates) {
     const upgraded = upgradeCoverUrl(c);
     if (upgraded) return upgraded;

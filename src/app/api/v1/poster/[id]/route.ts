@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { queryAniList, serverAdultEnabled } from '@/lib/anilist';
-import { upgradeCoverUrl } from '@/lib/anilist-helpers';
+import { isPlaceholderCoverUrl, upgradeCoverUrl } from '@/lib/anilist-helpers';
 import { fetchAniZipRaw, isSafeExternalHttpsUrl } from '@/lib/anime-api';
 import { fetchWithTimeout } from '@/lib/edge-cache';
 
@@ -22,7 +22,7 @@ function isUsableArtUrl(url: string | null | undefined): url is string {
   if (!url) return false;
   const trimmed = url.trim();
   if (!isSafeExternalHttpsUrl(trimmed)) return false;
-  if (trimmed.includes('/banners/blank/') || trimmed.endsWith('/default.jpg')) return false;
+  if (isPlaceholderCoverUrl(trimmed)) return false;
   return true;
 }
 
@@ -61,22 +61,59 @@ function kitsuTitleMatches(attr: KitsuAttr | undefined, targetTitle: string): bo
   return false;
 }
 
-async function fetchJikanPoster(type: 'anime' | 'manga', malId?: number | null): Promise<string | null> {
-  if (!malId || !Number.isInteger(malId) || malId <= 0) return null;
+async function fetchJikanPoster(
+  type: 'anime' | 'manga',
+  malId?: number | null,
+  titleHint?: string | null
+): Promise<string | null> {
+  if (malId && Number.isInteger(malId) && malId > 0) {
+    try {
+      const r = await fetchWithTimeout(
+        `https://api.jikan.moe/v4/${type}/${malId}`,
+        { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/1.0' } },
+        3500
+      );
+      if (r.ok) {
+        const j = (await r.json()) as {
+          data?: { images?: { jpg?: { large_image_url?: string; image_url?: string }; webp?: { large_image_url?: string } } };
+        };
+        const url =
+          j.data?.images?.jpg?.large_image_url ||
+          j.data?.images?.webp?.large_image_url ||
+          j.data?.images?.jpg?.image_url ||
+          null;
+        if (isUsableArtUrl(url)) return url;
+      }
+    } catch {
+      // fall through to title search
+    }
+  }
+  const cleanTitle = (titleHint || '').trim();
+  if (!cleanTitle) return null;
   try {
     const r = await fetchWithTimeout(
-      `https://api.jikan.moe/v4/${type}/${malId}`,
+      `https://api.jikan.moe/v4/${type}?q=${encodeURIComponent(cleanTitle.slice(0, 72))}&limit=3`,
       { headers: { Accept: 'application/json', 'User-Agent': 'AnimeLoft/1.0' } },
       3500
     );
     if (!r.ok) return null;
     const j = (await r.json()) as {
-      data?: { images?: { jpg?: { large_image_url?: string; image_url?: string }; webp?: { large_image_url?: string } } };
+      data?: Array<{
+        title?: string;
+        title_english?: string | null;
+        images?: { jpg?: { large_image_url?: string; image_url?: string }; webp?: { large_image_url?: string } };
+      }>;
     };
+    const normTarget = normTitle(cleanTitle);
+    const match = (j.data || []).find((item) => {
+      const a = normTitle(item.title);
+      const b = normTitle(item.title_english);
+      return a === normTarget || b === normTarget || (normTarget.length >= 4 && (a.startsWith(normTarget) || b.startsWith(normTarget)));
+    });
     const url =
-      j.data?.images?.jpg?.large_image_url ||
-      j.data?.images?.webp?.large_image_url ||
-      j.data?.images?.jpg?.image_url ||
+      match?.images?.jpg?.large_image_url ||
+      match?.images?.webp?.large_image_url ||
+      match?.images?.jpg?.image_url ||
       null;
     return isUsableArtUrl(url) ? url : null;
   } catch {
@@ -219,19 +256,19 @@ async function resolveMangaPosterBundle(
         if (fileName) {
           const mdCoverFull = `https://uploads.mangadex.org/covers/${exact.id}/${fileName}`;
           const mdCover512 = `${mdCoverFull}.512.jpg`;
-          if (isUsableArtUrl(mdCoverFull)) {
-            pushCandidate(`/api/v1/manga/image?url=${encodeURIComponent(mdCoverFull)}`);
-          }
           if (isUsableArtUrl(mdCover512)) {
             pushCandidate(`/api/v1/manga/image?url=${encodeURIComponent(mdCover512)}`);
+          }
+          if (isUsableArtUrl(mdCoverFull)) {
+            pushCandidate(`/api/v1/manga/image?url=${encodeURIComponent(mdCoverFull)}`);
           }
         }
       }
     }
   }
 
-  if ((!poster || candidates.length < 2) && malId && !isAdult) {
-    const jikanPoster = await fetchJikanPoster('manga', malId);
+  if ((!poster || candidates.length < 2) && (malId || searchTitle) && !isAdult) {
+    const jikanPoster = await fetchJikanPoster('manga', malId, !poster ? searchTitle : null);
     if (jikanPoster) pushCandidate(jikanPoster);
   }
 
@@ -401,8 +438,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         }
       }
 
-      if (!poster && malId) {
-        const jikanPoster = await fetchJikanPoster('anime', malId);
+      if (!poster && (malId || searchTitle)) {
+        const jikanPoster = await fetchJikanPoster('anime', malId, searchTitle);
         if (jikanPoster) pushPosterCandidate(jikanPoster, true);
       }
     } catch {

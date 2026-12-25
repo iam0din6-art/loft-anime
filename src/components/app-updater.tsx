@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CheckCircle2,
   Download,
@@ -472,9 +473,12 @@ export function AppUpdater() {
           ? 'App PWA'
           : 'Web';
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      data-loft-modal="true"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={
@@ -634,6 +638,7 @@ export function AppUpdater() {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

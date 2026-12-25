@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { Download, Grid3X3, Loader2, Search, Shuffle, Trash2, X } from 'lucide-react';
 import { CoverImage } from './cover-image';
@@ -295,13 +296,15 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
     }
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       data-loft-modal="true"
       role="dialog"
       aria-modal="true"
       aria-label={t('collageTitle')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
       onClick={onClose}
     >
       <div
@@ -512,6 +515,7 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
