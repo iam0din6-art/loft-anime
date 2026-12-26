@@ -34,7 +34,9 @@ import {
   extractOfficialDubLangs,
   filterMangaDetailAdult,
   filterStaffAdult,
+  franchiseDedupeKey,
   getDailySpotlight,
+  isSequelSeasonTitle,
   titleOf,
   upgradeCoverUrl,
   type CharacterEdge,
@@ -295,7 +297,7 @@ export async function getHomeData(locale = 'en'): Promise<HomeData> {
   const nsfw = clause === '' ? 'nsfw' : 'sfw';
   const dayKey = currentUtcDayKey();
   const localeDub = mediaFieldsForLocale(locale);
-  const cacheKey = `home:${locale}:${dayKey}:${nsfw}:${season}:${year}`;
+  const cacheKey = `home-v2:${locale}:${dayKey}:${nsfw}:${season}:${year}`;
   const { hit, fresh } = getCached<HomeData>(cacheKey);
 
   const fetchAndStore = async (): Promise<HomeData> => {
@@ -578,7 +580,7 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
 
   const localeDub = mediaFieldsForLocale(locale);
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `browse-v4:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
+  const cacheKey = `browse-v5:${locale}:${nsfw}:${JSON.stringify(normalizedVars)}`;
   const { hit, fresh } = getCached<BrowseResult>(cacheKey);
   if (hit && fresh) return hit;
 
@@ -594,13 +596,12 @@ export async function getBrowse(vars: BrowseVars, locale = 'en'): Promise<Browse
   }
 
   if (normalizedVars.studio && Number.isInteger(normalizedVars.studio) && normalizedVars.studio > 0) {
-    const tagField = cleanTag ? 'tags { name }' : '';
     const studioQuery = `query($studioId: Int, $page: Int) {
       Studio(id: $studioId) {
         id name
         media(page: $page, perPage: 50, sort: [${cleanSort}]) {
           pageInfo { hasNextPage total }
-          nodes { ${localeDub?.fields ?? MEDIA_FIELDS} type season ${tagField} }
+          nodes { ${localeDub?.fields ?? MEDIA_FIELDS} type season }
         }
       }
     }`;
@@ -1051,7 +1052,7 @@ export async function getSearch(q: string, locale = 'en'): Promise<Media[]> {
   const clause = await adultClause();
   const nsfw = clause ? 'sfw' : 'nsfw';
   const localeDub = mediaFieldsForLocale(locale);
-  const cacheKey = `search:${locale}:${nsfw}:${trimmed.toLowerCase()}`;
+  const cacheKey = `search-v2:${locale}:${nsfw}:${trimmed.toLowerCase()}`;
   const { hit, fresh } = getCached<Media[]>(cacheKey);
 
   const fetchAndStore = async (): Promise<Media[]> => {
@@ -1095,7 +1096,7 @@ export async function getSearch(q: string, locale = 'en'): Promise<Media[]> {
 
 export async function getMediaStatus(id: number): Promise<{ media: MediaDetail | null; unavailable: boolean }> {
   if (!Number.isInteger(id) || id <= 0) return { media: null, unavailable: false };
-  const cacheKey = `media-v3:${id}`;
+  const cacheKey = `media-v5:${id}`;
   const { hit, fresh } = getCached<MediaDetail | null>(cacheKey);
 
   const fetchAndStore = async (): Promise<MediaDetail | null> => {
@@ -1139,6 +1140,13 @@ export async function getMedia(id: number): Promise<MediaDetail | null> {
   return res.media;
 }
 
+function simTieBreak(seedId: number, itemId: number): number {
+  let h = (seedId * 2654435761) ^ (itemId * 40503);
+  h = ((h >>> 16) ^ h) * 0x45d9f3b;
+  h = ((h >>> 16) ^ h) * 0x45d9f3b;
+  return ((h >>> 16) ^ h) >>> 0;
+}
+
 const GENERIC_SIMILARITY_TAGS = new Set<string>([
   'male protagonist',
   'female protagonist',
@@ -1163,8 +1171,29 @@ const GENERIC_SIMILARITY_TAGS = new Set<string>([
   'language barrier',
   'urban',
   'work',
-  'school'
+  'school',
+  'cgi',
+  'full cgi',
+  'anachronism',
+  'found family',
+  'tragedy',
+  'revenge',
+  'super power',
+  'swordplay',
+  'magic',
+  'demons',
+  'monsters',
+  'gods',
+  'age gap',
+  'body horror',
+  'anti-hero',
+  'conspiracy',
+  'politics',
+  'war',
+  'military'
 ]);
+
+const ULTRA_GENERIC_GENRES = new Set<string>(['action', 'adventure', 'comedy', 'drama', 'fantasy']);
 
 export async function getSimilarAnime(
   media: MediaDetail,
@@ -1173,22 +1202,23 @@ export async function getSimilarAnime(
   locale = 'en'
 ): Promise<Media[]> {
   const genres = (media.genres || []).filter((g) => g && (allowAdult || g !== 'Hentai')).slice(0, 4);
-  const strongTags = (media.tags || [])
+  const specificGenres = genres.filter((g) => !ULTRA_GENERIC_GENRES.has(g.toLowerCase()));
+  const strongTagObjects = (media.tags || [])
     .filter(
       (t) =>
         t?.name &&
         !t.isMediaSpoiler &&
         (allowAdult || !t.isAdult) &&
-        (t.rank ?? 0) >= 50 &&
+        (t.rank ?? 0) >= 55 &&
         !GENERIC_SIMILARITY_TAGS.has(t.name.toLowerCase())
     )
     .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
-    .slice(0, 6)
-    .map((t) => t.name);
+    .slice(0, 8);
+  const strongTags = strongTagObjects.map((t) => t.name);
 
   if (genres.length === 0 && strongTags.length === 0) return [];
 
-  const cacheKey = `similar-anime-v2:${media.id}:${allowAdult ? '18' : 'sfw'}:${locale}`;
+  const cacheKey = `similar-anime-v3:${media.id}:${allowAdult ? '18' : 'sfw'}:${locale}`;
   const { hit, fresh } = getCached<Media[]>(cacheKey);
   if (hit && fresh) return hit.filter((x) => !excludeIds.includes(x.id)).slice(0, 12);
 
@@ -1199,99 +1229,143 @@ export async function getSimilarAnime(
   }
 
   const excludeSet = new Set<number>([media.id, ...excludeIds]);
+  const selfFranchise = franchiseDedupeKey(media);
   const mediaGenreSet = new Set(genres.map((g) => g.toLowerCase()));
-  const mediaTagSet = new Set(strongTags.map((t) => t.toLowerCase()));
+  const mediaTagRankMap = new Map(strongTagObjects.map((t) => [t.name.toLowerCase(), t.rank ?? 60]));
   const adultClause = allowAdult && media.isAdult ? 'isAdult: true' : 'isAdult: false';
+  const targetYear = media.seasonYear ?? null;
+  const discoveryPage = 1 + (media.id % 3);
 
   type ScoredCandidate = Media & {
-    tags?: Array<{ name: string; rank?: number; isMediaSpoiler?: boolean }>;
+    tags?: Array<{ name: string; rank?: number; isMediaSpoiler?: boolean; isAdult?: boolean }>;
   };
 
+  // Query 1: tight tag intersection pool (trending + score) for genuinely thematic matches
   const byTagQuery =
     strongTags.length > 0
       ? queryAniList<{ Page: { media: ScoredCandidate[] } }>(
           `query($tags: [String]) {
-            Page(page: 1, perPage: 36) {
-              media(type: ANIME, ${adultClause}, tag_in: $tags, sort: [SCORE_DESC, POPULARITY_DESC]) {
+            Page(page: 1, perPage: 50) {
+              media(type: ANIME, ${adultClause}, tag_in: $tags, averageScore_greater: 66, sort: [TRENDING_DESC, FAVOURITES_DESC]) {
                 ${MEDIA_FIELDS}
-                tags { name rank isMediaSpoiler }
               }
             }
           }`,
-          { tags: strongTags }
+          { tags: strongTags.slice(0, 5) }
         ).catch(() => null)
       : Promise.resolve(null);
 
-  const byGenreQuery =
-    genres.length >= 1
+  // Query 2: deeper catalogue slice by specific tags/genres so obscure gems surface instead of global top-10 repeats
+  const byDeepTagQuery =
+    strongTags.length >= 2
       ? queryAniList<{ Page: { media: ScoredCandidate[] } }>(
-          `query($genres: [String]) {
-            Page(page: 1, perPage: 36) {
-              media(type: ANIME, ${adultClause}, genre_in: $genres, sort: [SCORE_DESC, POPULARITY_DESC]) {
+          `query($tags: [String], $page: Int) {
+            Page(page: $page, perPage: 50) {
+              media(type: ANIME, ${adultClause}, tag_in: $tags, averageScore_greater: 68, sort: [POPULARITY_DESC]) {
                 ${MEDIA_FIELDS}
-                tags { name rank isMediaSpoiler }
               }
             }
           }`,
-          { genres: genres.slice(0, 3) }
+          { tags: strongTags.slice(0, 4), page: discoveryPage }
         ).catch(() => null)
       : Promise.resolve(null);
 
-  const [tagRes, genreRes] = await Promise.all([byTagQuery, byGenreQuery]);
+  // Query 3: genre-matched trending/score fallback (prefer specific genres over Action/Fantasy)
+  const genreQueryTargets = specificGenres.length > 0 ? specificGenres.slice(0, 3) : genres.slice(0, 3);
+  const byGenreQuery =
+    genreQueryTargets.length >= 1
+      ? queryAniList<{ Page: { media: ScoredCandidate[] } }>(
+          `query($genres: [String], $page: Int) {
+            Page(page: $page, perPage: 50) {
+              media(type: ANIME, ${adultClause}, genre_in: $genres, averageScore_greater: 68, sort: [TRENDING_DESC, SCORE_DESC]) {
+                ${MEDIA_FIELDS}
+              }
+            }
+          }`,
+          { genres: genreQueryTargets, page: specificGenres.length > 0 ? 1 : discoveryPage }
+        ).catch(() => null)
+      : Promise.resolve(null);
+
+  const [tagRes, deepRes, genreRes] = await Promise.all([byTagQuery, byDeepTagQuery, byGenreQuery]);
   const candidateMap = new Map<number, ScoredCandidate>();
-  for (const item of [...(tagRes?.Page?.media ?? []), ...(genreRes?.Page?.media ?? [])]) {
+  for (const item of [
+    ...(tagRes?.Page?.media ?? []),
+    ...(deepRes?.Page?.media ?? []),
+    ...(genreRes?.Page?.media ?? [])
+  ]) {
     if (!item || excludeSet.has(item.id)) continue;
     if (!allowAdult && item.isAdult) continue;
+    if (isSequelSeasonTitle(item)) continue;
+    if (franchiseDedupeKey(item) === selfFranchise) continue;
     if (!candidateMap.has(item.id)) candidateMap.set(item.id, item);
   }
 
   const scoredAll = Array.from(candidateMap.values())
     .map((item) => {
-      const sharedTags = (item.tags || []).filter(
-        (t) => t?.name && !t.isMediaSpoiler && (t.rank ?? 0) >= 45 && mediaTagSet.has(t.name.toLowerCase())
-      ).length;
+      let sharedTags = 0;
+      let tagWeight = 0;
+      for (const t of item.tags || []) {
+        if (!t?.name || t.isMediaSpoiler) continue;
+        const srcRank = mediaTagRankMap.get(t.name.toLowerCase());
+        if (srcRank && (t.rank ?? 0) >= 45) {
+          sharedTags += 1;
+          tagWeight += 10 + Math.round(((srcRank + (t.rank ?? 50)) / 200) * 6);
+        }
+      }
       const sharedGenres = (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length;
+      const sharedSpecificGenres = (item.genres || []).filter(
+        (g) => mediaGenreSet.has(g.toLowerCase()) && !ULTRA_GENERIC_GENRES.has(g.toLowerCase())
+      ).length;
       const sameFormat = Boolean(media.format && item.format === media.format);
-      const simScore = sharedTags * 5 + sharedGenres * 3 + (sameFormat ? 1 : 0);
-      return { item, sharedTags, sharedGenres, simScore };
+      const yearBonus =
+        targetYear && item.seasonYear ? Math.max(0, 4 - Math.floor(Math.abs(targetYear - item.seasonYear) / 4)) : 0;
+      const scoreBonus = Math.round(((item.averageScore ?? 70) - 65) / 6);
+      const simScore =
+        tagWeight + sharedSpecificGenres * 6 + sharedGenres * 2 + (sameFormat ? 2 : 0) + yearBonus + scoreBonus;
+      const tier =
+        sharedTags >= 2 ? 3 : sharedTags >= 1 && sharedGenres >= 1 ? 2 : sharedGenres >= 2 ? 1 : 0;
+      return { item, sharedTags, sharedGenres, tier, simScore };
     })
-    .filter((entry) => entry.sharedTags >= 1 || entry.sharedGenres >= 2 || (genres.length === 1 && entry.sharedGenres >= 1))
+    .filter((entry) => entry.tier >= 1)
     .sort(
       (a, b) =>
-        b.simScore - a.simScore || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0)
+        b.tier - a.tier ||
+        b.simScore - a.simScore ||
+        simTieBreak(media.id, b.item.id) - simTieBreak(media.id, a.item.id)
     );
 
-  // Relax to single shared genre only if strict match yields fewer than 6 items
   const fallbackPool =
-    scoredAll.length < 6
+    scoredAll.length < 12
       ? Array.from(candidateMap.values())
-          .map((item) => {
-            const sharedGenres = (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length;
-            return { item, sharedGenres };
-          })
+          .map((item) => ({
+            item,
+            sharedGenres: (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length
+          }))
           .filter((entry) => entry.sharedGenres >= 1)
-          .sort((a, b) => b.sharedGenres - a.sharedGenres || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0))
+          .sort(
+            (a, b) =>
+              b.sharedGenres - a.sharedGenres ||
+              simTieBreak(media.id, b.item.id) - simTieBreak(media.id, a.item.id)
+          )
           .map((entry) => entry.item)
       : [];
 
   const picked: Media[] = [];
   const pickedIds = new Set<number>();
-  for (const entry of scoredAll) {
-    if (picked.length >= 12) break;
-    if (pickedIds.has(entry.item.id)) continue;
-    pickedIds.add(entry.item.id);
-    const { tags: _dropTags, ...clean } = entry.item;
-    void _dropTags;
-    picked.push(clean as Media);
-  }
-  for (const item of fallbackPool) {
-    if (picked.length >= 12) break;
-    if (pickedIds.has(item.id)) continue;
+  const pickedFranchises = new Set<string>([selfFranchise]);
+
+  // Keep tags intact so Classificação Indicativa stays accurate on every similar-title card!
+  const pushUnique = (item: ScoredCandidate) => {
+    if (picked.length >= 12 || pickedIds.has(item.id)) return;
+    const fk = franchiseDedupeKey(item);
+    if (pickedFranchises.has(fk)) return;
     pickedIds.add(item.id);
-    const { tags: _dropTags, ...clean } = item;
-    void _dropTags;
-    picked.push(clean as Media);
-  }
+    pickedFranchises.add(fk);
+    picked.push(item as Media);
+  };
+
+  for (const entry of scoredAll) pushUnique(entry.item);
+  for (const item of fallbackPool) pushUnique(item);
 
   if (picked.length > 0) {
     setCached(cacheKey, picked, 60 * 60 * 1000);
@@ -1306,22 +1380,23 @@ export async function getSimilarManga(
   excludeIds: number[] = []
 ): Promise<MangaMedia[]> {
   const genres = (manga.genres || []).filter((g) => g && (allowAdult || g !== 'Hentai')).slice(0, 4);
-  const strongTags = (manga.tags || [])
+  const specificGenres = genres.filter((g) => !ULTRA_GENERIC_GENRES.has(g.toLowerCase()));
+  const strongTagObjects = (manga.tags || [])
     .filter(
       (t) =>
         t?.name &&
         !t.isMediaSpoiler &&
         (allowAdult || !t.isAdult) &&
-        (t.rank ?? 0) >= 50 &&
+        (t.rank ?? 0) >= 55 &&
         !GENERIC_SIMILARITY_TAGS.has(t.name.toLowerCase())
     )
     .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
-    .slice(0, 6)
-    .map((t) => t.name);
+    .slice(0, 8);
+  const strongTags = strongTagObjects.map((t) => t.name);
 
   if (genres.length === 0 && strongTags.length === 0) return [];
 
-  const cacheKey = `similar-manga-v1:${manga.id}:${allowAdult ? '18' : 'sfw'}`;
+  const cacheKey = `similar-manga-v2:${manga.id}:${allowAdult ? '18' : 'sfw'}`;
   const { hit, fresh } = getCached<MangaMedia[]>(cacheKey);
   if (hit && fresh) return hit.filter((x) => !excludeIds.includes(x.id)).slice(0, 12);
 
@@ -1332,41 +1407,42 @@ export async function getSimilarManga(
   }
 
   const excludeSet = new Set<number>([manga.id, ...excludeIds]);
+  const selfFranchise = franchiseDedupeKey(manga);
   const mediaGenreSet = new Set(genres.map((g) => g.toLowerCase()));
-  const mediaTagSet = new Set(strongTags.map((t) => t.toLowerCase()));
+  const mediaTagRankMap = new Map(strongTagObjects.map((t) => [t.name.toLowerCase(), t.rank ?? 60]));
   const adultClause = allowAdult && manga.isAdult ? 'isAdult: true' : 'isAdult: false';
+  const discoveryPage = 1 + (manga.id % 3);
 
   type ScoredManga = MangaMedia & {
-    tags?: Array<{ name: string; rank?: number; isMediaSpoiler?: boolean }>;
+    tags?: Array<{ name: string; rank?: number; isMediaSpoiler?: boolean; isAdult?: boolean }>;
   };
 
   const byTagQuery =
     strongTags.length > 0
       ? queryAniList<{ Page: { media: ScoredManga[] } }>(
           `query($tags: [String]) {
-            Page(page: 1, perPage: 36) {
-              media(type: MANGA, ${adultClause}, tag_in: $tags, sort: [SCORE_DESC, POPULARITY_DESC]) {
+            Page(page: 1, perPage: 50) {
+              media(type: MANGA, ${adultClause}, tag_in: $tags, averageScore_greater: 66, sort: [TRENDING_DESC, FAVOURITES_DESC]) {
                 ${MANGA_FIELDS}
-                tags { name rank isMediaSpoiler }
               }
             }
           }`,
-          { tags: strongTags }
+          { tags: strongTags.slice(0, 5) }
         ).catch(() => null)
       : Promise.resolve(null);
 
+  const genreQueryTargets = specificGenres.length > 0 ? specificGenres.slice(0, 3) : genres.slice(0, 3);
   const byGenreQuery =
-    genres.length >= 1
+    genreQueryTargets.length >= 1
       ? queryAniList<{ Page: { media: ScoredManga[] } }>(
-          `query($genres: [String]) {
-            Page(page: 1, perPage: 36) {
-              media(type: MANGA, ${adultClause}, genre_in: $genres, sort: [SCORE_DESC, POPULARITY_DESC]) {
+          `query($genres: [String], $page: Int) {
+            Page(page: $page, perPage: 50) {
+              media(type: MANGA, ${adultClause}, genre_in: $genres, averageScore_greater: 68, sort: [TRENDING_DESC, SCORE_DESC]) {
                 ${MANGA_FIELDS}
-                tags { name rank isMediaSpoiler }
               }
             }
           }`,
-          { genres: genres.slice(0, 3) }
+          { genres: genreQueryTargets, page: specificGenres.length > 0 ? 1 : discoveryPage }
         ).catch(() => null)
       : Promise.resolve(null);
 
@@ -1375,55 +1451,74 @@ export async function getSimilarManga(
   for (const item of [...(tagRes?.Page?.media ?? []), ...(genreRes?.Page?.media ?? [])]) {
     if (!item || excludeSet.has(item.id)) continue;
     if (!allowAdult && item.isAdult) continue;
+    if (isSequelSeasonTitle(item)) continue;
+    if (franchiseDedupeKey(item) === selfFranchise) continue;
     if (!candidateMap.has(item.id)) candidateMap.set(item.id, item);
   }
 
   const scoredAll = Array.from(candidateMap.values())
     .map((item) => {
-      const sharedTags = (item.tags || []).filter(
-        (t) => t?.name && !t.isMediaSpoiler && (t.rank ?? 0) >= 45 && mediaTagSet.has(t.name.toLowerCase())
-      ).length;
+      let sharedTags = 0;
+      let tagWeight = 0;
+      for (const t of item.tags || []) {
+        if (!t?.name || t.isMediaSpoiler) continue;
+        const srcRank = mediaTagRankMap.get(t.name.toLowerCase());
+        if (srcRank && (t.rank ?? 0) >= 45) {
+          sharedTags += 1;
+          tagWeight += 10 + Math.round(((srcRank + (t.rank ?? 50)) / 200) * 6);
+        }
+      }
       const sharedGenres = (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length;
+      const sharedSpecificGenres = (item.genres || []).filter(
+        (g) => mediaGenreSet.has(g.toLowerCase()) && !ULTRA_GENERIC_GENRES.has(g.toLowerCase())
+      ).length;
       const sameOrigin = Boolean(manga.countryOfOrigin && item.countryOfOrigin === manga.countryOfOrigin);
-      const simScore = sharedTags * 5 + sharedGenres * 3 + (sameOrigin ? 1 : 0);
-      return { item, sharedTags, sharedGenres, simScore };
+      const scoreBonus = Math.round(((item.averageScore ?? 70) - 65) / 6);
+      const simScore = tagWeight + sharedSpecificGenres * 6 + sharedGenres * 2 + (sameOrigin ? 2 : 0) + scoreBonus;
+      const tier =
+        sharedTags >= 2 ? 3 : sharedTags >= 1 && sharedGenres >= 1 ? 2 : sharedGenres >= 2 ? 1 : 0;
+      return { item, sharedTags, sharedGenres, tier, simScore };
     })
-    .filter((entry) => entry.sharedTags >= 1 || entry.sharedGenres >= 2 || (genres.length === 1 && entry.sharedGenres >= 1))
+    .filter((entry) => entry.tier >= 1)
     .sort(
       (a, b) =>
-        b.simScore - a.simScore || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0)
+        b.tier - a.tier ||
+        b.simScore - a.simScore ||
+        simTieBreak(manga.id, b.item.id) - simTieBreak(manga.id, a.item.id)
     );
 
   const fallbackPool =
-    scoredAll.length < 6
+    scoredAll.length < 12
       ? Array.from(candidateMap.values())
-          .map((item) => {
-            const sharedGenres = (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length;
-            return { item, sharedGenres };
-          })
+          .map((item) => ({
+            item,
+            sharedGenres: (item.genres || []).filter((g) => mediaGenreSet.has(g.toLowerCase())).length
+          }))
           .filter((entry) => entry.sharedGenres >= 1)
-          .sort((a, b) => b.sharedGenres - a.sharedGenres || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0))
+          .sort(
+            (a, b) =>
+              b.sharedGenres - a.sharedGenres ||
+              simTieBreak(manga.id, b.item.id) - simTieBreak(manga.id, a.item.id)
+          )
           .map((entry) => entry.item)
       : [];
 
   const picked: MangaMedia[] = [];
   const pickedIds = new Set<number>();
-  for (const entry of scoredAll) {
-    if (picked.length >= 12) break;
-    if (pickedIds.has(entry.item.id)) continue;
-    pickedIds.add(entry.item.id);
-    const { tags: _dropTags, ...clean } = entry.item;
-    void _dropTags;
-    picked.push(clean as MangaMedia);
-  }
-  for (const item of fallbackPool) {
-    if (picked.length >= 12) break;
-    if (pickedIds.has(item.id)) continue;
+  const pickedFranchises = new Set<string>([selfFranchise]);
+
+  // Keep tags intact so Classificação Indicativa stays accurate on every card!
+  const pushUnique = (item: ScoredManga) => {
+    if (picked.length >= 12 || pickedIds.has(item.id)) return;
+    const fk = franchiseDedupeKey(item);
+    if (pickedFranchises.has(fk)) return;
     pickedIds.add(item.id);
-    const { tags: _dropTags, ...clean } = item;
-    void _dropTags;
-    picked.push(clean as MangaMedia);
-  }
+    pickedFranchises.add(fk);
+    picked.push(item as MangaMedia);
+  };
+
+  for (const entry of scoredAll) pushUnique(entry.item);
+  for (const item of fallbackPool) pushUnique(item);
 
   if (picked.length > 0) {
     setCached(cacheKey, picked, 60 * 60 * 1000);
@@ -1551,7 +1646,7 @@ export async function getMangaBrowse(vars: MangaBrowseVars): Promise<{
   };
 
   const nsfw = clause ? 'sfw' : 'nsfw';
-  const cacheKey = `manga-v4:${nsfw}:${JSON.stringify({ ...normalizedVars, lang: cleanLang || null })}`;
+  const cacheKey = `manga-v5:${nsfw}:${JSON.stringify({ ...normalizedVars, lang: cleanLang || null })}`;
   const { hit, fresh } = getCached<{ media: MangaMedia[]; hasNext: boolean; total: number }>(cacheKey);
   if (hit && fresh) return hit;
 

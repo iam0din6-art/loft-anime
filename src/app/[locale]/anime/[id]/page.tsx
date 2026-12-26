@@ -6,6 +6,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
 import { getMedia, getMediaStatus, getSimilarAnime, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
+import { franchiseDedupeKey, getOfficialStreamingLinks } from '@/lib/anilist-helpers';
 import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { getAnimeThemes } from '@/lib/themes';
@@ -230,27 +231,37 @@ export default async function AnimePage({
   );
   const announcedSequel = announcedSequelEdge?.node ?? null;
 
-  // Filter AniList user recommendations by shared genre (when genres exist) so picks stay genuinely similar
+  // Filter AniList user recommendations by shared genre & unique franchise so picks stay genuinely similar and varied
   const myGenreSet = new Set((m.genres || []).map((g) => g.toLowerCase()));
-  const directRecs = (m.recommendations?.nodes ?? [])
-    .map((n) => n.mediaRecommendation)
-    .filter((item): item is Media => {
-      if (!item || item.id === m.id || franchiseIdSet.has(item.id)) return false;
-      if (!canShowAdultRelated && item.isAdult) return false;
-      if (myGenreSet.size === 0 || !item.genres?.length) return true;
-      return item.genres.some((g) => myGenreSet.has(g.toLowerCase()));
-    });
+  const selfFranchiseKey = franchiseDedupeKey(m);
+  const seenFranchiseKeys = new Set<string>([selfFranchiseKey]);
+  const directRecs: Media[] = [];
+  for (const node of m.recommendations?.nodes ?? []) {
+    const item = node?.mediaRecommendation;
+    if (!item || item.id === m.id || franchiseIdSet.has(item.id)) continue;
+    if (!canShowAdultRelated && item.isAdult) continue;
+    if (myGenreSet.size > 0 && item.genres?.length && !item.genres.some((g) => myGenreSet.has(g.toLowerCase()))) {
+      continue;
+    }
+    const fk = franchiseDedupeKey(item);
+    if (seenFranchiseKeys.has(fk)) continue;
+    seenFranchiseKeys.add(fk);
+    directRecs.push(item);
+    if (directRecs.length >= 12) break;
+  }
   const recSeen = new Set<number>([m.id, ...franchiseIds, ...directRecs.map((r) => r.id)]);
   const recommendations: Media[] = [...directRecs].slice(0, 12);
   if (recommendations.length < 12) {
     const similarHits = await Promise.race([
       getSimilarAnime(m, canShowAdultRelated, Array.from(recSeen), locale).catch(() => []),
-      new Promise<Media[]>((resolve) => setTimeout(() => resolve([]), 2400))
+      new Promise<Media[]>((resolve) => setTimeout(() => resolve([]), 2800))
     ]);
     for (const item of similarHits) {
       if (recommendations.length >= 12) break;
-      if (!recSeen.has(item.id) && (canShowAdultRelated || !item.isAdult)) {
+      const fk = franchiseDedupeKey(item);
+      if (!recSeen.has(item.id) && !seenFranchiseKeys.has(fk) && (canShowAdultRelated || !item.isAdult)) {
         recSeen.add(item.id);
+        seenFranchiseKeys.add(fk);
         recommendations.push(item);
       }
     }
@@ -527,6 +538,33 @@ export default async function AnimePage({
                   </a>
                 )}
               </div>
+              {(() => {
+                const officialLinks = getOfficialStreamingLinks(m.externalLinks);
+                if (!officialLinks.length) return null;
+                return (
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="font-semibold text-muted">
+                      {isPt
+                        ? 'Onde assistir oficialmente:'
+                        : isEs
+                          ? 'Dónde ver oficialmente:'
+                          : 'Watch officially:'}
+                    </span>
+                    {officialLinks.slice(0, 6).map((link) => (
+                      <a
+                        key={link.site}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[28px] items-center gap-1 rounded-lg border border-line/20 bg-surface/80 px-2.5 py-0.5 text-[11px] font-semibold text-text/90 transition-colors hover:border-accent-hi hover:text-accent-hi"
+                      >
+                        <span>{link.site}</span>
+                        <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 

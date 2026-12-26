@@ -550,17 +550,31 @@ export function Player({
       localStorage.setItem('loft_hls_preset', String(preset));
 
       if (preset === 2) {
-        const requestedLang = normalizeAudioLanguage(requestedDubLang);
-        const requestedSources = hlsDubSources.filter((source) =>
-          sourceHasAudioLanguage(source, requestedLang)
+        let effectiveLang = normalizeAudioLanguage(requestedDubLang);
+        let requestedSources = hlsDubSources.filter((source) =>
+          sourceHasAudioLanguage(source, effectiveLang)
         );
+        // If requested dub language has no verified stream, seamlessly pick the first available playable dub language
+        if (requestedSources.length === 0 && hlsDubSources.length > 0) {
+          const fallbackLang = hlsDubSources
+            .flatMap(getAudioLanguageCodes)
+            .find((code) => code && code !== 'ja');
+          if (fallbackLang) {
+            effectiveLang = fallbackLang;
+            requestedSources = hlsDubSources.filter((source) =>
+              sourceHasAudioLanguage(source, fallbackLang)
+            );
+            selectedDubLangRef.current = fallbackLang;
+            setSelectedDubLang(fallbackLang);
+          }
+        }
         const requestedOfficialDub = (audioAvailability?.officialDubLangs || []).some(
-          (language) => normalizeAudioLanguage(language) === requestedLang
+          (language) => normalizeAudioLanguage(language) === effectiveLang
         );
         const embeddedHasRequested =
-          embeddedDubLangs.includes(requestedLang.toUpperCase()) || embeddedDubLangs.length > 0;
+          embeddedDubLangs.includes(effectiveLang.toUpperCase()) || embeddedDubLangs.length > 0;
         const hasAnyHlsRaw = hlsRawSources.length > 0 || hlsSources.length > 0;
-        if (!hlsResolving && requestedSources.length === 0 && !embeddedHasRequested && !hasAnyHlsRaw) {
+        if (!hlsResolving && requestedSources.length === 0 && !embeddedHasRequested && hlsDubSources.length === 0) {
           if (requestedOfficialDub && hasHealthyDubEmbed) {
             setDubFallbackNotice(false);
             setManualOverride(false);
@@ -570,7 +584,7 @@ export function Player({
             writeAnimePref(anime.id, { audio: 'dub', engine: 'embed', hlsPreset: 2 });
             return;
           }
-          if (audioAvailability !== null && hlsDubSources.length === 0) {
+          if (audioAvailability !== null && hasAnyHlsRaw) {
             setDubFallbackNotice(true);
             setHlsPreset(3);
             setAudio('sub');
@@ -590,7 +604,7 @@ export function Player({
         localStorage.setItem('loft_audio', 'dub');
         localStorage.setItem('loft_auto_sync_dub', '1');
         writeAnimePref(anime.id, { audio: 'dub', engine: 'hls', hlsPreset: 2 });
-        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: requestedLang } }));
+        window.dispatchEvent(new CustomEvent('loft:hls-select-audio', { detail: { lang: effectiveLang } }));
         window.dispatchEvent(new CustomEvent('loft:hls-select-track', { detail: { off: true } }));
       } else if (preset === 1) {
         // HLS 1: Pure Japanese audio without subtitles
@@ -797,10 +811,26 @@ export function Player({
     }
     if (hlsSourceIdx + 1 < activePresetPool.length) {
       setHlsSourceIdx((idx) => idx + 1);
+    } else if (hlsPreset === 2 && !hasHealthyDubEmbed && (hlsRawSources.length > 0 || hlsSources.length > 0)) {
+      // Avoid dumping users into a broken embed when dub mirrors fail and native subbed HLS is healthy
+      setDubFallbackNotice(true);
+      setHlsPreset(3);
+      setAudio('sub');
+      setAutoSyncSubs(true);
+      setHlsSourceIdx(0);
     } else {
       setEngine('embed');
     }
-  }, [customStreamUrl, ep, hlsSourceIdx, activePresetPool.length]);
+  }, [
+    customStreamUrl,
+    ep,
+    hlsSourceIdx,
+    activePresetPool.length,
+    hlsPreset,
+    hasHealthyDubEmbed,
+    hlsRawSources.length,
+    hlsSources.length
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -1582,7 +1612,6 @@ export function Player({
     anime.isAdult,
     ep,
     locale,
-    selectedDubLang,
     streamRefreshNonce
   ]);
 
@@ -2992,7 +3021,7 @@ export function Player({
                             return (
                               <span
                                 key={code}
-                                title={`${t('dubLangsLabel')}: ${code} (AniList)`}
+                                title={`${t('dubLangsLabel')}: ${code} (${locale === 'pt' ? 'sem mirror HLS ativo agora' : 'no active HLS mirror'})`}
                                 className="rounded-lg border border-line/15 bg-surface/40 px-2 py-1 font-mono text-[10px] font-bold text-muted/55"
                               >
                                 {code}
@@ -3148,6 +3177,52 @@ export function Player({
                       </button>
                     );
                   })}
+
+                  {combinedTracks
+                    .filter((tr) => {
+                      const hay = `${tr.label} ${tr.lang || ''}`;
+                      return !SITE_LANGUAGES.some((l) => getLangRegex(l.code).test(hay));
+                    })
+                    .map((tr) => {
+                      const code = (tr.lang || tr.label).trim().slice(0, 12);
+                      const isSelected =
+                        autoSyncSubs &&
+                        tr.lang &&
+                        preferredSubLang.toLowerCase() === tr.lang.toLowerCase();
+                      return (
+                        <button
+                          key={tr.url}
+                          type="button"
+                          title={tr.label}
+                          onClick={() => {
+                            if (tr.lang) {
+                              setPreferredSubLang(tr.lang.toLowerCase());
+                              localStorage.setItem('loft_pref_sub_lang', tr.lang.toLowerCase());
+                            }
+                            setAutoSyncSubs(true);
+                            setSubNoticeDismissed(false);
+                            localStorage.setItem('loft_auto_sync_subs', '1');
+                            if (engine !== 'hls' && activeHlsUrl) {
+                              setManualOverride(false);
+                              setEngine('hls');
+                            }
+                            window.dispatchEvent(
+                              new CustomEvent('loft:hls-select-track', {
+                                detail: { url: tr.url, lang: tr.lang || undefined }
+                              })
+                            );
+                          }}
+                          className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                            isSelected
+                              ? 'bg-accent/25 text-accent-hi ring-1 ring-accent-hi/60'
+                              : 'bg-surface text-text hover:bg-raised'
+                          }`}
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                          <span>{code}</span>
+                        </button>
+                      );
+                    })}
 
                   {subLoading && <span className="ms-1 text-[11px] text-muted">{t('searchingSubs')}</span>}
                 </div>

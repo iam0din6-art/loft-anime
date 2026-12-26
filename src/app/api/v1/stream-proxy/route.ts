@@ -466,6 +466,10 @@ export async function GET(req: NextRequest) {
     }
 
     const peek = concatUint8(headChunks, headBytes);
+    if (peek.byteLength === 0 && upstream.status === 200 && req.method !== 'HEAD') {
+      await reader?.cancel().catch(() => {});
+      return Response.json({ error: 'Empty upstream media response' }, { status: 502 });
+    }
     const headAscii = Buffer.from(peek.subarray(0, Math.min(384, peek.byteLength))).toString('utf8').trimStart();
     const isSniffedSubtitle =
       headAscii.startsWith('WEBVTT') ||

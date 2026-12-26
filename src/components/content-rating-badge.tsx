@@ -1,6 +1,7 @@
 import {
   AlertOctagon,
   AlertTriangle,
+  Ban,
   Brain,
   Flame,
   Ghost,
@@ -29,6 +30,8 @@ function WarningIcon({ kind, className }: { kind: ContentWarningKey; className?:
     case 'explicitSex':
     case 'nudity':
       return <AlertOctagon className={cls} aria-hidden="true" />;
+    case 'sexualViolence':
+      return <Ban className={cls} aria-hidden="true" />;
     case 'ecchi':
       return <Flame className={cls} aria-hidden="true" />;
     case 'gore':
@@ -76,18 +79,18 @@ export function ContentRatingBadge({
 
   const sizeClass =
     size === 'xs'
-      ? 'h-5 min-w-[20px] rounded px-1 text-[10px]'
+      ? 'h-5 w-5 rounded px-0.5 text-[10px]'
       : size === 'lg'
-        ? 'h-11 min-w-[44px] rounded-lg px-2 text-lg'
+        ? 'h-12 w-12 rounded-xl px-1 text-xl'
         : size === 'md'
-          ? 'h-6 min-w-[24px] rounded-md px-1.5 text-xs'
-          : 'h-[22px] min-w-[22px] rounded-md px-1 text-[11px]';
+          ? 'h-6 w-6 rounded-md px-0.5 text-xs'
+          : 'h-[22px] w-[22px] rounded-md px-0.5 text-[11px]';
 
   return (
     <span
       title={tooltip}
       aria-label={tooltip}
-      className={`inline-flex shrink-0 items-center justify-center font-mono font-extrabold leading-none tracking-tight shadow-sm ${visual.badgeClass} ${sizeClass} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center font-sans font-black leading-none tracking-tight shadow-md ${visual.badgeClass} ${sizeClass} ${className}`}
     >
       {visual.label}
     </span>
@@ -195,7 +198,9 @@ export function ContentAdvisoryBanner({
             <p className="text-xs text-muted">{copy.noWarnings}</p>
           )}
 
-          <p className="text-[11px] leading-snug text-muted/85">{copy.disclaimer}</p>
+          <p className="text-[11px] leading-snug text-muted/85">
+            {result.hasDetailedTags ? copy.disclaimer : copy.genreOnlyNote}
+          </p>
         </div>
       </div>
     </section>

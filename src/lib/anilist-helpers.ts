@@ -31,6 +31,7 @@ export const MEDIA_FIELDS = `
   title { romaji english native }
   coverImage { extraLarge large color }
   bannerImage format status episodes averageScore seasonYear genres isAdult
+  tags { name rank isMediaSpoiler isAdult }
 `;
 
 export interface HomeData {
@@ -70,6 +71,7 @@ export const MANGA_FIELDS = `
   coverImage { extraLarge large color }
   bannerImage format status chapters volumes averageScore countryOfOrigin genres isAdult
   startDate { year }
+  tags { name rank isMediaSpoiler isAdult }
 `;
 
 export const HOME_QUERY = `query($season: MediaSeason, $year: Int) {
@@ -273,12 +275,44 @@ export interface CharacterEdge {
   } | null;
   jpVAs: VoiceActorPerson[];
   enVAs: VoiceActorPerson[];
+  allVAs?: Array<{ id: number; languageV2?: string | null }>;
   ptVAs?: Array<{ id: number }>;
   esVAs?: Array<{ id: number }>;
   frVAs?: Array<{ id: number }>;
   deVAs?: Array<{ id: number }>;
   itVAs?: Array<{ id: number }>;
   koVAs?: Array<{ id: number }>;
+}
+
+export interface ExternalLinkInfo {
+  site: string;
+  url: string | null;
+  type: string | null;
+  color?: string | null;
+  language?: string | null;
+}
+
+export function getOfficialStreamingLinks(
+  links?: Array<ExternalLinkInfo | null> | null
+): Array<{ site: string; url: string; color?: string | null; language?: string | null }> {
+  if (!Array.isArray(links) || !links.length) return [];
+  const seen = new Set<string>();
+  const out: Array<{ site: string; url: string; color?: string | null; language?: string | null }> = [];
+  for (const link of links) {
+    if (!link || link.type !== 'STREAMING' || !link.url || !link.site) continue;
+    const rawUrl = link.url.trim();
+    if (!/^https:\/\//i.test(rawUrl)) continue;
+    const key = link.site.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      site: link.site.trim(),
+      url: rawUrl,
+      color: link.color ?? null,
+      language: link.language ?? null
+    });
+  }
+  return out;
 }
 
 export type MediaDetail = Media & {
@@ -289,6 +323,7 @@ export type MediaDetail = Media & {
   trailer: { id: string; site: string } | null;
   nextAiringEpisode?: { airingAt: number; episode: number } | null;
   streamingEpisodes?: StreamingEpisodeInfo[] | null;
+  externalLinks?: Array<ExternalLinkInfo | null> | null;
   staff?: { edges: StaffEdge[] } | null;
   characters?: { edges: CharacterEdge[] } | null;
   officialDubLangs?: string[];
@@ -303,7 +338,6 @@ export type MediaDetail = Media & {
 export const DETAIL_QUERY = `query($id: Int) {
   Media(id: $id, type: ANIME) {
     ${MEDIA_FIELDS}
-    tags { name rank isMediaSpoiler isAdult }
     description(asHtml: false)
     duration
     season
@@ -311,6 +345,7 @@ export const DETAIL_QUERY = `query($id: Int) {
     trailer { id site }
     nextAiringEpisode { airingAt episode }
     streamingEpisodes { title thumbnail url site }
+    externalLinks { site url type color language }
     staff(sort: [RELEVANCE, ID], perPage: 6) {
       edges {
         role
@@ -339,12 +374,10 @@ export const DETAIL_QUERY = `query($id: Int) {
           name { full }
           image { large medium }
         }
-        ptVAs: voiceActors(language: PORTUGUESE, sort: RELEVANCE) { id }
-        esVAs: voiceActors(language: SPANISH, sort: RELEVANCE) { id }
-        frVAs: voiceActors(language: FRENCH, sort: RELEVANCE) { id }
-        deVAs: voiceActors(language: GERMAN, sort: RELEVANCE) { id }
-        itVAs: voiceActors(language: ITALIAN, sort: RELEVANCE) { id }
-        koVAs: voiceActors(language: KOREAN, sort: RELEVANCE) { id }
+        allVAs: voiceActors {
+          id
+          languageV2
+        }
       }
     }
     relations {
@@ -356,7 +389,7 @@ export const DETAIL_QUERY = `query($id: Int) {
         }
       }
     }
-    recommendations(perPage: 12, sort: RATING_DESC) {
+    recommendations(perPage: 20, sort: RATING_DESC) {
       nodes {
         mediaRecommendation {
           ${MEDIA_FIELDS}
@@ -369,22 +402,83 @@ export const DETAIL_QUERY = `query($id: Int) {
 export const WATCH_MEDIA_QUERY = `query($id: Int) {
   Media(id: $id, type: ANIME) {
     ${MEDIA_FIELDS}
-    tags { name rank isMediaSpoiler isAdult }
     streamingEpisodes { title thumbnail url site }
   }
 }`;
 
+const ANILIST_VA_LANG_MAP: Record<string, string> = {
+  portuguese: 'pt',
+  'brazilian portuguese': 'pt',
+  english: 'en',
+  spanish: 'es',
+  'latin american spanish': 'es',
+  'castilian spanish': 'es',
+  french: 'fr',
+  german: 'de',
+  italian: 'it',
+  korean: 'ko',
+  chinese: 'zh',
+  mandarin: 'zh',
+  cantonese: 'zh',
+  thai: 'th',
+  indonesian: 'id',
+  russian: 'ru',
+  arabic: 'ar',
+  polish: 'pl',
+  turkish: 'tr',
+  vietnamese: 'vi',
+  ukrainian: 'uk',
+  hungarian: 'hu',
+  hebrew: 'he',
+  dutch: 'nl',
+  czech: 'cs',
+  romanian: 'ro',
+  greek: 'el',
+  persian: 'fa',
+  hindi: 'hi',
+  tagalog: 'fil',
+  filipino: 'fil',
+  swedish: 'sv',
+  catalan: 'ca'
+};
+
+const DUB_LANG_PRIORITY = ['pt', 'en', 'es', 'fr', 'de', 'it', 'ko', 'zh', 'th', 'id', 'ru', 'ar'];
+
 export function extractOfficialDubLangs(characters?: { edges?: CharacterEdge[] | null } | null): string[] {
   const edges = characters?.edges || [];
-  const langs: string[] = [];
-  if (edges.some((e) => (e.ptVAs?.length || 0) > 0)) langs.push('pt');
-  if (edges.some((e) => (e.enVAs?.length || 0) > 0)) langs.push('en');
-  if (edges.some((e) => (e.esVAs?.length || 0) > 0)) langs.push('es');
-  if (edges.some((e) => (e.frVAs?.length || 0) > 0)) langs.push('fr');
-  if (edges.some((e) => (e.deVAs?.length || 0) > 0)) langs.push('de');
-  if (edges.some((e) => (e.itVAs?.length || 0) > 0)) langs.push('it');
-  if (edges.some((e) => (e.koVAs?.length || 0) > 0)) langs.push('ko');
-  return langs;
+  const found = new Set<string>();
+  if (edges.some((e) => (e.ptVAs?.length || 0) > 0)) found.add('pt');
+  if (edges.some((e) => (e.enVAs?.length || 0) > 0)) found.add('en');
+  if (edges.some((e) => (e.esVAs?.length || 0) > 0)) found.add('es');
+  if (edges.some((e) => (e.frVAs?.length || 0) > 0)) found.add('fr');
+  if (edges.some((e) => (e.deVAs?.length || 0) > 0)) found.add('de');
+  if (edges.some((e) => (e.itVAs?.length || 0) > 0)) found.add('it');
+  if (edges.some((e) => (e.koVAs?.length || 0) > 0)) found.add('ko');
+  for (const edge of edges) {
+    for (const va of edge.allVAs || []) {
+      const raw = (va.languageV2 || '').trim().toLowerCase();
+      if (!raw || raw === 'japanese') continue;
+      const mapped = ANILIST_VA_LANG_MAP[raw];
+      if (mapped) {
+        found.add(mapped);
+      } else {
+        for (const [label, code] of Object.entries(ANILIST_VA_LANG_MAP)) {
+          if (raw.includes(label)) {
+            found.add(code);
+            break;
+          }
+        }
+      }
+    }
+  }
+  return Array.from(found).sort((a, b) => {
+    const ia = DUB_LANG_PRIORITY.indexOf(a);
+    const ib = DUB_LANG_PRIORITY.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
 }
 
 export interface ScheduleEntry {
@@ -437,7 +531,6 @@ export interface MangaDetail extends MangaMedia {
 export const MANGA_DETAIL_QUERY = `query($id: Int) {
   Media(id: $id, type: MANGA) {
     ${MANGA_FIELDS}
-    tags { name rank isMediaSpoiler isAdult }
     description(asHtml: false)
     staff(sort: [RELEVANCE, ID], perPage: 6) {
       edges {
@@ -461,7 +554,7 @@ export const MANGA_DETAIL_QUERY = `query($id: Int) {
         }
       }
     }
-    recommendations(perPage: 12, sort: RATING_DESC) {
+    recommendations(perPage: 20, sort: RATING_DESC) {
       nodes {
         mediaRecommendation { ${MANGA_FIELDS} }
       }
@@ -600,4 +693,52 @@ export function filterStaffAdult(staff: StaffPerson, allowAdult: boolean): Staff
   };
 }
 
+export function isSequelSeasonTitle(item: {
+  title?: { english?: string | null; romaji?: string | null } | null;
+}): boolean {
+  const candidates = [item.title?.english, item.title?.romaji]
+    .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+    .map((s) => s.toLowerCase().trim());
+  for (const t of candidates) {
+    if (
+      /\b(?:season\s*(?:[2-9]|\d{2})|(?:[2-9]|1\d)(?:nd|rd|th)\s+season|final\s+season|last\s+season|part\s*[2-9]|cour\s*[2-9]|s[2-9]\b|the\s+final\s+chapters?|shippuden|after\s+story|brotherhood\s*$)\b/i.test(
+        t
+      )
+    ) {
+      // Allow FMA: Brotherhood since it's a standalone remake, skip explicit sequel markers
+      if (/\bbrotherhood\s*$/i.test(t) && !/\b(?:season|part|final)\b/i.test(t)) continue;
+      return true;
+    }
+    if (/\s+(?:ii|iii|iv|v|vi)(?:\s|$|:|-)/i.test(t)) return true;
+    if (/\s+[2-9]$/.test(t) && !/\b(?:part|no|vol|mob\s+psycho)\b/i.test(t)) return true;
+  }
+  return false;
+}
 
+export function franchiseDedupeKey(item: {
+  id?: number;
+  title?: { english?: string | null; romaji?: string | null } | null;
+}): string {
+  const raw = (item.title?.english || item.title?.romaji || '').toLowerCase().trim();
+  if (!raw) return `id:${item.id ?? 0}`;
+  let s = raw
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\s+(?:the\s+)?(?:final|last|next|new)\s+season.*$/i, '')
+    .replace(/\s+season\s+\d+.*$/i, '')
+    .replace(/\s+\d+(?:st|nd|rd|th)\s+season.*$/i, '')
+    .replace(/\s+part\s+\d+.*$/i, '')
+    .replace(/\s+cour\s+\d+.*$/i, '')
+    .replace(/\s+chapter\s+\d+.*$/i, '')
+    .replace(/\s+(?:the\s+)?(?:movie|ova|ona|special|recap).*$/i, '')
+    .replace(/\s*[:]\s+.*$/, '')
+    .replace(/\s+[-–—]\s*.*$/, '')
+    .replace(/\s+(?:ii|iii|iv|v|vi|vii)\s*$/i, '')
+    .replace(/\s+[2-9]\s*$/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  if (s.length < 3) {
+    s = raw.replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  return s || `id:${item.id ?? 0}`;
+}

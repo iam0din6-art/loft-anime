@@ -81,6 +81,11 @@ export function AnimeDubBadges({
 
   const streamSet = new Set(streamDubs);
 
+  const isPt = locale === 'pt';
+  const isEs = locale === 'es';
+  const hasPlayable = streamDubs.length > 0;
+  const hasOfficialOnly = combined.some((code) => !streamSet.has(code));
+
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
       <span className="inline-flex items-center gap-1 font-semibold text-muted">
@@ -89,9 +94,21 @@ export function AnimeDubBadges({
       </span>
       {combined.map((code) => {
         const playable = streamSet.has(code);
+        const tooltip = playable
+          ? isPt
+            ? `Dublagem ${code} disponível para reproduzir no player`
+            : isEs
+              ? `Doblaje ${code} disponible para reproducir en el reproductor`
+              : `${code} dub available to play now`
+          : isPt
+            ? `Dublagem oficial ${code} catalogada (confira em "Onde assistir oficialmente")`
+            : isEs
+              ? `Doblaje oficial ${code} catalogado (revisa "Dónde ver oficialmente")`
+              : `Official ${code} dub catalogued (check official platforms below)`;
         return (
           <span
             key={code}
+            title={tooltip}
             className={`rounded border px-1.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wider ${
               playable
                 ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300'
@@ -102,6 +119,21 @@ export function AnimeDubBadges({
           </span>
         );
       })}
+      {hasOfficialOnly && (
+        <span className="ms-1 text-[11px] text-muted/80">
+          {hasPlayable
+            ? isPt
+              ? 'verde: no player · cinza: oficial'
+              : isEs
+                ? 'verde: en el reproductor · gris: oficial'
+                : 'green: in player · gray: official'
+            : isPt
+              ? 'dublagens oficiais catalogadas'
+              : isEs
+                ? 'doblajes oficiales catalogados'
+                : 'official dubs catalogued'}
+        </span>
+      )}
     </div>
   );
 }

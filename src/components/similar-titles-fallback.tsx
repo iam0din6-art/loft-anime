@@ -7,6 +7,8 @@ import {
   MANGA_FIELDS,
   MEDIA_FIELDS,
   coverOf,
+  franchiseDedupeKey,
+  isSequelSeasonTitle,
   titleOf,
   type MangaMedia,
   type Media,
@@ -39,7 +41,16 @@ const GENERIC_TAGS = new Set([
   'language barrier',
   'urban',
   'work',
-  'school'
+  'school',
+  'cgi',
+  'found family',
+  'tragedy',
+  'revenge',
+  'super power',
+  'magic',
+  'demons',
+  'war',
+  'military'
 ]);
 
 function originKind(country: string | null): string {
@@ -105,19 +116,28 @@ export function SimilarAnimeGridClient({
 
     (async () => {
       try {
+        const useTags = strongTags.length >= 1;
+        const page = 1 + (mediaId % 3);
         const res = await fetch(ANILIST_API, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
-            query: `query($genres: [String]) {
-              Page(page: 1, perPage: 36) {
-                media(type: ANIME, ${adultClause}, genre_in: $genres, sort: [SCORE_DESC, POPULARITY_DESC]) {
-                  ${MEDIA_FIELDS}
-                  tags { name rank isMediaSpoiler }
-                }
-              }
-            }`,
-            variables: { genres: targetGenres }
+            query: useTags
+              ? `query($tags: [String]) {
+                  Page(page: 1, perPage: 48) {
+                    media(type: ANIME, ${adultClause}, tag_in: $tags, averageScore_greater: 66, sort: [TRENDING_DESC, FAVOURITES_DESC]) {
+                      ${MEDIA_FIELDS}
+                    }
+                  }
+                }`
+              : `query($genres: [String], $page: Int) {
+                  Page(page: $page, perPage: 48) {
+                    media(type: ANIME, ${adultClause}, genre_in: $genres, averageScore_greater: 68, sort: [TRENDING_DESC, SCORE_DESC]) {
+                      ${MEDIA_FIELDS}
+                    }
+                  }
+                }`,
+            variables: useTags ? { tags: strongTags } : { genres: targetGenres, page }
           })
         });
         if (!res.ok) return;
@@ -126,25 +146,27 @@ export function SimilarAnimeGridClient({
         };
         const pool = json.data?.Page?.media || [];
         const scored = pool
-          .filter((item) => item && !excludeSet.has(item.id) && (allowAdult || !item.isAdult))
+          .filter((item) => item && !excludeSet.has(item.id) && (allowAdult || !item.isAdult) && !isSequelSeasonTitle(item))
           .map((item) => {
             const sharedTags = (item.tags || []).filter(
               (t) => t?.name && !t.isMediaSpoiler && (t.rank ?? 0) >= 45 && tagSet.has(t.name.toLowerCase())
             ).length;
             const sharedGenres = (item.genres || []).filter((g) => genreSet.has(g.toLowerCase())).length;
-            const simScore = sharedTags * 5 + sharedGenres * 3 + (format && item.format === format ? 1 : 0);
-            return { item, simScore, sharedGenres };
+            const simScore = sharedTags * 12 + sharedGenres * 3 + (format && item.format === format ? 2 : 0);
+            return { item, simScore, sharedTags, sharedGenres };
           })
-          .filter((e) => e.sharedGenres >= 1)
+          .filter((e) => e.sharedTags >= 1 || e.sharedGenres >= 2)
           .sort((a, b) => b.simScore - a.simScore || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0));
 
         const next = [...initialItems];
+        const seenFranchises = new Set(next.map((x) => franchiseDedupeKey(x)));
         for (const e of scored) {
           if (next.length >= maxItems) break;
           if (next.some((x) => x.id === e.item.id)) continue;
-          const { tags: _t, ...clean } = e.item;
-          void _t;
-          next.push(clean as Media);
+          const fk = franchiseDedupeKey(e.item);
+          if (seenFranchises.has(fk)) continue;
+          seenFranchises.add(fk);
+          next.push(e.item as Media);
         }
         if (alive) setItems(next.slice(0, maxItems));
       } catch {
@@ -242,19 +264,28 @@ export function SimilarMangaGridClient({
 
     (async () => {
       try {
+        const useTags = strongTags.length >= 1;
+        const page = 1 + (mangaId % 3);
         const res = await fetch(ANILIST_API, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
-            query: `query($genres: [String]) {
-              Page(page: 1, perPage: 36) {
-                media(type: MANGA, ${adultClause}, genre_in: $genres, sort: [SCORE_DESC, POPULARITY_DESC]) {
-                  ${MANGA_FIELDS}
-                  tags { name rank isMediaSpoiler }
-                }
-              }
-            }`,
-            variables: { genres: targetGenres }
+            query: useTags
+              ? `query($tags: [String]) {
+                  Page(page: 1, perPage: 48) {
+                    media(type: MANGA, ${adultClause}, tag_in: $tags, averageScore_greater: 66, sort: [TRENDING_DESC, FAVOURITES_DESC]) {
+                      ${MANGA_FIELDS}
+                    }
+                  }
+                }`
+              : `query($genres: [String], $page: Int) {
+                  Page(page: $page, perPage: 48) {
+                    media(type: MANGA, ${adultClause}, genre_in: $genres, averageScore_greater: 68, sort: [TRENDING_DESC, SCORE_DESC]) {
+                      ${MANGA_FIELDS}
+                    }
+                  }
+                }`,
+            variables: useTags ? { tags: strongTags } : { genres: targetGenres, page }
           })
         });
         if (!res.ok) return;
@@ -263,26 +294,28 @@ export function SimilarMangaGridClient({
         };
         const pool = json.data?.Page?.media || [];
         const scored = pool
-          .filter((item) => item && !excludeSet.has(item.id) && (allowAdult || !item.isAdult))
+          .filter((item) => item && !excludeSet.has(item.id) && (allowAdult || !item.isAdult) && !isSequelSeasonTitle(item))
           .map((item) => {
             const sharedTags = (item.tags || []).filter(
               (t) => t?.name && !t.isMediaSpoiler && (t.rank ?? 0) >= 45 && tagSet.has(t.name.toLowerCase())
             ).length;
             const sharedGenres = (item.genres || []).filter((g) => genreSet.has(g.toLowerCase())).length;
             const simScore =
-              sharedTags * 5 + sharedGenres * 3 + (countryOfOrigin && item.countryOfOrigin === countryOfOrigin ? 1 : 0);
-            return { item, simScore, sharedGenres };
+              sharedTags * 12 + sharedGenres * 3 + (countryOfOrigin && item.countryOfOrigin === countryOfOrigin ? 2 : 0);
+            return { item, simScore, sharedTags, sharedGenres };
           })
-          .filter((e) => e.sharedGenres >= 1)
+          .filter((e) => e.sharedTags >= 1 || e.sharedGenres >= 2)
           .sort((a, b) => b.simScore - a.simScore || (b.item.averageScore ?? 0) - (a.item.averageScore ?? 0));
 
         const next = [...initialItems];
+        const seenFranchises = new Set(next.map((x) => franchiseDedupeKey(x)));
         for (const e of scored) {
           if (next.length >= maxItems) break;
           if (next.some((x) => x.id === e.item.id)) continue;
-          const { tags: _t, ...clean } = e.item;
-          void _t;
-          next.push(clean as MangaMedia);
+          const fk = franchiseDedupeKey(e.item);
+          if (seenFranchises.has(fk)) continue;
+          seenFranchises.add(fk);
+          next.push(e.item as MangaMedia);
         }
         if (alive) setItems(next.slice(0, maxItems));
       } catch {

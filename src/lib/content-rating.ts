@@ -2,6 +2,7 @@ export type AgeRatingCode = 'L' | '10' | '12' | '14' | '16' | '18';
 
 export type ContentWarningKey =
   | 'explicitSex'
+  | 'sexualViolence'
   | 'nudity'
   | 'ecchi'
   | 'gore'
@@ -44,39 +45,39 @@ export interface RatingVisual {
 export const RATING_VISUALS: Record<AgeRatingCode, RatingVisual> = {
   L: {
     label: 'L',
-    badgeClass: 'bg-emerald-600 text-white border border-emerald-300/40',
-    accentBorderClass: 'border-emerald-500/35',
-    surfaceClass: 'bg-emerald-500/10'
+    badgeClass: 'bg-[#00a859] text-white border border-emerald-200/55',
+    accentBorderClass: 'border-[#00a859]/45',
+    surfaceClass: 'bg-[#00a859]/10'
   },
   '10': {
     label: '10',
-    badgeClass: 'bg-sky-600 text-white border border-sky-300/40',
-    accentBorderClass: 'border-sky-500/35',
-    surfaceClass: 'bg-sky-500/10'
+    badgeClass: 'bg-[#009ee3] text-white border border-sky-200/55',
+    accentBorderClass: 'border-[#009ee3]/45',
+    surfaceClass: 'bg-[#009ee3]/10'
   },
   '12': {
     label: '12',
-    badgeClass: 'bg-amber-400 text-zinc-950 border border-amber-200/70',
-    accentBorderClass: 'border-amber-400/40',
-    surfaceClass: 'bg-amber-400/10'
+    badgeClass: 'bg-[#ffcc00] text-zinc-950 border border-yellow-100/80',
+    accentBorderClass: 'border-[#ffcc00]/50',
+    surfaceClass: 'bg-[#ffcc00]/10'
   },
   '14': {
     label: '14',
-    badgeClass: 'bg-orange-500 text-white border border-orange-200/45',
-    accentBorderClass: 'border-orange-500/35',
-    surfaceClass: 'bg-orange-500/10'
+    badgeClass: 'bg-[#f26522] text-white border border-orange-200/55',
+    accentBorderClass: 'border-[#f26522]/45',
+    surfaceClass: 'bg-[#f26522]/10'
   },
   '16': {
     label: '16',
-    badgeClass: 'bg-red-600 text-white border border-red-300/40',
-    accentBorderClass: 'border-red-500/35',
-    surfaceClass: 'bg-red-500/10'
+    badgeClass: 'bg-[#e31c23] text-white border border-red-200/55',
+    accentBorderClass: 'border-[#e31c23]/45',
+    surfaceClass: 'bg-[#e31c23]/10'
   },
   '18': {
     label: '18',
-    badgeClass: 'bg-zinc-950 text-white border border-red-500/90',
-    accentBorderClass: 'border-red-500/50',
-    surfaceClass: 'bg-red-500/12'
+    badgeClass: 'bg-zinc-950 text-white border-2 border-[#e31c23]',
+    accentBorderClass: 'border-[#e31c23]/60',
+    surfaceClass: 'bg-[#e31c23]/12'
   }
 };
 
@@ -91,6 +92,7 @@ const RATING_ORDER: Record<AgeRatingCode, number> = {
 
 const WARNING_ORDER: ContentWarningKey[] = [
   'explicitSex',
+  'sexualViolence',
   'selfHarm',
   'gore',
   'nudity',
@@ -134,7 +136,7 @@ const TAG_RULES: Array<{
   {
     warning: 'explicitSex',
     minRating: '18',
-    minRank: 20,
+    minRank: 65,
     patterns: [
       /\bhentai\b/,
       /\bexplicit sex\b/,
@@ -143,28 +145,31 @@ const TAG_RULES: Array<{
       /\bincest\b/,
       /\bnetorare\b/,
       /\bntr\b/,
-      /\brape\b/,
-      /\bsexual assault\b/,
-      /\bnon-consensual\b/,
-      /\bsnuff\b/,
       /\bbestia(lity)?\b/,
       /\bgangbang\b/,
       /\bahegao\b/,
       /\bcreampie\b/,
+      /\bgroup sex\b/,
       /\bprostitution\b/,
       /\bporn\b/
     ]
   },
   {
+    warning: 'sexualViolence',
+    minRating: '16',
+    minRank: 55,
+    patterns: [/\brape\b/, /\bsexual assault\b/, /\bnon-consensual\b/]
+  },
+  {
     warning: 'selfHarm',
     minRating: '16',
-    minRank: 30,
+    minRank: 45,
     patterns: [/\bsuicide\b/, /\bself[- ]harm\b/]
   },
   {
     warning: 'gore',
     minRating: '16',
-    minRank: 35,
+    minRank: 50,
     patterns: [
       /\bgore\b/,
       /\bbody horror\b/,
@@ -174,6 +179,7 @@ const TAG_RULES: Array<{
       /\bcannibalism\b/,
       /\bbloody\b/,
       /\bguro\b/,
+      /\bsnuff\b/,
       /\bsevere violence\b/,
       /\bexecution\b/,
       /\bslasher\b/
@@ -188,7 +194,7 @@ const TAG_RULES: Array<{
   {
     warning: 'ecchi',
     minRating: '14',
-    minRank: 40,
+    minRank: 45,
     patterns: [
       /\becchi\b/,
       /\bfanservice\b/,
@@ -204,7 +210,7 @@ const TAG_RULES: Array<{
   {
     warning: 'drugs',
     minRating: '14',
-    minRank: 45,
+    minRank: 50,
     patterns: [
       /\bdrugs?\b/,
       /\bsubstance abuse\b/,
@@ -218,7 +224,7 @@ const TAG_RULES: Array<{
   {
     warning: 'crime',
     minRating: '14',
-    minRank: 45,
+    minRank: 50,
     patterns: [
       /\bcrime\b/,
       /\bmafia\b/,
@@ -235,22 +241,17 @@ const TAG_RULES: Array<{
   {
     warning: 'horror',
     minRating: '14',
-    minRank: 40,
+    minRank: 50,
     patterns: [
-      /\bhorror\b/,
-      /\bcosmic horror\b/,
-      /\bsurvival\b/,
-      /\bzombies?\b/,
-      /\bdemon\b/,
-      /\bparanormal\b/,
-      /\bcurse\b/,
-      /\bghosts?\b/
+      /^horror$/,
+      /\b(cosmic|psychological|eco|eldritch|folk|survival)[\s-]*horror\b/,
+      /\bslasher\b/
     ]
   },
   {
     warning: 'psychological',
     minRating: '14',
-    minRank: 45,
+    minRank: 50,
     patterns: [
       /\bpsychological\b/,
       /\bdementia\b/,
@@ -266,7 +267,7 @@ const TAG_RULES: Array<{
   {
     warning: 'darkThemes',
     minRating: '14',
-    minRank: 50,
+    minRank: 55,
     patterns: [
       /\bwar\b/,
       /\bgenocide\b/,
@@ -301,7 +302,7 @@ const TAG_RULES: Array<{
   {
     warning: 'language',
     minRating: '14',
-    minRank: 45,
+    minRank: 50,
     patterns: [/\bprofanity\b/, /\bvulgar\b/, /\bstrong language\b/]
   }
 ];
@@ -310,6 +311,19 @@ export function classifyContent(input: ContentRatingInput): ContentRatingResult 
   const genres = new Set((input.genres ?? []).map((g) => g.trim().toLowerCase()));
   const tags = (input.tags ?? []).filter((t): t is MediaTagLike => Boolean(t?.name));
   const warnings = new Set<ContentWarningKey>();
+
+  const isLightComedy =
+    genres.has('comedy') &&
+    (genres.has('slice of life') || genres.has('romance')) &&
+    !genres.has('drama') &&
+    !genres.has('thriller') &&
+    !genres.has('horror') &&
+    !genres.has('mystery');
+
+  const isKidsTagged = tags.some((t) => {
+    const n = (t.name || '').trim().toLowerCase();
+    return (n === 'kids' || n === 'kodomo') && (t.rank ?? 0) >= 60;
+  });
 
   let rating: AgeRatingCode = 'L';
   const bump = (next: AgeRatingCode) => {
@@ -331,8 +345,12 @@ export function classifyContent(input: ContentRatingInput): ContentRatingResult 
     warnings.add('horror');
   }
   if (genres.has('psychological')) {
-    bump('14');
-    warnings.add('psychological');
+    if (isLightComedy) {
+      bump('12');
+    } else {
+      bump('14');
+      warnings.add('psychological');
+    }
   }
   if (genres.has('thriller')) {
     bump('14');
@@ -362,34 +380,140 @@ export function classifyContent(input: ContentRatingInput): ContentRatingResult 
     if (tag.isMediaSpoiler && !isCritical) continue;
 
     for (const rule of TAG_RULES) {
-      if (rank < rule.minRank) continue;
-      if (rule.patterns.some((re) => re.test(rawName))) {
-        warnings.add(rule.warning);
-        // Subtle nudity without high rank stays 14; prominent nudity bumps to 16
-        if (rule.warning === 'nudity' && rank < 60 && !input.isAdult) {
-          bump('14');
-        } else if (rule.warning === 'crime' && /human trafficking|terrorism|serial killer/.test(rawName)) {
+      const effectiveMinRank =
+        input.isAdult && rule.warning === 'explicitSex' ? 20 : rule.minRank;
+      if (rank < effectiveMinRank) continue;
+      if (!rule.patterns.some((re) => re.test(rawName))) continue;
+
+      if (rule.warning === 'explicitSex') {
+        if (!input.isAdult && rawName === 'prostitution') {
+          warnings.add('explicitSex');
           bump('16');
-        } else if (rule.warning === 'ecchi' && /bondage|bdsm/.test(rawName)) {
+        } else if (!input.isAdult && rawName === 'incest' && rank < 75) {
+          warnings.add('darkThemes');
           bump('16');
-        } else if (rule.warning === 'explicitSex' && rawName === 'prostitution' && !input.isAdult) {
-          bump('16');
-        } else if (rule.warning === 'explicitSex' && rawName === 'harem') {
-          bump('14');
         } else {
-          bump(rule.minRating);
+          warnings.add('explicitSex');
+          bump('18');
         }
+        continue;
       }
+
+      if (rule.warning === 'sexualViolence') {
+        warnings.add('sexualViolence');
+        bump(rank >= 70 || input.isAdult ? '18' : '16');
+        continue;
+      }
+
+      if (rule.warning === 'nudity') {
+        warnings.add('nudity');
+        bump(rank < 60 && !input.isAdult ? '14' : '16');
+        continue;
+      }
+
+      if (rule.warning === 'ecchi') {
+        const isMildOnly = /harem|large breasts|boob|panty/.test(rawName);
+        if (isMildOnly && !genres.has('ecchi')) {
+          bump('12');
+        } else if (/bondage|bdsm/.test(rawName)) {
+          warnings.add('ecchi');
+          bump('16');
+        } else {
+          warnings.add('ecchi');
+          bump('14');
+        }
+        continue;
+      }
+
+      if (rule.warning === 'drugs') {
+        const isMildSubstance = /alcohol|smoking|cigarette/.test(rawName);
+        if (isMildSubstance) {
+          if (rank >= 55) {
+            warnings.add('drugs');
+            bump('12');
+          }
+        } else {
+          warnings.add('drugs');
+          bump(rank >= 75 ? '16' : '14');
+        }
+        continue;
+      }
+
+      if (rule.warning === 'crime') {
+        if (/human trafficking|terrorism|serial killer/.test(rawName)) {
+          warnings.add('crime');
+          bump('16');
+        } else if (isLightComedy && rank < 85) {
+          warnings.add('crime');
+          bump('12');
+        } else {
+          warnings.add('crime');
+          bump('14');
+        }
+        continue;
+      }
+
+      if (rule.warning === 'darkThemes') {
+        if (/child abuse|domestic violence/.test(rawName) && rank >= 60) {
+          warnings.add('darkThemes');
+          bump('16');
+        } else if (
+          (/^(war|revenge|tragedy|dystopian|post-apocalyptic|anti-hero)$/.test(rawName) &&
+            rank < 65) ||
+          (isLightComedy && rawName === 'war' && rank < 90)
+        ) {
+          bump('12');
+        } else {
+          warnings.add('darkThemes');
+          bump('14');
+        }
+        continue;
+      }
+
+      if (rule.warning === 'psychological') {
+        if (rawName === 'bullying' && rank < 70) {
+          bump('12');
+        } else {
+          warnings.add('psychological');
+          bump('14');
+        }
+        continue;
+      }
+
+      warnings.add(rule.warning);
+      bump(rule.minRating);
     }
   }
 
-  // Only extreme snuff / heavy torture pushes non-adult titles to 18+
+  // Only extreme snuff / guro / severe torture pushes non-adult titles to 18+
   const hasExtremeGore = tags.some((t) => {
     const n = (t.name || '').trim().toLowerCase();
-    return (n === 'snuff' || n === 'torture') && (t.rank ?? 0) >= 75;
+    const r = t.rank ?? 0;
+    return ((n === 'snuff' || n === 'guro') && r >= 70) || (n === 'torture' && r >= 85);
   });
   if (hasExtremeGore && warnings.has('gore')) {
     bump('18');
+  }
+
+  // Protect kids/kodomo titles from false-positive mature tags (e.g. Pokemon tagged Slavery)
+  const hasSevereContent =
+    input.isAdult ||
+    genres.has('hentai') ||
+    genres.has('ecchi') ||
+    genres.has('horror') ||
+    warnings.has('explicitSex') ||
+    warnings.has('sexualViolence') ||
+    warnings.has('nudity') ||
+    warnings.has('gore') ||
+    warnings.has('selfHarm');
+  if (isKidsTagged && !hasSevereContent) {
+    rating = genres.has('action') ? '10' : 'L';
+    warnings.delete('darkThemes');
+    warnings.delete('crime');
+    warnings.delete('drugs');
+    warnings.delete('psychological');
+    warnings.delete('language');
+    if (rating === 'L') warnings.delete('violence');
   }
 
   // Avoid showing redundant "Ecchi" when "Explicit sexual content" is already flagged
@@ -411,6 +535,7 @@ interface RatingCopy {
   mayContain: string;
   noWarnings: string;
   disclaimer: string;
+  genreOnlyNote: string;
   ageDesc: Record<AgeRatingCode, string>;
   ageShort: Record<AgeRatingCode, string>;
   warnings: Record<ContentWarningKey, string>;
@@ -422,14 +547,8 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'Pode conter:',
     noWarnings: 'Sem alertas relevantes de conteúdo detectados.',
     disclaimer: 'Classificação estimada automaticamente com base nos gêneros e tags do catálogo.',
-    ageShort: {
-      L: 'Livre',
-      '10': '10+',
-      '12': '12+',
-      '14': '14+',
-      '16': '16+',
-      '18': '18+'
-    },
+    genreOnlyNote: 'Estimada apenas por gênero (tags detalhadas indisponíveis para este título).',
+    ageShort: { L: 'Livre', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'Livre para todos os públicos',
       '10': 'Não recomendado para menores de 10 anos',
@@ -440,6 +559,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'Conteúdo sexual explícito',
+      sexualViolence: 'Violência sexual',
       nudity: 'Nudez',
       ecchi: 'Apelo sexual / Ecchi',
       gore: 'Violência extrema / Gore',
@@ -458,14 +578,8 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'May contain:',
     noWarnings: 'No significant content warnings detected.',
     disclaimer: 'Estimated automatically from catalog genres and community tags.',
-    ageShort: {
-      L: 'All Ages',
-      '10': '10+',
-      '12': '12+',
-      '14': '14+',
-      '16': '16+',
-      '18': '18+'
-    },
+    genreOnlyNote: 'Estimated from genres only (detailed tags unavailable for this title).',
+    ageShort: { L: 'All Ages', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'Suitable for all ages',
       '10': 'Recommended for ages 10 and up',
@@ -476,6 +590,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'Explicit sexual content',
+      sexualViolence: 'Sexual violence',
       nudity: 'Nudity',
       ecchi: 'Sexual themes / Ecchi',
       gore: 'Extreme violence / Gore',
@@ -494,6 +609,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'Puede contener:',
     noWarnings: 'Sin alertas de contenido relevantes.',
     disclaimer: 'Clasificación estimada automáticamente según géneros y etiquetas.',
+    genreOnlyNote: 'Estimada solo por género (etiquetas detalladas no disponibles).',
     ageShort: { L: 'Todo público', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'Apto para todo público',
@@ -505,6 +621,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'Contenido sexual explícito',
+      sexualViolence: 'Violencia sexual',
       nudity: 'Desnudez',
       ecchi: 'Temas sexuales / Ecchi',
       gore: 'Violencia extrema / Gore',
@@ -523,6 +640,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'Peut contenir :',
     noWarnings: 'Aucun avertissement de contenu majeur détecté.',
     disclaimer: 'Estimation automatique d’après les genres et tags du catalogue.',
+    genreOnlyNote: 'Estimée uniquement à partir des genres (tags détaillés indisponibles).',
     ageShort: { L: 'Tout public', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'Tout public',
@@ -534,6 +652,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'Contenu sexuel explicite',
+      sexualViolence: 'Violence sexuelle',
       nudity: 'Nudité',
       ecchi: 'Suggestif / Ecchi',
       gore: 'Violence extrême / Gore',
@@ -552,6 +671,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'Kann enthalten:',
     noWarnings: 'Keine wesentlichen Inhaltswarnungen erkannt.',
     disclaimer: 'Automatisch anhand von Genres und Tags geschätzt.',
+    genreOnlyNote: 'Nur anhand der Genres geschätzt (keine detaillierten Tags verfügbar).',
     ageShort: { L: 'Alle', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'Für alle Altersgruppen geeignet',
@@ -563,6 +683,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'Explizite sexuelle Inhalte',
+      sexualViolence: 'Sexuelle Gewalt',
       nudity: 'Nacktheit',
       ecchi: 'Sexuelle Anspielungen / Ecchi',
       gore: 'Extreme Gewalt / Gore',
@@ -581,6 +702,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'Può contenere:',
     noWarnings: 'Nessun avviso di contenuto rilevante.',
     disclaimer: 'Stima automatica basata su generi e tag del catalogo.',
+    genreOnlyNote: 'Stimata solo dai generi (tag dettagliati non disponibili).',
     ageShort: { L: 'Tutti', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'Adatto a tutte le età',
@@ -592,6 +714,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'Contenuto sessuale esplicito',
+      sexualViolence: 'Violenza sessuale',
       nudity: 'Nudità',
       ecchi: 'Temi sessuali / Ecchi',
       gore: 'Violenza estrema / Gore',
@@ -610,6 +733,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: '含まれる可能性のある表現：',
     noWarnings: '強い表現の警告は検出されていません。',
     disclaimer: 'ジャンルとタグに基づく自動推定の区分です。',
+    genreOnlyNote: 'ジャンルのみに基づく推定（詳細タグ未登録）。',
     ageShort: { L: '全年齢', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: '全年齢対象',
@@ -621,6 +745,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: '露骨な性的表現',
+      sexualViolence: '性的暴力',
       nudity: 'ヌード表現',
       ecchi: '性的描写 / エッチ',
       gore: '過激な暴力 / グロ',
@@ -639,6 +764,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: '포함될 수 있는 요소:',
     noWarnings: '특이 콘텐츠 경고가 감지되지 않았습니다.',
     disclaimer: '장르 및 태그 기반 자동 추정 등급입니다.',
+    genreOnlyNote: '장르만으로 추정된 등급입니다(세부 태그 없음).',
     ageShort: { L: '전체', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: '전체 관람가',
@@ -650,6 +776,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: '노골적인 성적 콘텐츠',
+      sexualViolence: '성폭력',
       nudity: '노출',
       ecchi: '선정성 / 에치',
       gore: '극심한 폭력 / 고어',
@@ -668,6 +795,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: '可能包含：',
     noWarnings: '未检测到显著的内容警告。',
     disclaimer: '根据作品类型与标签自动估算。',
+    genreOnlyNote: '仅根据类型估算（暂无详细标签）。',
     ageShort: { L: '全年龄', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: '适合所有年龄段',
@@ -679,6 +807,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: '露骨色情内容',
+      sexualViolence: '性暴力',
       nudity: '裸露画面',
       ecchi: '性暗示 / 擦边',
       gore: '重度暴力 / 血腥',
@@ -697,6 +826,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'Может содержать:',
     noWarnings: 'Серьёзных предупреждений не обнаружено.',
     disclaimer: 'Оценено автоматически по жанрам и тегам каталога.',
+    genreOnlyNote: 'Оценено только по жанрам (подробные теги недоступны).',
     ageShort: { L: '0+', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'Для любого возраста',
@@ -708,6 +838,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'Откровенный сексуальный контент',
+      sexualViolence: 'Сексуальное насилие',
       nudity: 'Нагота',
       ecchi: 'Сексуальный подтекст / Этти',
       gore: 'Жестокое насилие / Гор',
@@ -726,6 +857,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'قد يحتوي على:',
     noWarnings: 'لم يتم رصد تنبيهات محتوى بارزة.',
     disclaimer: 'تقدير تلقائي مبني على التصنيفات والوسوم.',
+    genreOnlyNote: 'تم التقدير حسب التصنيفات فقط (لا تتوفر وسوم تفصيلية).',
     ageShort: { L: 'الكل', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'مناسب لجميع الأعمار',
@@ -737,6 +869,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'محتوى جنسي صريح',
+      sexualViolence: 'عنف جنسي',
       nudity: 'عري',
       ecchi: 'إيحاءات جنسية / إيتشي',
       gore: 'عنف شديد / دموية',
@@ -755,6 +888,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'इसमें शामिल हो सकता है:',
     noWarnings: 'कोई गंभीर सामग्री चेतावनी नहीं मिली।',
     disclaimer: 'शैलियों और टैग्स के आधार पर स्वतः अनुमानित।',
+    genreOnlyNote: 'केवल शैलियों के आधार पर अनुमानित (विस्तृत टैग उपलब्ध नहीं)।',
     ageShort: { L: 'सभी', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'सभी उम्र के लिए उपयुक्त',
@@ -766,6 +900,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'स्पष्ट यौन सामग्री',
+      sexualViolence: 'यौन हिंसा',
       nudity: 'नग्नता',
       ecchi: 'यौन संकेत / एक्ची',
       gore: 'अत्यधिक हिंसा / रक्तपात',
@@ -784,6 +919,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     mayContain: 'থাকতে পারে:',
     noWarnings: 'গুরুতর কোনো কনটেন্ট সতর্কতা পাওয়া যায়নি।',
     disclaimer: 'ধরন এবং ট্যাগের ভিত্তিতে স্বয়ংক্রিয়ভাবে নির্ধারিত।',
+    genreOnlyNote: 'শুধু ধরনের ভিত্তিতে নির্ধারিত (বিস্তারিত ট্যাগ নেই)।',
     ageShort: { L: 'সবার জন্য', '10': '10+', '12': '12+', '14': '14+', '16': '16+', '18': '18+' },
     ageDesc: {
       L: 'সকল বয়সের জন্য উপযুক্ত',
@@ -795,6 +931,7 @@ const COPY_BY_LOCALE: Record<string, RatingCopy> = {
     },
     warnings: {
       explicitSex: 'স্পষ্ট যৌন কনটেন্ট',
+      sexualViolence: 'যৌন সহিংসতা',
       nudity: 'নগ্নতা',
       ecchi: 'যৌন ইঙ্গিত / এচ্চি',
       gore: 'তীব্র সহিংসতা / রক্তপাত',

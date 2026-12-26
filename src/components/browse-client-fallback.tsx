@@ -111,7 +111,6 @@ export function BrowseClientFallback({
 
     try {
       if (Number.isInteger(studioId) && studioId > 0) {
-        const tagField = cleanTag ? 'tags { name }' : '';
         const d = await runAniList<{
           Studio: {
             media: {
@@ -124,7 +123,7 @@ export function BrowseClientFallback({
             Studio(id: $studioId) {
               media(page: $page, perPage: 50, sort: [${cleanSort}]) {
                 pageInfo { hasNextPage }
-                nodes { ${MEDIA_FIELDS} type season ${tagField} }
+                nodes { ${MEDIA_FIELDS} type season }
               }
             }
           }`,

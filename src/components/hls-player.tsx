@@ -1210,13 +1210,25 @@ export function HlsVideoPlayer({
         if (hls.audioTracks?.length) {
           syncHlsAudioTracks();
         }
-        const rawLevels = (data.levels || []).map((lv, index) => ({
-          index,
-          width: lv.width || 0,
-          height: lv.height || 0,
-          bitrate: lv.bitrate || 0,
-          label: lv.height ? `${lv.height}p` : `${Math.round((lv.bitrate || 0) / 1000)}k`
-        }));
+        const rawLevels = (data.levels || []).map((lv, index) => {
+          const h = lv.height || 0;
+          const bps = lv.bitrate || 0;
+          const label =
+            h > 0
+              ? `${h}p`
+              : bps >= 1_200_000
+                ? 'HD'
+                : bps >= 100_000
+                  ? `${Math.round(bps / 1000)}k`
+                  : 'Auto';
+          return {
+            index,
+            width: lv.width || 0,
+            height: h,
+            bitrate: bps,
+            label
+          };
+        });
 
         // Strictly target 720p..1080p variants (never below 720p, never above 1080p when any 720p-1080p variant exists)
         const best1080 = rawLevels

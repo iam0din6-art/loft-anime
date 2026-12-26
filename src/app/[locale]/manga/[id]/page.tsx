@@ -9,6 +9,7 @@ import { MangaDetailTabs } from '@/components/manga-detail-tabs';
 import { MangaReader } from '@/components/manga-reader';
 import { SimilarMangaGridClient } from '@/components/similar-titles-fallback';
 import { ArtworkLightbox } from '@/components/artwork-lightbox';
+import { ContentAdvisoryBanner, ContentRatingBadge } from '@/components/content-rating-badge';
 import {
   type MangaMedia,
   coverOf,
@@ -17,6 +18,7 @@ import {
   serverAdultEnabled,
   titleOf
 } from '@/lib/anilist';
+import { franchiseDedupeKey } from '@/lib/anilist-helpers';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -192,28 +194,38 @@ export default async function MangaDetailPage({
   const relationMangaIds = relations.filter((r) => r.type === 'MANGA').map((r) => r.id);
   const relationMangaIdSet = new Set(relationMangaIds);
 
-  // Build up to 12 genuinely similar manga/manhwa/manhua (filter AniList recs by shared genre when present, pad via similarity engine)
+  // Build up to 12 genuinely similar manga/manhwa/manhua (filter AniList recs by shared genre & unique franchise, pad via similarity engine)
   const myGenreSet = new Set((manga.genres || []).map((g) => g.toLowerCase()));
-  const directRecs = (manga.recommendations?.nodes || [])
-    .map((n) => n.mediaRecommendation)
-    .filter((x): x is MangaMedia => {
-      if (!x || x.id === manga.id || relationMangaIdSet.has(x.id)) return false;
-      if (!canShowAdultRelated && x.isAdult) return false;
-      if (myGenreSet.size === 0 || !x.genres?.length) return true;
-      return x.genres.some((g) => myGenreSet.has(g.toLowerCase()));
-    });
+  const selfFranchiseKey = franchiseDedupeKey(manga);
+  const seenFranchiseKeys = new Set<string>([selfFranchiseKey]);
+  const directRecs: MangaMedia[] = [];
+  for (const node of manga.recommendations?.nodes || []) {
+    const x = node?.mediaRecommendation;
+    if (!x || x.id === manga.id || relationMangaIdSet.has(x.id)) continue;
+    if (!canShowAdultRelated && x.isAdult) continue;
+    if (myGenreSet.size > 0 && x.genres?.length && !x.genres.some((g) => myGenreSet.has(g.toLowerCase()))) {
+      continue;
+    }
+    const fk = franchiseDedupeKey(x);
+    if (seenFranchiseKeys.has(fk)) continue;
+    seenFranchiseKeys.add(fk);
+    directRecs.push(x);
+    if (directRecs.length >= 12) break;
+  }
 
   const recSeen = new Set<number>([manga.id, ...relationMangaIds, ...directRecs.map((r) => r.id)]);
   const similarItems: MangaMedia[] = [...directRecs].slice(0, 12);
   if (similarItems.length < 12) {
     const similarHits = await Promise.race([
       getSimilarManga(manga, canShowAdultRelated, Array.from(recSeen)).catch(() => []),
-      new Promise<MangaMedia[]>((resolve) => setTimeout(() => resolve([]), 2400))
+      new Promise<MangaMedia[]>((resolve) => setTimeout(() => resolve([]), 2800))
     ]);
     for (const item of similarHits) {
       if (similarItems.length >= 12) break;
-      if (!recSeen.has(item.id) && (canShowAdultRelated || !item.isAdult)) {
+      const fk = franchiseDedupeKey(item);
+      if (!recSeen.has(item.id) && !seenFranchiseKeys.has(fk) && (canShowAdultRelated || !item.isAdult)) {
         recSeen.add(item.id);
+        seenFranchiseKeys.add(fk);
         similarItems.push(item);
       }
     }
@@ -320,12 +332,13 @@ export default async function MangaDetailPage({
                       </span>
                     </>
                   )}
-                  {manga.isAdult && !manga.genres.some((g) => g.toLowerCase() === 'hentai') && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-bold text-red-400">18+</span>
-                    </>
-                  )}
+                  <ContentRatingBadge
+                    isAdult={manga.isAdult}
+                    genres={manga.genres}
+                    tags={manga.tags}
+                    locale={locale}
+                    size="sm"
+                  />
                 </div>
 
                 <h1 className="text-balance font-display text-2xl font-bold leading-tight tracking-tight text-text md:text-3xl">
@@ -376,6 +389,14 @@ export default async function MangaDetailPage({
                 )}
               </div>
             </div>
+
+            <ContentAdvisoryBanner
+              isAdult={manga.isAdult}
+              genres={manga.genres}
+              tags={manga.tags}
+              locale={locale}
+              className="mt-6"
+            />
           </div>
         </div>
 

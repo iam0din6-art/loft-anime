@@ -9,6 +9,7 @@ import {
   DETAIL_QUERY,
   coverOf,
   extractOfficialDubLangs,
+  getOfficialStreamingLinks,
   titleOf,
   type Media,
   type MediaDetail,
@@ -375,6 +376,33 @@ export function AnimeDetailClientFallback({
                 <WatchOrderButton animeId={m.id} label={tt('detail.watchOrder')} />
               )}
             </div>
+            {(() => {
+              const officialLinks = getOfficialStreamingLinks(m.externalLinks);
+              if (!officialLinks.length) return null;
+              return (
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="font-semibold text-muted">
+                    {locale === 'pt'
+                      ? 'Onde assistir oficialmente:'
+                      : locale === 'es'
+                        ? 'Dónde ver oficialmente:'
+                        : 'Watch officially:'}
+                  </span>
+                  {officialLinks.slice(0, 6).map((link) => (
+                    <a
+                      key={link.site}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[28px] items-center gap-1 rounded-lg border border-line/20 bg-surface/80 px-2.5 py-0.5 text-[11px] font-semibold text-text/90 transition-colors hover:border-accent-hi hover:text-accent-hi"
+                    >
+                      <span>{link.site}</span>
+                      <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </div>
 

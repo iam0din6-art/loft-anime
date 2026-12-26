@@ -1,10 +1,11 @@
 'use client';
 
 import { BookOpen } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { type MangaMedia } from '@/lib/anilist';
 import { coverOf } from '@/lib/anilist-helpers';
+import { ContentRatingBadge } from './content-rating-badge';
 import { CoverImage } from './cover-image';
 
 export function MangaCard({
@@ -17,6 +18,7 @@ export function MangaCard({
   hrefSuffix?: string;
 }) {
   const t = useTranslations('manga');
+  const locale = useLocale();
   const title = media.title.english || media.title.romaji || media.title.native || 'Untitled';
   const cover = coverOf(media);
   const score = media.averageScore ? (media.averageScore / 10).toFixed(1) : null;
@@ -61,10 +63,26 @@ export function MangaCard({
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
-        {adultEnabled && media.isAdult && !media.genres.includes('Hentai') && (
-          <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md bg-red-600/95 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow">
-            18+
-          </span>
+        {media.isAdult ? (
+          adultEnabled && (
+            <ContentRatingBadge
+              isAdult={media.isAdult}
+              genres={media.genres}
+              tags={media.tags}
+              locale={locale}
+              size="xs"
+              className="pointer-events-none absolute start-2 top-2 z-10"
+            />
+          )
+        ) : (
+          <ContentRatingBadge
+            isAdult={media.isAdult}
+            genres={media.genres}
+            tags={media.tags}
+            locale={locale}
+            size="xs"
+            className="pointer-events-none absolute bottom-2 end-2 z-10 opacity-95"
+          />
         )}
 
         <div className="pointer-events-none absolute inset-0 z-10 hidden items-center justify-center bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 md:flex">

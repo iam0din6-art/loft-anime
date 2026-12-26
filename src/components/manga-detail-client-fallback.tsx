@@ -14,6 +14,7 @@ import {
   type MangaMedia
 } from '@/lib/anilist-helpers';
 import { fallbackMangaDetail, resolveEffectiveAdultBrowser } from '@/lib/catalog-fallback';
+import { ContentAdvisoryBanner, ContentRatingBadge } from './content-rating-badge';
 import { CoverImage } from './cover-image';
 import { MangaDetailTabs } from './manga-detail-tabs';
 import { MangaReader } from './manga-reader';
@@ -295,12 +296,13 @@ export function MangaDetailClientFallback({
                     </span>
                   </>
                 )}
-                {manga.isAdult && !manga.genres.some((g) => g.toLowerCase() === 'hentai') && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-bold text-red-400">18+</span>
-                  </>
-                )}
+                <ContentRatingBadge
+                  isAdult={manga.isAdult}
+                  genres={manga.genres}
+                  tags={manga.tags}
+                  locale={locale}
+                  size="sm"
+                />
               </div>
 
               <h1 className="text-balance text-2xl font-extrabold leading-tight text-text md:text-3xl">{title}</h1>
@@ -334,6 +336,14 @@ export function MangaDetailClientFallback({
               )}
             </div>
           </div>
+
+          <ContentAdvisoryBanner
+            isAdult={manga.isAdult}
+            genres={manga.genres}
+            tags={manga.tags}
+            locale={locale}
+            className="mt-6"
+          />
         </div>
       </div>
 
