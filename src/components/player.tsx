@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowLeftRight,
   ArrowUpRight,
   AudioLines,
   Bookmark,
@@ -69,6 +70,7 @@ import {
   SITE_LANGUAGES,
   type SleepTimerMode,
   SUB_COLOR_HEX,
+  SUB_FONT_FAMILY,
   type SubBgOpacity,
   type SubColor,
   type SubFont,
@@ -393,6 +395,8 @@ export function Player({
   const [embeddedAudioTracks, setEmbeddedAudioTracks] = useState<AudioStreamTrack[]>([]);
   const [activeEmbeddedAudioId, setActiveEmbeddedAudioId] = useState<number>(-1);
   const [subNoticeDismissed, setSubNoticeDismissed] = useState(false);
+  const [showExtraSubs, setShowExtraSubs] = useState(false);
+  const [subLangSearch, setSubLangSearch] = useState('');
   const [showManualHlsForm, setShowManualHlsForm] = useState(false);
   const [streamRefreshNonce, setStreamRefreshNonce] = useState(0);
   const autoSyncedEpRef = useRef<Set<number>>(new Set());
@@ -689,8 +693,8 @@ export function Player({
     if (hlsSourceIdx > 0 && activePresetPool[hlsSourceIdx]) {
       return activePresetPool[hlsSourceIdx];
     }
-    if (hlsPreset === 1) {
-      // Pure Japanese raw: prefer clean raw stream without burned-in subs
+    if (hlsPreset === 1 || hlsPreset === 3) {
+      // Prefer clean raw stream without burned-in subtitles so soft captions never overlap hardsubs
       return activePresetPool.find((s) => s.cleanRaw !== false) || activePresetPool[0];
     }
     return activePresetPool[hlsSourceIdx] || activePresetPool[0];
@@ -1074,12 +1078,19 @@ export function Player({
         writeAnimePref(anime.id, { speed: val });
       }
     }
+    function onDualSwapped(e: Event) {
+      const detail = (e as CustomEvent<{ primaryUrl?: string; secondaryUrl?: string }>).detail;
+      if (detail?.secondaryUrl) {
+        setSecondarySubUrl(detail.secondaryUrl);
+      }
+    }
     window.addEventListener('loft:sub-size', onExternalSubSize);
     window.addEventListener('loft:sub-offset-sync', onSubOffsetSync);
     window.addEventListener('loft:hls-video-fit-sync', onFitSync);
     window.addEventListener('loft:hls-sleep-sync', onSleepSync);
     window.addEventListener('loft:hls-loop-sync', onLoopSync);
     window.addEventListener('loft:hls-speed-sync', onHlsSpeedSync);
+    window.addEventListener('loft:hls-dual-swapped', onDualSwapped);
     return () => {
       window.removeEventListener('loft:sub-size', onExternalSubSize);
       window.removeEventListener('loft:sub-offset-sync', onSubOffsetSync);
@@ -1087,6 +1098,7 @@ export function Player({
       window.removeEventListener('loft:hls-sleep-sync', onSleepSync);
       window.removeEventListener('loft:hls-loop-sync', onLoopSync);
       window.removeEventListener('loft:hls-speed-sync', onHlsSpeedSync);
+      window.removeEventListener('loft:hls-dual-swapped', onDualSwapped);
     };
   }, [locale, anime.id]);
 
@@ -2357,6 +2369,7 @@ export function Player({
             ) : engine === 'hls' ? (
               activeHlsUrl ? (
                 <HlsVideoPlayer
+                  animeId={anime.id}
                   src={activeHlsUrl}
                   forceHls={activeHlsMeta?.isM3U8 !== false}
                   poster={anime.cover}
@@ -2541,7 +2554,7 @@ export function Player({
                               href={src.buildUrl(anime.title)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-500/12 px-3.5 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-500/12 px-3.5 py-2 text-xs font-semibold text-red-500 transition-colors hover:bg-red-600 hover:text-white"
                             >
                               <span>{src.label}</span>
                               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2590,7 +2603,7 @@ export function Player({
                             href={`/api/v1/hentai?id=${anime.id}&ep=${ep}&audio=${audio}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-red-300 underline-offset-2 hover:text-red-200 hover:underline"
+                            className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-red-500 underline-offset-2 hover:underline"
                           >
                             <span>{t('adultApiOpen')}</span>
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -2625,7 +2638,7 @@ export function Player({
             ) : (
               <div
                 onDoubleClick={toggleFullscreen}
-                className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-line/20 bg-black shadow-[0_20px_60px_rgba(0,0,0,0.65)]"
+                className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-text/[0.1] bg-black shadow-[0_18px_48px_rgba(0,0,0,0.5)]"
               >
                 {url ? (
                   <iframe
@@ -2658,13 +2671,13 @@ export function Player({
           </div>
 
           {dubFallbackNotice && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-200">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-500">
               <span>{t('dubUnavailable')}</span>
               <button
                 type="button"
                 onClick={() => setDubFallbackNotice(false)}
                 aria-label="Dismiss"
-                className="text-amber-200/70 hover:text-amber-100"
+                className="text-amber-500/75 hover:text-amber-500"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -2679,13 +2692,13 @@ export function Player({
               const rx = getLangRegex(preferredSubLang);
               return rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false);
             }) && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-400/35 bg-sky-500/10 px-3.5 py-2 text-xs font-medium text-sky-200">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-medium text-sky-500">
                 <span>{t('subLangUnavailable', { lang: preferredSubLang.toUpperCase() })}</span>
                 <button
                   type="button"
                   onClick={() => setSubNoticeDismissed(true)}
                   aria-label="Dismiss"
-                  className="text-sky-200/70 hover:text-sky-100"
+                  className="text-sky-500/75 hover:text-sky-500"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -2693,10 +2706,10 @@ export function Player({
             )}
 
           {/* Calm, Uncluttered Primary Theater Dock (overflow-visible so Server Switcher never clips) */}
-          <div className="relative z-30 divide-y divide-line/15 rounded-2xl border border-line/20 bg-surface/95 shadow-xl backdrop-blur-md">
+          <div className="relative z-30 divide-y divide-text/[0.08] rounded-2xl border border-text/[0.08] bg-surface/95 shadow-[0_12px_32px_rgba(0,0,0,0.22)]">
             <div className="flex flex-col gap-2.5 rounded-2xl px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
               {/* Cohesive Segmented Episode Transport Control */}
-              <div className="inline-flex w-full items-center justify-between overflow-hidden rounded-xl border border-line/25 bg-card shadow-inner sm:w-auto sm:justify-start">
+              <div className="inline-flex w-full items-center justify-between overflow-hidden rounded-xl border border-text/[0.1] bg-card sm:w-auto sm:justify-start">
                 <button
                   type="button"
                   onClick={() => go(-1)}
@@ -2786,9 +2799,9 @@ export function Player({
                 {showServerMenu && (
                   <div
                     role="menu"
-                    className="absolute bottom-full start-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line/30 bg-surface p-2 shadow-[0_22px_54px_rgba(0,0,0,0.85)]"
+                    className="absolute bottom-full start-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-text/[0.12] bg-surface p-2 shadow-[0_18px_44px_rgba(0,0,0,0.48)]"
                   >
-                    <p className="flex items-center justify-between px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-hi">
+                    <p className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold text-accent-hi">
                       <span>HLS HD</span>
                       <span className="font-mono text-[10px] font-semibold text-muted">720p–1080p</span>
                     </p>
@@ -2843,8 +2856,8 @@ export function Player({
                         );
                       })}
                     </div>
-                    <div className="my-1.5 h-px bg-line/15" />
-                    <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                    <div className="my-1.5 h-px bg-text/[0.08]" />
+                    <p className="px-2.5 py-1 text-[11px] font-semibold text-muted">
                       {t('servers')} (Embed)
                     </p>
                     <div className="max-h-52 space-y-0.5 overflow-y-auto">
@@ -3178,58 +3191,158 @@ export function Player({
                     );
                   })}
 
-                  {combinedTracks
-                    .filter((tr) => {
+                  {(() => {
+                    const extraTracks = combinedTracks.filter((tr) => {
                       const hay = `${tr.label} ${tr.lang || ''}`;
                       return !SITE_LANGUAGES.some((l) => getLangRegex(l.code).test(hay));
-                    })
-                    .map((tr) => {
-                      const code = (tr.lang || tr.label).trim().slice(0, 12);
-                      const isSelected =
+                    });
+                    const uniqueExtraByLang = new Map<string, HlsSubtitleTrack>();
+                    for (const tr of extraTracks) {
+                      const key = (tr.lang || tr.label).toLowerCase().trim();
+                      if (!uniqueExtraByLang.has(key)) uniqueExtraByLang.set(key, tr);
+                    }
+                    const extraList = Array.from(uniqueExtraByLang.values());
+                    if (!extraList.length) return null;
+
+                    const activeExtra = extraList.find(
+                      (tr) =>
                         autoSyncSubs &&
                         tr.lang &&
-                        preferredSubLang.toLowerCase() === tr.lang.toLowerCase();
-                      return (
+                        preferredSubLang.toLowerCase() === tr.lang.toLowerCase()
+                    );
+                    const q = subLangSearch.trim().toLowerCase();
+                    const filteredExtra = q
+                      ? extraList.filter((tr) => `${tr.label} ${tr.lang || ''}`.toLowerCase().includes(q))
+                      : extraList;
+
+                    return (
+                      <div className="inline-flex flex-wrap items-center gap-1.5">
+                        {activeExtra && !showExtraSubs && (
+                          <span className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-accent/25 px-2.5 py-1 text-[11px] font-semibold text-accent-hi ring-1 ring-accent-hi/60">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                            <span>{activeExtra.label.replace(/\s*\(\d+\)$/, '')}</span>
+                          </span>
+                        )}
                         <button
-                          key={tr.url}
                           type="button"
-                          title={tr.label}
                           onClick={() => {
-                            if (tr.lang) {
-                              setPreferredSubLang(tr.lang.toLowerCase());
-                              localStorage.setItem('loft_pref_sub_lang', tr.lang.toLowerCase());
-                            }
-                            setAutoSyncSubs(true);
-                            setSubNoticeDismissed(false);
-                            localStorage.setItem('loft_auto_sync_subs', '1');
-                            if (engine !== 'hls' && activeHlsUrl) {
-                              setManualOverride(false);
-                              setEngine('hls');
-                            }
-                            window.dispatchEvent(
-                              new CustomEvent('loft:hls-select-track', {
-                                detail: { url: tr.url, lang: tr.lang || undefined }
-                              })
-                            );
+                            setShowExtraSubs((prev) => !prev);
+                            setSubLangSearch('');
                           }}
-                          className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                            isSelected
-                              ? 'bg-accent/25 text-accent-hi ring-1 ring-accent-hi/60'
-                              : 'bg-surface text-text hover:bg-raised'
-                          }`}
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-line/20 bg-surface px-2.5 py-1 text-[11px] font-semibold text-text/90 transition-colors hover:border-accent-hi hover:text-accent-hi"
                         >
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                          <span>{code}</span>
+                          <span>
+                            {showExtraSubs
+                              ? locale === 'pt'
+                                ? 'Ocultar extras'
+                                : locale === 'es'
+                                  ? 'Ocultar extras'
+                                  : 'Hide extra'
+                              : `+${extraList.length} ${
+                                  locale === 'pt' ? 'idiomas' : locale === 'es' ? 'idiomas' : 'more'
+                                }`}
+                          </span>
                         </button>
-                      );
-                    })}
+                        {showExtraSubs && (
+                          <div className="mt-1 flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-line/15 bg-surface/60 p-2">
+                            <input
+                              type="search"
+                              value={subLangSearch}
+                              onChange={(e) => setSubLangSearch(e.target.value)}
+                              placeholder={
+                                locale === 'pt'
+                                  ? 'Buscar idioma…'
+                                  : locale === 'es'
+                                    ? 'Buscar idioma…'
+                                    : 'Search language…'
+                              }
+                              className="min-h-[30px] w-40 rounded-lg border border-line/20 bg-card px-2.5 text-[11px] text-text outline-none placeholder:text-muted/70 focus:border-accent-hi"
+                            />
+                            {filteredExtra.map((tr) => {
+                              const labelClean = tr.label.replace(/\s*\(\d+\)$/, '');
+                              const isSelected =
+                                autoSyncSubs &&
+                                tr.lang &&
+                                preferredSubLang.toLowerCase() === tr.lang.toLowerCase();
+                              return (
+                                <button
+                                  key={tr.url}
+                                  type="button"
+                                  title={labelClean}
+                                  onClick={() => {
+                                    if (tr.lang) {
+                                      setPreferredSubLang(tr.lang.toLowerCase());
+                                      localStorage.setItem('loft_pref_sub_lang', tr.lang.toLowerCase());
+                                      writeAnimePref(anime.id, { subLang: tr.lang.toLowerCase() });
+                                    }
+                                    setAutoSyncSubs(true);
+                                    setSubNoticeDismissed(false);
+                                    localStorage.setItem('loft_auto_sync_subs', '1');
+                                    if (engine !== 'hls' && activeHlsUrl) {
+                                      setManualOverride(false);
+                                      setEngine('hls');
+                                    }
+                                    window.dispatchEvent(
+                                      new CustomEvent('loft:hls-select-track', {
+                                        detail: { url: tr.url, lang: tr.lang || undefined }
+                                      })
+                                    );
+                                    setShowExtraSubs(false);
+                                    setSubLangSearch('');
+                                  }}
+                                  className={`inline-flex min-h-[28px] items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                                    isSelected
+                                      ? 'bg-accent/25 text-accent-hi ring-1 ring-accent-hi/60'
+                                      : 'bg-card text-text hover:bg-raised'
+                                  }`}
+                                >
+                                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                                  <span>{labelClean}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {subLoading && <span className="ms-1 text-[11px] text-muted">{t('searchingSubs')}</span>}
                 </div>
 
-                {/* Subtitle Sync Offset, Dual Study Subtitles, Color/Font/Opacity & VTT Download */}
+                {/* Subtitle Sync Offset, Mirror Switch, Dual Study Subtitles, Color/Font/Opacity & VTT Download */}
                 {engine === 'hls' && combinedTracks.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 border-t border-line/15 pt-2.5">
+                    {(() => {
+                      const rx = getLangRegex(preferredSubLang);
+                      const mirrorCount = combinedTracks.filter(
+                        (tr) => rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false)
+                      ).length;
+                      if (mirrorCount < 2 || !autoSyncSubs) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-cycle-sub-mirror'))}
+                          title={
+                            locale === 'pt'
+                              ? 'Trocar para outro espelho de legenda do mesmo idioma'
+                              : locale === 'es'
+                                ? 'Cambiar a otro espejo del mismo idioma'
+                                : 'Switch to another subtitle mirror in this language'
+                          }
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-line/20 bg-surface px-2.5 py-1 text-[11px] font-semibold text-accent-hi transition-colors hover:border-accent-hi hover:bg-raised"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {locale === 'pt'
+                              ? `Espelho (${mirrorCount})`
+                              : locale === 'es'
+                                ? `Espejo (${mirrorCount})`
+                                : `Mirror (${mirrorCount})`}
+                          </span>
+                        </button>
+                      );
+                    })()}
                     <div className="inline-flex items-center gap-1 rounded-xl border border-line/20 bg-surface p-0.5">
                       <span className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted">
                         {t('subSync')}
@@ -3258,29 +3371,54 @@ export function Player({
                     </div>
 
                     {combinedTracks.length > 1 && (
-                      <select
-                        value={secondarySubUrl}
-                        aria-label={t('subDual')}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setSecondarySubUrl(val);
-                          if (!val) {
-                            window.dispatchEvent(new CustomEvent('loft:hls-select-secondary-track', { detail: { off: true } }));
-                          } else {
-                            window.dispatchEvent(new CustomEvent('loft:hls-select-secondary-track', { detail: { url: val } }));
-                          }
-                        }}
-                        className="loft-select min-h-[34px] rounded-xl border border-line/20 bg-surface py-1 ps-2.5 text-[11px] font-semibold text-text outline-none"
-                      >
-                        <option value="" className="bg-surface text-text">
-                          {t('subDual')}: {t('subDualOff')}
-                        </option>
-                        {combinedTracks.map((tr, i) => (
-                          <option key={`${tr.url}-sec-${i}`} value={tr.url} className="bg-surface text-text">
-                            {formatSubtitleDisplayLabel(tr.label, tr.lang)}
+                      <div className="inline-flex items-center gap-1">
+                        <select
+                          value={secondarySubUrl}
+                          aria-label={t('subDual')}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setSecondarySubUrl(val);
+                            if (!val) {
+                              window.dispatchEvent(new CustomEvent('loft:hls-select-secondary-track', { detail: { off: true } }));
+                            } else {
+                              window.dispatchEvent(new CustomEvent('loft:hls-select-secondary-track', { detail: { url: val } }));
+                            }
+                          }}
+                          className="loft-select min-h-[34px] rounded-xl border border-line/20 bg-surface py-1 ps-2.5 text-[11px] font-semibold text-text outline-none"
+                        >
+                          <option value="" className="bg-surface text-text">
+                            {t('subDual')}: {t('subDualOff')}
                           </option>
-                        ))}
-                      </select>
+                          {combinedTracks.map((tr, i) => (
+                            <option key={`${tr.url}-sec-${i}`} value={tr.url} className="bg-surface text-text">
+                              {formatSubtitleDisplayLabel(tr.label, tr.lang)}
+                            </option>
+                          ))}
+                        </select>
+                        {secondarySubUrl && (
+                          <button
+                            type="button"
+                            onClick={() => window.dispatchEvent(new CustomEvent('loft:hls-swap-dual'))}
+                            title={
+                              locale === 'pt'
+                                ? 'Inverter legenda principal e secundária'
+                                : locale === 'es'
+                                  ? 'Invertir subtítulo principal y secundario'
+                                  : 'Swap primary and secondary subtitles'
+                            }
+                            aria-label={
+                              locale === 'pt'
+                                ? 'Inverter legendas'
+                                : locale === 'es'
+                                  ? 'Invertir subtítulos'
+                                  : 'Swap subtitles'
+                            }
+                            className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-xl border border-line/20 bg-surface text-accent-hi transition-colors hover:border-accent-hi hover:bg-raised"
+                          >
+                            <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
                     )}
 
                     <div className="inline-flex items-center gap-1 rounded-xl border border-line/20 bg-surface p-0.5">
@@ -3346,6 +3484,42 @@ export function Player({
                       <Download className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                       <span>{t('downloadVtt')}</span>
                     </button>
+
+                    <div className="mt-1 flex w-full items-center justify-center rounded-xl border border-line/15 bg-gradient-to-r from-zinc-900/90 via-slate-800/85 to-zinc-900/90 px-4 py-2.5">
+                      <span
+                        className={`rounded-md px-2.5 py-0.5 text-center font-bold leading-snug ${
+                          subSize === 'sm'
+                            ? 'text-xs'
+                            : subSize === 'lg'
+                              ? 'text-base'
+                              : subSize === 'xl'
+                                ? 'text-lg'
+                                : 'text-sm'
+                        }`}
+                        style={{
+                          color: SUB_COLOR_HEX[subColor],
+                          fontFamily: SUB_FONT_FAMILY[subFont],
+                          backgroundColor:
+                            subBgOpacity === '0'
+                              ? 'transparent'
+                              : subBgOpacity === '95'
+                                ? '#000000'
+                                : subBgOpacity === 'auto'
+                                  ? 'rgba(0,0,0,0.68)'
+                                  : `rgba(0,0,0,${Number(subBgOpacity) / 100})`,
+                          textShadow:
+                            subBgOpacity === '0' || subBgOpacity === '45' || subBgOpacity === 'auto'
+                              ? '0 2px 4px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.95)'
+                              : 'none'
+                        }}
+                      >
+                        {locale === 'pt'
+                          ? 'Prévia ao vivo da legenda — boa sessão!'
+                          : locale === 'es'
+                            ? 'Vista previa en vivo del subtítulo — ¡disfruta!'
+                            : 'Live subtitle preview — enjoy the episode!'}
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -3574,9 +3748,9 @@ export function Player({
                           const cur = videoStageRef.current?.querySelector('video')?.currentTime ?? liveTimeRef.current.time ?? 0;
                           addSceneBookmark(cur);
                         }}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/12 px-3 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/12 px-3 py-1.5 text-xs font-semibold text-amber-500 transition-colors hover:bg-amber-500/20"
                       >
-                        <Bookmark className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                        <Bookmark className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
                         <span>{t('bookmarkScene')}</span>
                       </button>
                       {sceneBookmarks.map((bm) => (
@@ -3663,14 +3837,14 @@ export function Player({
 
           {/* Dedicated 18+ Integrated API & External Fallback Bar */}
           {anime.isAdult && !(engine === 'hls' && !activeHlsUrl && !hlsResolving) && (
-            <div className="rounded-2xl border border-red-500/30 bg-red-950/30 p-3.5 text-xs text-text">
+            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-text">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold text-text">{t('adultTitle')}</p>
-                      <span className="rounded-md border border-red-500/40 bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-300">
+                      <span className="rounded-md border border-red-500/35 bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-500">
                         {t('adultApiBadge')}
                       </span>
                     </div>
@@ -3682,7 +3856,7 @@ export function Player({
                     href={`/api/v1/hentai?id=${anime.id}&ep=${ep}&audio=${audio}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-3 py-1.5 font-semibold text-red-200 transition-colors hover:bg-red-600 hover:text-white"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/15 px-3 py-1.5 font-semibold text-red-500 transition-colors hover:bg-red-600 hover:text-white"
                   >
                     <span>{t('adultApiOpen')}</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -3998,10 +4172,10 @@ export function Player({
                       active
                         ? 'border-accent-hi bg-accent text-white shadow-md'
                         : savedOffline
-                          ? 'border-sky-400/50 bg-sky-500/15 text-sky-200 hover:bg-raised hover:text-text'
+                          ? 'border-sky-500/40 bg-sky-500/12 text-sky-500 hover:bg-raised hover:text-text'
                           : watched
-                            ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-raised hover:text-text'
-                            : 'border-line/15 bg-card text-text/85 hover:border-accent-hi/50 hover:bg-raised hover:text-text'
+                            ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-500 hover:bg-raised hover:text-text'
+                            : 'border-text/[0.08] bg-card text-text/85 hover:border-text/[0.2] hover:bg-raised hover:text-text'
                     }`}
                   >
                     {n}
@@ -4355,7 +4529,7 @@ export function Player({
                   <span>{t('castBrowserBtn')}</span>
                 </button>
                 {castPromptFeedback && (
-                  <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200">
+                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-500">
                     {castPromptFeedback}
                   </p>
                 )}
@@ -4363,8 +4537,8 @@ export function Player({
             )}
 
             {directCastStreamUrl && (
-              <div className="space-y-1.5 rounded-xl border border-line/20 bg-card/70 p-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted">{t('castStreamUrl')}</p>
+              <div className="space-y-1.5 rounded-xl border border-text/[0.08] bg-card/70 p-3">
+                <p className="text-[11px] font-semibold text-muted">{t('castStreamUrl')}</p>
                 <div className="flex items-center gap-2">
                   <input
                     readOnly

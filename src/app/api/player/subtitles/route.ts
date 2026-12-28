@@ -33,7 +33,28 @@ export async function GET(req: NextRequest) {
     }
 
     const fallbackTitle = titleParam || titleOf(media, 'en');
-    const result = await resolveSubtitlesForEpisode(anilistId, ep, format, lang, fallbackTitle, media.isAdult);
+    const rawSynonyms = (media as { synonyms?: unknown }).synonyms;
+    const altTitles = Array.from(
+      new Set(
+        [
+          media.title?.english,
+          media.title?.romaji,
+          titleParam,
+          ...(Array.isArray(rawSynonyms) ? rawSynonyms : [])
+        ]
+          .map((t) => (typeof t === 'string' ? t.trim() : ''))
+          .filter(Boolean)
+      )
+    );
+    const result = await resolveSubtitlesForEpisode(
+      anilistId,
+      ep,
+      format,
+      lang,
+      fallbackTitle,
+      media.isAdult,
+      altTitles
+    );
     return NextResponse.json(result, {
       headers: {
         'Cache-Control': media.isAdult ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=600'

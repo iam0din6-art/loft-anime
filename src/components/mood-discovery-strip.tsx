@@ -63,7 +63,7 @@ export function MoodDiscoveryStrip() {
 
   return (
     <section className="wrap mt-9 md:mt-11" aria-label={title}>
-      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-line/10 pb-2.5">
+      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-text/[0.08] pb-2.5">
         <h2 className="text-lg font-semibold tracking-tight text-text md:text-2xl">
           {title}
         </h2>
@@ -80,7 +80,7 @@ export function MoodDiscoveryStrip() {
           <Link
             key={href}
             href={href}
-            className="group relative flex min-h-[82px] flex-col justify-between gap-2 overflow-hidden rounded-xl border border-line/15 bg-surface/80 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/55 hover:bg-raised"
+            className="group relative flex min-h-[82px] flex-col justify-between gap-2 overflow-hidden rounded-xl border border-text/[0.08] bg-surface/80 p-3.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-text/[0.2] hover:bg-raised"
           >
             <span
               aria-hidden="true"
@@ -90,7 +90,7 @@ export function MoodDiscoveryStrip() {
             <div className="relative flex items-center justify-between gap-2">
               <Icon className="h-4 w-4 text-accent-hi transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
               <ChevronRight
-                className="h-3.5 w-3.5 text-muted opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-accent-hi group-hover:opacity-100"
+                className="h-3.5 w-3.5 text-muted opacity-0 transition-[opacity,transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-text group-hover:opacity-100"
                 aria-hidden="true"
               />
             </div>

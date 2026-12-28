@@ -403,6 +403,7 @@ function parseWebVttCues(rawVtt: string): ParsedVttCue[] {
 }
 
 export function HlsVideoPlayer({
+  animeId,
   src,
   forceHls = false,
   poster,
@@ -443,6 +444,7 @@ export function HlsVideoPlayer({
   onEnded,
   onStreamError
 }: {
+  animeId?: number;
   src: string;
   forceHls?: boolean;
   poster?: string;
@@ -592,6 +594,7 @@ export function HlsVideoPlayer({
   const [buffering, setBuffering] = useState(false);
   const [captionLines, setCaptionLines] = useState<string[]>([]);
   const [secondaryLines, setSecondaryLines] = useState<string[]>([]);
+  const [subLoadFailed, setSubLoadFailed] = useState<string | null>(null);
   const [signLines, setSignLines] = useState<string[]>([]);
   const [speed, setSpeed] = useState<number>(defaultSpeed);
   const [isFs, setIsFs] = useState(false);
@@ -918,6 +921,31 @@ export function HlsVideoPlayer({
       window.removeEventListener('loft:hls-loop', onLoopExternal);
     };
   }, []);
+
+  // Restore saved subtitle style & sync offset per animeId
+  useEffect(() => {
+    if (!animeId) return;
+    try {
+      const perAnimeStyle = localStorage.getItem(`loft_anime_sub_style_${animeId}`);
+      if (perAnimeStyle === 'outline' || perAnimeStyle === 'soft' || perAnimeStyle === 'opaque') {
+        hasExplicitSubStyleRef.current = true;
+        setSubStyle(perAnimeStyle);
+      } else {
+        hasExplicitSubStyleRef.current = false;
+      }
+      const rawOffset = localStorage.getItem(`loft_anime_sub_offset_${animeId}`);
+      const perAnimeOffset = rawOffset !== null ? Number(rawOffset) : 0;
+      const nextOffset =
+        Number.isFinite(perAnimeOffset) && perAnimeOffset >= -10 && perAnimeOffset <= 10
+          ? perAnimeOffset
+          : 0;
+      setSubOffset(nextOffset);
+      subOffsetRef.current = nextOffset;
+      window.dispatchEvent(new CustomEvent('loft:sub-offset-sync', { detail: nextOffset }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [animeId]);
 
   useEffect(() => {
     loopARef.current = null;
@@ -1769,6 +1797,12 @@ export function HlsVideoPlayer({
             ? Math.max(-10, Math.min(10, Math.round(detail.value * 2) / 2))
             : Math.max(-10, Math.min(10, Math.round((prev + (detail.delta || 0)) * 2) / 2));
         subOffsetRef.current = next;
+        if (animeId) {
+          try {
+            if (next === 0) localStorage.removeItem(`loft_anime_sub_offset_${animeId}`);
+            else localStorage.setItem(`loft_anime_sub_offset_${animeId}`, String(next));
+          } catch {}
+        }
         updateCaptionsForTime(videoRef.current?.currentTime || 0);
         window.dispatchEvent(new CustomEvent('loft:sub-offset-sync', { detail: next }));
         return next;
@@ -1821,11 +1855,46 @@ export function HlsVideoPlayer({
       }
     }
 
+    function onCycleSubMirrorEvent() {
+      const cur = activeTrack >= 0 && activeTrack < orderedTracks.length ? orderedTracks[activeTrack] : null;
+      if (!cur) return;
+      const iso = normalizeLangIso(cur.lang) || normalizeLangIso(preferredLangRef.current);
+      const rx = iso ? getLangRegex(iso) : null;
+      const peers = orderedTracks
+        .map((tr, idx) => ({ tr, idx }))
+        .filter(({ tr }) =>
+          rx ? rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false) : tr.lang === cur.lang
+        );
+      if (peers.length < 2) return;
+      const curPos = peers.findIndex((p) => p.idx === activeTrack);
+      const nextPeer = peers[(curPos + 1) % peers.length];
+      if (nextPeer) {
+        failedSubUrlsRef.current.delete(nextPeer.tr.url);
+        setActiveTrack(nextPeer.idx);
+      }
+    }
+
+    function onSwapDualEvent() {
+      if (activeTrack < 0 || secondaryTrack < 0 || activeTrack === secondaryTrack) return;
+      const nextPrimary = orderedTracks[secondaryTrack];
+      const nextSecondary = orderedTracks[activeTrack];
+      if (!nextPrimary || !nextSecondary) return;
+      setActiveTrack(secondaryTrack);
+      setSecondaryTrack(activeTrack);
+      window.dispatchEvent(
+        new CustomEvent('loft:hls-dual-swapped', {
+          detail: { primaryUrl: nextPrimary.url, secondaryUrl: nextSecondary.url }
+        })
+      );
+    }
+
     window.addEventListener('loft:hls-seek', onExternalSeek);
     window.addEventListener('loft:hls-seek-delta', onExternalSeekDelta);
     window.addEventListener('loft:hls-select-track', onSelectTrackEvent);
     window.addEventListener('loft:hls-select-secondary-track', onSelectSecondaryTrackEvent);
+    window.addEventListener('loft:hls-swap-dual', onSwapDualEvent);
     window.addEventListener('loft:hls-sub-offset', onSubOffsetEvent);
+    window.addEventListener('loft:hls-cycle-sub-mirror', onCycleSubMirrorEvent);
     window.addEventListener('loft:hls-download-vtt', onDownloadVttEvent);
     window.addEventListener('loft:hls-select-audio', onSelectAudioEvent);
     window.addEventListener('loft:party-apply', onPartyApply);
@@ -1834,12 +1903,14 @@ export function HlsVideoPlayer({
       window.removeEventListener('loft:hls-seek-delta', onExternalSeekDelta);
       window.removeEventListener('loft:hls-select-track', onSelectTrackEvent);
       window.removeEventListener('loft:hls-select-secondary-track', onSelectSecondaryTrackEvent);
+      window.removeEventListener('loft:hls-swap-dual', onSwapDualEvent);
       window.removeEventListener('loft:hls-sub-offset', onSubOffsetEvent);
+      window.removeEventListener('loft:hls-cycle-sub-mirror', onCycleSubMirrorEvent);
       window.removeEventListener('loft:hls-download-vtt', onDownloadVttEvent);
       window.removeEventListener('loft:hls-select-audio', onSelectAudioEvent);
       window.removeEventListener('loft:party-apply', onPartyApply);
     };
-  }, [seekBy, orderedTracks, activeTrack, audioTracks, updateCaptionsForTime, downloadActiveVtt]);
+  }, [seekBy, orderedTracks, activeTrack, secondaryTrack, audioTracks, updateCaptionsForTime, downloadActiveVtt, animeId]);
 
   // Reset failed track memory & secondary track when episode tracks refresh
   useEffect(() => {
@@ -1873,9 +1944,7 @@ export function HlsVideoPlayer({
     if (preferredIdx >= 0) {
       setActiveTrack(preferredIdx);
       if (!hasExplicitSubStyleRef.current) {
-        const tr = orderedTracks[preferredIdx];
-        const trIso = normalizeLangIso(tr?.lang);
-        setSubStyle(isCleanRawStream || trIso === 'en' ? 'outline' : 'opaque');
+        setSubStyle(isCleanRawStream ? 'outline' : 'opaque');
       }
       return;
     }
@@ -1889,9 +1958,7 @@ export function HlsVideoPlayer({
     const chosenIdx = fallbackIdx >= 0 ? fallbackIdx : orderedTracks.findIndex((tr) => !failedSubUrlsRef.current.has(tr.url));
     setActiveTrack(chosenIdx);
     if (!hasExplicitSubStyleRef.current && chosenIdx >= 0) {
-      const tr = orderedTracks[chosenIdx];
-      const trIso = normalizeLangIso(tr?.lang) || (LANG_MATCH_MAP.en.test(tr?.label || '') ? 'en' : '');
-      setSubStyle(isCleanRawStream || trIso === 'en' ? 'outline' : 'opaque');
+      setSubStyle(isCleanRawStream ? 'outline' : 'opaque');
     }
   }, [orderedTracks, preferredLang, autoSyncSubs, isCleanRawStream, strictPreferredLang]);
 
@@ -1899,6 +1966,7 @@ export function HlsVideoPlayer({
   useEffect(() => {
     const track = activeTrack >= 0 && activeTrack < orderedTracks.length ? orderedTracks[activeTrack] : null;
     if (!track) {
+      setSubLoadFailed(null);
       activeCuesRef.current = [];
       lastRenderedCaptionRef.current = '';
       lastRenderedSignRef.current = '';
@@ -1907,11 +1975,11 @@ export function HlsVideoPlayer({
       return;
     }
 
-    const activeIso = normalizeLangIso(track.lang) || normalizeLangIso(preferredLangRef.current);
     if (!hasExplicitSubStyleRef.current) {
-      setSubStyle(isCleanRawStream || activeIso === 'en' ? 'outline' : 'opaque');
+      setSubStyle(isCleanRawStream ? 'outline' : 'opaque');
     }
 
+    setSubLoadFailed(null);
     const cached = parsedCuesCacheRef.current.get(track.url);
     if (cached && cached.length > 0) {
       activeCuesRef.current = cached;
@@ -1936,6 +2004,7 @@ export function HlsVideoPlayer({
           if (typeof oldest === 'string') parsedCuesCacheRef.current.delete(oldest);
         }
         parsedCuesCacheRef.current.set(targetTrack.url, parsed);
+        setSubLoadFailed(null);
         activeCuesRef.current = parsed;
         updateCaptionsForTime(videoRef.current?.currentTime || 0);
       } catch {
@@ -1958,6 +2027,8 @@ export function HlsVideoPlayer({
         );
         if (fallbackIdx >= 0) {
           setActiveTrack(fallbackIdx);
+        } else {
+          setSubLoadFailed(targetTrack.label || targetIso.toUpperCase() || 'CC');
         }
       }
     }
@@ -2335,9 +2406,34 @@ export function HlsVideoPlayer({
     hasExplicitSubStyleRef.current = true;
     setSubStyle((prev) => {
       const next: SubAppearance = prev === 'opaque' ? 'outline' : prev === 'outline' ? 'soft' : 'opaque';
-      localStorage.setItem('loft_sub_style', next);
+      try {
+        if (animeId) localStorage.setItem(`loft_anime_sub_style_${animeId}`, next);
+        else localStorage.setItem('loft_sub_style', next);
+      } catch {}
       return next;
     });
+  }
+
+  const sameLangMirrors = useMemo(() => {
+    const cur = activeTrack >= 0 && activeTrack < orderedTracks.length ? orderedTracks[activeTrack] : null;
+    if (!cur) return [] as Array<{ tr: HlsSubtitleTrack; idx: number }>;
+    const iso = normalizeLangIso(cur.lang) || normalizeLangIso(preferredLang);
+    const rx = iso ? getLangRegex(iso) : null;
+    return orderedTracks
+      .map((tr, idx) => ({ tr, idx }))
+      .filter(({ tr }) =>
+        rx ? rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false) : tr.lang === cur.lang
+      );
+  }, [activeTrack, orderedTracks, preferredLang]);
+
+  function cycleSubMirror() {
+    if (sameLangMirrors.length < 2) return;
+    const curPos = sameLangMirrors.findIndex((p) => p.idx === activeTrack);
+    const nextPeer = sameLangMirrors[(curPos + 1) % sameLangMirrors.length];
+    if (nextPeer) {
+      failedSubUrlsRef.current.delete(nextPeer.tr.url);
+      setActiveTrack(nextPeer.idx);
+    }
   }
 
   function changeSubSize(next: SubSize) {
@@ -2356,6 +2452,12 @@ export function HlsVideoPlayer({
     setSubOffset((prev) => {
       const next = Math.max(-10, Math.min(10, Math.round((prev + delta) * 2) / 2));
       subOffsetRef.current = next;
+      if (animeId) {
+        try {
+          if (next === 0) localStorage.removeItem(`loft_anime_sub_offset_${animeId}`);
+          else localStorage.setItem(`loft_anime_sub_offset_${animeId}`, String(next));
+        } catch {}
+      }
       updateCaptionsForTime(videoRef.current?.currentTime || 0);
       window.dispatchEvent(new CustomEvent('loft:sub-offset-sync', { detail: next }));
       return next;
@@ -2849,11 +2951,17 @@ export function HlsVideoPlayer({
               style={{
                 color: '#e2e8f0',
                 fontFamily: SUB_FONT_FAMILY[subFont],
-                backgroundColor: subBgOpacity === '0' ? 'transparent' : 'rgba(0,0,0,0.6)',
+                backgroundColor:
+                  subBgOpacity === '0'
+                    ? 'transparent'
+                    : isCleanRawStream
+                      ? 'rgba(0,0,0,0.68)'
+                      : 'rgba(0,0,0,0.92)',
+                textWrap: 'balance',
                 textShadow:
                   '0 2px 5px rgba(0,0,0,0.98), 1px 1px 0 #000, -1px -1px 0 #000'
               }}
-              className={`max-w-[88%] whitespace-pre-line rounded-md px-3 py-0.5 font-semibold leading-snug opacity-90 sm:max-w-[78%] ${SUB_SECONDARY_SIZE_CLASSES[subSize]}`}
+              className={`max-w-[88%] whitespace-pre-line rounded-md px-3 py-0.5 font-semibold leading-snug opacity-95 sm:max-w-[78%] ${SUB_SECONDARY_SIZE_CLASSES[subSize]}`}
             >
               {secondaryLines.join('\n')}
             </p>
@@ -2863,12 +2971,15 @@ export function HlsVideoPlayer({
               style={{
                 color: SUB_COLOR_HEX[subColor],
                 fontFamily: SUB_FONT_FAMILY[subFont],
+                textWrap: 'balance',
                 ...(subBgOpacity !== 'auto'
                   ? {
                       backgroundColor:
                         subBgOpacity === '0'
                           ? 'transparent'
-                          : `rgba(0,0,0,${Number(subBgOpacity) / 100})`,
+                          : subBgOpacity === '95'
+                            ? '#000000'
+                            : `rgba(0,0,0,${Number(subBgOpacity) / 100})`,
                       textShadow:
                         subBgOpacity === '0' || subBgOpacity === '45'
                           ? '0 2px 6px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.92), 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000'
@@ -2885,17 +2996,33 @@ export function HlsVideoPlayer({
                 subBgOpacity !== 'auto'
                   ? subBgOpacity === '0'
                     ? 'max-w-[92%] px-2 py-0.5 sm:max-w-[82%]'
-                    : 'max-w-[92%] rounded-xl px-4 py-1.5 shadow-lg sm:max-w-[82%]'
+                    : 'max-w-[92%] rounded-xl px-4 py-1.5 shadow-lg sm:max-w-[84%]'
                   : subStyle === 'opaque'
-                    ? 'w-full max-w-[94%] rounded-xl bg-black/95 px-5 py-2.5 shadow-[0_10px_32px_rgba(0,0,0,0.96)] sm:max-w-[82%]'
+                    ? 'min-w-[42%] max-w-[94%] rounded-lg bg-black px-5 py-2.5 shadow-[0_10px_32px_rgba(0,0,0,0.98)] sm:max-w-[84%]'
                     : subStyle === 'soft'
-                      ? 'max-w-[92%] rounded-md bg-black/65 px-4 py-1 backdrop-blur-[2px] sm:max-w-[82%]'
+                      ? 'max-w-[92%] rounded-md bg-black/70 px-4 py-1 backdrop-blur-[2px] sm:max-w-[82%]'
                       : 'max-w-[92%] px-2 py-0.5 sm:max-w-[82%]'
               }`}
             >
               {captionLines.join('\n')}
             </p>
           )}
+        </div>
+      )}
+
+      {subLoadFailed && !errorText && (
+        <div
+          className={`pointer-events-none absolute end-3 top-3 z-20 transition-opacity sm:end-4 sm:top-4 ${
+            showControls || !playing ? 'opacity-100' : 'opacity-75'
+          }`}
+        >
+          <span className="rounded-md border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-amber-200 backdrop-blur-md">
+            {preferredLang.startsWith('pt')
+              ? `Legenda indisponível (${subLoadFailed})`
+              : preferredLang.startsWith('es')
+                ? `Subtítulo no disponible (${subLoadFailed})`
+                : `Subtitle unavailable (${subLoadFailed})`}
+          </span>
         </div>
       )}
 
@@ -3200,7 +3327,7 @@ export function HlsVideoPlayer({
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-raised">
             <div
-              className="h-full bg-accent-hi transition-all duration-300"
+              className="h-full bg-accent-hi transition-[width] duration-300"
               style={{ width: `${Math.min(100, Math.max(5, ((15 - remainingSec) / 15) * 100))}%` }}
             />
           </div>
@@ -3242,7 +3369,7 @@ export function HlsVideoPlayer({
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
               <div
-                className="h-full bg-accent-hi transition-all duration-700"
+                className="h-full bg-accent-hi transition-[width] duration-700"
                 style={{ width: `${Math.min(100, Math.max(10, ((5 - endCountdown) / 5) * 100))}%` }}
               />
             </div>
@@ -3450,8 +3577,45 @@ export function HlsVideoPlayer({
                     className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-card px-2 text-[11px] font-semibold text-text"
                   >
                     <Palette className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-                    <span className="capitalize">{subStyle}</span>
+                    <span>
+                      {subStyle === 'opaque'
+                        ? preferredLang.startsWith('pt')
+                          ? 'Caixa sólida'
+                          : preferredLang.startsWith('es')
+                            ? 'Caja sólida'
+                            : 'Solid box'
+                        : subStyle === 'soft'
+                          ? preferredLang.startsWith('pt')
+                            ? 'Suave'
+                            : preferredLang.startsWith('es')
+                              ? 'Suave'
+                              : 'Soft'
+                          : preferredLang.startsWith('pt')
+                            ? 'Contorno'
+                            : preferredLang.startsWith('es')
+                              ? 'Contorno'
+                              : 'Outline'}
+                    </span>
                   </button>
+                  {sameLangMirrors.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={cycleSubMirror}
+                      title={
+                        preferredLang.startsWith('pt')
+                          ? 'Trocar espelho da legenda'
+                          : preferredLang.startsWith('es')
+                            ? 'Cambiar espejo del subtítulo'
+                            : 'Switch subtitle mirror'
+                      }
+                      className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-card px-2.5 font-mono text-[11px] font-bold text-accent-hi transition-colors hover:bg-raised"
+                    >
+                      <RotateCw className="h-3 w-3" aria-hidden="true" />
+                      <span>
+                        {Math.max(1, sameLangMirrors.findIndex((p) => p.idx === activeTrack) + 1)}/{sameLangMirrors.length}
+                      </span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={cycleSubSize}
@@ -3672,7 +3836,7 @@ export function HlsVideoPlayer({
             </div>
           )}
 
-          <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/25 transition-all group-hover:h-2">
+          <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/25 transition-[height] group-hover:h-2">
             <div className="absolute inset-y-0 start-0 bg-white/35" style={{ width: `${bufferedPct}%` }} />
             {duration > 0 &&
               skipIntervals.map((iv) => {

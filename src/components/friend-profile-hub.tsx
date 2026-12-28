@@ -309,7 +309,7 @@ export function FriendProfileHub() {
 
   return (
     <div className="wrap space-y-6 py-8 md:py-12">
-      <div className="flex flex-col gap-4 border-b border-line/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-text/[0.08] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-accent-hi">
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -340,7 +340,7 @@ export function FriendProfileHub() {
       {tab === 'my' ? (
         <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
           <div className="space-y-5">
-            <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm">
+            <section className="space-y-4 rounded-2xl border border-text/[0.08] bg-surface/90 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-text">
@@ -370,7 +370,7 @@ export function FriendProfileHub() {
                 </button>
               </div>
 
-              <div className="flex items-start gap-2.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+              <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs text-text">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                 <span>
                   {isPt
@@ -388,7 +388,7 @@ export function FriendProfileHub() {
                     value={privacy.displayName}
                     onChange={(e) => updatePrivacy({ displayName: e.target.value })}
                     placeholder={isPt ? 'Seu nick no Loft' : 'Your Loft nickname'}
-                    className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
+                    className="min-h-[42px] w-full rounded-xl border border-text/[0.1] bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
@@ -399,7 +399,7 @@ export function FriendProfileHub() {
                     value={privacy.bio}
                     onChange={(e) => updatePrivacy({ bio: e.target.value })}
                     placeholder={isPt ? 'Ex.: fã de seinen e aberturas' : 'e.g. Seinen & OP fan'}
-                    className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
+                    className="min-h-[42px] w-full rounded-xl border border-text/[0.1] bg-card px-3 text-xs text-text outline-none focus:border-accent-hi"
                   />
                 </label>
               </div>
@@ -425,7 +425,7 @@ export function FriendProfileHub() {
                         className={`flex min-h-[42px] items-center justify-between rounded-xl border px-3 text-xs font-medium transition-colors ${
                           on
                             ? 'border-accent-hi/45 bg-accent/12 text-text'
-                            : 'border-line/15 bg-card/50 text-muted hover:text-text'
+                            : 'border-text/[0.08] bg-card/50 text-muted hover:text-text'
                         }`}
                       >
                         <span>{label}</span>
@@ -439,7 +439,7 @@ export function FriendProfileHub() {
               </div>
             </section>
 
-            <section className="space-y-3 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm">
+            <section className="space-y-3 rounded-2xl border border-text/[0.08] bg-surface/90 p-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-base font-bold tracking-tight text-text">
                   {isPt ? 'Ocultar títulos específicos' : 'Hide specific titles'}
@@ -462,8 +462,8 @@ export function FriendProfileHub() {
                         onClick={() => toggleHidden(item.kind, item.id)}
                         className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-3 py-1.5 text-start text-xs transition-colors ${
                           isHidden
-                            ? 'border-red-400/25 bg-red-500/5 text-muted line-through'
-                            : 'border-line/15 bg-card/75 text-text hover:border-accent-hi/40'
+                            ? 'border-red-500/25 bg-red-500/5 text-muted line-through'
+                            : 'border-text/[0.08] bg-card/75 text-text hover:border-accent-hi/40'
                         }`}
                       >
                         <div className="min-w-0 flex-1">
@@ -473,13 +473,13 @@ export function FriendProfileHub() {
                         <span className="inline-flex shrink-0 items-center gap-1 font-medium">
                           {isHidden ? (
                             <>
-                              <EyeOff className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
-                              <span className="text-red-300">{isPt ? 'Oculto' : 'Hidden'}</span>
+                              <EyeOff className="h-3.5 w-3.5 text-red-500" aria-hidden="true" />
+                              <span className="text-red-500">{isPt ? 'Oculto' : 'Hidden'}</span>
                             </>
                           ) : (
                             <>
-                              <Eye className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                              <span className="text-emerald-300">{isPt ? 'Visível' : 'Shown'}</span>
+                              <Eye className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+                              <span className="text-emerald-500">{isPt ? 'Visível' : 'Shown'}</span>
                             </>
                           )}
                         </span>
@@ -498,7 +498,7 @@ export function FriendProfileHub() {
           </div>
 
           <div className="space-y-5">
-            <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm">
+            <section className="space-y-4 rounded-2xl border border-text/[0.08] bg-surface/90 p-5">
               <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-text">
                 <Link2 className="h-4 w-4 text-accent-hi" aria-hidden="true" />
                 <span>{isPt ? 'Compartilhar meu link' : 'Share my link'}</span>
@@ -538,7 +538,7 @@ export function FriendProfileHub() {
                   </button>
                 </>
               ) : (
-                <div className="rounded-xl border border-line/15 bg-card/60 p-4 text-xs text-muted">
+                <div className="rounded-xl border border-text/[0.08] bg-card/60 p-4 text-xs text-muted">
                   {isPt
                     ? 'Seu perfil está privado agora. Clique em "Ativar compartilhamento" ao lado para liberar seu link.'
                     : 'Your profile is private. Click "Enable sharing" to generate your share link.'}
@@ -546,14 +546,14 @@ export function FriendProfileHub() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-line/20 bg-surface/85 p-5">
+            <section className="rounded-2xl border border-text/[0.1] bg-surface/90 p-5">
               <div className="flex items-center gap-3.5">
                 {builtPayload.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={builtPayload.avatar}
                     alt={builtPayload.name}
-                    className="h-12 w-12 rounded-xl object-cover ring-1 ring-line/25"
+                    className="h-12 w-12 rounded-xl object-cover ring-1 ring-text/[0.1]"
                   />
                 ) : (
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
@@ -582,7 +582,7 @@ export function FriendProfileHub() {
               e.preventDefault();
               inspectFriendToken(friendInput);
             }}
-            className="flex flex-col gap-2.5 rounded-2xl border border-line/15 bg-surface/85 p-5 sm:flex-row"
+            className="flex flex-col gap-2.5 rounded-2xl border border-text/[0.08] bg-surface/90 p-5 sm:flex-row"
           >
             <input
               type="text"
@@ -593,7 +593,7 @@ export function FriendProfileHub() {
                   ? 'Cole aqui o link compartilhado ou código LOFTP1:... do colega'
                   : 'Paste a shared profile link or LOFTP1:... code'
               }
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3.5 text-xs text-text outline-none focus:border-accent-hi"
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-text/[0.1] bg-card px-3.5 text-xs text-text outline-none focus:border-accent-hi"
             />
             <button type="submit" className="loft-btn loft-btn-primary">
               <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -605,14 +605,14 @@ export function FriendProfileHub() {
 
           {friendProfile ? (
             <div className="space-y-6">
-              <section className="rounded-2xl border border-line/20 bg-gradient-to-br from-surface via-card/90 to-surface p-6">
+              <section className="rounded-2xl border border-text/[0.1] bg-gradient-to-br from-surface via-card/90 to-surface p-6">
                 <div className="flex flex-wrap items-center gap-4">
                   {friendProfile.avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={friendProfile.avatar}
                       alt={friendProfile.name}
-                      className="h-16 w-16 rounded-2xl object-cover ring-2 ring-line/25"
+                      className="h-16 w-16 rounded-2xl object-cover ring-1 ring-text/[0.12]"
                     />
                   ) : (
                     <span className="grid h-16 w-16 place-items-center rounded-2xl bg-accent/20 text-accent-hi">
@@ -634,7 +634,7 @@ export function FriendProfileHub() {
                       [isPt ? 'Favoritos' : 'Favorites', friendProfile.stats.favorites],
                       [isPt ? 'Sequência' : 'Streak', `${friendProfile.stats.streak}d`]
                     ].map(([lbl, val]) => (
-                      <div key={String(lbl)} className="rounded-xl border border-line/15 bg-card/75 p-3">
+                      <div key={String(lbl)} className="rounded-xl border border-text/[0.08] bg-card/75 p-3">
                         <p className="text-[11px] text-muted">{lbl}</p>
                         <p className="mt-1 font-display text-xl font-bold text-text tabular-nums">{val}</p>
                       </div>
@@ -647,14 +647,14 @@ export function FriendProfileHub() {
                     <span className="font-semibold text-text">{isPt ? 'Gêneros:' : 'Genres:'}</span>
                     {friendProfile.topGenres.map((g, idx) => (
                       <span key={g}>
-                        {idx > 0 && <span className="me-2 text-line/40">·</span>}
+                        {idx > 0 && <span className="me-2 text-muted/40">·</span>}
                         {g}
                       </span>
                     ))}
                   </div>
                 ) : null}
 
-                <p className="mt-4 flex items-center gap-1.5 text-[11px] text-emerald-300/90">
+                <p className="mt-4 flex items-center gap-1.5 text-[11px] text-emerald-500">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
                     {isPt
@@ -680,7 +680,7 @@ export function FriendProfileHub() {
                         <Link
                           key={`${title}:${item.kind}:${item.id}`}
                           href={item.kind === 'manga' ? `/manga/${item.id}` : `/anime/${item.id}`}
-                          className="group overflow-hidden rounded-xl border border-line/15 bg-card transition-colors hover:border-accent-hi/55"
+                          className="group overflow-hidden rounded-xl border border-text/[0.08] bg-card transition-colors hover:border-accent-hi/55"
                         >
                           <div className="aspect-[2/3] w-full overflow-hidden bg-raised">
                             <CoverImage
@@ -703,7 +703,7 @@ export function FriendProfileHub() {
               })}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-line/20 bg-surface/50 p-10 text-center text-sm text-muted">
+            <div className="rounded-2xl border border-dashed border-text/[0.12] bg-surface/50 p-10 text-center text-sm text-muted">
               {isPt
                 ? 'Cole acima o link ou código de um colega para ver o perfil público dele com segurança.'
                 : 'Paste a friend’s link or code above to view their public profile safely.'}

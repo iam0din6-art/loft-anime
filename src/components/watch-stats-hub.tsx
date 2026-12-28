@@ -549,7 +549,7 @@ export function WatchStatsHub() {
 
   return (
     <div className="wrap space-y-8 py-8 md:py-12">
-      <div className="flex flex-col gap-5 border-b border-line/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-5 border-b border-text/[0.08] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="text-xs font-semibold tracking-wide text-accent-hi">{copy.eyebrow}</p>
           <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">{copy.title}</h1>
@@ -575,7 +575,7 @@ export function WatchStatsHub() {
           { label: copy.kpis.favs, value: stats.totalFavorites, Icon: Heart },
           { label: copy.kpis.streak, value: `${stats.streakDays}d`, Icon: Flame }
         ].map(({ label, value, Icon }) => (
-          <div key={label} className="rounded-xl border border-line/15 bg-card/85 p-5 transition-colors hover:border-accent-hi/40">
+          <div key={label} className="rounded-xl border border-text/[0.08] bg-card/80 p-5 transition-colors hover:border-text/20">
             <div className="flex items-center justify-between text-muted">
               <span className="text-xs font-medium">{label}</span>
               <Icon className="h-4 w-4 text-accent-hi" aria-hidden="true" />
@@ -585,7 +585,7 @@ export function WatchStatsHub() {
         ))}
       </section>
 
-      <section className="mt-6 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+      <section className="mt-6 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-bold tracking-tight text-text">{weeklyTitle}</h2>
           <span className="font-mono text-xs tabular-nums text-muted">
@@ -602,8 +602,8 @@ export function WatchStatsHub() {
                 </span>
                 <div className="flex h-24 w-full max-w-[44px] items-end overflow-hidden rounded-lg bg-raised/70 p-0.5">
                   <div
-                    className={`w-full rounded-md transition-all duration-300 ${
-                      day.total > 0 ? 'bg-gradient-to-t from-accent to-accent-hi' : 'bg-line/15'
+                    className={`w-full rounded-md ${
+                      day.total > 0 ? 'bg-gradient-to-t from-accent to-accent-hi' : 'bg-text/[0.08]'
                     }`}
                     style={{ height: `${pct}%` }}
                     title={`${day.label}: ${day.anime} anime · ${day.manga} manga`}
@@ -617,7 +617,7 @@ export function WatchStatsHub() {
       </section>
 
       {mangaBreakdown.titles > 0 && (
-        <section className="mt-6 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+        <section className="mt-6 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
               <BookOpen className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -632,7 +632,7 @@ export function WatchStatsHub() {
             {mangaBreakdown.byOrigin.map((item) => {
               const pct = Math.max(8, Math.round((item.count / Math.max(1, mangaBreakdown.titles)) * 100));
               return (
-                <div key={item.key} className="space-y-2 rounded-xl border border-line/15 bg-card/75 p-3.5">
+                <div key={item.key} className="space-y-2 rounded-xl border border-text/[0.07] bg-card/75 p-3.5">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span className="text-text">{item.label}</span>
                     <span className="font-mono tabular-nums text-accent-hi">{item.count}</span>
@@ -648,7 +648,7 @@ export function WatchStatsHub() {
       )}
 
       <section className="mt-8 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+        <div className="rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <h2 className="font-display text-lg font-bold tracking-tight text-text">{copy.genresTitle}</h2>
           {topGenres.length ? (
             <div className="mt-5 space-y-3.5">
@@ -660,7 +660,7 @@ export function WatchStatsHub() {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-raised">
                     <div
-                      className="h-full rounded-full bg-accent-hi transition-all"
+                      className="h-full rounded-full bg-accent-hi"
                       style={{ width: `${Math.max(8, Math.round((g.count / maxGenreCount) * 100))}%` }}
                     />
                   </div>
@@ -672,7 +672,7 @@ export function WatchStatsHub() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+        <div className="rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <h2 className="font-display text-lg font-bold tracking-tight text-text">{copy.statusTitle}</h2>
           <div className="mt-5 space-y-3.5">
             {(['CURRENT', 'COMPLETED', 'PLANNING', 'PAUSED', 'DROPPED'] as const).map((key) => {
@@ -685,7 +685,7 @@ export function WatchStatsHub() {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-raised">
                     <div
-                      className="h-full rounded-full bg-accent transition-all"
+                      className="h-full rounded-full bg-accent"
                       style={{ width: `${count > 0 ? Math.max(6, Math.round((count / statusTotal) * 100)) : 0}%` }}
                     />
                   </div>
@@ -697,7 +697,7 @@ export function WatchStatsHub() {
       </section>
 
       <section className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+        <div className="rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
             <Smartphone className="h-5 w-5 text-accent-hi" aria-hidden="true" />
             <span>{copy.transferTitle}</span>
@@ -725,7 +725,7 @@ export function WatchStatsHub() {
           </div>
 
           {transferCode && (
-            <div className="mt-4 space-y-2 rounded-xl border border-line/20 bg-card p-3">
+            <div className="mt-4 space-y-2 rounded-xl border border-text/[0.1] bg-card p-3">
               <textarea
                 readOnly
                 value={transferCode}
@@ -754,7 +754,7 @@ export function WatchStatsHub() {
               value={importInput}
               onChange={(e) => setImportInput(e.target.value)}
               placeholder={copy.pastePlaceholder}
-              className="min-w-0 flex-1 rounded-xl border border-line/25 bg-card px-3.5 py-2.5 font-mono text-xs text-text placeholder:text-muted outline-none focus:border-accent-hi"
+              className="min-w-0 flex-1 rounded-xl border border-text/[0.1] bg-card px-3.5 py-2.5 font-mono text-xs text-text placeholder:text-muted outline-none focus:border-accent-hi"
             />
             <button
               type="button"
@@ -777,7 +777,7 @@ export function WatchStatsHub() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+        <div className="rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <h2 className="font-display text-lg font-bold tracking-tight text-text">{copy.recentTitle}</h2>
           {activity.length ? (
             <div className="mt-4 space-y-2.5">
@@ -785,7 +785,7 @@ export function WatchStatsHub() {
                 <Link
                   key={item.id}
                   href={item.mediaType === 'manga' ? `/manga/${item.mediaId}` : `/anime/${item.mediaId}`}
-                  className="flex items-center gap-3 rounded-xl border border-line/15 bg-card/70 p-2 transition-colors hover:border-accent-hi/40 hover:bg-card"
+                  className="flex items-center gap-3 rounded-xl border border-text/[0.07] bg-card/70 p-2 transition-colors hover:border-text/20 hover:bg-card"
                 >
                   <div className="h-12 w-8 shrink-0 overflow-hidden rounded-md bg-raised">
                     <CoverImage

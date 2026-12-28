@@ -1,4 +1,4 @@
-import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -117,11 +117,10 @@ export default async function MangaBrowsePage({
       <Header />
       <main id="main" className="min-h-screen">
         <div className="wrap py-2 md:py-4">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line/15 pb-4">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-text/[0.08] pb-4">
             <div className="min-w-0">
-              <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-text md:text-4xl">
-                <BookOpen className="h-7 w-7 text-accent-hi" aria-hidden="true" />
-                <span>{t('title')}</span>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-text md:text-4xl">
+                {t('title')}
               </h1>
               <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
               {activeSummary && (
@@ -149,7 +148,7 @@ export default async function MangaBrowsePage({
                 key={preset.href}
                 href={preset.href}
                 className={`loft-btn loft-btn-sm shrink-0 ${
-                  preset.active ? 'loft-btn-primary' : 'loft-btn-ghost border border-line/15 bg-surface/75'
+                  preset.active ? 'loft-btn-primary' : 'loft-btn-ghost border border-text/[0.08] bg-surface/65'
                 }`}
               >
                 {preset.label}

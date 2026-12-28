@@ -14,20 +14,20 @@ export async function Footer() {
       ? 'Perfil y Amigos'
       : 'Profile & Friends';
   return (
-    <footer className="loft-seasonal-footer relative mt-20 border-t border-line/15 bg-surface/45 backdrop-blur-sm">
-      <div className="wrap pb-24 pt-12 md:pb-12 md:pt-14">
+    <footer className="loft-seasonal-footer relative mt-24 border-t border-text/[0.08] bg-surface/35">
+      <div className="wrap pb-24 pt-12 md:pb-14 md:pt-16">
         <div className="grid gap-10 md:grid-cols-12 md:gap-8">
           <div className="space-y-4 md:col-span-5">
             <Link href="/" className="group inline-flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-accent text-white shadow-[0_4px_14px_rgb(var(--c-accent)/0.34)] transition-transform duration-200 group-hover:scale-105">
-                <svg viewBox="0 0 64 64" width="18" height="18" aria-hidden="true">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-white transition-transform duration-150 group-hover:scale-105">
+                <svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
                   <path d="M10 46 L20 14 L25 32 L32 8 L39 32 L44 14 L54 46 Z" fill="#F3FEFF" />
                   <path d="M25 46 L32 30 L39 46 Z" fill="rgb(var(--c-accent))" />
                 </svg>
               </span>
-              <span className="font-display text-lg font-bold tracking-tight">
-                <span className="text-text">ANIME</span>
-                <span className="text-accent-hi">LOFT</span>
+              <span className="font-display text-lg font-bold tracking-[-0.03em]">
+                <span className="text-text">Anime</span>
+                <span className="text-accent-hi">Loft</span>
               </span>
             </Link>
             <p className="max-w-md text-sm leading-relaxed text-muted">{t('footer')}</p>
@@ -55,7 +55,7 @@ export async function Footer() {
           </div>
 
           <div className="space-y-3 md:col-span-2">
-            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-text/95">{t('nav.browse')}</h3>
+            <h3 className="font-display text-sm font-semibold text-text">{t('nav.browse')}</h3>
             <ul className="space-y-2.5 text-sm text-muted">
               <li>
                 <Link href="/browse" className="transition-colors hover:text-accent-hi">
@@ -81,7 +81,7 @@ export async function Footer() {
           </div>
 
           <div className="space-y-3 md:col-span-2">
-            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-text/95">Anime Loft</h3>
+            <h3 className="font-display text-sm font-semibold text-text">Anime Loft</h3>
             <ul className="space-y-2.5 text-sm text-muted">
               <li>
                 <Link href="/profile" className="transition-colors hover:text-accent-hi">
@@ -127,8 +127,8 @@ export async function Footer() {
           </div>
 
           <div className="space-y-3 md:col-span-3">
-            <h3 className="flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider text-text/95">
-              <Globe className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+            <h3 className="flex items-center gap-1.5 font-display text-sm font-semibold text-text">
+              <Globe className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
               <span>{t('about.langsTitle')}</span>
             </h3>
             <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted">
@@ -151,7 +151,7 @@ export async function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-line/15 pt-6 text-xs text-muted/85 sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-2 border-t border-text/[0.08] pt-6 text-xs text-muted/85 sm:flex-row sm:items-center">
           <p className="max-w-2xl leading-relaxed">{t('footerLegal')}</p>
           <Link href="/browse" className="shrink-0 font-semibold transition-colors hover:text-accent-hi">
             AniList

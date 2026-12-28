@@ -101,10 +101,10 @@ export function AnimeDubBadges({
               ? `Doblaje ${code} disponible para reproducir en el reproductor`
               : `${code} dub available to play now`
           : isPt
-            ? `Dublagem oficial ${code} catalogada (confira em "Onde assistir oficialmente")`
+            ? `Dublagem oficial ${code} catalogada`
             : isEs
-              ? `Doblaje oficial ${code} catalogado (revisa "Dónde ver oficialmente")`
-              : `Official ${code} dub catalogued (check official platforms below)`;
+              ? `Doblaje oficial ${code} catalogado`
+              : `Official ${code} dub catalogued`;
         return (
           <span
             key={code}

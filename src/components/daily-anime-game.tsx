@@ -260,7 +260,7 @@ export function DailyAnimeGame() {
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-col gap-4 rounded-2xl border border-line/15 bg-surface/85 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-text/[0.08] bg-surface/90 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 font-display text-xl font-bold text-text">
             <CalendarDays className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -301,18 +301,18 @@ export function DailyAnimeGame() {
       </div>
 
       {loading || !target ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-line/15 bg-surface/85 py-12 text-muted">
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-text/[0.08] bg-surface/90 py-12 text-muted">
           <Loader2 className="h-5 w-5 animate-spin text-accent-hi" />
           <span className="text-xs">{isPt ? 'Carregando desafio de hoje…' : 'Loading today’s challenge…'}</span>
         </div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
           {/* Progressive Clues */}
-          <div className="space-y-3 rounded-2xl border border-line/15 bg-surface/85 p-5">
+          <div className="space-y-3 rounded-2xl border border-text/[0.08] bg-surface/90 p-5">
             <h3 className="text-sm font-bold text-text">
               {isPt ? 'Dicas liberadas' : 'Unlocked clues'} ({clueCount}/5)
             </h3>
-            <ul className="divide-y divide-line/15 text-sm">
+            <ul className="divide-y divide-text/[0.08] text-sm">
               <li className="flex items-center justify-between gap-3 py-2.5">
                 <span className="text-muted">{isPt ? 'Ano de lançamento' : 'Release year'}</span>
                 <strong className="font-mono text-text">{target.year || '—'}</strong>
@@ -345,7 +345,7 @@ export function DailyAnimeGame() {
           </div>
 
           {/* Guess Input & History */}
-          <div className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5">
+          <div className="space-y-4 rounded-2xl border border-text/[0.08] bg-surface/90 p-5">
             {!state.solved && !state.failed ? (
               <div className="relative">
                 <div className="relative">
@@ -354,11 +354,11 @@ export function DailyAnimeGame() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={isPt ? 'Digite o nome do anime…' : 'Type an anime title…'}
-                    className="min-h-[46px] w-full rounded-xl border border-line/20 bg-card pe-4 ps-10 text-sm text-text outline-none focus:border-accent-hi focus-visible:ring-2 focus-visible:ring-accent-hi"
+                    className="min-h-[46px] w-full rounded-xl border border-text/[0.1] bg-card pe-4 ps-10 text-sm text-text outline-none focus:border-accent-hi focus-visible:ring-2 focus-visible:ring-accent-hi"
                   />
                 </div>
                 {suggestions.length > 0 && (
-                  <div className="mt-2 divide-y divide-line/10 overflow-hidden rounded-xl border border-line/20 bg-card">
+                  <div className="mt-2 divide-y divide-text/[0.08] overflow-hidden rounded-xl border border-text/[0.1] bg-card">
                     {suggestions.map((opt) => (
                       <button
                         key={opt.id}
@@ -400,7 +400,7 @@ export function DailyAnimeGame() {
                   </button>
                   <Link
                     href={`/anime/${target.id}`}
-                    className="inline-flex min-h-[40px] items-center rounded-xl border border-line/20 bg-card px-4 text-xs font-semibold text-text hover:border-accent-hi"
+                    className="inline-flex min-h-[40px] items-center rounded-xl border border-text/[0.1] bg-card px-4 text-xs font-semibold text-text hover:border-accent-hi"
                   >
                     {isPt ? 'Ver anime' : 'View anime'}
                   </Link>
@@ -414,8 +414,8 @@ export function DailyAnimeGame() {
                   key={`${g.id}-${idx}`}
                   className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
                     g.correct
-                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-                      : 'border-red-500/30 bg-red-500/10 text-red-200'
+                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
+                      : 'border-red-500/30 bg-red-500/10 text-red-500'
                   }`}
                 >
                   <span className="truncate">{g.title}</span>

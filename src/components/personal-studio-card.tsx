@@ -122,7 +122,7 @@ export function PersonalStudioCard() {
         <button
           type="button"
           onClick={resetAll}
-          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised/70 px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
+          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-raised/70 px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t('reset')}</span>
@@ -132,7 +132,7 @@ export function PersonalStudioCard() {
       <div className="flex flex-col gap-4">
         {/* 1-Click Mood Presets */}
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('moodPresets')}</span>
+          <span className="text-xs font-semibold text-muted">{t('moodPresets')}</span>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {MOOD_PRESETS.map((preset) => {
               const isMatch =
@@ -146,10 +146,10 @@ export function PersonalStudioCard() {
                   key={preset.id}
                   type="button"
                   onClick={() => update(preset.patch)}
-                  className={`inline-flex min-h-[38px] items-center justify-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     isMatch
                       ? 'border-accent-hi bg-raised text-text ring-1 ring-accent-hi'
-                      : 'border-line/20 bg-card/70 text-muted hover:border-line/40 hover:text-text'
+                      : 'border-text/[0.1] bg-card/70 text-muted hover:border-text/[0.2] hover:text-text'
                   }`}
                 >
                   <span
@@ -164,10 +164,10 @@ export function PersonalStudioCard() {
         </div>
 
         {/* Live Visual Preview Stage */}
-        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line/15 bg-bg/65 p-3.5">
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-text/[0.08] bg-bg/65 p-3.5">
           <div className="card-grid w-[92px] shrink-0">
             <div className="group flex flex-col gap-1.5">
-              <div className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-gradient-to-br from-accent/65 via-surface to-raised p-2">
+              <div className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-text/[0.1] bg-gradient-to-br from-accent/65 via-surface to-raised p-2">
                 <span className="text-[10px] font-bold text-white/90">TV · 2026</span>
                 <span className="absolute bottom-2 end-2 rounded bg-accent px-1.5 py-0.5 text-[9px] font-bold text-white">
                   ★ 8.9
@@ -205,7 +205,7 @@ export function PersonalStudioCard() {
             value={pref.nickname}
             onChange={(e) => update({ nickname: e.target.value })}
             placeholder={t('nicknamePlaceholder')}
-            className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card px-3 py-2 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+            className="min-h-[42px] w-full rounded-xl border border-text/[0.1] bg-card px-3 py-2 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
           />
         </label>
 
@@ -222,10 +222,10 @@ export function PersonalStudioCard() {
                   onClick={() => update({ accentHex: preset.hex })}
                   aria-label={preset.id}
                   title={preset.id === 'theme' ? t('accentThemeDefault') : preset.hex}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
                     active
                       ? 'border-accent-hi bg-raised text-text ring-1 ring-accent-hi'
-                      : 'border-line/20 bg-card/70 text-muted hover:text-text'
+                      : 'border-text/[0.1] bg-card/70 text-muted hover:text-text'
                   }`}
                 >
                   {preset.hex ? (
@@ -241,7 +241,7 @@ export function PersonalStudioCard() {
               );
             })}
 
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-line/20 bg-card/70 px-3 text-xs font-semibold text-muted hover:text-text">
+            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-text/[0.1] bg-card/70 px-3 text-xs font-semibold text-muted hover:text-text">
               <input
                 type="color"
                 value={pref.accentHex || '#0193e9'}
@@ -257,7 +257,7 @@ export function PersonalStudioCard() {
         {/* Corner Radius + Grid Density */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('radiusLabel')}</span>
+            <span className="text-xs font-semibold text-muted">{t('radiusLabel')}</span>
             <div className="grid grid-cols-3 gap-1.5">
               {(['sharp', 'rounded', 'soft'] as RadiusPreset[]).map((r) => (
                 <button
@@ -267,7 +267,7 @@ export function PersonalStudioCard() {
                   className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors ${
                     pref.radius === r
                       ? 'border-accent-hi bg-accent text-white'
-                      : 'border-line/20 bg-card/70 text-muted hover:text-text'
+                      : 'border-text/[0.1] bg-card/70 text-muted hover:text-text'
                   }`}
                 >
                   {t(`radiusOpts.${r}`)}
@@ -277,7 +277,7 @@ export function PersonalStudioCard() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
               <LayoutGrid className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
               {t('densityLabel')}
             </span>
@@ -290,7 +290,7 @@ export function PersonalStudioCard() {
                   className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors ${
                     pref.density === d
                       ? 'border-accent-hi bg-accent text-white'
-                      : 'border-line/20 bg-card/70 text-muted hover:text-text'
+                      : 'border-text/[0.1] bg-card/70 text-muted hover:text-text'
                   }`}
                 >
                   {t(`densityOpts.${d}`)}
@@ -303,7 +303,7 @@ export function PersonalStudioCard() {
         {/* Card Style + Typography */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('cardStyleLabel')}</span>
+            <span className="text-xs font-semibold text-muted">{t('cardStyleLabel')}</span>
             <div className="grid grid-cols-3 gap-1.5">
               {(['glass', 'minimal', 'framed'] as CardStyle[]).map((cs) => (
                 <button
@@ -313,7 +313,7 @@ export function PersonalStudioCard() {
                   className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors ${
                     pref.cardStyle === cs
                       ? 'border-accent-hi bg-accent text-white'
-                      : 'border-line/20 bg-card/70 text-muted hover:text-text'
+                      : 'border-text/[0.1] bg-card/70 text-muted hover:text-text'
                   }`}
                 >
                   {t(`cardStyleOpts.${cs}`)}
@@ -323,7 +323,7 @@ export function PersonalStudioCard() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
               <Type className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
               {t('fontStyleLabel')}
             </span>
@@ -336,7 +336,7 @@ export function PersonalStudioCard() {
                   className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors ${
                     pref.fontStyle === fs
                       ? 'border-accent-hi bg-accent text-white'
-                      : 'border-line/20 bg-card/70 text-muted hover:text-text'
+                      : 'border-text/[0.1] bg-card/70 text-muted hover:text-text'
                   }`}
                 >
                   {t(`fontStyleOpts.${fs}`)}
@@ -348,7 +348,7 @@ export function PersonalStudioCard() {
 
         {/* Particle Intensity */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('particlesLabel')}</span>
+          <span className="text-xs font-semibold text-muted">{t('particlesLabel')}</span>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {(['off', 'subtle', 'normal', 'rich'] as ParticlesLevel[]).map((lvl) => (
               <button
@@ -467,15 +467,15 @@ export function PersonalStudioCard() {
         </div>
 
         {/* Shareable Visual Preset Code */}
-        <div className="flex flex-col gap-2 border-t border-line/15 pt-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('sharePresetLabel')}</span>
+        <div className="flex flex-col gap-2 border-t border-text/[0.08] pt-3">
+          <span className="text-xs font-medium text-muted">{t('sharePresetLabel')}</span>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={copyVisualPreset}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-text/[0.12] bg-raised px-3 text-xs font-semibold text-text transition-colors hover:border-text/[0.22]"
             >
-              {copiedPreset ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />}
+              {copiedPreset ? <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />}
               <span>{copiedPreset ? t('presetCopied') : t('copyPresetBtn')}</span>
             </button>
             <input

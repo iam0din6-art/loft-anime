@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, CheckCircle2, ListOrdered, Loader2, Play, Star, X } from 'lucide-react';
+import { Calendar, CheckCircle2, ListOrdered, Loader2, Play, Sparkles, Star, X } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { ANILIST_STATUSES, useAuth } from './auth-provider';
 import { CoverImage } from './cover-image';
 
 interface ChronologyItem {
@@ -42,6 +43,7 @@ export function WatchOrderButton({
   const isPt = locale.startsWith('pt');
   const isEs = locale.startsWith('es');
 
+  const { anilistLists, localStatuses, continueMap } = useAuth();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -105,6 +107,58 @@ export function WatchOrderButton({
   const extraCount = items.length - mainItems.length;
   const visibleItems = mode === 'main' && mainItems.length > 0 ? mainItems : items;
 
+  const progressMap = useMemo(() => {
+    const map = new Map<number, { status: 'COMPLETED' | 'WATCHING' | 'PLANNED' | 'PAUSED' | 'DROPPED'; ep?: number }>();
+    for (const entry of Object.values(localStatuses)) {
+      if (!entry) continue;
+      const mapped =
+        entry.status === 'COMPLETED'
+          ? 'COMPLETED'
+          : entry.status === 'CURRENT' || entry.status === 'REPEATING'
+            ? 'WATCHING'
+            : entry.status === 'PAUSED'
+              ? 'PAUSED'
+              : entry.status === 'DROPPED'
+                ? 'DROPPED'
+                : 'PLANNED';
+      map.set(entry.mediaId, { status: mapped });
+    }
+    for (const st of ANILIST_STATUSES) {
+      const mapped =
+        st === 'COMPLETED'
+          ? 'COMPLETED'
+          : st === 'CURRENT' || st === 'REPEATING'
+            ? 'WATCHING'
+            : st === 'PAUSED'
+              ? 'PAUSED'
+              : st === 'DROPPED'
+                ? 'DROPPED'
+                : 'PLANNED';
+      for (const entry of anilistLists[st] ?? []) {
+        map.set(entry.mediaId, { status: mapped, ep: entry.progress > 0 ? entry.progress : undefined });
+      }
+    }
+    for (const [k, c] of Object.entries(continueMap)) {
+      const id = Number(k);
+      if (!id || !c) continue;
+      const existing = map.get(id);
+      if (!existing) {
+        map.set(id, { status: 'WATCHING', ep: c.ep });
+      } else if (existing.status === 'WATCHING' && !existing.ep) {
+        map.set(id, { ...existing, ep: c.ep });
+      }
+    }
+    return map;
+  }, [anilistLists, localStatuses, continueMap]);
+
+  const progressStats = useMemo(() => {
+    const released = visibleItems.filter((it) => it.status !== 'NOT_YET_RELEASED');
+    const completed = released.filter((it) => progressMap.get(it.id)?.status === 'COMPLETED').length;
+    const nextUnwatched = released.find((it) => progressMap.get(it.id)?.status !== 'COMPLETED') ?? null;
+    const pct = released.length > 0 ? Math.round((completed / released.length) * 100) : 0;
+    return { total: released.length, completed, pct, nextId: nextUnwatched?.id ?? null };
+  }, [visibleItems, progressMap]);
+
   useEffect(() => {
     if (!open || loading || !currentRef.current) return;
     const timer = setTimeout(() => {
@@ -132,6 +186,11 @@ export function WatchOrderButton({
       error: isPt ? 'Não foi possível carregar agora. Tente novamente.' : isEs ? 'No se pudo cargar ahora. Inténtalo de nuevo.' : 'Could not load watch order right now.',
       retry: isPt ? 'Tentar novamente' : isEs ? 'Reintentar' : 'Retry',
       current: isPt ? 'Você está aqui' : isEs ? 'Estás aquí' : 'You are here',
+      completed: isPt ? 'Concluído' : isEs ? 'Completado' : 'Completed',
+      watching: isPt ? 'Assistindo' : isEs ? 'Viendo' : 'Watching',
+      nextUp: isPt ? 'Próximo' : isEs ? 'Siguiente' : 'Next up',
+      progressLabel: (done: number, total: number) =>
+        isPt ? `${done} de ${total} concluídos` : isEs ? `${done} de ${total} completados` : `${done} of ${total} completed`,
       upcoming: isPt ? 'Em breve' : isEs ? 'Próximamente' : 'Upcoming',
       watch: isPt ? 'Assistir' : isEs ? 'Ver' : 'Watch',
       details: isPt ? 'Detalhes' : isEs ? 'Detalles' : 'Details',
@@ -171,7 +230,7 @@ export function WatchOrderButton({
         className={
           className ||
           (compact
-            ? 'inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface/90 px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/60 hover:bg-raised'
+            ? 'inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-surface/90 px-3 text-xs font-semibold text-text transition-colors hover:border-accent-hi/60 hover:bg-raised'
             : 'loft-btn loft-btn-secondary')
         }
       >
@@ -191,11 +250,11 @@ export function WatchOrderButton({
             onClick={() => setOpen(false)}
           >
             <div
-              className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line/25 bg-surface shadow-2xl"
+              className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-text/[0.12] bg-surface shadow-[0_24px_64px_rgba(0,0,0,0.45)]"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <div className="flex items-start justify-between gap-3 border-b border-line/15 px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="flex items-start justify-between gap-3 border-b border-text/[0.08] px-4 py-3.5 sm:px-5 sm:py-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <ListOrdered className="h-5 w-5 shrink-0 text-accent-hi" aria-hidden="true" />
@@ -213,31 +272,51 @@ export function WatchOrderButton({
                 </button>
               </div>
 
-              {/* Filter Tabs */}
-              {!loading && !error && items.length > 0 && extraCount > 0 && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-line/10 bg-card/40 px-4 py-2.5 sm:px-5">
-                  <button
-                    type="button"
-                    onClick={() => setMode('main')}
-                    className={`min-h-[36px] rounded-xl px-3.5 text-xs font-semibold transition-colors ${
-                      mode === 'main'
-                        ? 'bg-accent text-white shadow-sm'
-                        : 'border border-line/15 bg-surface text-muted hover:bg-raised hover:text-text'
-                    }`}
-                  >
-                    {text.mainTab} ({mainItems.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode('all')}
-                    className={`min-h-[36px] rounded-xl px-3.5 text-xs font-semibold transition-colors ${
-                      mode === 'all'
-                        ? 'bg-accent text-white shadow-sm'
-                        : 'border border-line/15 bg-surface text-muted hover:bg-raised hover:text-text'
-                    }`}
-                  >
-                    {text.allTab} ({items.length})
-                  </button>
+              {/* Filter Tabs & Franchise Progress */}
+              {!loading && !error && items.length > 0 && (extraCount > 0 || progressStats.completed > 0) && (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-text/[0.08] bg-card/40 px-4 py-2.5 sm:px-5">
+                  {extraCount > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setMode('main')}
+                        className={`min-h-[36px] rounded-xl px-3.5 text-xs font-semibold transition-colors ${
+                          mode === 'main'
+                            ? 'bg-accent text-white shadow-sm'
+                            : 'border border-text/[0.08] bg-surface text-muted hover:bg-raised hover:text-text'
+                        }`}
+                      >
+                        {text.mainTab} ({mainItems.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMode('all')}
+                        className={`min-h-[36px] rounded-xl px-3.5 text-xs font-semibold transition-colors ${
+                          mode === 'all'
+                            ? 'bg-accent text-white shadow-sm'
+                            : 'border border-text/[0.08] bg-surface text-muted hover:bg-raised hover:text-text'
+                        }`}
+                      >
+                        {text.allTab} ({items.length})
+                      </button>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
+
+                  {progressStats.total > 0 && (
+                    <div className="flex min-w-[160px] flex-1 items-center justify-end gap-2.5 sm:flex-none">
+                      <span className="whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums text-muted">
+                        {text.progressLabel(progressStats.completed, progressStats.total)}
+                      </span>
+                      <div className="h-2 w-24 overflow-hidden rounded-full bg-surface ring-1 ring-text/[0.08]">
+                        <div
+                          className="h-full rounded-full bg-emerald-500 transition-[width] duration-300"
+                          style={{ width: `${progressStats.pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -262,6 +341,14 @@ export function WatchOrderButton({
                     {visibleItems.map((item, idx) => {
                       const upcoming = item.status === 'NOT_YET_RELEASED';
                       const stepNum = String(idx + 1).padStart(2, '0');
+                      const entryState = progressMap.get(item.id);
+                      const isDone = entryState?.status === 'COMPLETED';
+                      const isWatching = entryState?.status === 'WATCHING';
+                      const isNext =
+                        !upcoming &&
+                        !isDone &&
+                        progressStats.completed > 0 &&
+                        progressStats.nextId === item.id;
                       return (
                         <li key={item.id}>
                           <div
@@ -269,7 +356,11 @@ export function WatchOrderButton({
                             className={`flex items-center gap-3 rounded-2xl border p-2.5 transition-colors sm:gap-3.5 sm:p-3 ${
                               item.isCurrent
                                 ? 'border-accent-hi/70 bg-accent/10 shadow-[0_0_0_1px_rgb(var(--c-accent)/0.25)]'
-                                : 'border-line/15 bg-card/65 hover:border-line/30 hover:bg-raised/70'
+                                : isDone
+                                  ? 'border-emerald-500/25 bg-emerald-500/5 hover:border-emerald-500/45'
+                                  : isNext
+                                    ? 'border-amber-400/45 bg-amber-500/5 hover:border-amber-400/70'
+                                    : 'border-text/[0.08] bg-card/65 hover:border-text/[0.18] hover:bg-raised/70'
                             }`}
                           >
                             {/* Order Number */}
@@ -277,17 +368,19 @@ export function WatchOrderButton({
                               className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl font-mono text-xs font-extrabold tabular-nums sm:h-10 sm:w-10 sm:text-sm ${
                                 item.isCurrent
                                   ? 'bg-accent text-white'
-                                  : 'border border-line/15 bg-surface text-accent-hi'
+                                  : isDone
+                                    ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
+                                    : 'border border-text/[0.08] bg-surface text-accent-hi'
                               }`}
                             >
-                              {stepNum}
+                              {isDone ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : stepNum}
                             </div>
 
                             {/* Cover */}
                             <Link
                               href={`/anime/${item.id}`}
                               onClick={() => setOpen(false)}
-                              className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-lg border border-line/15 bg-surface sm:w-14"
+                              className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-lg border border-text/[0.08] bg-surface sm:w-14"
                             >
                               <CoverImage
                                 src={item.cover}
@@ -302,7 +395,7 @@ export function WatchOrderButton({
                             {/* Info */}
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-accent-hi">
+                                <span className="text-[11px] font-semibold text-accent-hi">
                                   {text.tagLabel(item.relationTag)}
                                 </span>
                                 {item.isCurrent && (
@@ -311,8 +404,26 @@ export function WatchOrderButton({
                                     {text.current}
                                   </span>
                                 )}
+                                {isDone && (
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-500">
+                                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                    {text.completed}
+                                  </span>
+                                )}
+                                {isWatching && !isDone && (
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-500">
+                                    <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                                    {entryState?.ep ? `${text.watching} · EP ${entryState.ep}` : text.watching}
+                                  </span>
+                                )}
+                                {isNext && !isWatching && (
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
+                                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                                    {text.nextUp}
+                                  </span>
+                                )}
                                 {upcoming && (
-                                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
                                     <Calendar className="h-3 w-3" aria-hidden="true" />
                                     {text.upcoming}
                                   </span>
@@ -368,7 +479,7 @@ export function WatchOrderButton({
                               <Link
                                 href={`/anime/${item.id}`}
                                 onClick={() => setOpen(false)}
-                                className="inline-flex min-h-[34px] items-center justify-center rounded-xl border border-line/20 bg-surface px-2.5 text-xs font-semibold text-text transition-colors hover:bg-raised sm:min-h-[36px] sm:px-3"
+                                className="inline-flex min-h-[34px] items-center justify-center rounded-xl border border-text/[0.1] bg-surface px-2.5 text-xs font-semibold text-text transition-colors hover:bg-raised sm:min-h-[36px] sm:px-3"
                               >
                                 {text.details}
                               </Link>

@@ -151,9 +151,9 @@ export function LocalProfilesPanel() {
   }
 
   return (
-    <div className="mt-10 grid gap-6 border-t border-line/15 pt-8 lg:grid-cols-2">
+    <div className="mt-10 grid gap-6 border-t border-text/[0.08] pt-8 lg:grid-cols-2">
       {/* Local Profiles */}
-      <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-text/[0.08] bg-surface/90 p-5 sm:p-6">
         <div>
           <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
             <Users className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -171,7 +171,7 @@ export function LocalProfilesPanel() {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={isPt ? 'Ex.: Sala / TV, João, Convidado...' : 'e.g. Living Room TV, Alex...'}
-            className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3 text-sm text-text outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
+            className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-text/[0.1] bg-card px-3 text-sm text-text outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
           />
           <button
             type="submit"
@@ -191,7 +191,7 @@ export function LocalProfilesPanel() {
                 <div
                   key={p.id}
                   className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition-colors ${
-                    isActive ? 'border-accent-hi bg-accent/10' : 'border-line/15 bg-card/80 hover:border-line/35'
+                    isActive ? 'border-accent-hi bg-accent/10' : 'border-text/[0.08] bg-card/80 hover:border-text/[0.18]'
                   }`}
                 >
                   <button
@@ -219,7 +219,7 @@ export function LocalProfilesPanel() {
       </section>
 
       {/* Custom Accent Color Override */}
-      <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-text/[0.08] bg-surface/90 p-5 sm:p-6">
         <div>
           <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
             <Palette className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -243,7 +243,7 @@ export function LocalProfilesPanel() {
                 className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                   active
                     ? 'border-accent-hi bg-accent/15 text-text'
-                    : 'border-line/15 bg-card/80 text-muted hover:border-line/35 hover:text-text'
+                    : 'border-text/[0.08] bg-card/80 text-muted hover:border-text/[0.18] hover:text-text'
                 }`}
               >
                 {preset.hex ? (

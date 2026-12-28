@@ -262,6 +262,19 @@ export function MangaReader({
           setBrightnessPct(savedBrightness);
         }
       }
+      const perMangaRaw = localStorage.getItem(`loft_manga_pref_v1_${mangaId}`);
+      if (perMangaRaw) {
+        const mp = JSON.parse(perMangaRaw) as {
+          zoomPct?: number;
+          readerMode?: 'webtoon' | 'single' | 'double';
+          readDir?: 'rtl' | 'ltr';
+        };
+        if (typeof mp.zoomPct === 'number' && mp.zoomPct >= 70 && mp.zoomPct <= 145) setZoomPct(mp.zoomPct);
+        if (mp.readerMode === 'webtoon' || mp.readerMode === 'single' || mp.readerMode === 'double') {
+          setReaderMode(mp.readerMode);
+        }
+        if (mp.readDir === 'rtl' || mp.readDir === 'ltr') setReadDir(mp.readDir);
+      }
     } catch {
       /* ignore storage errors */
     }
@@ -283,11 +296,21 @@ export function MangaReader({
         const raw = localStorage.getItem('loft_manga_reader_prefs_v1');
         const current = raw ? JSON.parse(raw) : {};
         localStorage.setItem('loft_manga_reader_prefs_v1', JSON.stringify({ ...current, ...patch }));
+        if ('zoomPct' in patch || 'readerMode' in patch || 'readDir' in patch) {
+          const perKey = `loft_manga_pref_v1_${mangaId}`;
+          const perRaw = localStorage.getItem(perKey);
+          const perCur = perRaw ? JSON.parse(perRaw) : {};
+          const perPatch: Record<string, unknown> = {};
+          if (patch.zoomPct !== undefined) perPatch.zoomPct = patch.zoomPct;
+          if (patch.readerMode !== undefined) perPatch.readerMode = patch.readerMode;
+          if (patch.readDir !== undefined) perPatch.readDir = patch.readDir;
+          localStorage.setItem(perKey, JSON.stringify({ ...perCur, ...perPatch }));
+        }
       } catch {
         /* ignore storage errors */
       }
     },
-    []
+    [mangaId]
   );
 
   useEffect(() => {
@@ -591,12 +614,32 @@ export function MangaReader({
     }
   }, []);
 
+  const chapterMetaRef = useRef({
+    totalChapters,
+    countryOfOrigin,
+    format,
+    year,
+    score,
+    activeChapterPages: activeChapter?.pages ?? 0,
+    logActivity
+  });
+  chapterMetaRef.current = {
+    totalChapters,
+    countryOfOrigin,
+    format,
+    year,
+    score,
+    activeChapterPages: activeChapter?.pages ?? 0,
+    logActivity
+  };
+
   // Load chapter images ONLY when viewMode === 'reader' and an active chapter is chosen
   useEffect(() => {
     if (viewMode !== 'reader' || !activeChapter?.id) {
       return;
     }
 
+    const meta = chapterMetaRef.current;
     let alive = true;
     setLoadingPages(true);
     setPageIdx(0);
@@ -610,14 +653,14 @@ export function MangaReader({
         chapterId: activeChapter.id,
         chapterNum: activeChapter.chapter,
         chapterTitle: activeChapter.title || null,
-        totalChapters: totalChapters ?? prev?.totalChapters ?? null,
+        totalChapters: meta.totalChapters ?? prev?.totalChapters ?? null,
         page: sameChapter ? prev.page : undefined,
-        totalPages: activeChapter.pages > 0 ? activeChapter.pages : sameChapter ? prev.totalPages : undefined,
+        totalPages: meta.activeChapterPages > 0 ? meta.activeChapterPages : sameChapter ? prev.totalPages : undefined,
         readPct: sameChapter ? prev.readPct : undefined,
-        countryOfOrigin: countryOfOrigin ?? prev?.countryOfOrigin ?? null,
-        format: format ?? prev?.format ?? null,
-        year: typeof year === 'number' ? year : prev?.year ?? null,
-        score: typeof score === 'number' ? score : prev?.score ?? null,
+        countryOfOrigin: meta.countryOfOrigin ?? prev?.countryOfOrigin ?? null,
+        format: meta.format ?? prev?.format ?? null,
+        year: typeof meta.year === 'number' ? meta.year : prev?.year ?? null,
+        score: typeof meta.score === 'number' ? meta.score : prev?.score ?? null,
         title: mangaTitle,
         cover: mangaCover,
         updatedAt: Date.now()
@@ -633,7 +676,7 @@ export function MangaReader({
       readMap[String(mangaId)] = Array.from(list).slice(-400);
       localStorage.setItem('loft_manga_read_chs', JSON.stringify(readMap));
       setReadChapterIds(list);
-      logActivity({
+      meta.logActivity({
         mediaType: 'manga',
         mediaId: mangaId,
         title: mangaTitle,
@@ -1178,7 +1221,7 @@ export function MangaReader({
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
                     <div
-                      className="h-full rounded-full bg-accent-hi transition-all duration-300"
+                      className="h-full rounded-full bg-accent-hi transition-[width] duration-300"
                       style={{ width: `${batchTotal > 0 ? Math.round((batchDone / batchTotal) * 100) : 0}%` }}
                     />
                   </div>
@@ -1413,7 +1456,7 @@ export function MangaReader({
         /* ----------------------------- Distraction-Free Reader View ----------------------------- */
         <div className="space-y-4">
           {/* Sticky Top Reading Progress Bar with Quick Chapter Jump */}
-          <div className="sticky top-0 z-30 -mx-1 rounded-2xl border border-line/15 bg-surface/92 px-3 py-2 shadow-lg backdrop-blur-xl">
+          <div className="sticky top-0 z-30 -mx-1 rounded-2xl border border-text/[0.1] bg-surface/95 px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
             <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold tabular-nums text-muted">
               <div className="flex min-w-0 items-center gap-1.5">
                 <button
@@ -1421,7 +1464,7 @@ export function MangaReader({
                   disabled={!prevChapter}
                   onClick={() => prevChapter && openChapter(prevChapter)}
                   aria-label={t('prevChapter')}
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-line/15 bg-raised/80 text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi disabled:opacity-30"
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-text/[0.1] bg-raised/80 text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi disabled:opacity-30"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -1699,15 +1742,15 @@ export function MangaReader({
                 aria-pressed={sepiaFilter}
                 className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition-colors ${
                   sepiaFilter
-                    ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
-                    : 'border-line/20 bg-raised text-muted hover:text-text'
+                    ? 'border-amber-500/45 bg-amber-500/15 text-amber-500'
+                    : 'border-text/[0.1] bg-raised text-muted hover:text-text'
                 }`}
               >
                 <span>{t('sepiaFilter')}</span>
               </button>
 
               <label
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line/20 bg-raised px-2.5 text-xs font-semibold text-text"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-text/[0.1] bg-raised px-2.5 text-xs font-semibold text-text"
                 title={t('brightness')}
               >
                 <Sun className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />

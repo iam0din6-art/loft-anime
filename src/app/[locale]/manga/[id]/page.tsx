@@ -240,7 +240,7 @@ export default async function MangaDetailPage({
       <Header />
       <main id="main" className="min-h-screen">
         {/* Banner + Overview */}
-        <div className="relative overflow-hidden border-b border-line/15 bg-surface">
+        <div className="relative overflow-hidden border-b border-text/[0.08] bg-surface">
           {backdropArt && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
               <CoverImage
@@ -282,7 +282,7 @@ export default async function MangaDetailPage({
 
             <div className="flex flex-col gap-6 sm:flex-row">
               <div
-                className="w-36 shrink-0 overflow-hidden rounded-2xl border border-line/25 bg-card shadow-2xl sm:w-44"
+                className="w-36 shrink-0 overflow-hidden rounded-2xl border border-text/[0.1] bg-card shadow-[0_18px_40px_rgba(0,0,0,0.35)] sm:w-44"
                 style={manga.coverImage?.color ? { backgroundColor: manga.coverImage.color } : undefined}
               >
                 <ArtworkLightbox
@@ -326,7 +326,7 @@ export default async function MangaDetailPage({
                   {score && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 font-bold tabular-nums text-amber-300">
+                      <span className="inline-flex items-center gap-1 font-bold tabular-nums text-amber-500">
                         <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
                         {score}
                       </span>
@@ -380,7 +380,7 @@ export default async function MangaDetailPage({
                   <div className="pt-1">
                     <a
                       href="#similar"
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface/80 px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:text-accent-hi"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi hover:text-accent-hi"
                     >
                       <Sparkles className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                       <span>{isPt ? 'Títulos semelhantes' : isEs ? 'Títulos similares' : 'Similar titles'}</span>
@@ -457,7 +457,7 @@ export default async function MangaDetailPage({
                         className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                       >
                         <div
-                          className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/15 bg-card transition-transform duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/60"
+                          className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-text/[0.08] bg-card transition-transform duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/60"
                           style={rel.media.coverImage?.color ? { backgroundColor: rel.media.coverImage.color } : undefined}
                         >
                           <CoverImage
@@ -499,7 +499,7 @@ export default async function MangaDetailPage({
                       {authors.map((a) => (
                         <div
                           key={a.id}
-                          className="flex items-center gap-3 rounded-xl border border-line/15 bg-surface/80 p-3"
+                          className="flex items-center gap-3 rounded-xl border border-text/[0.08] bg-surface/80 p-3"
                         >
                           <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-raised text-muted">
                             {a.image ? (
@@ -538,7 +538,7 @@ export default async function MangaDetailPage({
                             className="group flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                           >
                             <div
-                              className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line/15 bg-card transition-transform duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/60"
+                              className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-text/[0.08] bg-card transition-transform duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/60"
                               style={w.coverImage?.color ? { backgroundColor: w.coverImage.color } : undefined}
                             >
                               <CoverImage

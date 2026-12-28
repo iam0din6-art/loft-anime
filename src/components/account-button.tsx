@@ -76,7 +76,7 @@ export function AccountButton() {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label={signedInName}
-          className="flex h-10 items-center gap-2 rounded-xl border border-line/15 bg-raised/90 px-2.5 text-sm font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+          className="flex h-10 items-center gap-2 rounded-xl border border-text/[0.1] bg-raised/90 px-2.5 text-sm font-semibold text-text transition-colors hover:border-accent-hi/50 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
         >
           <span className="relative grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent text-xs font-bold text-white shadow-sm">
             {avatarUrl ? (
@@ -102,9 +102,9 @@ export function AccountButton() {
       )}
 
       {open && (
-        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-72 max-w-[calc(100vw-24px)] rounded-2xl border border-line/20 bg-surface/95 p-2 text-text shadow-[0_20px_50px_rgba(0,0,0,0.48)] backdrop-blur-xl">
+        <div className="absolute end-0 top-[calc(100%+8px)] z-50 w-72 max-w-[calc(100vw-24px)] rounded-2xl border border-text/[0.12] bg-surface p-2 text-text shadow-[0_16px_40px_rgba(0,0,0,0.32)]">
           {(discordUser || viewer) && (
-            <div className="mb-1.5 space-y-1 border-b border-line/15 px-2.5 py-2">
+            <div className="mb-1.5 space-y-1 border-b border-text/[0.08] px-2.5 py-2">
               {discordUser && (
                 <div>
                   <p className="truncate text-sm font-semibold">{discordUser.global_name || discordUser.username}</p>
@@ -120,7 +120,7 @@ export function AccountButton() {
             </div>
           )}
 
-          <div className="mb-1.5 space-y-0.5 border-b border-line/15 pb-1.5">
+          <div className="mb-1.5 space-y-0.5 border-b border-text/[0.08] pb-1.5">
             <Link
               href="/profile"
               onClick={() => setOpen(false)}
@@ -216,17 +216,17 @@ export function AccountButton() {
             )
           )}
 
-          <div className="mb-1.5 rounded-xl border border-line/15 bg-raised/50 px-3 py-2">
+          <div className="mb-1.5 rounded-xl border border-text/[0.08] bg-raised/50 px-3 py-2">
             <label className="flex cursor-pointer items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold text-text">
-                <Radio className={`h-3.5 w-3.5 ${rpcEnabled ? 'text-emerald-400' : 'text-muted'}`} aria-hidden="true" />
+                <Radio className={`h-3.5 w-3.5 ${rpcEnabled ? 'text-emerald-500' : 'text-muted'}`} aria-hidden="true" />
                 <span>{tDc('rpcTitle')}</span>
               </span>
               <input
                 type="checkbox"
                 checked={rpcEnabled}
                 onChange={(e) => setRpcEnabled(e.target.checked)}
-                className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-line/25 bg-raised transition-colors checked:border-[#5865F2] checked:bg-[#5865F2] before:absolute before:left-0.5 before:top-0.5 before:h-3.5 before:w-3.5 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+                className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-text/[0.12] bg-raised transition-colors checked:border-[#5865F2] checked:bg-[#5865F2] before:absolute before:left-0.5 before:top-0.5 before:h-3.5 before:w-3.5 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
               />
             </label>
             {rpcEnabled && presence.mode !== 'idle' && (

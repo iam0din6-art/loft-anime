@@ -21,8 +21,21 @@ function isAllowedSubtitleHost(raw: string): URL | null {
   }
 }
 
+function legacyEncodingForLang(lang: string): string {
+  const code = lang.toLowerCase().trim().slice(0, 2);
+  if (code === 'ru' || code === 'uk' || code === 'bg' || code === 'sr') return 'windows-1251';
+  if (code === 'pl' || code === 'cs' || code === 'sk' || code === 'hu' || code === 'ro' || code === 'hr' || code === 'sl') return 'windows-1250';
+  if (code === 'el') return 'windows-1253';
+  if (code === 'tr') return 'windows-1254';
+  if (code === 'he') return 'windows-1255';
+  if (code === 'ar' || code === 'fa') return 'windows-1256';
+  if (code === 'ja') return 'shift_jis';
+  return 'windows-1252';
+}
+
 export async function GET(req: NextRequest) {
   const rawUrl = req.nextUrl.searchParams.get('url') || '';
+  const langHint = req.nextUrl.searchParams.get('lang') || '';
   const target = isAllowedSubtitleHost(rawUrl);
 
   if (!target) {
@@ -44,7 +57,10 @@ export async function GET(req: NextRequest) {
     if (!upstream.ok) {
       return new NextResponse('WEBVTT\n\n', {
         status: 502,
-        headers: { 'Content-Type': 'text/vtt; charset=utf-8' }
+        headers: {
+          'Content-Type': 'text/vtt; charset=utf-8',
+          'Access-Control-Allow-Origin': '*'
+        }
       });
     }
 
@@ -57,7 +73,12 @@ export async function GET(req: NextRequest) {
     try {
       text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
     } catch {
-      text = new TextDecoder('windows-1252').decode(buf);
+      const fallbackCharset = legacyEncodingForLang(langHint);
+      try {
+        text = new TextDecoder(fallbackCharset).decode(buf);
+      } catch {
+        text = new TextDecoder('windows-1252').decode(buf);
+      }
     }
     const vtt = normalizeSubtitleToWebVtt(text);
 
@@ -72,7 +93,10 @@ export async function GET(req: NextRequest) {
   } catch {
     return new NextResponse('WEBVTT\n\n', {
       status: 502,
-      headers: { 'Content-Type': 'text/vtt; charset=utf-8' }
+      headers: {
+        'Content-Type': 'text/vtt; charset=utf-8',
+        'Access-Control-Allow-Origin': '*'
+      }
     });
   }
 }

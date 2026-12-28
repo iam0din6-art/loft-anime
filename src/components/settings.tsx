@@ -78,8 +78,8 @@ type SettingsTab = 'appearance' | 'player' | 'accounts' | 'apps';
 
 function Card({ title, Icon, children }: { title: string; Icon: typeof Palette; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line/15 bg-surface/80 p-5 backdrop-blur-md">
-      <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+    <section className="rounded-2xl border border-text/[0.08] bg-surface/65 p-5">
+      <h2 className="mb-4 flex items-center gap-2 font-display text-sm font-semibold text-text">
         <Icon className="h-4 w-4 text-accent-hi" aria-hidden="true" />
         {title}
       </h2>
@@ -319,11 +319,27 @@ export function Settings() {
   }
 
   function exportBackup() {
+    const localData: Record<string, string> = {};
+    const skipKeyRe = /(token|auth|secret|sync_key|rpc_key|api_key|cache|temp)/i;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith('loft_') || skipKeyRe.test(key)) continue;
+        const val = localStorage.getItem(key);
+        if (typeof val === 'string' && val.length <= 200_000) {
+          localData[key] = val;
+        }
+      }
+    } catch {
+      // ignore storage access issues
+    }
     const payload = {
       app: 'AnimeLoft',
+      version: 2,
       exportedAt: new Date().toISOString(),
       favs,
-      continueWatching: continueMap
+      continueWatching: continueMap,
+      localData
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -344,10 +360,29 @@ export function Settings() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || '{}'));
-        if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.favs) && !parsed.continueWatching)) {
+        if (
+          !parsed ||
+          typeof parsed !== 'object' ||
+          (!Array.isArray(parsed.favs) && !parsed.continueWatching && !parsed.localData)
+        ) {
           throw new Error('Invalid');
         }
-        const count = importLibrary(parsed);
+        let count = 0;
+        if (Array.isArray(parsed.favs) || parsed.continueWatching) {
+          count += importLibrary(parsed);
+        }
+        if (parsed.localData && typeof parsed.localData === 'object') {
+          const skipKeyRe = /(token|auth|secret|sync_key|rpc_key|api_key|cache|temp)/i;
+          for (const [key, val] of Object.entries(parsed.localData as Record<string, unknown>)) {
+            if (!key.startsWith('loft_') || skipKeyRe.test(key) || typeof val !== 'string') continue;
+            try {
+              localStorage.setItem(key, val);
+              count += 1;
+            } catch {
+              // skip quota errors
+            }
+          }
+        }
         setBackupNotice({ kind: 'ok', text: t('imported', { n: count }) });
       } catch {
         setBackupNotice({ kind: 'err', text: t('importError') });
@@ -887,9 +922,9 @@ setInterval(pollRelay, POLL_MS);
               })}
             </div>
 
-            <div className="mt-2 flex flex-col gap-2 border-t border-line/15 pt-3">
+            <div className="mt-2 flex flex-col gap-2 border-t border-text/[0.08] pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                <span className="text-xs font-semibold text-muted">
                   {t('holidayLabel')}
                 </span>
                 <span className="text-[11px] text-muted">{t('holidayDesc')}</span>
@@ -1735,7 +1770,7 @@ setInterval(pollRelay, POLL_MS);
 
                   <div className="rounded-xl border border-[#5865F2]/35 bg-[#111214]/95 p-3 text-white">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#949ba4]">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#949ba4]">
                         <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
                         {tDc('rpcPreview')}
                       </span>

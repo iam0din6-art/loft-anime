@@ -30,12 +30,12 @@ export function AnimePeople({
 
   return (
     <div
-      className={`${embedded ? 'mt-0' : 'mt-10'} space-y-8 rounded-2xl border border-line/15 bg-surface/55 p-4 backdrop-blur-md md:p-6`}
+      className={`${embedded ? 'mt-0' : 'mt-10'} space-y-8 rounded-2xl border border-text/[0.08] bg-surface/65 p-4 md:p-6`}
     >
       {/* Studio Link Row */}
       {studio && (
         <div>
-          <p className="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
+          <p className="mb-2 text-xs font-semibold text-muted">
             {t('studioLabel')}
           </p>
           {studioId ? (
@@ -46,7 +46,7 @@ export function AnimePeople({
               <span>{studio}</span>
             </Link>
           ) : (
-            <span className="inline-flex min-h-[42px] items-center rounded-xl border border-line/25 bg-surface px-4 py-2 text-sm font-bold text-text">
+            <span className="inline-flex min-h-[42px] items-center rounded-xl border border-text/[0.1] bg-surface px-4 py-2 text-sm font-bold text-text">
               {studio}
             </span>
           )}
@@ -56,7 +56,7 @@ export function AnimePeople({
       {/* Production Staff Cards */}
       {validStaff.length > 0 && (
         <section>
-          <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
+          <p className="mb-3 text-xs font-semibold text-muted">
             {t('staffLabel')}
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -68,7 +68,7 @@ export function AnimePeople({
                   key={`${person.id}-${s.role || ''}`}
                   href={`/people/${person.id}`}
                   data-nav-card="true"
-                  className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/20 bg-card/80 p-2.5 transition-colors hover:border-accent-hi/60 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                  className="group flex items-center gap-3 overflow-hidden rounded-xl border border-text/[0.08] bg-card/80 p-2.5 transition-colors hover:border-accent-hi/60 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                 >
                   <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-raised">
                     {img && (
@@ -98,7 +98,7 @@ export function AnimePeople({
         <section>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-text">{t('charactersTitle')}</h2>
-            <div className="inline-flex overflow-hidden rounded-xl border border-line/25 bg-card p-0.5">
+            <div className="inline-flex overflow-hidden rounded-xl border border-text/[0.1] bg-card p-0.5">
               {(['JP', 'EN'] as const).map((lang) => (
                 <button
                   key={lang}
@@ -123,7 +123,7 @@ export function AnimePeople({
               return (
                 <div
                   key={char.id}
-                  className="flex items-center justify-between gap-2 overflow-hidden rounded-xl border border-line/20 bg-surface/85 p-2.5 transition-colors hover:border-line/40"
+                  className="flex items-center justify-between gap-2 overflow-hidden rounded-xl border border-text/[0.08] bg-surface/85 p-2.5 transition-colors hover:border-text/[0.18]"
                 >
                   {/* Character Side */}
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">

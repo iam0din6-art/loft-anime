@@ -9,7 +9,7 @@ function RankBadgeNumber({ rank }: { rank: number }) {
   const isTop3 = rank <= 3;
   const isDouble = rank >= 10;
   const viewWidth = isDouble ? 104 : 68;
-  const strokeColor = isTop3 ? '#f5b041' : 'rgb(var(--c-accent-hi))';
+  const strokeColor = isTop3 ? '#e8b04b' : 'rgb(var(--c-text) / 0.34)';
 
   return (
     <div
@@ -20,20 +20,15 @@ function RankBadgeNumber({ rank }: { rank: number }) {
     >
       <svg
         viewBox={`0 0 ${viewWidth} 110`}
-        className="h-[74px] w-full overflow-visible sm:h-[88px] md:h-[96px]"
-        style={{
-          filter: isTop3
-            ? 'drop-shadow(0 6px 14px rgba(245, 176, 65, 0.28))'
-            : 'drop-shadow(0 6px 14px rgb(var(--c-accent) / 0.26))'
-        }}
+        className="h-[72px] w-full overflow-visible sm:h-[86px] md:h-[94px]"
       >
         <text
           x={viewWidth - 3}
           y="98"
           textAnchor="end"
-          fill="rgb(var(--c-card) / 0.9)"
+          fill="rgb(var(--c-bg) / 0.85)"
           stroke={strokeColor}
-          strokeWidth="3.2"
+          strokeWidth="2.8"
           strokeLinejoin="round"
           paintOrder="stroke fill"
           className="font-display font-black"
@@ -67,13 +62,13 @@ export async function Row({
   const displayItems = ranked ? items.slice(0, 10) : items;
 
   return (
-    <section className="wrap mt-9 md:mt-11">
-      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-line/10 pb-2.5">
+    <section className="wrap mt-11 md:mt-14">
+      <div className="loft-section-head mb-5">
         <h2 className="text-lg font-semibold tracking-tight text-text md:text-2xl">
           {ranked ? (
             <span className="inline-flex items-baseline gap-2.5">
               <span>{title}</span>
-              <span className="font-mono text-xs font-semibold text-amber-400">Top 10</span>
+              <span className="font-mono text-xs font-medium text-muted">Top 10</span>
             </span>
           ) : (
             title
@@ -81,7 +76,7 @@ export async function Row({
         </h2>
         <Link
           href={href}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-accent-hi transition-colors hover:text-accent md:text-sm"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-muted transition-colors duration-150 hover:text-text md:text-sm"
         >
           <span>{t('seeAll')}</span>
           <ChevronRight className="h-4 w-4" aria-hidden="true" />

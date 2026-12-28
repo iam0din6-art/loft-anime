@@ -126,7 +126,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
 
   return (
     <div className="wrap space-y-8 py-8 md:py-12">
-      <div className="flex flex-col gap-4 border-b border-line/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-text/[0.08] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-hi">
             <Rss className="h-4 w-4" aria-hidden="true" />
@@ -153,7 +153,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
 
       {/* RSS & Discord Controls */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="space-y-3 rounded-2xl border border-line/15 bg-surface/85 p-5">
+        <section className="space-y-3 rounded-2xl border border-text/[0.08] bg-surface/65 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-base font-bold text-text">
               {isPt ? 'Link RSS 2.0 (XML)' : 'RSS 2.0 Feed URL'}
@@ -164,8 +164,8 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
               aria-pressed={myListOnly}
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
                 myListOnly
-                  ? 'border-accent-hi bg-accent text-white'
-                  : 'border-line/20 bg-card text-muted hover:text-text'
+                  ? 'border-accent bg-accent text-white'
+                  : 'border-text/[0.1] bg-card text-muted hover:text-text'
               }`}
             >
               <Heart className="h-3.5 w-3.5" aria-hidden="true" />
@@ -177,7 +177,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
               readOnly
               value={rssFullUrl}
               aria-label="RSS URL"
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3 font-mono text-xs text-text outline-none"
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-text/[0.1] bg-card px-3 font-mono text-xs text-text outline-none"
             />
             <button
               type="button"
@@ -199,7 +199,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
           </div>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-line/15 bg-surface/85 p-5">
+        <section className="space-y-3 rounded-2xl border border-text/[0.08] bg-surface/65 p-5">
           <h2 className="font-display text-base font-bold text-text">
             {isPt ? 'Enviar alerta para Discord Webhook' : 'Discord Webhook Alert'}
           </h2>
@@ -208,7 +208,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="https://discord.com/api/webhooks/..."
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-line/20 bg-card px-3 font-mono text-xs text-text outline-none focus:border-accent-hi"
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-text/[0.1] bg-card px-3 font-mono text-xs text-text outline-none focus:border-accent-hi"
             />
             <button
               type="submit"
@@ -233,7 +233,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
 
       {/* Live Feed List */}
       <section className="space-y-4">
-        <div className="flex items-baseline justify-between border-b border-line/10 pb-2.5">
+        <div className="flex items-baseline justify-between border-b border-text/[0.08] pb-2.5">
           <h2 className="font-display text-xl font-bold text-text">
             {isPt ? 'Lançamentos nesta semana' : 'This week’s releases'}
           </h2>
@@ -241,7 +241,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
         </div>
 
         {visibleItems.length === 0 ? (
-          <p className="rounded-2xl border border-line/15 bg-surface/75 p-8 text-center text-sm text-muted">
+          <p className="rounded-2xl border border-text/[0.08] bg-surface/65 p-8 text-center text-sm text-muted">
             {myListOnly
               ? isPt
                 ? 'Nenhum anime da sua lista tem episódio previsto nesta semana.'
@@ -264,7 +264,7 @@ export function FeedHub({ initialItems }: { initialItems: FeedItem[] }) {
                 <Link
                   key={`${item.id}-${item.episode}`}
                   href={`/watch/${item.mediaId}?ep=${item.episode}`}
-                  className="group flex min-h-[84px] items-center gap-3.5 rounded-2xl border border-line/15 bg-surface/85 p-3 transition-all hover:border-accent-hi/55 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                  className="group flex min-h-[84px] items-center gap-3.5 rounded-2xl border border-text/[0.08] bg-surface/65 p-3 transition-colors hover:border-text/20 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
                 >
                   <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-card">
                     <CoverImage

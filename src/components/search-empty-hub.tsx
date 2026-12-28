@@ -100,7 +100,7 @@ export function SearchInlineBar({ initialQuery = '' }: { initialQuery?: string }
                 ? 'Buscar anime, manga, manhwa, novela...'
                 : 'Search anime, manga, manhwa, novels...'
           }
-          className="min-h-[46px] w-full rounded-xl border border-line/20 bg-surface/90 pe-10 ps-10 text-sm text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/25"
+          className="min-h-[46px] w-full rounded-xl border border-text/[0.1] bg-surface/90 pe-10 ps-10 text-sm text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/25"
         />
         {value && (
           <button
@@ -196,7 +196,7 @@ export function SearchEmptyHub({ hasNoMatches = false }: { hasNoMatches?: boolea
   return (
     <div className="space-y-9 py-4">
       {hasNoMatches && (
-        <div className="rounded-2xl border border-line/15 bg-surface/75 px-5 py-4 text-sm text-muted">
+        <div className="rounded-2xl border border-text/[0.08] bg-surface/75 px-5 py-4 text-sm text-muted">
           {isPt
             ? 'Tente termos mais curtos, o título em inglês/japonês ou explore os atalhos abaixo.'
             : isEs
@@ -207,7 +207,7 @@ export function SearchEmptyHub({ hasNoMatches = false }: { hasNoMatches?: boolea
 
       {recents.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-line/10 pb-2">
+          <div className="flex items-center justify-between gap-2 border-b border-text/[0.08] pb-2">
             <h2 className="flex items-center gap-2 font-display text-base font-semibold text-text">
               <Clock className="h-4 w-4 text-accent-hi" aria-hidden="true" />
               <span>{isPt ? 'Buscas recentes' : isEs ? 'Búsquedas recientes' : 'Recent searches'}</span>
@@ -225,7 +225,7 @@ export function SearchEmptyHub({ hasNoMatches = false }: { hasNoMatches?: boolea
             {recents.map((q) => (
               <div
                 key={q}
-                className="inline-flex items-center gap-1 rounded-xl border border-line/15 bg-surface/85 ps-3 pe-1.5 py-1.5 text-xs font-medium text-text transition-colors hover:border-accent-hi/45"
+                className="inline-flex items-center gap-1 rounded-xl border border-text/[0.08] bg-surface/85 ps-3 pe-1.5 py-1.5 text-xs font-medium text-text transition-colors hover:border-accent-hi/45"
               >
                 <button
                   type="button"
@@ -249,7 +249,7 @@ export function SearchEmptyHub({ hasNoMatches = false }: { hasNoMatches?: boolea
       )}
 
       <section className="space-y-3.5">
-        <div className="border-b border-line/10 pb-2">
+        <div className="border-b border-text/[0.08] pb-2">
           <h2 className="font-display text-base font-semibold text-text">
             {isPt ? 'Explorar por categoria' : isEs ? 'Explorar por categoría' : 'Browse shortcuts'}
           </h2>
@@ -259,7 +259,7 @@ export function SearchEmptyHub({ hasNoMatches = false }: { hasNoMatches?: boolea
             <Link
               key={href}
               href={href}
-              className="group flex items-center gap-3.5 rounded-2xl border border-line/15 bg-surface/80 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/50 hover:bg-raised"
+              className="group flex items-center gap-3.5 rounded-2xl border border-text/[0.08] bg-surface/80 p-4 transition-colors duration-200 hover:border-accent-hi/50 hover:bg-raised"
             >
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
                 <Icon className="h-5 w-5" aria-hidden="true" />
@@ -275,7 +275,7 @@ export function SearchEmptyHub({ hasNoMatches = false }: { hasNoMatches?: boolea
       </section>
 
       <section className="space-y-3.5">
-        <div className="border-b border-line/10 pb-2">
+        <div className="border-b border-text/[0.08] pb-2">
           <h2 className="font-display text-base font-semibold text-text">
             {isPt ? 'Gêneros populares' : isEs ? 'Géneros populares' : 'Popular genres'}
           </h2>
@@ -285,7 +285,7 @@ export function SearchEmptyHub({ hasNoMatches = false }: { hasNoMatches?: boolea
             <Link
               key={genre}
               href={`/browse?genre=${encodeURIComponent(genre)}`}
-              className="rounded-xl border border-line/15 bg-card/75 px-3.5 py-2 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi/50 hover:bg-raised hover:text-accent-hi"
+              className="rounded-xl border border-text/[0.08] bg-card/75 px-3.5 py-2 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi/50 hover:bg-raised hover:text-accent-hi"
             >
               {genre}
             </Link>

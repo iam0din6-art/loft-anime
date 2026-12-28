@@ -36,13 +36,10 @@ export function AnimeCard({
   return (
     <div className="group relative flex min-w-0 flex-col gap-2">
       <div
-        className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-line/15 bg-card shadow-[0_8px_24px_rgba(0,0,0,0.24)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-focus-within:-translate-y-1 group-hover:shadow-[0_18px_40px_var(--card-aura,rgb(var(--c-accent)/0.25))] md:rounded-2xl"
+        className="loft-card-cap relative aspect-[2/3] overflow-hidden rounded-xl border border-text/[0.08] bg-card shadow-[0_6px_18px_rgba(0,0,0,0.22)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:border-text/[0.22] group-focus-within:-translate-y-0.5"
         style={
           media.coverImage.color
-            ? ({
-                backgroundColor: media.coverImage.color,
-                '--card-aura': `${media.coverImage.color}4d`
-              } as React.CSSProperties)
+            ? ({ backgroundColor: media.coverImage.color } as React.CSSProperties)
             : undefined
         }
       >
@@ -50,7 +47,7 @@ export function AnimeCard({
           href={`/anime/${media.id}`}
           aria-label={title}
           data-nav-card="true"
-          className="block h-full w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg md:rounded-2xl"
+          className="block h-full w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           <CoverImage
             src={cover}
@@ -89,9 +86,9 @@ export function AnimeCard({
               {airingLabel}
             </span>
           )}
-          <div className="pointer-events-none absolute inset-0 z-10 hidden items-center justify-center bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 md:flex">
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white shadow-[0_8px_28px_rgb(var(--c-accent)/0.65)] transition-transform duration-300 group-hover:scale-105">
-              <Play className="h-5 w-5 fill-current ps-0.5" aria-hidden="true" />
+          <div className="pointer-events-none absolute inset-0 z-10 hidden items-center justify-center bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100 md:flex">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-bg shadow-lg transition-transform duration-200 group-hover:scale-105">
+              <Play className="h-4 w-4 fill-current ps-0.5" aria-hidden="true" />
             </span>
           </div>
         </Link>

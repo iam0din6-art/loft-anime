@@ -154,8 +154,8 @@ export function ReleaseBell() {
       </button>
 
       {open && (
-        <div className="absolute end-0 top-12 z-50 w-[min(330px,calc(100vw-24px))] rounded-2xl border border-line/20 bg-surface/95 p-3 shadow-2xl backdrop-blur-xl">
-          <div className="mb-2 flex items-center justify-between border-b border-line/15 pb-2">
+        <div className="absolute end-0 top-12 z-50 w-[min(330px,calc(100vw-24px))] rounded-2xl border border-text/[0.12] bg-surface p-3 shadow-[0_16px_42px_rgba(0,0,0,0.45)]">
+          <div className="mb-2 flex items-center justify-between border-b border-text/[0.08] pb-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text">
               <Bell className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
               {t('title')}
@@ -184,7 +184,7 @@ export function ReleaseBell() {
                     key={`${item.mediaId}-${item.episode}`}
                     href={`/watch/${item.mediaId}?ep=${item.episode}`}
                     onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl border border-line/10 bg-raised/45 p-2 transition-colors hover:border-accent-hi/50 hover:bg-raised"
+                    className="flex items-center gap-2.5 rounded-xl border border-text/[0.07] bg-raised/45 p-2 transition-colors hover:border-text/20 hover:bg-raised"
                   >
                     {item.cover && (
                       /* eslint-disable-next-line @next/next/no-img-element */
@@ -212,7 +212,7 @@ export function ReleaseBell() {
                   key={`manga-${m.mediaId}`}
                   href={`/manga/${m.mediaId}`}
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl border border-line/10 bg-raised/45 p-2 transition-colors hover:border-accent-hi/50 hover:bg-raised"
+                  className="flex items-center gap-2.5 rounded-xl border border-text/[0.07] bg-raised/45 p-2 transition-colors hover:border-text/20 hover:bg-raised"
                 >
                   {m.cover && (
                     /* eslint-disable-next-line @next/next/no-img-element */

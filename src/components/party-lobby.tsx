@@ -155,7 +155,7 @@ export function PartyLobby() {
 
   return (
     <div className="wrap space-y-8 py-8 md:py-12">
-      <div className="border-b border-line/15 pb-6">
+      <div className="border-b border-text/[0.08] pb-6">
         <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-hi">
           <Users className="h-4 w-4" aria-hidden="true" />
           <span>Watch Party</span>
@@ -172,7 +172,7 @@ export function PartyLobby() {
 
       <div className="grid gap-6 lg:grid-cols-[0.95fr_1.4fr]">
         {/* Join Room */}
-        <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/85 p-6">
+        <section className="space-y-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-6">
           <h2 className="font-display text-xl font-bold text-text">
             {isPt ? 'Entrar com código' : 'Join by code'}
           </h2>
@@ -184,7 +184,7 @@ export function PartyLobby() {
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))}
               placeholder="EX: ABC123"
-              className="min-h-[48px] w-full rounded-xl border border-line/20 bg-card px-4 font-mono text-base font-bold tracking-widest text-text outline-none focus:border-accent-hi"
+              className="min-h-[48px] w-full rounded-xl border border-text/[0.1] bg-card px-4 font-mono text-base font-bold tracking-widest text-text outline-none focus:border-accent-hi"
             />
             <button
               type="submit"
@@ -203,7 +203,7 @@ export function PartyLobby() {
         </section>
 
         {/* Create Room */}
-        <section className="space-y-5 rounded-2xl border border-line/15 bg-surface/85 p-6">
+        <section className="space-y-5 rounded-2xl border border-text/[0.08] bg-surface/65 p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-xl font-bold text-text">
               {isPt ? 'Criar nova sala' : 'Create a room'}
@@ -211,7 +211,7 @@ export function PartyLobby() {
             <button
               type="button"
               onClick={() => setRoomCode(generateRoomCode())}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line/20 bg-card px-3 py-1.5 font-mono text-xs font-semibold text-accent-hi hover:border-accent-hi/50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-text/[0.1] bg-card px-3 py-1.5 font-mono text-xs font-semibold text-accent-hi hover:border-text/25"
             >
               <span>{roomCode}</span>
               <Plus className="h-3.5 w-3.5 rotate-45" aria-hidden="true" />
@@ -225,7 +225,7 @@ export function PartyLobby() {
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
                 placeholder={isPt ? 'Buscar anime para a sala...' : 'Search an anime for the room...'}
-                className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card pe-3 ps-9 text-sm text-text outline-none focus:border-accent-hi"
+                className="min-h-[42px] w-full rounded-xl border border-text/[0.1] bg-card pe-3 ps-9 text-sm text-text outline-none focus:border-accent-hi"
               />
             </div>
             <button
@@ -256,7 +256,7 @@ export function PartyLobby() {
                         setEp(1);
                       }}
                       className={`flex items-center gap-2.5 rounded-xl border p-2 text-start transition-colors ${
-                        active ? 'border-accent-hi bg-accent/15' : 'border-line/15 bg-card/80 hover:border-accent-hi/40'
+                        active ? 'border-accent bg-accent/12' : 'border-text/[0.08] bg-card/75 hover:border-text/20'
                       }`}
                     >
                       <div className="h-12 w-8 shrink-0 overflow-hidden rounded bg-raised">
@@ -278,7 +278,7 @@ export function PartyLobby() {
           )}
 
           {selected && (
-            <div className="space-y-3 rounded-2xl border border-accent-hi/35 bg-card/80 p-4">
+            <div className="space-y-3 rounded-2xl border border-text/[0.1] bg-card/75 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-base font-bold text-text">{selected.title}</p>
@@ -294,7 +294,7 @@ export function PartyLobby() {
                     max={selected.episodes || 2000}
                     value={ep}
                     onChange={(e) => setEp(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-16 rounded-lg border border-line/20 bg-surface px-2 py-1.5 font-mono text-xs text-text outline-none focus:border-accent-hi"
+                    className="w-16 rounded-lg border border-text/[0.1] bg-surface px-2 py-1.5 font-mono text-xs text-text outline-none focus:border-accent-hi"
                   />
                 </label>
               </div>
@@ -309,7 +309,7 @@ export function PartyLobby() {
                 <button
                   type="button"
                   onClick={copyLink}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-4 text-xs font-semibold text-text hover:border-accent-hi/50"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-surface px-4 text-xs font-semibold text-text hover:border-text/25"
                 >
                   {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                   <span>{copied ? (isPt ? 'Copiado' : 'Copied') : (isPt ? 'Copiar link' : 'Copy link')}</span>

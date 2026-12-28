@@ -260,7 +260,7 @@ export function ContinueReadingManga({ className = '' }: { className?: string })
               key={item.mangaId}
               className="group relative flex w-[148px] shrink-0 snap-start flex-col gap-1.5 sm:w-[172px] md:w-[188px]"
             >
-              <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-line/20 bg-card transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/70 group-hover:shadow-[0_16px_36px_rgb(var(--c-accent)/0.22)]">
+              <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-text/[0.1] bg-card transition-[transform,border-color,box-shadow] duration-300 group-hover:-translate-y-1 group-hover:border-accent-hi/60 group-hover:shadow-[0_14px_30px_rgba(0,0,0,0.34)]">
                 <Link
                   href={`/manga/${item.mangaId}${chQuery}`}
                   aria-label={`${item.title}${ariaCh ? ` ${ariaCh}` : ''}`}
@@ -324,7 +324,7 @@ export function ContinueReadingManga({ className = '' }: { className?: string })
                   type="button"
                   onClick={() => removeEntry(item.mangaId)}
                   aria-label={`Remover ${item.title}`}
-                  className="absolute end-1.5 top-1.5 z-20 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white opacity-90 backdrop-blur transition-all hover:bg-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                  className="absolute end-1.5 top-1.5 z-20 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-white opacity-90 backdrop-blur transition-[opacity,background-color] hover:bg-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

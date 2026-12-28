@@ -91,8 +91,8 @@ export function CollectionPickerButton({
         aria-haspopup="dialog"
         className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
           memberCount > 0 || note.trim().length > 0
-            ? 'border-accent-hi/70 bg-accent/15 text-accent-hi hover:bg-accent/25'
-            : 'border-line/25 bg-surface text-text hover:border-accent-hi hover:bg-raised'
+            ? 'border-accent/50 bg-accent/15 text-accent-hi hover:bg-accent/25'
+            : 'border-text/[0.1] bg-surface text-text hover:border-text/25 hover:bg-raised'
         }`}
       >
         <FolderPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -106,7 +106,7 @@ export function CollectionPickerButton({
         <div
           role="dialog"
           aria-label={t('collectionsBtn')}
-          className="absolute start-0 top-[calc(100%+8px)] z-40 w-72 rounded-2xl border border-line/25 bg-surface/95 p-3 shadow-2xl backdrop-blur-xl sm:w-80"
+          className="absolute start-0 top-[calc(100%+8px)] z-40 w-72 rounded-2xl border border-text/[0.12] bg-surface p-3 shadow-[0_16px_42px_rgba(0,0,0,0.45)] sm:w-80"
         >
           <p className="mb-2 text-xs font-bold text-text">{t('collectionsTab')}</p>
 
@@ -146,7 +146,7 @@ export function CollectionPickerButton({
               onChange={(e) => setNewName(e.target.value)}
               placeholder={t('newCollectionPlaceholder')}
               maxLength={48}
-              className="min-h-[36px] min-w-0 flex-1 rounded-xl border border-line/25 bg-raised px-2.5 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi"
+              className="min-h-[36px] min-w-0 flex-1 rounded-xl border border-text/[0.1] bg-raised px-2.5 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi"
             />
             <button
               type="submit"
@@ -158,7 +158,7 @@ export function CollectionPickerButton({
             </button>
           </form>
 
-          <div className="border-t border-line/15 pt-2.5">
+          <div className="border-t border-text/[0.08] pt-2.5">
             <label className="mb-1.5 flex items-center justify-between text-xs font-bold text-text">
               <span className="inline-flex items-center gap-1.5">
                 <StickyNote className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
@@ -173,7 +173,7 @@ export function CollectionPickerButton({
               onBlur={handleSaveNote}
               placeholder={t('notePlaceholder')}
               maxLength={280}
-              className="w-full resize-none rounded-xl border border-line/25 bg-raised px-2.5 py-2 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi"
+              className="w-full resize-none rounded-xl border border-text/[0.1] bg-raised px-2.5 py-2 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi"
             />
             <button
               type="button"

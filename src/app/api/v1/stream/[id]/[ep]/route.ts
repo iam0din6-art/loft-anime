@@ -100,7 +100,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
       });
     }
-    const edgeHit = await edgeCacheGet<StreamResponsePayload>(`stream-v7:${cacheKey}`);
+    const edgeHit = await edgeCacheGet<StreamResponsePayload>(`stream-v9:${cacheKey}`);
     if (edgeHit && (edgeHit.hls.rawSources.length > 0 || edgeHit.hls.dubSources.length > 0)) {
       routeCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 300 * 1000 });
       return NextResponse.json(edgeHit, {
@@ -145,7 +145,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       const [subData, skipIntervals, embedServers, subHlsData, dubHlsData] = await Promise.all([
         skipProbes && sp.get('withSubs') !== '1'
           ? Promise.resolve({ imdbId: crossIds.imdbId, tracks: [] })
-          : resolveSubtitlesForEpisode(anilistId, ep, resolvedFormat, langParam, resolvedTitle),
+          : resolveSubtitlesForEpisode(anilistId, ep, resolvedFormat, langParam, resolvedTitle, false, altTitles),
         skipProbes
           ? Promise.resolve([])
           : resolveSkipIntervals(malId, ep),
@@ -276,7 +276,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       }
       if (payload.hls.rawSources.length > 0 || payload.hls.dubSources.length > 0) {
         routeCache.set(cacheKey, { data: payload, expiresAt: Date.now() + 300 * 1000 });
-        await edgeCachePut(`stream-v7:${cacheKey}`, payload, 300);
+        await edgeCachePut(`stream-v9:${cacheKey}`, payload, 300);
       }
       return payload;
     })().finally(() => {

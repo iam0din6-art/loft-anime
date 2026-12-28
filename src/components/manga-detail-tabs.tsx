@@ -129,7 +129,7 @@ export function MangaDetailTabs({
     <div className="min-w-0 space-y-6">
       <div
         ref={tabsAnchorRef}
-        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-line/15"
+        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-text/[0.08]"
         role="tablist"
         aria-label={mangaTitle}
       >
@@ -163,7 +163,7 @@ export function MangaDetailTabs({
 
       {activeTab === 'similar' && hasSimilar && (
         <section id="similar" className="space-y-4">
-          <div className="flex items-center justify-between gap-2 border-b border-line/10 pb-3">
+          <div className="flex items-center justify-between gap-2 border-b border-text/[0.08] pb-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text md:text-xl">
               <Sparkles className="h-5 w-5 text-accent-hi" aria-hidden="true" />
               <span>{isPt ? 'Títulos semelhantes' : isEs ? 'Títulos similares' : 'Similar titles'}</span>

@@ -411,7 +411,7 @@ export function HomeClientFallback({ locale }: { locale: string }) {
               <Link
                 key={href}
                 href={href}
-                className="group flex min-h-[112px] flex-col justify-between gap-2 rounded-2xl border border-line/15 bg-surface/85 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/55 hover:bg-raised"
+                className="group flex min-h-[112px] flex-col justify-between gap-2 rounded-2xl border border-text/[0.08] bg-surface/85 p-4 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-text/[0.2] hover:bg-raised"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent-hi transition-colors group-hover:bg-accent group-hover:text-white">
@@ -433,7 +433,7 @@ export function HomeClientFallback({ locale }: { locale: string }) {
 
   const mangaSection = manga.length ? (
     <section className="wrap mt-9 md:mt-11">
-      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-line/10 pb-2.5">
+      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-text/[0.08] pb-2.5">
         <h2 className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-text md:text-2xl">
           <BookOpen className="h-5 w-5 shrink-0 text-accent-hi" aria-hidden="true" />
           <span>{t('trendingManga')}</span>
@@ -455,7 +455,7 @@ export function HomeClientFallback({ locale }: { locale: string }) {
 
   const studiosSection = (
     <section className="wrap mt-9 md:mt-11">
-      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-line/10 pb-2.5">
+      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-text/[0.08] pb-2.5">
         <h2 className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-text md:text-2xl">
           <Clapperboard className="h-5 w-5 shrink-0 text-accent-hi" aria-hidden="true" />
           <span>{t('featuredStudios')}</span>
@@ -472,11 +472,11 @@ export function HomeClientFallback({ locale }: { locale: string }) {
             <Link
               key={studio.id}
               href={`/browse?studio=${studio.id}`}
-              className="group relative flex min-h-[54px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-line/15 bg-surface/85 px-3.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/55 hover:bg-raised"
+              className="group relative flex min-h-[54px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-text/[0.08] bg-surface/85 px-3.5 py-2.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-text/[0.2] hover:bg-raised"
             >
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-10 transition-opacity duration-200 group-hover:opacity-25" style={{ background: `radial-gradient(circle at 92% 50%, ${hex}, transparent 72%)` }} />
               <span className="relative truncate text-xs font-bold tracking-tight text-text/95 transition-colors group-hover:text-text sm:text-sm">{studio.name}</span>
-              <ChevronRight className="relative h-3.5 w-3.5 shrink-0 text-muted opacity-50 transition-all group-hover:translate-x-0.5 group-hover:text-accent-hi group-hover:opacity-100" aria-hidden="true" />
+              <ChevronRight className="relative h-3.5 w-3.5 shrink-0 text-muted opacity-50 transition-[opacity,transform,color] group-hover:translate-x-0.5 group-hover:text-text group-hover:opacity-100" aria-hidden="true" />
             </Link>
           );
         })}
@@ -487,7 +487,7 @@ export function HomeClientFallback({ locale }: { locale: string }) {
   const visibleGenres = allowAdult ? ALL_ANILIST_GENRES : ALL_ANILIST_GENRES.filter((g) => g !== 'Hentai');
   const genreSection = (
     <section className="wrap mt-10 md:mt-12">
-      <div className="mb-4 border-b border-line/10 pb-2.5">
+      <div className="mb-4 border-b border-text/[0.08] pb-2.5">
         <h2 className="font-display text-lg font-semibold tracking-tight text-text md:text-2xl">{t('genres')}</h2>
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -497,11 +497,11 @@ export function HomeClientFallback({ locale }: { locale: string }) {
             <Link
               key={g}
               href={`/browse?genre=${encodeURIComponent(g)}`}
-              className="group relative flex min-h-[50px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-line/15 bg-surface/80 px-3.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/50 hover:bg-raised"
+              className="group relative flex min-h-[50px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-text/[0.08] bg-surface/80 px-3.5 py-2.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-text/[0.2] hover:bg-raised"
             >
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-10 transition-opacity duration-200 group-hover:opacity-20" style={{ background: `radial-gradient(circle at 90% 50%, ${hex}, transparent 72%)` }} />
               <span className="relative truncate text-xs font-semibold text-text/90 transition-colors group-hover:text-text sm:text-sm">{g}</span>
-              <ChevronRight className="relative h-3.5 w-3.5 shrink-0 text-muted opacity-40 transition-all group-hover:translate-x-0.5 group-hover:text-accent-hi group-hover:opacity-100" aria-hidden="true" />
+              <ChevronRight className="relative h-3.5 w-3.5 shrink-0 text-muted opacity-40 transition-[opacity,transform,color] group-hover:translate-x-0.5 group-hover:text-text group-hover:opacity-100" aria-hidden="true" />
             </Link>
           );
         })}

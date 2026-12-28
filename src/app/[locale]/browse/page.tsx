@@ -141,8 +141,8 @@ export default async function BrowsePage({
     <>
       <Header />
       <main id="main" className="min-h-screen">
-        <div className="wrap py-2 md:py-4">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+        <div className="wrap py-4 md:py-6">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3 border-b border-text/[0.08] pb-4">
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold tracking-tight text-text md:text-4xl">{t('title')}</h1>
               {activeSummary && (
@@ -156,7 +156,7 @@ export default async function BrowsePage({
             )}
           </div>
 
-          <div className="no-scrollbar mb-4 flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="no-scrollbar mb-5 flex items-center gap-1.5 overflow-x-auto pb-1">
             {[
               { href: '/browse', label: t('title'), active: !value.audio && !value.length && !value.format && !value.status && value.sort === 'POPULARITY_DESC' && !value.genre && !value.year },
               { href: '/browse?sort=TRENDING_DESC', label: locale.startsWith('pt') ? 'Em Alta' : locale.startsWith('es') ? 'Tendencias' : 'Trending', active: value.sort === 'TRENDING_DESC' && !value.format && !value.audio },
@@ -172,10 +172,10 @@ export default async function BrowsePage({
               <Link
                 key={preset.href}
                 href={preset.href}
-                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-lg border px-3.5 text-xs font-medium transition-colors duration-150 ${
                   preset.active
-                    ? 'bg-accent text-white shadow-sm'
-                    : 'bg-surface/80 text-muted hover:bg-raised hover:text-text'
+                    ? 'border-accent/60 bg-accent text-white'
+                    : 'border-text/[0.08] bg-surface/65 text-muted hover:border-text/[0.2] hover:bg-raised hover:text-text'
                 }`}
               >
                 {preset.label}

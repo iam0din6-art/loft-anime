@@ -29,16 +29,15 @@ export default async function SchedulePage({ params }: { params: Promise<{ local
     <>
       <Header />
       <main id="main" className="min-h-screen">
-        <div className="wrap py-2 md:py-4">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line/15 pb-4">
+        <div className="wrap py-4 md:py-6">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-text/[0.08] pb-4">
             <div className="min-w-0">
-              <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-text md:text-4xl">
-                <CalendarDays className="h-7 w-7 text-accent-hi" aria-hidden="true" />
-                <span>{t('title')}</span>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-text md:text-4xl">
+                {t('title')}
               </h1>
               <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
             </div>
-            <span className="font-mono text-xs font-semibold tabular-nums text-muted">
+            <span className="font-mono text-xs font-medium tabular-nums text-muted">
               {items.length} · 7d
             </span>
           </div>

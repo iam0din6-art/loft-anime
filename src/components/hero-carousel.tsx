@@ -79,7 +79,7 @@ export function HeroCarousel({
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="group relative h-[clamp(380px,54vh,620px)] min-h-[380px] overflow-hidden bg-[#050b14] md:rounded-3xl md:border md:border-line/20 md:shadow-[0_28px_90px_rgba(0,0,0,0.55)] supports-[height:100svh]:h-[clamp(380px,54svh,620px)]">
+      <div className="group relative h-[clamp(390px,56vh,620px)] min-h-[390px] overflow-hidden bg-[#050b14] md:rounded-2xl md:border md:border-text/[0.08] md:shadow-[0_24px_72px_rgba(0,0,0,0.48)] supports-[height:100svh]:h-[clamp(390px,56svh,620px)]">
         <AnimatePresence mode="wait">
           <motion.div
             key={m.id}
@@ -131,36 +131,36 @@ export function HeroCarousel({
 
         {/* Slide switcher */}
         {slides.length > 1 && (
-          <div className="absolute end-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-white/15 bg-black/55 p-1 backdrop-blur-md md:end-6 md:top-6">
+          <div className="absolute end-3 top-3 z-10 flex items-center gap-0.5 rounded-lg border border-white/12 bg-black/50 p-0.5 backdrop-blur-md md:end-6 md:top-6">
             <button
               type="button"
               onClick={() => setIdx((i) => (i - 1 + slides.length) % slides.length)}
               aria-label="Previous slide"
-              className="grid h-8 w-8 place-items-center rounded-lg text-white transition-colors hover:bg-accent"
+              className="grid h-8 w-8 place-items-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="px-1.5 text-xs font-semibold tabular-nums text-white/85">
+            <span className="px-1.5 font-mono text-[11px] font-medium tabular-nums text-white/80">
               {idx + 1}/{slides.length}
             </span>
             <button
               type="button"
               onClick={() => setIdx((i) => (i + 1) % slides.length)}
               aria-label="Next slide"
-              className="grid h-8 w-8 place-items-center rounded-lg text-white transition-colors hover:bg-accent"
+              className="grid h-8 w-8 place-items-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}
 
-        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-4 p-4 pt-14 md:flex-row md:items-end md:justify-between md:p-10">
-          <div className="flex max-w-2xl flex-col gap-2 text-white">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-white/90 md:text-[13px]">
-              <span className="font-display text-sm font-extrabold tabular-nums text-amber-300 drop-shadow-[0_0_12px_rgba(252,211,77,0.55)] md:text-base">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end gap-4 p-5 pt-16 md:flex-row md:items-end md:justify-between md:p-10">
+          <div className="flex max-w-2xl flex-col gap-2.5 text-white">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/85 md:text-[13px]">
+              <span className="font-mono text-xs font-semibold tabular-nums text-amber-300">
                 #{idx + 1}
               </span>
-              <span className="text-accent-hi">
+              <span className="text-white/95">
                 {labels.featured}
               </span>
               {m.format && (
@@ -245,7 +245,7 @@ export function HeroCarousel({
           </div>
 
           {slides.length > 1 && (
-            <div className="hidden items-center gap-2 rounded-2xl border border-white/15 bg-black/50 p-1.5 backdrop-blur-xl lg:flex">
+            <div className="hidden items-center gap-1.5 rounded-xl border border-white/12 bg-black/45 p-1.5 backdrop-blur-xl lg:flex">
               {slides.map((s, i) => {
                 const active = i === idx;
                 return (
@@ -255,10 +255,10 @@ export function HeroCarousel({
                     onClick={() => setIdx(i)}
                     aria-label={`#${i + 1} ${s.title}`}
                     title={`#${i + 1} · ${s.title}`}
-                    className={`relative h-14 w-10 overflow-hidden rounded-xl transition-all ${
+                    className={`relative h-14 w-10 overflow-hidden rounded-lg transition-all duration-200 ${
                       active
-                        ? 'scale-105 ring-2 ring-accent-hi shadow-lg'
-                        : 'opacity-65 hover:opacity-95'
+                        ? 'scale-105 ring-2 ring-white/90'
+                        : 'opacity-55 hover:opacity-95'
                     }`}
                   >
                     <CoverImage
@@ -268,11 +268,11 @@ export function HeroCarousel({
                       className="h-full w-full object-cover"
                     />
                     <span
-                      className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent py-0.5 text-center font-mono text-[10px] font-extrabold tabular-nums ${
-                        active ? 'text-amber-300' : 'text-white/90'
+                      className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent py-0.5 text-center font-mono text-[10px] font-bold tabular-nums ${
+                        active ? 'text-white' : 'text-white/80'
                       }`}
                     >
-                      #{i + 1}
+                      {i + 1}
                     </span>
                   </button>
                 );
@@ -282,13 +282,13 @@ export function HeroCarousel({
         </div>
 
         {slides.length > 1 && !prefersReducedMotion && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2.5px] bg-white/10">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2px] bg-white/10">
             <motion.div
               key={`${m.id}-${idx}-${paused || trailerId ? 'p' : 'r'}`}
               initial={{ scaleX: 0 }}
               animate={{ scaleX: paused || trailerId ? 0 : 1 }}
               transition={{ duration: paused || trailerId ? 0.15 : 7.5, ease: 'linear' }}
-              className="h-full w-full origin-left bg-gradient-to-r from-accent via-accent-hi to-accent"
+              className="h-full w-full origin-left bg-white/85"
             />
           </div>
         )}

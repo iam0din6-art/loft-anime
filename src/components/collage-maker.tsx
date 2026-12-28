@@ -308,10 +308,10 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-line/25 bg-surface shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-text/[0.12] bg-surface shadow-[0_24px_64px_rgba(0,0,0,0.45)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line/15 px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-text/[0.08] px-5 py-4">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent-hi">
               <Grid3X3 className="h-4.5 w-4.5" aria-hidden="true" />
@@ -342,9 +342,9 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
                 maxLength={44}
                 aria-label={t('collageCaptionLabel')}
                 placeholder={t('collageCaptionLabel')}
-                className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-line/25 bg-raised px-3 text-xs font-semibold text-text outline-none focus-visible:border-accent-hi"
+                className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-text/[0.12] bg-raised px-3 text-xs font-semibold text-text outline-none focus-visible:border-accent-hi"
               />
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-3 py-2 text-xs font-medium text-text">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-text/[0.1] bg-raised px-3 py-2 text-xs font-medium text-text">
                 <input
                   type="checkbox"
                   checked={showTitles}
@@ -355,7 +355,7 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
               </label>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 rounded-2xl border border-line/20 bg-[#070b14] p-3">
+            <div className="grid grid-cols-3 gap-2.5 rounded-2xl border border-text/[0.1] bg-[#070b14] p-3">
               {slots.map((slot, idx) => {
                 const isActive = selectedSlot === idx;
                 return (
@@ -370,7 +370,7 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
                         setSelectedSlot(idx);
                       }
                     }}
-                    className={`group relative aspect-square cursor-pointer overflow-hidden rounded-xl border-2 transition-all focus-visible:outline-none ${
+                    className={`group relative aspect-square cursor-pointer overflow-hidden rounded-xl border-2 transition-colors focus-visible:outline-none ${
                       isActive
                         ? 'border-accent-hi ring-2 ring-accent/40'
                         : 'border-white/10 hover:border-white/30'
@@ -424,7 +424,7 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
                   type="button"
                   onClick={shuffleFromLibrary}
                   disabled={!pool.length}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-card disabled:opacity-45"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-raised px-3 text-xs font-semibold text-text transition-colors hover:bg-card disabled:opacity-45"
                 >
                   <Shuffle className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                   <span>{t('collageShuffle')}</span>
@@ -432,7 +432,7 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
                 <button
                   type="button"
                   onClick={() => setSlots(Array(9).fill(null))}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-raised px-3 text-xs font-semibold text-muted transition-colors hover:bg-card hover:text-text"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-raised px-3 text-xs font-semibold text-muted transition-colors hover:bg-card hover:text-text"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('collageClear')}</span>
@@ -459,7 +459,7 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
           </div>
 
           {/* Right: Slot picker from library or live search */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-line/15 bg-raised/40 p-3.5">
+          <div className="flex flex-col gap-3 rounded-2xl border border-text/[0.08] bg-raised/40 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-text">
                 {t('collagePickSlot', { n: selectedSlot + 1 })}
@@ -473,7 +473,7 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('collageSearchPlaceholder')}
-                className="min-h-[40px] w-full rounded-xl border border-line/20 bg-surface pe-3 ps-9 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi"
+                className="min-h-[40px] w-full rounded-xl border border-text/[0.1] bg-surface pe-3 ps-9 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi"
               />
             </label>
 
@@ -492,7 +492,7 @@ export function CollageMaker({ open, onClose, candidates }: CollageMakerProps) {
                     key={`${cand.mediaType || 'anime'}:${cand.id}`}
                     type="button"
                     onClick={() => assignToSlot(cand)}
-                    className="group flex flex-col gap-1 rounded-xl border border-line/15 bg-surface/80 p-1.5 text-start transition-colors hover:border-accent-hi"
+                    className="group flex flex-col gap-1 rounded-xl border border-text/[0.08] bg-surface/80 p-1.5 text-start transition-colors hover:border-accent-hi"
                   >
                     <div className="aspect-[2/3] w-full overflow-hidden rounded-lg bg-card">
                       <CoverImage

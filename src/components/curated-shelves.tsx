@@ -140,14 +140,14 @@ export function CuratedShelves() {
       : 'Curated collections';
 
   return (
-    <section className="wrap mt-8 md:mt-10" aria-label={heading}>
-      <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-line/10 pb-2.5">
+    <section className="wrap mt-10 md:mt-12" aria-label={heading}>
+      <div className="loft-section-head mb-5">
         <h2 className="font-display text-lg font-semibold tracking-tight text-text md:text-2xl">
           {heading}
         </h2>
         <Link
           href="/browse"
-          className="whitespace-nowrap text-xs font-semibold text-accent-hi transition-colors hover:text-accent md:text-sm"
+          className="whitespace-nowrap text-xs font-medium text-muted transition-colors duration-150 hover:text-text md:text-sm"
         >
           {isPt ? 'Explorar tudo' : isEs ? 'Explorar todo' : 'Explore all'}
         </Link>
@@ -158,21 +158,21 @@ export function CuratedShelves() {
             key={href}
             href={href}
             data-nav-card="true"
-            className="group flex min-h-[68px] items-center justify-between gap-3 rounded-2xl border border-line/15 bg-surface/65 px-4 py-3 transition-colors hover:border-accent-hi/55 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+            className="group flex min-h-[66px] items-center justify-between gap-3 rounded-xl border border-text/[0.08] bg-surface/65 px-4 py-3 transition-colors duration-150 hover:border-text/[0.2] hover:bg-raised/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-raised text-accent-hi transition-colors group-hover:bg-accent/20">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised text-accent-hi transition-colors duration-150 group-hover:bg-accent group-hover:text-white">
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-text transition-colors group-hover:text-accent-hi">
+                <p className="truncate text-sm font-semibold text-text">
                   {title}
                 </p>
                 <p className="truncate text-xs text-muted">{subtitle}</p>
               </div>
             </div>
             <ArrowRight
-              className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent-hi"
+              className="h-4 w-4 shrink-0 text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-text"
               aria-hidden="true"
             />
           </Link>

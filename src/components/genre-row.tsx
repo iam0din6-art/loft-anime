@@ -34,8 +34,8 @@ export async function GenreRow({ title }: { title: string }) {
   if (!genres.length) return null;
 
   return (
-    <section className="wrap mt-10 md:mt-12">
-      <div className="mb-4 border-b border-line/10 pb-2.5">
+    <section className="wrap mt-12 md:mt-14">
+      <div className="loft-section-head mb-5">
         <h2 className="text-lg font-semibold tracking-tight text-text md:text-2xl">{title}</h2>
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -45,18 +45,18 @@ export async function GenreRow({ title }: { title: string }) {
             <Link
               key={g}
               href={g === 'Hentai' ? '/browse?genre=Hentai&adult=1' : `/browse?genre=${encodeURIComponent(g)}`}
-              className="group relative flex min-h-[52px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-line/15 bg-surface/80 px-3.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/50 hover:bg-raised"
+              className="group relative flex min-h-[50px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-text/[0.08] bg-surface/65 px-3.5 py-2.5 transition-colors duration-150 hover:border-text/[0.2] hover:bg-raised/80"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-18"
-                style={{ background: `radial-gradient(circle at 92% 50%, ${hex}, transparent 72%)` }}
+                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-12"
+                style={{ background: `radial-gradient(circle at 92% 50%, ${hex}, transparent 70%)` }}
               />
-              <span className="relative truncate text-xs font-semibold text-text/90 transition-colors group-hover:text-text sm:text-sm">
+              <span className="relative truncate text-xs font-medium text-text/90 transition-colors group-hover:text-text sm:text-sm">
                 {g}
               </span>
               <ChevronRight
-                className="relative h-3.5 w-3.5 shrink-0 text-muted opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-accent-hi group-hover:opacity-100"
+                className="relative h-3.5 w-3.5 shrink-0 text-muted opacity-0 transition-[opacity,transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-text group-hover:opacity-100"
                 aria-hidden="true"
               />
             </Link>

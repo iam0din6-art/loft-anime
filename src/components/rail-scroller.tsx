@@ -50,7 +50,7 @@ export function RailScroller({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => scrollByDir(-1)}
             aria-label="Scroll left"
-            className="absolute start-1.5 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line/25 bg-surface/92 text-text opacity-0 shadow-xl backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-accent-hi hover:bg-accent hover:text-white group-hover/rail:opacity-100 focus-visible:opacity-100 md:grid"
+            className="absolute start-1.5 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-text/[0.12] bg-surface/95 text-text opacity-0 shadow-[0_10px_24px_rgba(0,0,0,0.3)] transition-[opacity,transform,background-color,border-color,color] duration-200 hover:scale-105 hover:border-accent-hi hover:bg-accent hover:text-white group-hover/rail:opacity-100 focus-visible:opacity-100 md:grid"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -74,7 +74,7 @@ export function RailScroller({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => scrollByDir(1)}
             aria-label="Scroll right"
-            className="absolute end-1.5 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line/25 bg-surface/92 text-text opacity-0 shadow-xl backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-accent-hi hover:bg-accent hover:text-white group-hover/rail:opacity-100 focus-visible:opacity-100 md:grid"
+            className="absolute end-1.5 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-text/[0.12] bg-surface/95 text-text opacity-0 shadow-[0_10px_24px_rgba(0,0,0,0.3)] transition-[opacity,transform,background-color,border-color,color] duration-200 hover:scale-105 hover:border-accent-hi hover:bg-accent hover:text-white group-hover/rail:opacity-100 focus-visible:opacity-100 md:grid"
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>

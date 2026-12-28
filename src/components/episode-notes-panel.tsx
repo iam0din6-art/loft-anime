@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Calculator, Clock, Play, Plus, StickyNote, Trash2 } from 'lucide-react';
+import { Calculator, Check, Clock, Copy, Download, Play, Plus, StickyNote, Trash2 } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 
@@ -49,6 +49,7 @@ export function EpisodeNotesPanel({
   const [timeInput, setTimeInput] = useState('00:00');
   const [textInput, setTextInput] = useState('');
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const storageKey = `${NOTES_PREFIX}${animeId}`;
 
@@ -103,12 +104,48 @@ export function EpisodeNotesPanel({
     }
   }
 
+  function formatNotesMarkdown() {
+    const sorted = [...notes].sort((a, b) => a.ep - b.ep || a.timeSec - b.timeSec);
+    const header = isPt
+      ? `# Notas do anime #${animeId}\n\n`
+      : isEs
+        ? `# Notas del anime #${animeId}\n\n`
+        : `# Notes for anime #${animeId}\n\n`;
+    return (
+      header +
+      sorted.map((n) => `- **EP ${n.ep} · ${n.timeLabel}** — ${n.text}`).join('\n') +
+      '\n'
+    );
+  }
+
+  async function copyNotes() {
+    if (notes.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(formatNotesMarkdown());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  function exportNotesMarkdown() {
+    if (notes.length === 0) return;
+    const blob = new Blob([formatNotesMarkdown()], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `animeloft-notes-${animeId}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-3">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-line/20 bg-surface/85 px-4 text-xs font-semibold text-text transition-colors hover:border-accent-hi/50 hover:text-accent-hi"
+        className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-text/[0.1] bg-surface/65 px-4 text-xs font-semibold text-text transition-colors hover:border-text/25 hover:text-accent-hi"
       >
         <Calculator className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
         <span>
@@ -121,7 +158,7 @@ export function EpisodeNotesPanel({
       </button>
 
       {open && (
-        <div className="grid gap-4 rounded-2xl border border-line/15 bg-surface/85 p-4 md:grid-cols-2 md:p-5">
+        <div className="grid gap-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-4 md:grid-cols-2 md:p-5">
           {/* Marathon Calculator */}
           <div className="space-y-3">
             <h3 className="flex items-center gap-2 font-display text-sm font-bold text-text">
@@ -138,10 +175,10 @@ export function EpisodeNotesPanel({
                     max={30}
                     value={epsPerDay}
                     onChange={(e) => setEpsPerDay(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
-                    className="w-16 rounded-lg border border-line/20 bg-card px-2 py-1 font-mono text-xs text-text outline-none focus:border-accent-hi"
+                    className="w-16 rounded-lg border border-text/[0.1] bg-card px-2 py-1 font-mono text-xs text-text outline-none focus:border-accent-hi"
                   />
                 </label>
-                <div className="rounded-xl border border-line/15 bg-card/80 p-3 text-xs text-muted">
+                <div className="rounded-xl border border-text/[0.08] bg-card/75 p-3 text-xs text-muted">
                   <p>
                     {isPt ? 'Restam' : 'Remaining'}:{' '}
                     <strong className="font-mono text-text">{remaining} ep</strong> (~{totalRemHours}h)
@@ -163,10 +200,48 @@ export function EpisodeNotesPanel({
 
           {/* Timestamp Notes */}
           <div className="space-y-3">
-            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-text">
-              <StickyNote className="h-4 w-4 text-accent-hi" aria-hidden="true" />
-              <span>{isPt ? 'Notas por minuto' : 'Timestamped notes'}</span>
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 font-display text-sm font-bold text-text">
+                <StickyNote className="h-4 w-4 text-accent-hi" aria-hidden="true" />
+                <span>{isPt ? 'Notas por minuto' : isEs ? 'Notas por minuto' : 'Timestamped notes'}</span>
+              </h3>
+              {notes.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={copyNotes}
+                    className="inline-flex items-center gap-1 rounded-lg border border-text/[0.1] bg-card px-2 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-text/25 hover:text-text"
+                  >
+                    {copied ? (
+                      <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3 w-3 text-accent-hi" aria-hidden="true" />
+                    )}
+                    <span>
+                      {copied
+                        ? isPt
+                          ? 'Copiado'
+                          : isEs
+                            ? 'Copiado'
+                            : 'Copied'
+                        : isPt
+                          ? 'Copiar'
+                          : isEs
+                            ? 'Copiar'
+                            : 'Copy'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportNotesMarkdown}
+                    className="inline-flex items-center gap-1 rounded-lg border border-text/[0.1] bg-card px-2 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-text/25 hover:text-text"
+                  >
+                    <Download className="h-3 w-3 text-accent-hi" aria-hidden="true" />
+                    <span>.md</span>
+                  </button>
+                </div>
+              )}
+            </div>
             <form onSubmit={addNote} className="flex flex-wrap gap-2">
               <input
                 type="number"
@@ -175,7 +250,7 @@ export function EpisodeNotesPanel({
                 onChange={(e) => setEpInput(Math.max(1, Number(e.target.value) || 1))}
                 aria-label="Episode"
                 placeholder="EP"
-                className="w-14 rounded-lg border border-line/20 bg-card px-2 py-1.5 font-mono text-xs text-text outline-none focus:border-accent-hi"
+                className="w-14 rounded-lg border border-text/[0.1] bg-card px-2 py-1.5 font-mono text-xs text-text outline-none focus:border-accent-hi"
               />
               <input
                 type="text"
@@ -183,14 +258,14 @@ export function EpisodeNotesPanel({
                 onChange={(e) => setTimeInput(e.target.value)}
                 aria-label="Timestamp"
                 placeholder="14:22"
-                className="w-16 rounded-lg border border-line/20 bg-card px-2 py-1.5 font-mono text-xs text-text outline-none focus:border-accent-hi"
+                className="w-16 rounded-lg border border-text/[0.1] bg-card px-2 py-1.5 font-mono text-xs text-text outline-none focus:border-accent-hi"
               />
               <input
                 type="text"
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
                 placeholder={isPt ? 'Momento favorito...' : 'Favorite moment...'}
-                className="min-w-[140px] flex-1 rounded-lg border border-line/20 bg-card px-2.5 py-1.5 text-xs text-text outline-none focus:border-accent-hi"
+                className="min-w-[140px] flex-1 rounded-lg border border-text/[0.1] bg-card px-2.5 py-1.5 text-xs text-text outline-none focus:border-accent-hi"
               />
               <button
                 type="submit"
@@ -205,7 +280,7 @@ export function EpisodeNotesPanel({
                 {notes.map((n) => (
                   <div
                     key={n.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-line/10 bg-card/75 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-text/[0.07] bg-card/75 px-3 py-2 text-xs"
                   >
                     <Link
                       href={`/watch/${animeId}?ep=${n.ep}&t=${n.timeSec}`}

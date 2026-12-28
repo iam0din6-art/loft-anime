@@ -141,7 +141,7 @@ export function FilterBar({
 
   const now = new Date().getFullYear() + 1;
   const fieldCls =
-    'loft-select min-h-[44px] w-full min-w-0 truncate rounded-xl border border-line/18 bg-card px-3 py-2 font-sans text-[13px] font-medium text-text outline-none transition-colors hover:border-accent-hi/45 focus-visible:ring-2 focus-visible:ring-accent-hi';
+    'loft-select min-h-[44px] w-full min-w-0 truncate rounded-xl border border-text/[0.1] bg-card px-3 py-2 font-sans text-[13px] font-medium text-text outline-none transition-colors hover:border-accent-hi/45 focus-visible:ring-2 focus-visible:ring-accent-hi';
   const labelCls = 'block truncate text-[11px] font-medium text-muted';
 
   const moreLabel = locale.startsWith('pt')
@@ -171,7 +171,7 @@ export function FilterBar({
   return (
     <section aria-label={t('categoriesAndFilters')} className="space-y-4">
       {/* Compact Primary Toolbar: 4 essential selectors + More Filters toggle */}
-      <div className="rounded-2xl border border-line/12 bg-surface/85 p-3.5 backdrop-blur-xl sm:p-4">
+      <div className="rounded-2xl border border-text/[0.08] bg-surface/65 p-3.5 sm:p-4">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.15fr)_auto] lg:items-end">
           <label className="space-y-1">
             <span className={labelCls}>{t('genre')}</span>
@@ -264,7 +264,7 @@ export function FilterBar({
               className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-[13px] font-semibold transition-colors lg:flex-none ${
                 moreOpen || advancedCount > 0
                   ? 'border-accent-hi/60 bg-accent/15 text-accent-hi'
-                  : 'border-line/20 bg-card text-text hover:border-accent-hi/45'
+                  : 'border-text/[0.1] bg-card text-text hover:border-accent-hi/45'
               }`}
             >
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -284,7 +284,7 @@ export function FilterBar({
         </div>
 
         {/* Quiet Single-Line Quick Genres Row */}
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/10 pt-3">
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-text/[0.07] pt-3">
           <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
             <button
               type="button"
@@ -335,7 +335,7 @@ export function FilterBar({
 
         {/* Collapsible Advanced Filters Panel (keeps Explore clean & uncluttered on first view) */}
         {moreOpen && (
-          <div className="mt-3 space-y-4 border-t border-line/12 pt-4">
+          <div className="mt-3 space-y-4 border-t border-text/[0.07] pt-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <label className="space-y-1">
                 <span className={labelCls}>{t('season')}</span>
@@ -413,7 +413,7 @@ export function FilterBar({
                   <Calendar className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                   <span>{t('timeMachine')}</span>
                 </span>
-                <div className="inline-flex items-center overflow-hidden rounded-xl border border-line/18 bg-card">
+                <div className="inline-flex items-center overflow-hidden rounded-xl border border-text/[0.1] bg-card">
                   <button
                     type="button"
                     aria-label="Previous year"
@@ -500,12 +500,12 @@ export function FilterBar({
             </div>
 
             {isAdultFilter && (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-red-500/25 bg-red-950/25 p-3">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-red-500/25 bg-red-500/10 p-3">
                 <button
                   type="button"
                   onClick={() => update({ adult: '1', adultMode: '', genre: 'Hentai' })}
                   className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold transition-colors ${
-                    value.adultMode !== 'ecchi' ? 'bg-red-600 text-white' : 'bg-card text-red-200 hover:bg-red-500/20'
+                    value.adultMode !== 'ecchi' ? 'bg-red-600 text-white' : 'bg-card text-red-500 hover:bg-red-500/15'
                   }`}
                 >
                   Hentai (+18)
@@ -521,7 +521,7 @@ export function FilterBar({
                     })
                   }
                   className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold transition-colors ${
-                    value.adultMode === 'ecchi' ? 'bg-amber-600 text-white' : 'bg-card text-amber-200 hover:bg-amber-500/20'
+                    value.adultMode === 'ecchi' ? 'bg-amber-600 text-white' : 'bg-card text-amber-500 hover:bg-amber-500/15'
                   }`}
                 >
                   Ecchi +18

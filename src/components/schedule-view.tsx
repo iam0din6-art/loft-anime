@@ -239,9 +239,9 @@ export function ScheduleView({
   return (
     <div className="space-y-6">
       {topUpcoming.length > 0 && (
-        <section className="space-y-2.5 rounded-2xl border border-accent-hi/25 bg-gradient-to-r from-accent/10 via-surface/85 to-surface/80 p-3.5 shadow-lg">
+        <section className="space-y-3 rounded-2xl border border-text/[0.08] bg-surface/65 p-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent-hi">
+            <h2 className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-hi">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('nextAiringStrip')}</span>
             </h2>
@@ -250,7 +250,7 @@ export function ScheduleView({
             {topUpcoming.map((it) => (
               <div
                 key={`top-${it.id}`}
-                className="flex items-center gap-3 rounded-xl border border-line/15 bg-card/75 p-2.5"
+                className="flex items-center gap-3 rounded-xl border border-text/[0.07] bg-card/70 p-2.5"
               >
                 <Link
                   href={`/anime/${it.mediaId}`}
@@ -292,7 +292,7 @@ export function ScheduleView({
                   }
                   title={t('addToCalendar')}
                   aria-label={t('addToCalendar')}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line/20 bg-surface text-accent-hi transition-colors hover:border-accent-hi hover:bg-accent hover:text-white"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-text/[0.08] bg-surface text-accent-hi transition-colors hover:border-accent-hi hover:bg-accent hover:text-white"
                 >
                   <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -319,10 +319,10 @@ export function ScheduleView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedDay(d.key)}
-                className={`flex min-h-[56px] min-w-[96px] shrink-0 flex-col items-center justify-center rounded-xl border px-4 py-2 transition-all duration-200 ${
+                className={`flex min-h-[56px] min-w-[96px] shrink-0 flex-col items-center justify-center rounded-xl border px-4 py-2 transition-colors duration-150 ${
                   active
-                    ? 'border-accent-hi bg-accent text-white shadow-[0_8px_24px_rgb(var(--c-accent)/0.3)]'
-                    : 'border-line/15 bg-surface/80 text-muted hover:border-accent-hi/40 hover:bg-raised hover:text-text'
+                    ? 'border-accent bg-accent text-white'
+                    : 'border-text/[0.08] bg-surface/65 text-muted hover:border-text/20 hover:bg-raised hover:text-text'
                 }`}
               >
                 <span className="text-xs font-bold capitalize">{d.weekday}</span>
@@ -350,7 +350,7 @@ export function ScheduleView({
                     : 'Filter by title...'
               }
               aria-label="Filter schedule by title"
-              className="min-h-[38px] w-full rounded-xl border border-line/20 bg-surface/80 pe-7 ps-8 text-xs font-medium text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
+              className="min-h-[38px] w-full rounded-xl border border-text/[0.1] bg-surface/65 pe-7 ps-8 text-xs font-medium text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
             />
             {scheduleQuery && (
               <button
@@ -365,7 +365,7 @@ export function ScheduleView({
           </label>
 
           {tzLabel && (
-            <span className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-line/15 bg-surface/65 px-2.5 font-mono text-[11px] font-semibold text-muted">
+            <span className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-text/[0.08] bg-surface/65 px-2.5 font-mono text-[11px] font-medium text-muted">
               <Clock className="h-3 w-3 text-accent-hi" aria-hidden="true" />
               {tzLabel}
             </span>
@@ -383,7 +383,7 @@ export function ScheduleView({
             <span>{t('myListOnly')}</span>
           </button>
 
-          <div className="inline-flex shrink-0 rounded-xl border border-line/20 bg-surface/80 p-1">
+          <div className="inline-flex shrink-0 rounded-xl border border-text/[0.08] bg-surface/65 p-1">
             {(['all', 'upcoming', 'aired'] as const).map((mode) => {
               const label = mode === 'all' ? tTabs('all') : mode === 'upcoming' ? tTabs('upcoming') : t('aired');
               return (
@@ -392,7 +392,7 @@ export function ScheduleView({
                   type="button"
                   onClick={() => setStatusFilter(mode)}
                   className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors ${
-                    statusFilter === mode ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-text'
+                    statusFilter === mode ? 'bg-accent text-white' : 'text-muted hover:text-text'
                   }`}
                 >
                   {label}
@@ -406,11 +406,11 @@ export function ScheduleView({
       {loadingFallback ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-32 animate-pulse rounded-2xl border border-line/15 bg-surface/60" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl border border-text/[0.08] bg-surface/60" />
           ))}
         </div>
       ) : fallbackError && items.length === 0 ? (
-        <div className="rounded-2xl border border-line/15 bg-surface/60 py-16 text-center text-muted">
+        <div className="rounded-2xl border border-text/[0.08] bg-surface/60 py-16 text-center text-muted">
           <p className="mb-4">{tb('failed')}</p>
           <button
             type="button"
@@ -422,7 +422,7 @@ export function ScheduleView({
           </button>
         </div>
       ) : !activeItems.length ? (
-        <div className="rounded-2xl border border-line/15 bg-surface/60 py-16 text-center text-muted">
+        <div className="rounded-2xl border border-text/[0.08] bg-surface/60 py-16 text-center text-muted">
           <CalendarDays className="mx-auto mb-3 h-8 w-8 text-accent-hi" aria-hidden="true" />
           <p>{myListOnly ? t('myListEmpty') : t('empty')}</p>
           {(myListOnly || statusFilter !== 'all' || normQuery) && (
@@ -450,18 +450,23 @@ export function ScheduleView({
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {activeItems.map((it) => {
             const aired = nowMs !== null && it.airingAt * 1000 <= nowMs;
+            const inMyList = myAnimeIds.has(it.mediaId);
             const timeStr = timeFmt.format(new Date(it.airingAt * 1000));
             const statusText = formatCountdown(it.airingAt, nowMs ?? 0, t('aired'));
 
             return (
               <div
                 key={it.id}
-                className="group flex items-center gap-3.5 rounded-2xl border border-line/15 bg-surface/75 p-3 transition-colors hover:border-accent-hi/50 hover:bg-raised/60"
+                className={`group flex items-center gap-3.5 rounded-2xl border p-3 transition-colors ${
+                  inMyList && !myListOnly
+                    ? 'border-accent-hi/45 bg-accent/[0.07] hover:border-accent-hi/75'
+                    : 'border-text/[0.08] bg-surface/65 hover:border-text/20 hover:bg-raised/60'
+                }`}
               >
                 <Link
                   href={`/anime/${it.mediaId}`}
                   data-nav-card="true"
-                  className="relative aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-xl border border-line/20 bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="relative aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-xl border border-text/[0.08] bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <CoverImage
                     src={it.cover}
@@ -472,6 +477,15 @@ export function ScheduleView({
                   {it.isAdult && (
                     <span className="absolute end-1 top-1 rounded bg-red-600 px-1 py-0.5 text-[10px] font-bold text-white">
                       18+
+                    </span>
+                  )}
+                  {inMyList && !myListOnly && (
+                    <span
+                      title={t('myListOnly')}
+                      aria-label={t('myListOnly')}
+                      className="absolute start-1 top-1 grid h-5 w-5 place-items-center rounded-md bg-accent/95 text-white shadow-sm"
+                    >
+                      <Heart className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
                     </span>
                   )}
                 </Link>
@@ -525,7 +539,7 @@ export function ScheduleView({
                           }
                           title={t('addToCalendar')}
                           aria-label={t('addToCalendar')}
-                          className="grid h-[34px] w-[34px] place-items-center rounded-xl border border-line/20 bg-card text-muted transition-colors hover:border-accent-hi hover:text-accent-hi"
+                          className="grid h-[34px] w-[34px] place-items-center rounded-xl border border-text/[0.08] bg-card text-muted transition-colors hover:border-accent-hi hover:text-accent-hi"
                         >
                           <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>

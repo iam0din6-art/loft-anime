@@ -14,7 +14,7 @@ export default async function ListPage({ params }: { params: Promise<{ locale: s
       <Header />
       <main id="main" className="min-h-screen">
         <div className="wrap py-2 md:py-4">
-          <div className="mb-6 border-b border-line/15 pb-4">
+          <div className="mb-6 border-b border-text/[0.08] pb-4">
             <h1 className="font-display text-2xl font-bold tracking-tight text-text md:text-4xl">{t('myList')}</h1>
           </div>
           <MyList />

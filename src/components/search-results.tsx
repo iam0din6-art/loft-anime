@@ -94,19 +94,19 @@ export function SearchResults({
             </span>
             <Link
               href={`/browse?audio=dub&dubLang=pt${encodedQ}`}
-              className="rounded-lg border border-line/20 bg-surface/80 px-2.5 py-1 font-semibold text-text transition-colors hover:border-accent-hi/60 hover:text-accent-hi"
+              className="rounded-lg border border-text/[0.08] bg-surface/65 px-2.5 py-1 font-medium text-text transition-colors hover:border-text/20 hover:text-accent-hi"
             >
               Dublado PT-BR
             </Link>
             <Link
               href={`/browse?audio=dub&dubLang=en${encodedQ}`}
-              className="rounded-lg border border-line/20 bg-surface/80 px-2.5 py-1 font-semibold text-text transition-colors hover:border-accent-hi/60 hover:text-accent-hi"
+              className="rounded-lg border border-text/[0.08] bg-surface/65 px-2.5 py-1 font-medium text-text transition-colors hover:border-text/20 hover:text-accent-hi"
             >
               Dublado EN
             </Link>
             <Link
               href={`/browse?audio=dub&dubLang=es${encodedQ}`}
-              className="rounded-lg border border-line/20 bg-surface/80 px-2.5 py-1 font-semibold text-text transition-colors hover:border-accent-hi/60 hover:text-accent-hi"
+              className="rounded-lg border border-text/[0.08] bg-surface/65 px-2.5 py-1 font-medium text-text transition-colors hover:border-text/20 hover:text-accent-hi"
             >
               Dublado ES
             </Link>
@@ -137,7 +137,7 @@ export function SearchResults({
               key={p.id}
               href={`/people/${p.id}`}
               data-nav-card="true"
-              className="group flex flex-col overflow-hidden rounded-2xl border border-line/15 bg-surface/80 transition-all hover:border-accent-hi/50 hover:bg-raised/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+              className="group flex flex-col overflow-hidden rounded-2xl border border-text/[0.08] bg-surface/65 transition-colors hover:border-text/20 hover:bg-raised/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
             >
               <div className="relative aspect-[3/4] w-full overflow-hidden bg-card">
                 {p.image ? (

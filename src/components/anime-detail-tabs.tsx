@@ -444,7 +444,7 @@ export function AnimeDetailTabs({
 
   const episodesBlock = hasMultipleEps ? (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/10 pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-text/[0.08] pb-3.5">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="font-display text-lg font-bold tracking-tight text-text md:text-xl">
             {tt('episodes')}
@@ -488,7 +488,7 @@ export function AnimeDetailTabs({
             onClick={handleShareAnime}
             title="Share"
             aria-label="Share"
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-line/20 bg-surface/80 px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-text/[0.1] bg-surface/80 px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
           >
             {shareCopied ? (
               <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
@@ -512,12 +512,12 @@ export function AnimeDetailTabs({
             title={td('spoilerShieldToggle')}
             className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
               spoilerShield
-                ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
-                : 'border-line/20 bg-surface/80 text-muted hover:border-accent-hi/50 hover:text-text'
+                ? 'border-amber-500/50 bg-amber-500/15 text-amber-500'
+                : 'border-text/[0.1] bg-surface/80 text-muted hover:border-accent-hi/50 hover:text-text'
             }`}
           >
             {spoilerShield ? (
-              <ShieldAlert className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              <ShieldAlert className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
             ) : (
               <Shield className="h-3.5 w-3.5" aria-hidden="true" />
             )}
@@ -532,7 +532,7 @@ export function AnimeDetailTabs({
               className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 canonOnly
                   ? 'border-accent-hi bg-accent text-white shadow-sm'
-                  : 'border-line/20 bg-surface/80 text-muted hover:border-accent-hi/50 hover:text-text'
+                  : 'border-text/[0.1] bg-surface/80 text-muted hover:border-accent-hi/50 hover:text-text'
               }`}
             >
               {td('canonOnly', { canon: canonCount, total: maxRenderEps })}
@@ -548,7 +548,7 @@ export function AnimeDetailTabs({
                 onChange={(e) => setEpQuery(e.target.value)}
                 placeholder={td('filterEpisode')}
                 aria-label={td('filterEpisode')}
-                className="min-h-[40px] w-36 rounded-xl border border-line/20 bg-surface/80 pe-2.5 ps-8 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi focus-visible:ring-2 focus-visible:ring-accent-hi sm:w-44"
+                className="min-h-[40px] w-36 rounded-xl border border-text/[0.1] bg-surface/80 pe-2.5 ps-8 text-xs text-text placeholder:text-muted outline-none focus-visible:border-accent-hi focus-visible:ring-2 focus-visible:ring-accent-hi sm:w-44"
               />
             </label>
           )}
@@ -558,7 +558,7 @@ export function AnimeDetailTabs({
               value={chunkIdx}
               onChange={(e) => setChunkIdx(Number(e.target.value))}
               aria-label={tt('episodes')}
-              className="loft-select min-h-[40px] rounded-xl border border-line/20 bg-surface/80 px-3 py-1 text-xs font-semibold tabular-nums text-text outline-none hover:border-accent-hi/50"
+              className="loft-select min-h-[40px] rounded-xl border border-text/[0.1] bg-surface/80 px-3 py-1 text-xs font-semibold tabular-nums text-text outline-none hover:border-accent-hi/50"
             >
               {chunks.map((c, idx) => (
                 <option key={c.label} value={idx} className="bg-surface text-text">
@@ -572,7 +572,7 @@ export function AnimeDetailTabs({
             <span className="text-xs font-medium tabular-nums text-muted">{nextEpLabel}</span>
           )}
 
-          <div className="inline-flex overflow-hidden rounded-xl border border-line/20 bg-surface/80 p-0.5">
+          <div className="inline-flex overflow-hidden rounded-xl border border-text/[0.1] bg-surface/80 p-0.5">
             <button
               type="button"
               onClick={() => setEpView('list')}
@@ -633,10 +633,10 @@ export function AnimeDetailTabs({
                   isCurrent
                     ? 'border-accent-hi bg-accent text-white shadow-sm'
                     : isFiller
-                      ? 'border-amber-500/35 bg-amber-500/10 text-amber-300 hover:border-amber-400'
+                      ? 'border-amber-500/35 bg-amber-500/10 text-amber-500 hover:border-amber-400'
                       : isWatched
-                        ? 'border-line/15 bg-card/65 text-muted hover:border-accent-hi hover:bg-raised hover:text-text'
-                        : 'border-line/20 bg-surface/85 text-text hover:border-accent-hi hover:bg-raised'
+                        ? 'border-text/[0.08] bg-card/65 text-muted hover:border-accent-hi hover:bg-raised hover:text-text'
+                        : 'border-text/[0.1] bg-surface/85 text-text hover:border-accent-hi hover:bg-raised'
                 }`}
               >
                 <span>{n}</span>
@@ -651,7 +651,7 @@ export function AnimeDetailTabs({
           })}
         </div>
       ) : (
-        <div className="divide-y divide-line/10 overflow-hidden rounded-2xl border border-line/15 bg-surface/55">
+        <div className="divide-y divide-text/[0.08] overflow-hidden rounded-2xl border border-text/[0.08] bg-surface/65">
           {visibleEpisodes.map((n) => {
             const isCurrent = watchedUpTo === n;
             const isWatched = watchedUpTo > 0 && n <= watchedUpTo;
@@ -686,7 +686,7 @@ export function AnimeDetailTabs({
                     {String(n).padStart(2, '0')}
                   </span>
 
-                  <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-card ring-1 ring-line/15 sm:w-28">
+                  <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-card ring-1 ring-text/[0.08] sm:w-28">
                     {thumbSrc && (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
@@ -741,7 +741,7 @@ export function AnimeDetailTabs({
                       {isOffline && <HardDriveDownload className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />}
                     </div>
                     {isSpoilerMasked ? (
-                      <p className="mt-0.5 line-clamp-1 text-xs italic text-amber-300/80">
+                      <p className="mt-0.5 line-clamp-1 text-xs italic text-amber-500/90">
                         {td('spoilerHiddenDesc')}
                       </p>
                     ) : meta?.overview ? (
@@ -771,7 +771,7 @@ export function AnimeDetailTabs({
                   {menuOpen && (
                     <div
                       role="menu"
-                      className="absolute end-0 top-[calc(100%+6px)] z-40 w-56 rounded-2xl border border-line/25 bg-surface/95 p-1.5 text-text shadow-2xl backdrop-blur-xl"
+                      className="absolute end-0 top-[calc(100%+6px)] z-40 w-56 rounded-2xl border border-text/[0.12] bg-surface p-1.5 text-text shadow-[0_16px_40px_rgba(0,0,0,0.32)]"
                     >
                       <Link
                         href={`/watch/${animeId}?ep=${n}`}
@@ -789,14 +789,14 @@ export function AnimeDetailTabs({
                         type="button"
                         role="menuitem"
                         onClick={() => markWatchedUpTo(n)}
-                        className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/15"
+                        className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold text-emerald-500 transition-colors hover:bg-emerald-500/15"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{td('markWatchedUpTo', { ep: n })}</span>
                       </button>
 
-                      <div className="my-1 border-t border-line/15 pt-1">
-                        <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                      <div className="my-1 border-t border-text/[0.08] pt-1">
+                        <p className="px-3 py-1 text-[10px] font-semibold text-muted">
                           {td('statusLabel')}
                         </p>
                         {QUICK_STATUSES.map((st) => (
@@ -854,7 +854,7 @@ export function AnimeDetailTabs({
     <div ref={menuContainerRef} className="min-w-0 space-y-6">
       <div
         ref={tabsAnchorRef}
-        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-line/15"
+        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-text/[0.08]"
         role="tablist"
         aria-label={animeTitle}
       >
@@ -929,7 +929,7 @@ export function AnimeDetailTabs({
           )}
 
           {hasMultipleEps && (
-            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/15 bg-surface/55 p-4">
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-text/[0.08] bg-surface/65 p-4">
               <div>
                 <p className="font-display text-sm font-bold text-text">
                   {tt('episodes')} · {effectiveTotal}
@@ -959,7 +959,7 @@ export function AnimeDetailTabs({
 
       {activeTab === 'chronology' && hasFranchise && (
         <section id="chronology" className="space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-line/10 pb-3">
+          <div className="flex items-center justify-between gap-2 border-b border-text/[0.08] pb-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text md:text-xl">
               <GitBranch className="h-5 w-5 text-accent-hi" aria-hidden="true" />
               <span>{td('watchOrder')}</span>
@@ -974,7 +974,7 @@ export function AnimeDetailTabs({
 
       {activeTab === 'recommendations' && hasMoreLikeThis && (
         <section id="recommendations" className="space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-line/10 pb-3">
+          <div className="flex items-center justify-between gap-2 border-b border-text/[0.08] pb-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text md:text-xl">
               <Sparkles className="h-5 w-5 text-accent-hi" aria-hidden="true" />
               <span>{isPt ? 'Títulos semelhantes' : isEs ? 'Títulos similares' : 'Similar titles'}</span>

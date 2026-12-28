@@ -16,7 +16,7 @@ export function NavLinks() {
   ];
 
   return (
-    <div className="mx-1 hidden shrink-0 items-center gap-1.5 md:flex lg:gap-2">
+    <div className="hidden shrink-0 items-center gap-5 md:flex lg:gap-6">
       {items.map((it) => {
         const active = it.match(pathname);
         return (
@@ -24,17 +24,17 @@ export function NavLinks() {
             key={it.href}
             href={it.href}
             aria-current={active ? 'page' : undefined}
-            className={`relative inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
+            className={`relative inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap py-1 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi ${
               active
                 ? 'font-semibold text-text'
-                : 'font-medium text-muted hover:bg-raised/45 hover:text-text'
+                : 'font-medium text-muted hover:text-text'
             }`}
           >
             {it.label}
             {active && (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-3 bottom-0.5 h-[2px] rounded-full bg-accent-hi shadow-[0_0_10px_rgb(var(--c-accent-hi)/0.65)]"
+                className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-accent-hi"
               />
             )}
           </Link>

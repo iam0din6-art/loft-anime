@@ -274,7 +274,7 @@ ${rows.join('\n')}
     <div className="mt-6 space-y-6">
       {/* Weekly Goals & Wrapped 9:16 */}
       <div className="grid gap-6 lg:grid-cols-[1.3fr_0.9fr]">
-        <section className="space-y-4 rounded-2xl border border-line/15 bg-surface/80 p-5 sm:p-6">
+        <section className="space-y-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
               <Target className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -295,12 +295,12 @@ ${rows.join('\n')}
                     max={200}
                     value={goals.animeEps}
                     onChange={(e) => updateGoal('animeEps', Number(e.target.value))}
-                    className="w-12 rounded border border-line/20 bg-card px-1.5 py-0.5 text-center text-xs text-text outline-none focus:border-accent-hi"
+                    className="w-12 rounded border border-text/[0.1] bg-card px-1.5 py-0.5 text-center text-xs text-text outline-none focus:border-accent-hi"
                   />
                 </label>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-raised">
-                <div className="h-full rounded-full bg-accent-hi transition-all" style={{ width: `${animePct}%` }} />
+                <div className="h-full rounded-full bg-accent-hi" style={{ width: `${animePct}%` }} />
               </div>
             </div>
 
@@ -315,18 +315,18 @@ ${rows.join('\n')}
                     max={200}
                     value={goals.mangaChs}
                     onChange={(e) => updateGoal('mangaChs', Number(e.target.value))}
-                    className="w-12 rounded border border-line/20 bg-card px-1.5 py-0.5 text-center text-xs text-text outline-none focus:border-accent-hi"
+                    className="w-12 rounded border border-text/[0.1] bg-card px-1.5 py-0.5 text-center text-xs text-text outline-none focus:border-accent-hi"
                   />
                 </label>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-raised">
-                <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${mangaPct}%` }} />
+                <div className="h-full rounded-full bg-emerald-400" style={{ width: `${mangaPct}%` }} />
               </div>
             </div>
           </div>
         </section>
 
-        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line/15 bg-surface/80 p-5 sm:p-6">
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
               <Sparkles className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -349,7 +349,7 @@ ${rows.join('\n')}
             </button>
             <Link
               href="/play"
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-4 text-xs font-semibold text-text hover:border-accent-hi/50"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-card px-4 text-xs font-semibold text-text hover:border-text/25"
             >
               <Gamepad2 className="h-4 w-4 text-accent-hi" aria-hidden="true" />
               <span>Arcade</span>
@@ -360,7 +360,7 @@ ${rows.join('\n')}
       </div>
 
       {/* 20-Week Activity Heatmap */}
-      <section className="space-y-3 rounded-2xl border border-line/15 bg-surface/80 p-5 sm:p-6">
+      <section className="space-y-3 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
             <Calendar className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -403,7 +403,7 @@ ${rows.join('\n')}
       </section>
 
       {/* MyAnimeList XML Import / Export */}
-      <section className="space-y-3 rounded-2xl border border-line/15 bg-surface/80 p-5 sm:p-6">
+      <section className="space-y-3 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
@@ -420,7 +420,7 @@ ${rows.join('\n')}
             <button
               type="button"
               onClick={exportMalXml}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-line/20 bg-card px-4 text-xs font-semibold text-text hover:border-accent-hi/50"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-text/[0.1] bg-card px-4 text-xs font-semibold text-text hover:border-text/25"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isPt ? 'Exportar XML' : 'Export XML'}</span>

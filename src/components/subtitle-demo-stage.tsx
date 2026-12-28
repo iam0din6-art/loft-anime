@@ -227,7 +227,7 @@ export function SubtitleDemoStage({ compact = false }: { compact?: boolean }) {
         {/* Rendered Subtitle Preview or Pure Raw Indicator */}
         {subsActive ? (
           <div
-            className={`pointer-events-none absolute inset-x-4 z-20 flex flex-col items-center text-center transition-all duration-200 ${
+            className={`pointer-events-none absolute inset-x-4 z-20 flex flex-col items-center text-center transition-[top,bottom] duration-200 ${
               subPos === 'top' ? 'top-12' : 'bottom-4'
             }`}
           >

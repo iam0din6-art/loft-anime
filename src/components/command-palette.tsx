@@ -401,9 +401,9 @@ export function CommandPalette() {
       <div
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-line/25 bg-surface shadow-[0_28px_80px_rgba(0,0,0,0.8)]"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-text/[0.12] bg-surface shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
       >
-        <div className="flex items-center gap-2.5 border-b border-line/15 px-4 py-3">
+        <div className="flex items-center gap-2.5 border-b border-text/[0.08] px-4 py-3">
           <Search className="h-[18px] w-[18px] shrink-0 text-accent-hi" aria-hidden="true" />
           <input
             ref={inputRef}
@@ -471,7 +471,7 @@ export function CommandPalette() {
                 <button
                   type="button"
                   onClick={() => goToHref(`/search?q=${encodeURIComponent(query.trim())}`, query.trim())}
-                  className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-line/15 bg-card/70 px-3 py-2 text-xs font-semibold text-accent-hi hover:bg-raised"
+                  className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-text/[0.08] bg-card/70 px-3 py-2 text-xs font-semibold text-accent-hi hover:bg-raised"
                 >
                   <Search className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isPt ? `Ver todos os resultados para "${query.trim()}"` : `See all results for "${query.trim()}"`}</span>
@@ -495,7 +495,7 @@ export function CommandPalette() {
                         key={`ca-${a.id}`}
                         type="button"
                         onClick={() => goToHref(`/watch/${a.id}?ep=${a.ep || 1}`)}
-                        className="flex items-center gap-2.5 rounded-xl border border-line/15 bg-card/70 px-2.5 py-2 text-start transition-colors hover:border-accent-hi/45 hover:bg-raised"
+                        className="flex items-center gap-2.5 rounded-xl border border-text/[0.08] bg-card/70 px-2.5 py-2 text-start transition-colors hover:border-text/20 hover:bg-raised"
                       >
                         <div className="h-10 w-7 shrink-0 overflow-hidden rounded bg-raised">
                           <CoverImage
@@ -521,7 +521,7 @@ export function CommandPalette() {
                         key={`cm-${m.id}`}
                         type="button"
                         onClick={() => goToHref(`/manga/${m.id}`)}
-                        className="flex items-center gap-2.5 rounded-xl border border-line/15 bg-card/70 px-2.5 py-2 text-start transition-colors hover:border-accent-hi/45 hover:bg-raised"
+                        className="flex items-center gap-2.5 rounded-xl border border-text/[0.08] bg-card/70 px-2.5 py-2 text-start transition-colors hover:border-text/20 hover:bg-raised"
                       >
                         <div className="h-10 w-7 shrink-0 overflow-hidden rounded bg-raised">
                           <CoverImage
@@ -559,7 +559,7 @@ export function CommandPalette() {
                         key={q}
                         type="button"
                         onClick={() => setQuery(q)}
-                        className="rounded-lg border border-line/15 bg-card/80 px-2.5 py-1 text-[11px] font-medium text-text/90 transition-colors hover:border-accent-hi/50 hover:text-accent-hi"
+                        className="rounded-lg border border-text/[0.08] bg-card/80 px-2.5 py-1 text-[11px] font-medium text-text/90 transition-colors hover:border-text/20 hover:text-accent-hi"
                       >
                         {q}
                       </button>
@@ -595,7 +595,7 @@ export function CommandPalette() {
                 ))}
               </div>
 
-              <div className="border-t border-line/10 px-2 pt-2.5">
+              <div className="border-t border-text/[0.07] px-2 pt-2.5">
                 <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
                   <Palette className="h-3 w-3" aria-hidden="true" />
                   <span>{isPt ? 'Trocar tema rápido' : isEs ? 'Cambiar tema' : 'Quick theme'}</span>
@@ -608,8 +608,8 @@ export function CommandPalette() {
                       onClick={() => applyTheme(th.id)}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                         activeTheme === th.id
-                          ? 'border-accent-hi bg-accent/15 text-accent-hi'
-                          : 'border-line/15 bg-card/75 text-muted hover:border-line/35 hover:text-text'
+                          ? 'border-accent bg-accent/15 text-accent-hi'
+                          : 'border-text/[0.08] bg-card/75 text-muted hover:border-text/20 hover:text-text'
                       }`}
                     >
                       <span
@@ -626,7 +626,7 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-line/15 px-4 py-2 text-[11px] text-muted">
+        <div className="flex items-center justify-between border-t border-text/[0.08] px-4 py-2 text-[11px] text-muted">
           <span>↑ ↓ {isPt ? 'navegar · Enter abrir' : 'navigate · Enter open'}</span>
           <span className="font-mono">Ctrl+K / Esc</span>
         </div>

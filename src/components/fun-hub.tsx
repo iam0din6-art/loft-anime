@@ -192,7 +192,7 @@ export function FunHub() {
 
   return (
     <div className="wrap space-y-6 py-8 md:py-12">
-      <div className="flex flex-col gap-4 border-b border-line/15 pb-6 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-4 border-b border-text/[0.08] pb-6 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1.5">
           <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-accent-hi">
             <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,13 +235,13 @@ export function FunHub() {
 
       {tab === 'roulette' && (
         <section className="space-y-6">
-          <div className="grid gap-4 rounded-2xl border border-line/15 bg-surface/80 p-5 md:grid-cols-4">
+          <div className="grid gap-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 md:grid-cols-4">
             <label className="space-y-1.5">
               <span className="text-xs font-medium text-muted">{isPt ? 'Gênero' : 'Genre'}</span>
               <select
                 value={rGenre}
                 onChange={(e) => setRGenre(e.target.value)}
-                className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card px-3 text-sm text-text outline-none focus:border-accent-hi"
+                className="min-h-[42px] w-full rounded-xl border border-text/[0.1] bg-card px-3 text-sm text-text outline-none focus:border-accent-hi"
               >
                 <option value="">{isPt ? 'Qualquer gênero' : 'Any genre'}</option>
                 {ROULETTE_GENRES.map((g) => (
@@ -255,7 +255,7 @@ export function FunHub() {
               <select
                 value={rFormat}
                 onChange={(e) => setRFormat(e.target.value as 'ALL' | 'TV' | 'MOVIE' | 'OVA')}
-                className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card px-3 text-sm text-text outline-none focus:border-accent-hi"
+                className="min-h-[42px] w-full rounded-xl border border-text/[0.1] bg-card px-3 text-sm text-text outline-none focus:border-accent-hi"
               >
                 <option value="ALL">{isPt ? 'Todos' : 'All'}</option>
                 <option value="TV">TV</option>
@@ -269,7 +269,7 @@ export function FunHub() {
               <select
                 value={rLength}
                 onChange={(e) => setRLength(e.target.value as 'ALL' | 'SHORT' | 'LONG')}
-                className="min-h-[42px] w-full rounded-xl border border-line/20 bg-card px-3 text-sm text-text outline-none focus:border-accent-hi"
+                className="min-h-[42px] w-full rounded-xl border border-text/[0.1] bg-card px-3 text-sm text-text outline-none focus:border-accent-hi"
               >
                 <option value="ALL">{isPt ? 'Qualquer duração' : 'Any length'}</option>
                 <option value="SHORT">{isPt ? 'Curto (até 13 eps)' : 'Short (≤ 13 eps)'}</option>
@@ -297,7 +297,7 @@ export function FunHub() {
               {rPicks.map((item) => (
                 <article
                   key={item.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-line/15 bg-surface/85 transition-colors hover:border-accent-hi/55"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-text/[0.08] bg-surface/65 transition-colors hover:border-text/20"
                 >
                   <div className="relative aspect-[3/4] overflow-hidden bg-card">
                     <CoverImage
@@ -334,7 +334,7 @@ export function FunHub() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line/20 bg-surface/40 px-6 py-16 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-text/[0.12] bg-surface/40 px-6 py-16 text-center">
               <RefreshCw className="h-8 w-8 text-accent-hi/70" aria-hidden="true" />
               <p className="mt-3 text-sm font-medium text-text">
                 {isPt ? 'Sem ideia do que assistir hoje?' : 'Not sure what to watch tonight?'}

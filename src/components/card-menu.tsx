@@ -117,7 +117,7 @@ export function CardMenu({
         }}
         aria-label={t('open')}
         aria-expanded={open}
-        className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white backdrop-blur-md transition-all hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+        className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white backdrop-blur-md transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
       >
         <MoreVertical className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -128,7 +128,7 @@ export function CardMenu({
             e.preventDefault();
             e.stopPropagation();
           }}
-          className="animate-viewIn absolute end-0 top-9 z-40 w-56 overflow-hidden rounded-xl border border-line/30 bg-surface p-1.5 text-xs text-text shadow-[0_18px_42px_rgba(0,0,0,0.7)]"
+          className="animate-viewIn absolute end-0 top-9 z-40 w-56 overflow-hidden rounded-xl border border-text/[0.12] bg-surface p-1.5 text-xs text-text shadow-[0_14px_34px_rgba(0,0,0,0.5)]"
         >
           {toast ? (
             <div className="flex items-center justify-center gap-1.5 py-3 font-semibold text-emerald-400">
@@ -189,8 +189,8 @@ export function CardMenu({
                 <span>{t('downloadOffline')}</span>
               </button>
 
-              <div className="my-1 border-t border-line/15 pt-1">
-                <p className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
+              <div className="my-1 border-t border-text/[0.08] pt-1">
+                <p className="px-2.5 py-0.5 text-[11px] font-medium text-muted">
                   {t('statusLabel')}
                 </p>
                 <div className="grid grid-cols-2 gap-1 p-1">

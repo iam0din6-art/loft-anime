@@ -758,7 +758,7 @@ export function MyList() {
   return (
     <div className="space-y-6">
       {/* AniList Two-Way Sync Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line/20 bg-surface/70 p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-4 sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
           <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-raised text-accent-hi">
             {viewer?.avatar?.medium ? (
@@ -865,7 +865,7 @@ export function MyList() {
             {latestAnime && (
               <Link
                 href={`/watch/${latestAnime.id}?ep=${latestAnime.ep || 1}`}
-                className="group flex items-center gap-4 rounded-2xl border border-line/15 bg-surface/85 p-3.5 transition-all hover:border-accent-hi/50 hover:bg-raised"
+                className="group flex items-center gap-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-3.5 transition-colors hover:border-accent-hi/40 hover:bg-raised"
               >
                 <div className="h-20 w-14 shrink-0 overflow-hidden rounded-xl bg-card">
                   <CoverImage
@@ -910,7 +910,7 @@ export function MyList() {
             {latestManga && (
               <Link
                 href={`/manga/${latestManga.id}`}
-                className="group flex items-center gap-4 rounded-2xl border border-line/15 bg-surface/85 p-3.5 transition-all hover:border-accent-hi/50 hover:bg-raised"
+                className="group flex items-center gap-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-3.5 transition-colors hover:border-accent-hi/40 hover:bg-raised"
               >
                 <div className="h-20 w-14 shrink-0 overflow-hidden rounded-xl bg-card">
                   <CoverImage
@@ -974,7 +974,7 @@ export function MyList() {
           .slice(0, 2);
         if (!staleAnime.length && !staleManga.length) return null;
         return (
-          <div className="rounded-2xl border border-line/15 bg-surface/75 p-4">
+          <div className="rounded-2xl border border-text/[0.08] bg-surface/65 p-4">
             <p className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-amber-400">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('tabHistory')} · 14d+</span>
@@ -1010,8 +1010,8 @@ export function MyList() {
       {/* Watch & Read Activity Stats */}
       {(activityStats.totalAnime > 0 || activityStats.totalEpisodes > 0 || activityStats.totalChapters > 0) && (
         <div aria-label={t('statsTitle')} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/75 px-4 py-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
+          <div className="flex items-center gap-3 rounded-2xl border border-text/[0.08] bg-surface/65 px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-raised text-accent-hi">
               <Tv className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -1022,8 +1022,8 @@ export function MyList() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/75 px-4 py-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400">
+          <div className="flex items-center gap-3 rounded-2xl border border-text/[0.08] bg-surface/65 px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-raised text-accent-hi">
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -1034,8 +1034,8 @@ export function MyList() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/75 px-4 py-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-400">
+          <div className="flex items-center gap-3 rounded-2xl border border-text/[0.08] bg-surface/65 px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-raised text-accent-hi">
               <Clock className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -1046,8 +1046,8 @@ export function MyList() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/75 px-4 py-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-400">
+          <div className="flex items-center gap-3 rounded-2xl border border-text/[0.08] bg-surface/65 px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-raised text-accent-hi">
               <BookOpen className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -1104,7 +1104,7 @@ export function MyList() {
 
       {/* Milestones & Favorite Genres Strip */}
       {(activityStats.totalAnime > 0 || activityStats.totalChapters > 0 || topGenres.length > 0 || collections.length > 0) && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-line/15 bg-surface/65 p-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-text/[0.08] bg-surface/65 p-3.5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text">
               <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
@@ -1127,7 +1127,7 @@ export function MyList() {
 
           {topGenres.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
+              <span className="text-[11px] font-semibold text-muted">
                 {t('topGenresLabel')}
               </span>
               {topGenres.map((g) => (
@@ -1194,7 +1194,7 @@ export function MyList() {
             value={listSort}
             onChange={(e) => setListSort(e.target.value as 'default' | 'title' | 'progress' | 'rating')}
             aria-label={locale.startsWith('pt') ? 'Ordenar lista' : locale.startsWith('es') ? 'Ordenar lista' : 'Sort list'}
-            className="min-h-[42px] rounded-xl border border-line/20 bg-surface/85 px-3 text-xs font-semibold text-text outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
+            className="min-h-[42px] rounded-xl border border-text/[0.1] bg-surface/90 px-3 text-xs font-semibold text-text outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
           >
             <option value="default">
               {locale.startsWith('pt') ? 'Ordem: Padrão' : locale.startsWith('es') ? 'Orden: Predeterminado' : 'Sort: Default'}
@@ -1218,14 +1218,14 @@ export function MyList() {
               onChange={(e) => setListQuery(e.target.value)}
               placeholder={t('filterPlaceholder')}
               aria-label={t('filterPlaceholder')}
-              className="min-h-[42px] w-full rounded-xl border border-line/20 bg-surface/85 pe-3 ps-9 text-xs font-medium text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
+              className="min-h-[42px] w-full rounded-xl border border-text/[0.1] bg-surface/90 pe-3 ps-9 text-xs font-medium text-text placeholder:text-muted outline-none transition-colors focus:border-accent-hi focus:ring-2 focus:ring-accent-hi/20"
             />
           </label>
         </div>
       </div>
 
       {/* Streaming & Reading Library Tabs */}
-      <div className="rounded-2xl border border-line/15 bg-surface/85 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.22)] backdrop-blur-xl">
+      <div className="rounded-2xl border border-text/[0.08] bg-surface/90 p-1.5">
         <div role="tablist" aria-label={tNav('myList')} className="no-scrollbar flex items-center gap-1 overflow-x-auto">
           <button
             type="button"
@@ -1820,10 +1820,10 @@ export function MyList() {
                 if (!items.length) return null;
                 return (
                   <div key={period} className="space-y-2.5">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-accent-hi">
+                    <h3 className="text-xs font-semibold text-muted">
                       {t(`diaryPeriods.${period}`)}
                     </h3>
-                    <div className="divide-y divide-line/15 overflow-hidden rounded-2xl border border-line/20 bg-surface/80">
+                    <div className="divide-y divide-text/[0.08] overflow-hidden rounded-2xl border border-text/[0.08] bg-surface/80">
                       {items.map((entry) => {
                         const href =
                           entry.mediaType === 'manga'
@@ -2370,7 +2370,7 @@ export function MyList() {
                         fallbackTitle={entry.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute start-2 top-2 rounded-md bg-black/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-accent-hi backdrop-blur">
+                      <span className="absolute start-2 top-2 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
                         {entry.provider} · EP {entry.progress}
                         {entry.totalEpisodes ? `/${entry.totalEpisodes}` : ''}
                       </span>

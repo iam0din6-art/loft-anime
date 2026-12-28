@@ -205,7 +205,9 @@ export function normalizeSubtitleToWebVtt(rawText: string): string {
     );
     if (timeIdx < 0) continue;
 
-    const rawTimeLine = rawLines[timeIdx].trim().replace(/(\d{1,2}:\d{2}),(\d{3})/g, '$1.$2');
+    const rawTimeLine = rawLines[timeIdx]
+      .trim()
+      .replace(/(\d{1,2}:\d{2}),(\d{1,3})/g, (_, t: string, ms: string) => `${t}.${ms.padEnd(3, '0')}`);
     const [startPart, restPart = ''] = rawTimeLine.split('-->');
     const restTokens = restPart.trim().split(/\s+/);
     const endToken = restTokens[0] || '';

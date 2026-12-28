@@ -6,7 +6,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Link } from '@/i18n/navigation';
 import { getMedia, getMediaStatus, getSimilarAnime, coverOf, titleOf, serverAdultEnabled, resolveHighResArtwork, Media } from '@/lib/anilist';
-import { franchiseDedupeKey, getOfficialStreamingLinks } from '@/lib/anilist-helpers';
+import { franchiseDedupeKey } from '@/lib/anilist-helpers';
 import { discoverAdultEpisodeCount } from '@/lib/anime-api';
 import { getEpisodeMetadataMap } from '@/lib/episodes';
 import { getAnimeThemes } from '@/lib/themes';
@@ -302,7 +302,7 @@ export default async function AnimePage({
           <Link
             key={`${edge.relationType}-${rel.id}`}
             href={`/anime/${rel.id}`}
-            className="group flex items-center gap-3 overflow-hidden rounded-xl border border-line/15 bg-surface/70 p-2.5 transition-colors hover:border-accent-hi hover:bg-raised"
+            className="group flex items-center gap-3 overflow-hidden rounded-xl border border-text/[0.08] bg-surface/65 p-2.5 transition-colors duration-150 hover:border-text/[0.2] hover:bg-raised/80"
           >
             <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-card">
               <CoverImage
@@ -315,10 +315,10 @@ export default async function AnimePage({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-hi">
+              <span className="text-[11px] font-medium text-accent-hi">
                 {tt(`detail.relations.${edge.relationType}`)}
               </span>
-              <p className="mt-0.5 line-clamp-2 text-xs font-semibold text-text group-hover:text-accent-hi">
+              <p className="mt-0.5 line-clamp-2 text-xs font-semibold text-text">
                 {relTitle}
               </p>
               <span className="mt-1 flex items-center gap-1.5 text-[11px] tabular-nums text-muted">
@@ -338,20 +338,20 @@ export default async function AnimePage({
   );
 
   const overviewSection = (
-    <div className="space-y-4 rounded-2xl border border-line/15 bg-surface/65 p-4 backdrop-blur-md md:p-5">
+    <div className="space-y-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 md:p-6">
       {desc && (
-        <p className="max-w-4xl whitespace-pre-line text-pretty text-sm leading-relaxed text-text/85 md:text-[15px]">
+        <p className="max-w-4xl whitespace-pre-line text-pretty text-sm leading-relaxed text-text/88 md:text-[15px]">
           {desc}
         </p>
       )}
 
       {!!m.genres?.length && (
-        <div className="flex flex-wrap gap-2 border-t border-line/10 pt-3">
+        <div className="flex flex-wrap gap-2 border-t border-text/[0.07] pt-3.5">
           {m.genres.map((g) => (
             <Link
               key={g}
               href={`/browse?genre=${encodeURIComponent(g)}${m.isAdult ? '&adult=1' : ''}`}
-              className="rounded-lg border border-line/20 bg-raised/65 px-3 py-1.5 text-xs font-semibold text-text/90 transition-colors hover:border-accent-hi hover:bg-raised hover:text-accent-hi"
+              className="rounded-lg border border-text/[0.1] bg-raised/55 px-3 py-1.5 text-xs font-medium text-text/90 transition-colors duration-150 hover:border-text/[0.24] hover:bg-raised hover:text-text"
             >
               {g}
             </Link>
@@ -538,33 +538,6 @@ export default async function AnimePage({
                   </a>
                 )}
               </div>
-              {(() => {
-                const officialLinks = getOfficialStreamingLinks(m.externalLinks);
-                if (!officialLinks.length) return null;
-                return (
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="font-semibold text-muted">
-                      {isPt
-                        ? 'Onde assistir oficialmente:'
-                        : isEs
-                          ? 'Dónde ver oficialmente:'
-                          : 'Watch officially:'}
-                    </span>
-                    {officialLinks.slice(0, 6).map((link) => (
-                      <a
-                        key={link.site}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[28px] items-center gap-1 rounded-lg border border-line/20 bg-surface/80 px-2.5 py-0.5 text-[11px] font-semibold text-text/90 transition-colors hover:border-accent-hi hover:text-accent-hi"
-                      >
-                        <span>{link.site}</span>
-                        <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                      </a>
-                    ))}
-                  </div>
-                );
-              })()}
             </div>
           </div>
 
@@ -611,14 +584,14 @@ export default async function AnimePage({
                   href={`/anime/${announcedSequel.id}`}
                   className="group flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/8 p-3.5 transition-colors hover:border-amber-400/60"
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-300">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-500">
                     <CalendarClock className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-amber-300">
+                    <p className="text-[11px] font-semibold text-amber-500">
                       {isPt ? 'Continuação anunciada' : isEs ? 'Secuela anunciada' : 'Sequel announced'}
                     </p>
-                    <p className="truncate text-sm font-semibold text-text group-hover:text-amber-200">
+                    <p className="truncate text-sm font-semibold text-text group-hover:text-amber-500">
                       {titleOf(announcedSequel, locale)}
                     </p>
                   </div>
@@ -627,7 +600,7 @@ export default async function AnimePage({
               {mangaSource && (
                 <Link
                   href={`/manga/${mangaSource.id}`}
-                  className="group flex items-center gap-3 rounded-2xl border border-line/15 bg-surface/70 p-3.5 transition-colors hover:border-accent-hi/55"
+                  className="group flex items-center gap-3 rounded-2xl border border-text/[0.08] bg-surface/70 p-3.5 transition-colors hover:border-text/[0.2]"
                 >
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
                     <BookOpen className="h-5 w-5" aria-hidden="true" />

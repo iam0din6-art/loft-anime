@@ -73,9 +73,9 @@ export async function HomeSpotlightStrip({
   ] as const;
 
   return (
-    <section className="wrap mt-10 md:mt-12" aria-label={t('midSpotlightEyebrow')}>
+    <section className="wrap mt-12 md:mt-16" aria-label={t('midSpotlightEyebrow')}>
       <div className="grid gap-4 lg:grid-cols-12 lg:items-stretch">
-        <article className="group relative flex min-h-[240px] flex-col justify-end overflow-hidden rounded-2xl border border-line/20 bg-surface p-5 shadow-lg sm:min-h-[270px] sm:p-6 lg:col-span-7">
+        <article className="group relative flex min-h-[250px] flex-col justify-end overflow-hidden rounded-2xl border border-text/[0.08] bg-surface p-6 sm:min-h-[280px] sm:p-7 lg:col-span-7">
           {backdrop && (
             <div className="pointer-events-none absolute inset-0">
               <CoverImage
@@ -130,19 +130,19 @@ export async function HomeSpotlightStrip({
             <Link
               key={href}
               href={href}
-              className="group flex min-h-[112px] flex-col justify-between gap-2 rounded-2xl border border-line/15 bg-surface/85 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-hi/55 hover:bg-raised"
+              className="group flex min-h-[118px] flex-col justify-between gap-2 rounded-2xl border border-text/[0.08] bg-surface/75 p-4 transition-colors duration-150 hover:border-text/[0.2] hover:bg-raised/80"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent-hi transition-colors group-hover:bg-accent group-hover:text-white">
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-raised text-accent-hi transition-colors duration-150 group-hover:bg-accent group-hover:text-white">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <ChevronRight
-                  className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent-hi"
+                  className="h-4 w-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-text"
                   aria-hidden="true"
                 />
               </div>
               <div className="space-y-0.5">
-                <h3 className="truncate text-sm font-bold text-text">{cardTitle}</h3>
+                <h3 className="truncate text-sm font-semibold text-text">{cardTitle}</h3>
                 <p className="line-clamp-2 text-xs leading-relaxed text-muted">{sub}</p>
               </div>
             </Link>

@@ -58,7 +58,7 @@ export function HomeTabs({
   return (
     <>
       <div className="wrap mt-6">
-        <div className="flex items-center justify-between gap-4 border-b border-line/15">
+        <div className="flex items-center justify-between gap-4 border-b border-text/[0.08]">
           <div
             role="tablist"
             aria-label="Streaming categories"
@@ -73,11 +73,11 @@ export function HomeTabs({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setTab(id)}
-                  className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                    active ? 'text-text' : 'text-muted hover:text-text'
+                  className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap px-3.5 py-2 text-xs font-medium transition-colors duration-150 sm:text-sm ${
+                    active ? 'font-semibold text-text' : 'text-muted hover:text-text'
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${active ? 'text-accent-hi' : 'opacity-75'}`} aria-hidden="true" />
+                  <Icon className={`h-4 w-4 ${active ? 'text-accent-hi' : 'opacity-70'}`} aria-hidden="true" />
                   <span>{labels[id]}</span>
                   {active && (
                     <motion.span
@@ -85,9 +85,9 @@ export function HomeTabs({
                       transition={
                         prefersReducedMotion
                           ? { duration: 0.1 }
-                          : { type: 'spring', stiffness: 400, damping: 34 }
+                          : { type: 'spring', stiffness: 420, damping: 36 }
                       }
-                      className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-accent-hi shadow-[0_0_12px_rgb(var(--c-accent-hi)/0.55)]"
+                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent-hi"
                     />
                   )}
                 </button>
@@ -100,8 +100,8 @@ export function HomeTabs({
             onClick={() => window.dispatchEvent(new Event('loft:open-command'))}
             className="loft-btn loft-btn-secondary loft-btn-sm mb-1.5 hidden shrink-0 lg:inline-flex"
           >
-            <Search className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-            <span className="font-mono text-[11px] tracking-wide">Ctrl+K</span>
+            <Search className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+            <span className="font-mono text-[11px] tracking-wide text-muted">Ctrl+K</span>
           </button>
         </div>
       </div>

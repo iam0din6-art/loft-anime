@@ -835,7 +835,7 @@ export function OpQuizGame() {
       />
 
       {/* Top HUD & Stats */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-line/15 bg-surface/85 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-text/[0.08] bg-surface/90 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <h2 className="flex items-center gap-2 font-display text-xl font-bold text-text">
             <Headphones className="h-5 w-5 text-accent-hi" aria-hidden="true" />
@@ -861,15 +861,15 @@ export function OpQuizGame() {
             <span className="block text-[11px] text-muted">{isPt ? 'Sequência' : 'Streak'}</span>
             <strong className="font-mono text-lg font-bold tabular-nums text-text">{streak}</strong>
           </div>
-          <div className="h-7 w-px bg-line/20" aria-hidden="true" />
+          <div className="h-7 w-px bg-text/[0.1]" aria-hidden="true" />
           <div>
             <span className="flex items-center gap-1 text-[11px] text-muted">
               <Trophy className="h-3 w-3 text-amber-400" aria-hidden="true" />
               {isPt ? 'Recorde' : 'Best'}
             </span>
-            <strong className="font-mono text-lg font-bold tabular-nums text-amber-400">{savedState.best}</strong>
+            <strong className="font-mono text-lg font-bold tabular-nums text-amber-500">{savedState.best}</strong>
           </div>
-          <div className="h-7 w-px bg-line/20" aria-hidden="true" />
+          <div className="h-7 w-px bg-text/[0.1]" aria-hidden="true" />
           <div>
             <span className="block text-[11px] text-muted">{isPt ? 'Precisão' : 'Accuracy'}</span>
             <strong className="font-mono text-lg font-bold tabular-nums text-text">
@@ -901,7 +901,7 @@ export function OpQuizGame() {
                 className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
                   active
                     ? 'border-accent bg-accent text-white'
-                    : 'border-line/15 bg-surface/75 text-muted hover:border-line/35 hover:text-text'
+                    : 'border-text/[0.08] bg-surface/75 text-muted hover:border-text/[0.18] hover:text-text'
                 }`}
               >
                 {isPt ? cat.pt : isEs ? cat.es : cat.en}
@@ -915,16 +915,16 @@ export function OpQuizGame() {
           onClick={toggleSfx}
           title={savedState.sfxMuted ? (isPt ? 'Ativar sons do jogo' : 'Unmute game SFX') : isPt ? 'Silenciar sons do jogo' : 'Mute game SFX'}
           aria-label={savedState.sfxMuted ? 'Unmute sound effects' : 'Mute sound effects'}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line/15 bg-surface/75 text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-text/[0.08] bg-surface/75 text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
         >
           {savedState.sfxMuted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>
 
       {/* Main Stage */}
-      <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 sm:p-6">
+      <div className="rounded-2xl border border-text/[0.08] bg-surface/90 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl border border-line/15 bg-card p-0.5">
+          <div className="inline-flex rounded-xl border border-text/[0.08] bg-card p-0.5">
             {(
               [
                 { id: 'clip10', label: '10s' },
@@ -954,7 +954,7 @@ export function OpQuizGame() {
                 type="button"
                 onClick={resetHistory}
                 title={isPt ? 'Zerar lista de animes já sorteados' : 'Reset seen anime history'}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-line/15 bg-card px-3 text-xs font-medium text-muted transition-colors hover:border-line/35 hover:text-text"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-text/[0.08] bg-card px-3 text-xs font-medium text-muted transition-colors hover:border-text/[0.18] hover:text-text"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">{isPt ? 'Resetar ciclo' : 'Reset pool'}</span>
@@ -963,7 +963,7 @@ export function OpQuizGame() {
             <button
               type="button"
               onClick={() => void shareResult()}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-line/20 bg-card px-3.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi/60 hover:bg-raised"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-card px-3.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi/60 hover:bg-raised"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className="h-3.5 w-3.5" />}
               <span>{copied ? (isPt ? 'Copiado' : 'Copied') : isPt ? 'Compartilhar' : 'Share'}</span>
@@ -1029,7 +1029,7 @@ export function OpQuizGame() {
         {target && track && !loading && (
           <div className="mt-6 space-y-5">
             {/* Audio Stage */}
-            <div className="space-y-4 rounded-2xl border border-line/15 bg-card/85 p-4 sm:p-5">
+            <div className="space-y-4 rounded-2xl border border-text/[0.08] bg-card/85 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex min-w-0 flex-1 items-center gap-3.5">
                   <button
@@ -1102,7 +1102,7 @@ export function OpQuizGame() {
                     <button
                       type="button"
                       onClick={() => setHintShown(true)}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3.5 text-xs font-semibold text-text transition-colors hover:border-amber-400/60 hover:text-amber-300"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-surface px-3.5 text-xs font-semibold text-text transition-colors hover:border-amber-500/60 hover:text-amber-500"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isPt ? 'Dica' : isEs ? 'Pista' : 'Hint'}</span>
@@ -1112,7 +1112,7 @@ export function OpQuizGame() {
                     <button
                       type="button"
                       onClick={() => void loadRound()}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-text/[0.1] bg-surface px-3.5 text-xs font-semibold text-muted transition-colors hover:border-accent-hi/50 hover:text-text"
                     >
                       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isPt ? 'Pular' : isEs ? 'Saltar' : 'Skip'}</span>
@@ -1132,8 +1132,8 @@ export function OpQuizGame() {
               </div>
 
               {picked === null && hintShown && (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line/10 pt-3 text-xs text-muted">
-                  <span className="font-semibold text-amber-300">{isPt ? 'Dica:' : 'Hint:'}</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-text/[0.08] pt-3 text-xs text-muted">
+                  <span className="font-semibold text-amber-500">{isPt ? 'Dica:' : 'Hint:'}</span>
                   <span className="tabular-nums">{target.year}</span>
                   <span aria-hidden="true">·</span>
                   <span>{target.genres.join(' / ')}</span>
@@ -1142,7 +1142,7 @@ export function OpQuizGame() {
 
               {/* Playback progress */}
               <div className="flex items-center gap-3">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line/15">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-text/[0.1]">
                   <div
                     className="h-full rounded-full bg-accent-hi transition-[width] duration-150"
                     style={{ width: `${progressPct}%` }}
@@ -1160,14 +1160,14 @@ export function OpQuizGame() {
                 const isAnswer = opt.id === target.id;
                 const isPicked = picked === opt.id;
                 let cls =
-                  'border-line/20 bg-card/85 text-text hover:border-accent-hi/75 hover:bg-raised active:scale-[0.99]';
+                  'border-text/[0.1] bg-card/85 text-text hover:border-accent-hi/75 hover:bg-raised active:scale-[0.99]';
                 if (picked !== null) {
                   if (isAnswer) {
-                    cls = 'border-emerald-400/90 bg-emerald-500/15 text-emerald-100';
+                    cls = 'border-emerald-500/80 bg-emerald-500/15 text-emerald-500';
                   } else if (isPicked) {
-                    cls = 'border-red-400/90 bg-red-500/15 text-red-100';
+                    cls = 'border-red-500/80 bg-red-500/15 text-red-500';
                   } else {
-                    cls = 'border-line/10 bg-card/35 text-muted opacity-65';
+                    cls = 'border-text/[0.06] bg-card/35 text-muted opacity-65';
                   }
                 }
                 return (
@@ -1182,10 +1182,10 @@ export function OpQuizGame() {
                       <span
                         className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border font-mono text-xs font-bold tabular-nums ${
                           picked !== null && isAnswer
-                            ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                            ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-500'
                             : picked !== null && isPicked
-                              ? 'border-red-400/60 bg-red-500/20 text-red-200'
-                              : 'border-line/20 bg-surface text-muted'
+                              ? 'border-red-500/60 bg-red-500/20 text-red-500'
+                              : 'border-text/[0.1] bg-surface text-muted'
                         }`}
                       >
                         {idx + 1}
@@ -1193,10 +1193,10 @@ export function OpQuizGame() {
                       <span className="line-clamp-2">{opt.title}</span>
                     </div>
                     {picked !== null && isAnswer && (
-                      <Check className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                      <Check className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
                     )}
                     {picked !== null && isPicked && !isAnswer && (
-                      <X className="h-4 w-4 shrink-0 text-red-300" aria-hidden="true" />
+                      <X className="h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
                     )}
                   </button>
                 );
@@ -1205,7 +1205,7 @@ export function OpQuizGame() {
 
             {/* Post-Guess Reveal Card with Cover Art */}
             {picked !== null && (
-              <div className="flex flex-col gap-4 rounded-2xl border border-line/15 bg-card/70 p-4 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-4 rounded-2xl border border-text/[0.08] bg-card/70 p-4 sm:flex-row sm:items-center">
                 <div className="aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl bg-surface sm:w-20">
                   <CoverImage
                     src=""
@@ -1248,7 +1248,7 @@ export function OpQuizGame() {
                     </Link>
                     <Link
                       href={`/anime/${target.id}`}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-line/20 bg-surface px-3.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-text/[0.1] bg-surface px-3.5 text-xs font-semibold text-text transition-colors hover:border-accent-hi"
                     >
                       <span>{isPt ? 'Ver página' : 'Details'}</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

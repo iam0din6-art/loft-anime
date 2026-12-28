@@ -640,14 +640,14 @@ export function Mascot() {
               animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.94 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className="mascot-bubble pointer-events-auto relative w-full overflow-visible rounded-2xl border border-line/40 bg-surface/95 p-3.5 text-text shadow-[0_24px_60px_rgba(0,0,0,0.72)] backdrop-blur-xl"
+              className="mascot-bubble pointer-events-auto relative w-full overflow-visible rounded-2xl border border-text/[0.12] bg-surface/95 p-3.5 text-text shadow-[0_18px_48px_rgba(0,0,0,0.42)]"
             >
-              <div className="pointer-events-none absolute inset-x-4 top-0 h-[2px] rounded-full bg-gradient-to-r from-accent/0 via-accent-hi/80 to-accent/0" />
+              <div className="pointer-events-none absolute inset-x-4 top-0 h-[1.5px] rounded-full bg-gradient-to-r from-accent/0 via-accent-hi/65 to-accent/0" />
 
               <div className="flex items-center justify-between gap-2 pb-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="h-2 w-2 shrink-0 rounded-full bg-accent-hi shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+                    className="h-2 w-2 shrink-0 rounded-full bg-accent-hi"
                     aria-hidden="true"
                   />
                   <strong className="truncate text-xs font-bold tracking-wide text-text">
@@ -655,7 +655,7 @@ export function Mascot() {
                   </strong>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1 rounded-xl border border-line/20 bg-raised/70 p-0.5">
+                <div className="flex shrink-0 items-center gap-1 rounded-xl border border-text/[0.08] bg-raised/70 p-0.5">
                   <button
                     type="button"
                     onClick={cycleCompanion}
@@ -823,7 +823,7 @@ export function Mascot() {
               accessory={kuboStyle}
               size={bubbleOpen ? 'lg' : 'md'}
               mood={loading ? 'thinking' : 'happy'}
-              className="relative z-10 drop-shadow-[0_10px_22px_rgba(0,0,0,0.68)] transition-all duration-300"
+              className="relative z-10 drop-shadow-[0_10px_22px_rgba(0,0,0,0.52)] transition-transform duration-300"
             />
           </motion.button>
         )}

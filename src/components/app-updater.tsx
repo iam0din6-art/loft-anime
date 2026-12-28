@@ -489,9 +489,9 @@ export function AppUpdater() {
             : t('upToDateTitle')
       }
     >
-      <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line/25 bg-surface text-text shadow-2xl">
+      <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-text/[0.12] bg-surface text-text shadow-[0_24px_64px_rgba(0,0,0,0.45)]">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-line/15 bg-raised/50 px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-text/[0.08] bg-raised/50 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-hi">
               {modalMode === 'update' ? (
@@ -553,7 +553,7 @@ export function AppUpdater() {
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
                 <div
-                  className="h-full bg-accent-hi transition-all duration-200"
+                  className="h-full bg-accent-hi transition-[width] duration-200"
                   style={{ width: `${Math.max(8, downloadPct ?? 35)}%` }}
                 />
               </div>
@@ -568,11 +568,11 @@ export function AppUpdater() {
 
           {/* SFW Fixed & Changed List (strictly clean — zero +18 references) */}
           <div className="space-y-2.5">
-            <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+            <h3 className="flex items-center gap-2 text-xs font-semibold text-muted">
               <Wrench className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
               <span>{t('whatsChangedHeading')}</span>
             </h3>
-            <ul className="divide-y divide-line/15 rounded-xl border border-line/15 bg-raised/35">
+            <ul className="divide-y divide-text/[0.08] rounded-xl border border-text/[0.08] bg-raised/35">
               {APP_RELEASE_NOTE_KEYS.map((key) => (
                 <li key={key} className="px-4 py-3 text-xs leading-relaxed">
                   <p className="font-semibold text-text">{t(`notes.${key}Title`)}</p>
@@ -583,7 +583,7 @@ export function AppUpdater() {
           </div>
 
           {runtime.kind === 'android' && modalMode === 'update' && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-line/15 bg-raised/30 px-4 py-3 text-xs text-muted">
+            <div className="flex items-start gap-2.5 rounded-xl border border-text/[0.08] bg-raised/30 px-4 py-3 text-xs text-muted">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-hi" aria-hidden="true" />
               <p className="leading-relaxed">{t('androidDataSafeNote')}</p>
             </div>
@@ -591,13 +591,13 @@ export function AppUpdater() {
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line/15 bg-raised/40 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-text/[0.08] bg-raised/40 px-5 py-3.5">
           {modalMode === 'update' ? (
             <>
               <button
                 type="button"
                 onClick={dismissModal}
-                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-line/20 bg-surface px-4 py-2 text-xs font-semibold text-text transition-colors hover:bg-card whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-text/[0.1] bg-surface px-4 py-2 text-xs font-semibold text-text transition-colors hover:bg-card whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
               >
                 {t('laterBtn')}
               </button>
@@ -606,7 +606,7 @@ export function AppUpdater() {
                   href={displayUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-line/20 bg-surface px-4 py-2 text-xs font-semibold text-muted transition-colors hover:text-text whitespace-nowrap shrink-0"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-text/[0.1] bg-surface px-4 py-2 text-xs font-semibold text-muted transition-colors hover:text-text whitespace-nowrap shrink-0"
                 >
                   <span>{t('openReleasesBtn')}</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

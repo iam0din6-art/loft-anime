@@ -184,7 +184,7 @@ export function SearchBar() {
     <div ref={wrapRef} className="relative flex-1 lg:max-w-md">
       <form
         onSubmit={handleSubmit}
-        className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-line/20 bg-surface/80 px-3 py-1.5 backdrop-blur-md transition-all hover:border-line/35 focus-within:border-accent-hi focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent-hi/20"
+        className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-text/[0.1] bg-surface/85 px-3 py-1.5 transition-colors hover:border-text/[0.18] focus-within:border-accent-hi focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent-hi/20"
       >
         <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         <input
@@ -217,13 +217,13 @@ export function SearchBar() {
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
-        <kbd className="hidden rounded-md border border-line/20 bg-raised/60 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted sm:block">S</kbd>
+        <kbd className="hidden rounded-md border border-text/[0.1] bg-raised/60 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted sm:block">S</kbd>
       </form>
 
       {showRecentDropdown && (
-        <div className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-line/20 bg-surface/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.48)] backdrop-blur-xl">
+        <div className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-text/[0.12] bg-surface p-2 shadow-[0_16px_40px_rgba(0,0,0,0.32)]">
           <div className="mb-1.5 flex items-center justify-between px-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted">
               <Clock className="h-3 w-3 text-accent-hi" aria-hidden="true" />
               {ts('recentSearches')}
             </span>
@@ -256,9 +256,9 @@ export function SearchBar() {
       )}
 
       {showResultsDropdown && (
-        <div className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-line/20 bg-surface/95 shadow-[0_20px_50px_rgba(0,0,0,0.48)] backdrop-blur-xl">
+        <div className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-text/[0.12] bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.32)]">
           {/* Quick Anime / Manga Segmented Switcher */}
-          <div className="flex items-center gap-1 border-b border-line/15 bg-raised/60 p-1.5">
+          <div className="flex items-center gap-1 border-b border-text/[0.08] bg-raised/60 p-1.5">
             <button
               type="button"
               onClick={() => {
@@ -333,7 +333,7 @@ export function SearchBar() {
               setOpen(false);
               router.push(`/search?q=${encodeURIComponent(q.trim())}`);
             }}
-            className="w-full border-t border-line/15 bg-raised/50 px-3 py-2 text-center text-xs font-semibold text-accent-hi hover:bg-raised"
+            className="w-full border-t border-text/[0.08] bg-raised/50 px-3 py-2 text-center text-xs font-semibold text-accent-hi hover:bg-raised"
           >
             {t('search')}: “{q.trim()}” →
           </button>

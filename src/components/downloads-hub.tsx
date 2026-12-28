@@ -370,7 +370,7 @@ export function DownloadsHub() {
           <p className="max-w-xl text-base leading-relaxed text-muted md:text-lg">{copy.subtitle}</p>
 
           <div className="pt-2">
-            <div className="inline-flex flex-col gap-3 rounded-2xl border border-accent-hi/35 bg-card p-5 shadow-[0_18px_48px_rgba(0,0,0,0.3)] sm:flex-row sm:items-center sm:gap-5">
+            <div className="inline-flex flex-col gap-3 rounded-2xl border border-accent-hi/35 bg-card p-5 sm:flex-row sm:items-center sm:gap-5">
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-accent-hi">
                   {copy.recommended}
@@ -402,7 +402,7 @@ export function DownloadsHub() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-line/20 bg-surface/90 p-6 text-center">
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-6 text-center">
           <QrCodeBox value={releases.downloads.apk} size={156} label="Android & TV APK" />
           <div className="space-y-1">
             <p className="flex items-center justify-center gap-1.5 text-sm font-semibold text-text">
@@ -423,10 +423,10 @@ export function DownloadsHub() {
               href={item.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`group flex flex-col justify-between gap-4 rounded-2xl border p-5 transition-all hover:-translate-y-0.5 ${
+              className={`group flex flex-col justify-between gap-4 rounded-2xl border p-5 transition-colors ${
                 isRec
-                  ? 'border-accent-hi/45 bg-card shadow-lg'
-                  : 'border-line/20 bg-surface/80 hover:border-accent-hi/40 hover:bg-card'
+                  ? 'border-accent-hi/45 bg-card'
+                  : 'border-text/[0.08] bg-surface/65 hover:border-text/20 hover:bg-card'
               }`}
             >
               <div className="flex items-start justify-between gap-3">
@@ -439,7 +439,7 @@ export function DownloadsHub() {
                 <h2 className="text-base font-semibold text-text">{item.name}</h2>
                 <p className="text-xs leading-relaxed text-muted">{item.detail}</p>
               </div>
-              <p className="truncate border-t border-line/15 pt-3 font-mono text-[11px] text-muted/90">
+              <p className="truncate border-t border-text/[0.07] pt-3 font-mono text-[11px] text-muted/90">
                 {item.file}
               </p>
             </a>
@@ -448,9 +448,9 @@ export function DownloadsHub() {
       </section>
 
       <section className="mt-12 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
-        <div className="rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+        <div className="rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <h2 className="font-display text-lg font-bold tracking-tight text-text">{copy.guideTitle}</h2>
-          <div className="mt-4 flex flex-wrap gap-2 border-b border-line/15 pb-3">
+          <div className="mt-4 flex flex-wrap gap-2 border-b border-text/[0.08] pb-3">
             {(['android', 'tv', 'windows', 'linux', 'mac'] as GuideTab[]).map((tab) => (
               <button
                 key={tab}
@@ -479,7 +479,7 @@ export function DownloadsHub() {
           </ol>
 
           {activeTab === 'linux' && (
-            <div className="mt-5 flex items-center justify-between gap-2 rounded-xl border border-line/20 bg-card px-3.5 py-2.5">
+            <div className="mt-5 flex items-center justify-between gap-2 rounded-xl border border-text/[0.1] bg-card px-3.5 py-2.5">
               <code className="overflow-x-auto font-mono text-xs text-text">{linuxRunCmd}</code>
               <button
                 type="button"
@@ -493,7 +493,7 @@ export function DownloadsHub() {
           )}
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line/15 bg-surface/85 p-5 backdrop-blur-sm sm:p-6">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-text/[0.08] bg-surface/65 p-5 sm:p-6">
           <div className="space-y-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-text">
               <ShieldCheck className="h-5 w-5 text-emerald-400" aria-hidden="true" />
@@ -501,8 +501,8 @@ export function DownloadsHub() {
             </h2>
             <div className="space-y-2.5">
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Linux / macOS</p>
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-line/20 bg-card px-3 py-2">
+                <p className="text-xs font-medium text-muted">Linux / macOS</p>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-text/[0.1] bg-card px-3 py-2">
                   <code className="overflow-x-auto font-mono text-[11px] text-text">{verifyUnixCmd}</code>
                   <button
                     type="button"
@@ -515,8 +515,8 @@ export function DownloadsHub() {
                 </div>
               </div>
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Windows (PowerShell)</p>
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-line/20 bg-card px-3 py-2">
+                <p className="text-xs font-medium text-muted">Windows (PowerShell)</p>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-text/[0.1] bg-card px-3 py-2">
                   <code className="overflow-x-auto font-mono text-[11px] text-text">{verifyWinCmd}</code>
                   <button
                     type="button"
