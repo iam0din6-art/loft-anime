@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, CalendarClock, ChevronRight, Clapperboard, Headphones, Play, RefreshCw, Zap } from 'lucide-react';
+import { BookOpen, CalendarClock, ChevronRight, Clapperboard, Play, RefreshCw, Star, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import {
@@ -359,8 +359,15 @@ export function HomeClientFallback({ locale }: { locale: string }) {
     const score = midSpotlightItem.averageScore ? (midSpotlightItem.averageScore / 10).toFixed(1) : null;
     const metaParts = [midSpotlightItem.format?.replace('_', ' '), midSpotlightItem.seasonYear, score ? `★ ${score}` : null].filter(Boolean);
     const summary = stripHtml(midSpotlightItem.description, 135);
+    const isPt = locale.startsWith('pt');
+    const isEs = locale.startsWith('es');
     const quickCards = [
-      { href: '/browse?audio=dub&sort=POPULARITY_DESC', title: t('quickDubTitle'), sub: t('quickDubSub'), Icon: Headphones },
+      {
+        href: '/browse?minScore=80&sort=SCORE_DESC',
+        title: isPt ? 'Aclamados (8.0+)' : isEs ? 'Aclamados (8.0+)' : 'Top Rated (8.0+)',
+        sub: isPt ? 'Os favoritos da crítica' : isEs ? 'Los mejor puntuados' : 'Highest-scored series & films',
+        Icon: Star
+      },
       { href: '/browse?length=short&sort=SCORE_DESC', title: t('quickShortTitle'), sub: t('quickShortSub'), Icon: Zap },
       { href: '/schedule', title: t('quickScheduleTitle'), sub: t('quickScheduleSub'), Icon: CalendarClock },
       { href: '/manga?sort=TRENDING_DESC', title: t('quickMangaTitle'), sub: t('quickMangaSub'), Icon: BookOpen }

@@ -205,14 +205,24 @@ export function normalizeSubtitleToWebVtt(rawText: string): string {
     );
     if (timeIdx < 0) continue;
 
-    const rawTimeLine = rawLines[timeIdx]
-      .trim()
-      .replace(/(\d{1,2}:\d{2}),(\d{1,3})/g, (_, t: string, ms: string) => `${t}.${ms.padEnd(3, '0')}`);
+    const normalizeCueTime = (raw: string): string => {
+      const fixed = raw.replace(/,(\d{1,3})$/, (_, ms: string) => `.${ms.padEnd(3, '0')}`);
+      const hms = fixed.match(/^(\d{1,2}):(\d{1,2}):(\d{2})(\.\d{1,3})?$/);
+      if (hms) {
+        return `${hms[1].padStart(2, '0')}:${hms[2].padStart(2, '0')}:${hms[3]}${(hms[4] || '.000').padEnd(4, '0')}`;
+      }
+      const ms = fixed.match(/^(\d{1,2}):(\d{2})(\.\d{1,3})?$/);
+      if (ms) {
+        return `00:${ms[1].padStart(2, '0')}:${ms[2]}${(ms[3] || '.000').padEnd(4, '0')}`;
+      }
+      return fixed;
+    };
+    const rawTimeLine = rawLines[timeIdx].trim();
     const [startPart, restPart = ''] = rawTimeLine.split('-->');
     const restTokens = restPart.trim().split(/\s+/);
-    const endToken = restTokens[0] || '';
+    const endToken = normalizeCueTime(restTokens[0] || '');
     const settingsTail = restTokens.slice(1).join(' ');
-    const baseTimeLine = `${startPart.trim()} --> ${endToken}`;
+    const baseTimeLine = `${normalizeCueTime(startPart.trim())} --> ${endToken}`;
 
     const rawBody = rawLines.slice(timeIdx + 1).join('\n');
     if (isAssVectorDrawing(rawBody)) continue;

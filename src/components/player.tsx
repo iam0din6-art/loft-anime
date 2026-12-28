@@ -782,16 +782,20 @@ export function Player({
 
   const combinedTracks = useMemo<HlsSubtitleTrack[]>(() => {
     const seen = new Set<string>();
-    const merged: HlsSubtitleTrack[] = [];
+    const fullTracks: HlsSubtitleTrack[] = [];
+    const partialTracks: HlsSubtitleTrack[] = [];
+    const isPartial = (label?: string) =>
+      /\b(signs?\s*(?:&|and)?\s*songs?|forced|karaoke|op\/ed)\b/i.test(label || '');
     const offlineTracks = offlinePlayable?.tracks || [];
     for (const list of [uploadedTracks, offlineTracks, hlsTracks, communityTracks]) {
       for (const tr of list) {
         if (!tr.url || seen.has(tr.url)) continue;
         seen.add(tr.url);
-        merged.push(tr);
+        if (isPartial(tr.label)) partialTracks.push(tr);
+        else fullTracks.push(tr);
       }
     }
-    return merged;
+    return [...fullTracks, ...partialTracks];
   }, [uploadedTracks, offlinePlayable, hlsTracks, communityTracks]);
 
   const handleAutoSyncNearEnd = useCallback(async () => {

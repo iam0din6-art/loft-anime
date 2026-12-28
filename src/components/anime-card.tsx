@@ -1,7 +1,6 @@
 import { Play } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Media, coverOf, titleOf } from '@/lib/anilist-helpers';
-import { getDubLanguage, hasConfirmedPtBrDub } from '@/lib/dubs';
 import { CardFav } from './card-fav';
 import { CardMenu } from './card-menu';
 import { ContentRatingBadge } from './content-rating-badge';
@@ -10,8 +9,7 @@ import { CoverImage } from './cover-image';
 export function AnimeCard({
   media,
   locale,
-  airingLabel,
-  activeDubLang
+  airingLabel
 }: {
   media: Media;
   locale: string;
@@ -22,16 +20,6 @@ export function AnimeCard({
   const year = media.seasonYear;
   const score = media.averageScore ? (media.averageScore / 10).toFixed(1) : null;
   const cover = coverOf(media);
-  const activeDubInfo = activeDubLang ? getDubLanguage(activeDubLang) : null;
-  const localeDub = getDubLanguage(locale);
-  const badgeLanguage =
-    activeDubInfo ||
-    (localeDub &&
-    (media.officialDubLangs?.includes(localeDub.code) ||
-      (localeDub.code === 'pt' && hasConfirmedPtBrDub(media.id)))
-      ? localeDub
-      : null);
-  const dubBadgeText = badgeLanguage ? `DUB ${badgeLanguage.code.toUpperCase()}` : null;
 
   return (
     <div className="group relative flex min-w-0 flex-col gap-2">
@@ -75,11 +63,6 @@ export function AnimeCard({
               size="xs"
               className="pointer-events-none absolute bottom-2 end-2 z-10 opacity-95"
             />
-          )}
-          {!media.isAdult && dubBadgeText && (
-            <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-md border border-sky-300/30 bg-sky-700/90 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-white shadow backdrop-blur-sm">
-              {dubBadgeText}
-            </span>
           )}
           {airingLabel && media.status === 'RELEASING' && !media.isAdult && (
             <span className="pointer-events-none absolute bottom-2 start-2 z-10 max-w-[6rem] truncate rounded-md border border-emerald-300/25 bg-emerald-700/90 px-1.5 py-0.5 text-center text-[10px] font-bold leading-tight text-white shadow backdrop-blur-sm">

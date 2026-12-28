@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, ChevronRight, Headphones, Play, Zap } from 'lucide-react';
+import { BookOpen, CalendarClock, ChevronRight, Play, Star, Zap } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Media, coverOf, resolveHighResArtwork, titleOf } from '@/lib/anilist';
@@ -45,12 +45,14 @@ export async function HomeSpotlightStrip({
   const metaParts = [item.format?.replace('_', ' '), item.seasonYear, score ? `★ ${score}` : null].filter(Boolean);
   const summary = cleanDescription(item.description);
 
+  const isPt = locale.startsWith('pt');
+  const isEs = locale.startsWith('es');
   const quickCards = [
     {
-      href: '/browse?audio=dub&sort=POPULARITY_DESC',
-      title: t('quickDubTitle'),
-      sub: t('quickDubSub'),
-      Icon: Headphones
+      href: '/browse?minScore=80&sort=SCORE_DESC',
+      title: isPt ? 'Aclamados (8.0+)' : isEs ? 'Aclamados (8.0+)' : 'Top Rated (8.0+)',
+      sub: isPt ? 'Os favoritos da crítica' : isEs ? 'Los mejor puntuados' : 'Highest-scored series & films',
+      Icon: Star
     },
     {
       href: '/browse?length=short&sort=SCORE_DESC',

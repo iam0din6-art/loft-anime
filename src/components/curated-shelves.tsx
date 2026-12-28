@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Clock, Film, Globe2, Languages, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Clock, Film, Flame, Radio, Sparkles, Star } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 
@@ -19,21 +19,21 @@ export function CuratedShelves() {
   const shelves: ShelfItem[] = isPt
     ? [
         {
-          href: '/browse?audio=dub&dubLang=pt&sort=POPULARITY_DESC',
-          title: 'Dublados em PT-BR',
-          subtitle: 'Áudio em português brasileiro',
-          Icon: Languages
+          href: '/browse?sort=TRENDING_DESC',
+          title: 'Em alta agora',
+          subtitle: 'Os títulos mais assistidos hoje',
+          Icon: Flame
         },
         {
-          href: '/browse?audio=dub&dubLang=en&sort=POPULARITY_DESC',
-          title: 'Dublados em Inglês',
-          subtitle: 'Catálogo com dublagem EN',
-          Icon: Globe2
+          href: '/browse?status=RELEASING&sort=TRENDING_DESC',
+          title: 'Lançamentos da temporada',
+          subtitle: 'Episódios novos toda semana',
+          Icon: Radio
         },
         {
-          href: '/browse?audio=dub&dubLang=es&sort=POPULARITY_DESC',
-          title: 'Dublados em Espanhol',
-          subtitle: 'Áudio em espanhol (ES)',
+          href: '/browse?genre=Action&minScore=75&sort=POPULARITY_DESC',
+          title: 'Ação e aventura',
+          subtitle: 'Shonen e batalhas épicas',
           Icon: Sparkles
         },
         {
@@ -58,22 +58,22 @@ export function CuratedShelves() {
     : isEs
       ? [
           {
-            href: '/browse?audio=dub&dubLang=es&sort=POPULARITY_DESC',
-            title: 'Doblados al Español',
-            subtitle: 'Audio en español (ES)',
+            href: '/browse?sort=TRENDING_DESC',
+            title: 'En tendencia ahora',
+            subtitle: 'Lo más visto esta semana',
+            Icon: Flame
+          },
+          {
+            href: '/browse?status=RELEASING&sort=TRENDING_DESC',
+            title: 'En emisión',
+            subtitle: 'Nuevos episodios cada semana',
+            Icon: Radio
+          },
+          {
+            href: '/browse?genre=Action&minScore=75&sort=POPULARITY_DESC',
+            title: 'Acción y aventura',
+            subtitle: 'Batallas épicas y shonen',
             Icon: Sparkles
-          },
-          {
-            href: '/browse?audio=dub&dubLang=pt&sort=POPULARITY_DESC',
-            title: 'Doblados en PT-BR',
-            subtitle: 'Audio en portugués',
-            Icon: Languages
-          },
-          {
-            href: '/browse?audio=dub&dubLang=en&sort=POPULARITY_DESC',
-            title: 'Doblados al Inglés',
-            subtitle: 'Catálogo con doblaje EN',
-            Icon: Globe2
           },
           {
             href: '/browse?length=short&minScore=75&sort=SCORE_DESC',
@@ -96,21 +96,21 @@ export function CuratedShelves() {
         ]
       : [
           {
-            href: '/browse?audio=dub&dubLang=en&sort=POPULARITY_DESC',
-            title: 'English Dubs',
-            subtitle: 'Titles with EN dubbing',
-            Icon: Globe2
+            href: '/browse?sort=TRENDING_DESC',
+            title: 'Trending now',
+            subtitle: 'Most watched this week',
+            Icon: Flame
           },
           {
-            href: '/browse?audio=dub&dubLang=pt&sort=POPULARITY_DESC',
-            title: 'Portuguese Dubs',
-            subtitle: 'PT-BR audio catalog',
-            Icon: Languages
+            href: '/browse?status=RELEASING&sort=TRENDING_DESC',
+            title: 'Currently airing',
+            subtitle: 'Fresh episodes every week',
+            Icon: Radio
           },
           {
-            href: '/browse?audio=dub&dubLang=es&sort=POPULARITY_DESC',
-            title: 'Spanish Dubs',
-            subtitle: 'Spanish audio catalog',
+            href: '/browse?genre=Action&minScore=75&sort=POPULARITY_DESC',
+            title: 'Action & adventure',
+            subtitle: 'Top shonen and epic battles',
             Icon: Sparkles
           },
           {

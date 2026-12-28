@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { BookOpen, SlidersHorizontal, Tv, Users } from 'lucide-react';
+import { BookOpen, Tv, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { MangaMedia, StaffSearchItem } from '@/lib/anilist';
@@ -32,17 +32,9 @@ export function SearchResults({
       ? 'Personas y Actores'
       : 'People & Cast';
 
-  const refineLabel = locale.startsWith('pt')
-    ? 'Filtrar no Explorar:'
-    : locale.startsWith('es')
-      ? 'Filtrar en Explorar:'
-      : 'Filter in Explore:';
-
   const [tab, setTab] = useState<'anime' | 'manga' | 'people'>(
     animeCount > 0 ? 'anime' : mangaList.length > 0 ? 'manga' : peopleList.length > 0 ? 'people' : 'anime'
   );
-
-  const encodedQ = query.trim() ? `&q=${encodeURIComponent(query.trim())}` : '';
 
   return (
     <div className="space-y-6">
@@ -84,34 +76,6 @@ export function SearchResults({
             </button>
           )}
         </div>
-
-        {/* Quick cross-links into filtered Browse */}
-        {query.trim() && (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted">
-            <span className="inline-flex items-center gap-1 font-medium">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
-              {refineLabel}
-            </span>
-            <Link
-              href={`/browse?audio=dub&dubLang=pt${encodedQ}`}
-              className="rounded-lg border border-text/[0.08] bg-surface/65 px-2.5 py-1 font-medium text-text transition-colors hover:border-text/20 hover:text-accent-hi"
-            >
-              Dublado PT-BR
-            </Link>
-            <Link
-              href={`/browse?audio=dub&dubLang=en${encodedQ}`}
-              className="rounded-lg border border-text/[0.08] bg-surface/65 px-2.5 py-1 font-medium text-text transition-colors hover:border-text/20 hover:text-accent-hi"
-            >
-              Dublado EN
-            </Link>
-            <Link
-              href={`/browse?audio=dub&dubLang=es${encodedQ}`}
-              className="rounded-lg border border-text/[0.08] bg-surface/65 px-2.5 py-1 font-medium text-text transition-colors hover:border-text/20 hover:text-accent-hi"
-            >
-              Dublado ES
-            </Link>
-          </div>
-        )}
       </div>
 
       {tab === 'anime' ? (

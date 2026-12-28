@@ -13,7 +13,6 @@ import {
   SlidersHorizontal
 } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
-import { DUB_LANGUAGES, getDubLanguage } from '@/lib/dubs';
 import { ADULT_STUDIOS, ADULT_TAGS } from '@/lib/studios';
 import { SurpriseButton } from './surprise-button';
 
@@ -102,9 +101,6 @@ export function FilterBar({
   }, [adultEnabled, pathname, router, value]);
 
   const isAdultFilter = effectiveAdultEnabled && value.adult === '1';
-  const activeDubLang = value.audio === 'pt-dub' ? 'pt' : getDubLanguage(value.dubLang)?.code || '';
-  const activeAudio = value.audio === 'pt-dub' || activeDubLang ? 'dub' : value.audio || '';
-  const audioSelectVal = activeDubLang ? `dub:${activeDubLang}` : activeAudio;
 
   const advancedCount = [
     value.season,
@@ -130,8 +126,6 @@ export function FilterBar({
       value.genre ||
       value.tag ||
       value.studio ||
-      activeAudio ||
-      activeDubLang ||
       value.status ||
       value.minScore ||
       value.length ||
@@ -153,10 +147,10 @@ export function FilterBar({
   function update(patch: Partial<FilterState>) {
     const next: FilterState = {
       ...value,
-      audio: activeAudio,
-      dubLang: activeDubLang,
       ...patch
     };
+    delete next.audio;
+    delete next.dubLang;
     const params = new URLSearchParams();
     (Object.keys(next) as (keyof FilterState)[]).forEach((k) => {
       const v = next[k];
@@ -170,9 +164,9 @@ export function FilterBar({
 
   return (
     <section aria-label={t('categoriesAndFilters')} className="space-y-4">
-      {/* Compact Primary Toolbar: 4 essential selectors + More Filters toggle */}
+      {/* Compact Primary Toolbar: 3 essential selectors + More Filters toggle */}
       <div className="rounded-2xl border border-text/[0.08] bg-surface/65 p-3.5 sm:p-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.15fr)_auto] lg:items-end">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1fr)_auto] lg:items-end">
           <label className="space-y-1">
             <span className={labelCls}>{t('genre')}</span>
             <select
@@ -232,31 +226,7 @@ export function FilterBar({
             </select>
           </label>
 
-          <label className="space-y-1">
-            <span className={labelCls}>{t('audio')}</span>
-            <select
-              value={audioSelectVal}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (!v) update({ audio: '', dubLang: '' });
-                else if (v === 'sub') update({ audio: 'sub', dubLang: '' });
-                else if (v === 'dub') update({ audio: 'dub', dubLang: '' });
-                else if (v.startsWith('dub:')) update({ audio: 'dub', dubLang: v.slice(4) });
-              }}
-              className={fieldCls}
-            >
-              <option value="">{t('audioAll')}</option>
-              <option value="sub">{t('audioSub')}</option>
-              <option value="dub">{t('audioDub')} · {t('dubLangAll')}</option>
-              {DUB_LANGUAGES.map((lang) => (
-                <option key={lang.code} value={`dub:${lang.code}`}>
-                  {t('audioDub')} · {lang.badge} ({lang.label})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="col-span-2 flex items-center gap-2 lg:col-span-1">
+          <div className="flex items-center gap-2 sm:col-span-3 lg:col-span-1">
             <button
               type="button"
               aria-expanded={moreOpen}

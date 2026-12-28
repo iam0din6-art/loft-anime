@@ -678,11 +678,22 @@ export function HlsVideoPlayer({
 
   const orderedTracks = useMemo(() => {
     if (!tracks.length) return [];
+    const seen = new Set<string>();
+    const unique = tracks.filter((tr) => {
+      if (!tr.url || seen.has(tr.url)) return false;
+      seen.add(tr.url);
+      return true;
+    });
     const rx = getLangRegex(preferredLang);
-    return [...tracks].sort((a, b) => {
+    const isPartialTrack = (tr: HlsSubtitleTrack) =>
+      /\b(signs?\s*(?:&|and)?\s*songs?|forced|sdh|cc\s*only|karaoke|op\/ed)\b/i.test(tr.label || '');
+    return unique.sort((a, b) => {
       const aMatch = rx.test(a.label) || (a.lang ? rx.test(a.lang) : false) ? 0 : 1;
       const bMatch = rx.test(b.label) || (b.lang ? rx.test(b.lang) : false) ? 0 : 1;
-      return aMatch - bMatch;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      const aPartial = isPartialTrack(a) ? 1 : 0;
+      const bPartial = isPartialTrack(b) ? 1 : 0;
+      return aPartial - bPartial;
     });
   }, [tracks, preferredLang]);
 
@@ -1154,10 +1165,10 @@ export function HlsVideoPlayer({
         lowLatencyMode: false,
         startFragPrefetch: true,
         capLevelToPlayerSize: false,
-        backBufferLength: 30,
-        maxBufferLength: 60,
-        maxMaxBufferLength: 120,
-        maxBufferSize: 120 * 1000 * 1000,
+        backBufferLength: 24,
+        maxBufferLength: 35,
+        maxMaxBufferLength: 90,
+        maxBufferSize: 80 * 1000 * 1000,
         maxBufferHole: 0.5,
         highBufferWatchdogPeriod: 2,
         nudgeOffset: 0.25,
@@ -1168,13 +1179,13 @@ export function HlsVideoPlayer({
         abrEwmaDefaultEstimate: 4_500_000,
         abrBandWidthFactor: 0.85,
         abrBandWidthUpFactor: 0.7,
-        manifestLoadingTimeOut: 6500,
+        manifestLoadingTimeOut: 5500,
         manifestLoadingMaxRetry: 1,
-        levelLoadingTimeOut: 9000,
+        levelLoadingTimeOut: 7500,
         levelLoadingMaxRetry: 2,
-        fragLoadingTimeOut: 12000,
+        fragLoadingTimeOut: 10000,
         fragLoadingMaxRetry: 3,
-        fragLoadingRetryDelay: 350
+        fragLoadingRetryDelay: 300
       });
       hlsRef.current = hls;
       hls.subtitleDisplay = false;
@@ -1937,10 +1948,13 @@ export function HlsVideoPlayer({
       return;
     }
     const rx = getLangRegex(preferredLang);
+    const isPartialTrack = (tr: HlsSubtitleTrack) =>
+      /\b(signs?\s*(?:&|and)?\s*songs?|forced|sdh|karaoke|op\/ed)\b/i.test(tr.label || '');
     const matchTrack = (tr: HlsSubtitleTrack, pattern: RegExp) =>
       !failedSubUrlsRef.current.has(tr.url) && (pattern.test(tr.label) || (tr.lang ? pattern.test(tr.lang) : false));
 
-    const preferredIdx = orderedTracks.findIndex((tr) => matchTrack(tr, rx));
+    const preferredFullIdx = orderedTracks.findIndex((tr) => matchTrack(tr, rx) && !isPartialTrack(tr));
+    const preferredIdx = preferredFullIdx >= 0 ? preferredFullIdx : orderedTracks.findIndex((tr) => matchTrack(tr, rx));
     if (preferredIdx >= 0) {
       setActiveTrack(preferredIdx);
       if (!hasExplicitSubStyleRef.current) {
@@ -1954,7 +1968,9 @@ export function HlsVideoPlayer({
       return;
     }
 
-    const fallbackIdx = orderedTracks.findIndex((tr) => matchTrack(tr, LANG_MATCH_MAP.en));
+    const fallbackFullIdx = orderedTracks.findIndex((tr) => matchTrack(tr, LANG_MATCH_MAP.en) && !isPartialTrack(tr));
+    const fallbackIdx =
+      fallbackFullIdx >= 0 ? fallbackFullIdx : orderedTracks.findIndex((tr) => matchTrack(tr, LANG_MATCH_MAP.en));
     const chosenIdx = fallbackIdx >= 0 ? fallbackIdx : orderedTracks.findIndex((tr) => !failedSubUrlsRef.current.has(tr.url));
     setActiveTrack(chosenIdx);
     if (!hasExplicitSubStyleRef.current && chosenIdx >= 0) {
@@ -2016,7 +2032,7 @@ export function HlsVideoPlayer({
         setCaptionLines([]);
         setSignLines([]);
 
-        // Automatically try next working mirror in the same language
+        // Automatically try next working mirror in the same language, then fall back to English if allowed
         const targetIso = normalizeLangIso(targetTrack.lang);
         const rx = targetIso ? getLangRegex(targetIso) : getLangRegex(preferredLangRef.current);
         const fallbackIdx = orderedTracks.findIndex(
@@ -2027,6 +2043,18 @@ export function HlsVideoPlayer({
         );
         if (fallbackIdx >= 0) {
           setActiveTrack(fallbackIdx);
+        } else if (!strictPreferredLang && targetIso !== 'en') {
+          const enFallbackIdx = orderedTracks.findIndex(
+            (cand, idx) =>
+              idx !== activeTrack &&
+              !failedSubUrlsRef.current.has(cand.url) &&
+              (LANG_MATCH_MAP.en.test(cand.label) || (cand.lang ? LANG_MATCH_MAP.en.test(cand.lang) : false))
+          );
+          if (enFallbackIdx >= 0) {
+            setActiveTrack(enFallbackIdx);
+          } else {
+            setSubLoadFailed(targetTrack.label || targetIso.toUpperCase() || 'CC');
+          }
         } else {
           setSubLoadFailed(targetTrack.label || targetIso.toUpperCase() || 'CC');
         }
@@ -2039,7 +2067,7 @@ export function HlsVideoPlayer({
       alive = false;
       controller.abort();
     };
-  }, [activeTrack, orderedTracks, isCleanRawStream, updateCaptionsForTime]);
+  }, [activeTrack, orderedTracks, isCleanRawStream, strictPreferredLang, updateCaptionsForTime]);
 
   // Dual-Subtitle Secondary WebVTT Loader
   useEffect(() => {

@@ -8,7 +8,6 @@ import { BrowseClientFallback } from '@/components/browse-client-fallback';
 import { ADULT_STUDIOS, getBrowse, getGenres, POPULAR_STUDIOS, sanitizeAdultTag, serverAdultEnabled } from '@/lib/anilist';
 import { resolveAdultMode } from '@/lib/hentai-filter';
 import { ALL_ANILIST_GENRES } from '@/lib/anilist-helpers';
-import { getDubLanguage, normalizeDubFilter } from '@/lib/dubs';
 import { Link } from '@/i18n/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +28,6 @@ export default async function BrowsePage({
   const isAdultOn = adultEnabled && requestedAdult;
   const deferAdultToClient = requestedAdult && !adultEnabled;
 
-  const normAudio = normalizeDubFilter(sp.audio, sp.dubLang);
   const resolvedAdultMode = isAdultOn ? resolveAdultMode(true, sp.adultMode || sp.mode, sp.genre) : undefined;
   const value: FilterState = {
     year: sp.year || '',
@@ -38,8 +36,6 @@ export default async function BrowsePage({
     genre: isAdultOn && !sp.genre ? (resolvedAdultMode === 'ecchi' ? 'Ecchi' : 'Hentai') : sp.genre || '',
     tag: isAdultOn ? sanitizeAdultTag(sp.tag) || '' : '',
     studio: sp.studio || '',
-    audio: normAudio.audio || '',
-    dubLang: normAudio.dubLang || '',
     status: sp.status || '',
     minScore: sp.minScore || '',
     length: sp.length || '',
@@ -76,8 +72,6 @@ export default async function BrowsePage({
           genre: value.genre || null,
           tag: value.tag || null,
           studio: value.studio ? Number(value.studio) : null,
-          audio: normAudio.audio,
-          dubLang: normAudio.dubLang,
           status: value.status || null,
           minScore: value.minScore ? Number(value.minScore) : null,
           length: value.length || null,
@@ -106,20 +100,12 @@ export default async function BrowsePage({
   const activeStudioName = value.studio
     ? studioPool.find((s) => String(s.id) === value.studio)?.name ?? null
     : null;
-  const activeDubObj = getDubLanguage(value.dubLang);
   const activeSummary = [
     value.adult === '1'
       ? value.adultMode === 'ecchi'
         ? '+18 / Ecchi'
         : '+18 / Hentai'
       : null,
-    activeDubObj
-      ? `${t('audioDub')} (${activeDubObj.badge})`
-      : value.audio === 'dub'
-        ? t('audioDub')
-        : value.audio === 'sub'
-          ? t('audioSub')
-          : null,
     activeStudioName,
     value.tag,
     value.genre,
@@ -158,16 +144,13 @@ export default async function BrowsePage({
 
           <div className="no-scrollbar mb-5 flex items-center gap-1.5 overflow-x-auto pb-1">
             {[
-              { href: '/browse', label: t('title'), active: !value.audio && !value.length && !value.format && !value.status && value.sort === 'POPULARITY_DESC' && !value.genre && !value.year },
-              { href: '/browse?sort=TRENDING_DESC', label: locale.startsWith('pt') ? 'Em Alta' : locale.startsWith('es') ? 'Tendencias' : 'Trending', active: value.sort === 'TRENDING_DESC' && !value.format && !value.audio },
-              { href: '/browse?audio=dub&dubLang=pt&sort=POPULARITY_DESC', label: `${t('audioDub')} PT-BR`, active: value.audio === 'dub' && value.dubLang === 'pt' },
-              { href: '/browse?audio=dub&dubLang=en&sort=POPULARITY_DESC', label: `${t('audioDub')} EN`, active: value.audio === 'dub' && value.dubLang === 'en' },
-              { href: '/browse?audio=dub&dubLang=es&sort=POPULARITY_DESC', label: `${t('audioDub')} ES`, active: value.audio === 'dub' && value.dubLang === 'es' },
-              { href: '/browse?audio=dub&sort=POPULARITY_DESC', label: t('audioDub'), active: value.audio === 'dub' && !value.dubLang },
+              { href: '/browse', label: t('title'), active: !value.length && !value.format && !value.status && value.sort === 'POPULARITY_DESC' && !value.genre && !value.year },
+              { href: '/browse?sort=TRENDING_DESC', label: locale.startsWith('pt') ? 'Em Alta' : locale.startsWith('es') ? 'Tendencias' : 'Trending', active: value.sort === 'TRENDING_DESC' && !value.format && !value.status },
               { href: '/browse?status=RELEASING&sort=TRENDING_DESC', label: t('statusReleasing'), active: value.status === 'RELEASING' },
               { href: '/browse?length=short&sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Curtos (≤12)' : locale.startsWith('es') ? 'Cortos (≤12)' : 'Short (≤12)', active: value.length === 'short' },
               { href: '/browse?format=MOVIE&sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Filmes' : locale.startsWith('es') ? 'Películas' : 'Movies', active: value.format === 'MOVIE' },
-              { href: '/browse?sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Melhor Nota' : locale.startsWith('es') ? 'Mejor Nota' : 'Top Rated', active: value.sort === 'SCORE_DESC' && !value.format && !value.length }
+              { href: '/browse?minScore=80&sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Aclamados (8+)' : locale.startsWith('es') ? 'Aclamados (8+)' : 'Acclaimed (8+)', active: value.minScore === '80' && !value.format && !value.length },
+              { href: '/browse?sort=SCORE_DESC', label: locale.startsWith('pt') ? 'Melhor Nota' : locale.startsWith('es') ? 'Mejor Nota' : 'Top Rated', active: value.sort === 'SCORE_DESC' && !value.format && !value.length && value.minScore !== '80' }
             ].map((preset) => (
               <Link
                 key={preset.href}
@@ -202,12 +185,7 @@ export default async function BrowsePage({
             <>
               <div className="card-grid mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5 lg:gap-5 xl:grid-cols-6">
                 {result.media.map((m) => (
-                  <AnimeCard
-                    key={m.id}
-                    media={m}
-                    locale={locale}
-                    activeDubLang={normAudio.audio === 'dub' ? normAudio.dubLang || undefined : undefined}
-                  />
+                  <AnimeCard key={m.id} media={m} locale={locale} />
                 ))}
               </div>
               {(page > 1 || result.hasNext) && (
@@ -232,35 +210,8 @@ export default async function BrowsePage({
             </>
           ) : (
             <div className="py-20 text-center text-muted">
-              <p className="mb-2 text-base font-medium text-text">{t('noMatch')}</p>
-              {value.audio === 'dub' && value.dubLang === 'pt' && value.year && (
-                <p className="mx-auto mb-5 max-w-md text-xs text-muted">
-                  {locale.startsWith('pt')
-                    ? `Nenhum anime de ${value.year} corresponde a esta combinação com dublagem PT-BR confirmada no momento.`
-                    : locale.startsWith('es')
-                      ? `Ningún anime de ${value.year} coincide con esta combinación con doblaje PT-BR confirmado por ahora.`
-                      : `No ${value.year} anime matches this filter combination with a confirmed PT-BR dub yet.`}
-                </p>
-              )}
+              <p className="mb-4 text-base font-medium text-text">{t('noMatch')}</p>
               <div className="flex flex-wrap items-center justify-center gap-2.5">
-                {value.audio === 'dub' && value.dubLang === 'pt' && value.year && (
-                  <Link href={`/browse?year=${encodeURIComponent(value.year)}`} className="loft-btn loft-btn-primary">
-                    {locale.startsWith('pt')
-                      ? `Ver todos de ${value.year}`
-                      : locale.startsWith('es')
-                        ? `Ver todos de ${value.year}`
-                        : `View all ${value.year}`}
-                  </Link>
-                )}
-                {value.audio === 'dub' && value.dubLang === 'pt' && (value.year || value.genre || value.format || value.status) && (
-                  <Link href="/browse?audio=dub&dubLang=pt" className="loft-btn loft-btn-secondary">
-                    {locale.startsWith('pt')
-                      ? 'Todos dublados PT-BR'
-                      : locale.startsWith('es')
-                        ? 'Todos doblados PT-BR'
-                        : 'All PT-BR Dubs'}
-                  </Link>
-                )}
                 <Link href="/browse" className="loft-btn loft-btn-secondary">
                   {t('reset')}
                 </Link>

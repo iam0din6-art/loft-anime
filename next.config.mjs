@@ -6,6 +6,8 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: 'standalone',
+  allowedDevOrigins: ['**.run.app'],
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 's4.anilist.co' },

@@ -19,7 +19,6 @@ import {
   Search,
   Settings,
   Shuffle,
-  Tv,
   Users,
   X
 } from 'lucide-react';
@@ -137,12 +136,6 @@ export function CommandPalette() {
         Icon: Users
       },
       {
-        id: 'dubs',
-        label: isPt ? 'Explorar Animes Dublados' : isEs ? 'Explorar Doblados' : 'Explore Dubbed Anime',
-        href: '/browse?audio=dub&sort=POPULARITY_DESC',
-        Icon: Tv
-      },
-      {
         id: 'manga',
         label: isPt ? 'Mangás & Manhwas em Alta' : isEs ? 'Mangas y Manhwas' : 'Trending Manga & Manhwa',
         href: '/manga?sort=TRENDING_DESC',
@@ -168,7 +161,7 @@ export function CommandPalette() {
       },
       {
         id: 'downloads',
-        label: isPt ? 'Baixar App (Android, TV & PC)' : isEs ? 'Descargar App' : 'Download App (Mobile, TV & PC)',
+        label: isPt ? 'Instalar Web App (PWA)' : isEs ? 'Instalar App Web (PWA)' : 'Install Web App (PWA)',
         href: '/downloads',
         Icon: Download
       },

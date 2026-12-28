@@ -526,34 +526,27 @@ export async function resolveSubtitlesForEpisode(
       rawSubs.push(item);
     };
 
-    for (const stremioUrl of queryUrls) {
-      try {
+    const queryResults = await Promise.allSettled(
+      queryUrls.slice(0, 3).map(async (stremioUrl) => {
         const subRes = await fetchWithTimeout(
           stremioUrl,
           { headers: { Accept: 'application/json' } },
-          4800
+          3200
         );
-        if (!subRes.ok) continue;
+        if (!subRes.ok) return [];
         const subJson = (await subRes.json()) as {
           subtitles?: Array<{ id?: string; url?: string; lang?: string; subtitleFileName?: string }>;
         };
-        if (Array.isArray(subJson.subtitles) && subJson.subtitles.length > 0) {
-          for (const item of subJson.subtitles) pushRawSub(item);
-          const hasPref = prefIso
-            ? rawSubs.some((s) => {
-                const c = (s.lang || '').toLowerCase().trim();
-                const m = SUBTITLE_LANG_META[c];
-                return (m?.iso || c.slice(0, 2)) === prefIso;
-              })
-            : true;
-          if (rawSubs.length >= 12 && hasPref) break;
-        }
-      } catch {
-        continue;
+        return Array.isArray(subJson.subtitles) ? subJson.subtitles : [];
+      })
+    );
+    for (const r of queryResults) {
+      if (r.status === 'fulfilled') {
+        for (const item of r.value) pushRawSub(item);
       }
     }
 
-    // Backfill any missing core community languages (PT-BR, EN, ES, FR, DE, IT) from OpenSubtitles.org REST API
+    // Backfill only the preferred locale + core languages (PT, EN, ES) to keep latency low and stay well under Cloudflare subrequest limits
     const presentIsos = new Set(
       rawSubs.map((s) => {
         const c = (s.lang || '').toLowerCase().trim();
@@ -574,7 +567,11 @@ export async function resolveSubtitlesForEpisode(
       { iso: 'tr', codes: ['tur'] },
       { iso: 'pl', codes: ['pol'] }
     ];
-    const missingTargets = coreTargets.filter((t) => !presentIsos.has(t.iso));
+    const allowedBackfillIsos = new Set(['pt', 'en', 'es']);
+    if (prefIso) allowedBackfillIsos.add(prefIso);
+    const missingTargets = coreTargets
+      .filter((t) => allowedBackfillIsos.has(t.iso) && !presentIsos.has(t.iso))
+      .slice(0, 4);
     const imdbNum = imdbId.replace(/^tt/i, '');
 
     if (missingTargets.length > 0 && /^\d+$/.test(imdbNum)) {
@@ -585,7 +582,7 @@ export async function resolveSubtitlesForEpisode(
         const res = await fetchWithTimeout(
           restUrl,
           { headers: { 'User-Agent': 'TemporaryUserAgent', Accept: 'application/json' } },
-          3800
+          2500
         );
         if (!res.ok) return [];
         const txt = await res.text();
@@ -700,9 +697,12 @@ export async function resolveSubtitlesForEpisode(
     }
 
     capMap(subCache);
-    subCache.set(cacheKey, { imdbId, tracks, expiresAt: Date.now() + 30 * 60 * 1000 });
+    const ttlMs = tracks.length > 0 ? 30 * 60 * 1000 : 2 * 60 * 1000;
+    subCache.set(cacheKey, { imdbId, tracks, expiresAt: Date.now() + ttlMs });
     if (tracks.length > 0) {
       await edgeCachePut(`sub-v6:${cacheKey}`, { imdbId, tracks }, 30 * 60);
+    } else {
+      await edgeCachePut(`sub-v6:${cacheKey}`, { imdbId, tracks }, 120);
     }
     return { imdbId, tracks };
     } catch {
@@ -1249,8 +1249,8 @@ async function resolveAnimesDigitalStreams(opts: {
 
   try {
     let bestShow: { url: string; score: number } | null = null;
-    for (const q of targetList.slice(0, 5)) {
-      const res = await fetchWithTimeout(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, { headers: ua }, 4500);
+    for (const q of targetList.slice(0, 3)) {
+      const res = await fetchWithTimeout(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, { headers: ua }, 3000);
       if (!res.ok) continue;
       const html = await res.text();
       const matches = Array.from(
@@ -1417,7 +1417,7 @@ async function resolveAnimesDigitalStreams(opts: {
             url: buildStreamProxyUrl(finalM3u8, 'https://api.anivideo.net/'),
             isM3U8: true,
             provider: 'animesdigital' as const,
-            cleanRaw: true,
+            cleanRaw: opts.mode === 'dub',
             quality,
             audioLang: opts.mode === 'dub' ? 'pt' : 'ja',
             audioLangs: [opts.mode === 'dub' ? 'pt' : 'ja'],
@@ -1512,7 +1512,7 @@ async function resolveAnimesDigitalStreams(opts: {
       url: buildStreamProxyUrl(item.url, null, 'mp4'),
       isM3U8: false,
       provider: 'animesdigital' as const,
-      cleanRaw: true,
+      cleanRaw: opts.mode === 'dub',
       quality: item.quality,
       audioLang: opts.mode === 'dub' ? 'pt' : 'ja',
       audioLangs: [opts.mode === 'dub' ? 'pt' : 'ja'],
@@ -2187,8 +2187,8 @@ async function resolveAnimeWorldItDub(opts: {
 
   try {
     let bestShow: { path: string; score: number } | null = null;
-    for (const q of targetList.slice(0, 5)) {
-      const sRes = await fetchWithTimeout(`https://www.animeworld.so/search?keyword=${encodeURIComponent(q)}`, { headers: ua }, 4000);
+    for (const q of targetList.slice(0, 3)) {
+      const sRes = await fetchWithTimeout(`https://www.animeworld.so/search?keyword=${encodeURIComponent(q)}`, { headers: ua }, 2800);
       if (!sRes.ok) continue;
       const html = await sRes.text();
       const items = Array.from(
@@ -2292,11 +2292,11 @@ async function resolveAnimeAv1Streams(opts: {
 
     try {
       let bestShow: { path: string; score: number } | null = null;
-      for (const q of targetList.slice(0, 5)) {
+      for (const q of targetList.slice(0, 3)) {
         const sRes = await fetchWithTimeout(
           `https://animeav1.com/catalogo?search=${encodeURIComponent(q)}`,
           { headers: ua },
-          4000
+          2800
         );
         if (!sRes.ok) continue;
         const html = await sRes.text();
@@ -2350,7 +2350,7 @@ async function resolveAnimeAv1Streams(opts: {
         ),
         isM3U8: true,
         provider: 'animeav1' as const,
-        cleanRaw: true,
+        cleanRaw: opts.mode === 'dub',
         audioLang: opts.mode === 'dub' ? 'es' : 'ja',
         audioLangs: [opts.mode === 'dub' ? 'es' : 'ja'],
         hasMultiAudio: false
@@ -2406,11 +2406,11 @@ async function resolveAnimeGgStreams(opts: {
 
     try {
       const candidateMap = new Map<string, number>();
-      for (const q of targetList.slice(0, 5)) {
+      for (const q of targetList.slice(0, 3)) {
         const sRes = await fetchWithTimeout(
           `https://www.animegg.org/search/?q=${encodeURIComponent(q)}`,
           { headers: ua },
-          4200
+          2800
         );
         if (!sRes.ok) continue;
         const html = await sRes.text();
@@ -3324,11 +3324,11 @@ async function resolveHlsFromEndpointsUncached(opts: {
     ...adultWatchHentaiSources,
     ...adultHentaiGasmSources,
     ...adultHentaiPlaySources,
-    ...universalSubDigital,
-    ...universalSubAv1,
     ...direct.sources.filter((s) => s.cleanRaw && !isKnownBlockedCdn(s.url)),
     ...allAnime.sources,
-    ...direct.sources.filter((s) => !s.cleanRaw && !isKnownBlockedCdn(s.url))
+    ...direct.sources.filter((s) => !s.cleanRaw && !isKnownBlockedCdn(s.url)),
+    ...universalSubDigital,
+    ...universalSubAv1
   ];
 
   const healthyDubDirect = direct.sources.filter((s) => !isKnownBlockedCdn(s.url));

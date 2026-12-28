@@ -9,8 +9,8 @@ import {
   Compass,
   Flame,
   Film,
-  Headphones,
   Search,
+  Star,
   Trash2,
   X
 } from 'lucide-react';
@@ -162,10 +162,10 @@ export function SearchEmptyHub({ hasNoMatches = false }: { hasNoMatches?: boolea
       Icon: Flame
     },
     {
-      href: '/browse?audio=dub&sort=POPULARITY_DESC',
-      label: isPt ? 'Dublados' : isEs ? 'Doblados' : 'Dubbed Anime',
-      sub: isPt ? 'Catálogo com dublagem' : isEs ? 'Con doblaje' : 'Multi-audio & dubs',
-      Icon: Headphones
+      href: '/browse?minScore=80&sort=SCORE_DESC',
+      label: isPt ? 'Melhores Notas' : isEs ? 'Mejor Valorados' : 'Top Rated',
+      sub: isPt ? 'Nota acima de 8.0' : isEs ? 'Puntuación 8.0+' : 'Score 8.0 or higher',
+      Icon: Star
     },
     {
       href: '/manga?sort=TRENDING_DESC',
