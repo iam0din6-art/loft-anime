@@ -39,7 +39,11 @@ function isAllowedSubtitleHost(raw: string): URL | null {
       host === 'opensubtitles-v3.strem.io' ||
       host.endsWith('.opensubtitles.org') ||
       host === 'jimaku.cc' ||
-      host === 'raw.githubusercontent.com';
+      host === 'raw.githubusercontent.com' ||
+      host === 'mysubsplay.com' ||
+      host.endsWith('.mysubsplay.com') ||
+      host === 'settlar.io' ||
+      host.endsWith('.settlar.io');
     return allowed ? u : null;
   } catch {
     return null;
@@ -78,7 +82,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid or disallowed subtitle URL' }, { status: 400 });
   }
 
-  const cacheKey = `vtt-v2:${langHint.toLowerCase().trim().slice(0, 5)}:${target.toString()}`;
+  const cacheKey = `vtt-v3:${langHint.toLowerCase().trim().slice(0, 5)}:${target.toString()}`;
   const memHit = readVttMem(cacheKey);
   if (memHit) return vttResponse(memHit);
 

@@ -28,6 +28,7 @@ export interface HlsSourceItem {
   isM3U8: boolean;
   provider?:
     | 'hianime'
+    | 'animetsu'
     | 'animehub'
     | 'aniwave'
     | 'allanime'
@@ -1270,12 +1271,12 @@ async function resolveAnimesDigitalStreams(opts: {
   try {
     let bestShow: { url: string; score: number } | null = null;
     for (const q of targetList.slice(0, 3)) {
-      const res = await fetchWithTimeout(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, { headers: ua }, 3800);
+      const res = await fetchWithTimeout(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, { headers: ua }, 4200);
       if (!res.ok) continue;
       const html = await res.text();
       const candidates: Array<{ url: string; rawTitle: string }> = [];
       const seenUrls = new Set<string>();
-      for (const m of html.matchAll(/<a[^>]+href=["'](https:\/\/animesdigital\.org\/anime\/[^"']+)["'][^>]*>([\s\S]{0,600}?)<\/a>/gi)) {
+      for (const m of html.matchAll(/<a[^>]+href=["'](https:\/\/animesdigital\.org\/anime\/[^"']+)["'][^>]*>([\s\S]{0,2000}?)<\/a>/gi)) {
         const showUrl = m[1];
         if (seenUrls.has(showUrl)) continue;
         const openTag = m[0].slice(0, m[0].indexOf('>') + 1);
@@ -2787,7 +2788,7 @@ async function fetchVidnestEndpoint(
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
           }
         },
-        4500
+        6500
       );
       if (res.status === 404) {
         const out = { data: null, explicitEmpty: true };
@@ -2834,37 +2835,21 @@ async function resolveVidnestHls(opts: {
   if (!transportKey) return { sources: [], tracks: [], intro: null, outro: null, confirmedEmpty: false };
 
   const endpoints: Array<{
-    provider: 'hianime' | 'animehub' | 'aniwave';
+    provider: 'hianime' | 'animetsu' | 'animehub' | 'aniwave';
     url: string;
     defaultRef: string;
     subCompareUrl?: string;
   }> = [
     {
+      provider: 'animetsu',
+      url: `https://promox.vidnest.fun/animetsu/${opts.anilistId}/${opts.ep}/${opts.audio}`,
+      defaultRef: 'https://animetsu.cc/'
+    },
+    {
       provider: 'hianime',
       url: `https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/${opts.audio}/hd-2`,
       defaultRef: 'https://megaplay.buzz/'
-    },
-    {
-      provider: 'animehub',
-      url: `https://promox.vidnest.fun/animehub/${opts.anilistId}/${opts.ep}/${opts.audio}`,
-      defaultRef: 'https://play2.echovideo.ru/',
-      subCompareUrl: `https://promox.vidnest.fun/animehub/${opts.anilistId}/${opts.ep}/sub`
-    },
-    {
-      provider: 'aniwave',
-      url: `https://promox.vidnest.fun/aniwave_hls/${opts.anilistId}/${opts.ep}/${opts.audio}`,
-      defaultRef: 'https://play.vhscdn.to/',
-      subCompareUrl: `https://promox.vidnest.fun/aniwave_hls/${opts.anilistId}/${opts.ep}/sub`
-    },
-    ...(opts.audio === 'dub'
-      ? [
-          {
-            provider: 'hianime' as const,
-            url: `https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/${opts.audio}/hd-1`,
-            defaultRef: 'https://megaplay.buzz/'
-          }
-        ]
-      : [])
+    }
   ];
 
   const collectedSources: HlsSourceItem[] = [];
@@ -2875,23 +2860,16 @@ async function resolveVidnestHls(opts: {
   const seenTrackKeys = new Set<string>();
 
   let hianimeSubUrls: Set<string> | null = null;
-  let animehubSubUrls: Set<string> | null = null;
   let explicitEmptyResponses = 0;
 
   if (opts.audio === 'dub') {
-    const [hiSubRes, hubSubRes] = await Promise.all([
-      fetchVidnestEndpoint(`https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/sub/hd-2`, transportKey),
-      fetchVidnestEndpoint(`https://promox.vidnest.fun/animehub/${opts.anilistId}/${opts.ep}/sub`, transportKey)
-    ]);
+    const hiSubRes = await fetchVidnestEndpoint(
+      `https://promox.vidnest.fun/hianime/anime/${opts.anilistId}/${opts.ep}/sub/hd-2`,
+      transportKey
+    );
     const hiSub = hiSubRes.data;
-    const hubSub = hubSubRes.data;
     hianimeSubUrls = new Set(
       (Array.isArray(hiSub?.sources) ? (hiSub.sources as Array<{ url?: string; file?: string }>) : [])
-        .map((s) => (s.url || s.file || '').trim())
-        .filter(Boolean)
-    );
-    animehubSubUrls = new Set(
-      (Array.isArray(hubSub?.sources) ? (hubSub.sources as Array<{ url?: string; file?: string }>) : [])
         .map((s) => (s.url || s.file || '').trim())
         .filter(Boolean)
     );
@@ -2990,10 +2968,7 @@ async function resolveVidnestHls(opts: {
                     hasMultiAudio = meta.audioLangs.length > 1;
                   }
                 }
-              } else if (epDef.provider === 'animehub') {
-                if (animehubSubUrls && animehubSubUrls.has(s.rawUrl) && dubOnlyLangs.length === 0) {
-                  return;
-                }
+              } else if (epDef.provider === 'animetsu' || epDef.provider === 'animehub') {
                 hasDubAudio = true;
                 if (meta.audioLangs.length > 0) {
                   detectedLangs = dubOnlyLangs.length > 0 ? meta.audioLangs : [...detectedLangs, ...meta.audioLangs];
@@ -3009,10 +2984,7 @@ async function resolveVidnestHls(opts: {
             } else if (epDef.provider === 'hianime') {
               if (hianimeSubUrls && hianimeSubUrls.has(s.rawUrl)) return;
               hasDubAudio = true;
-            } else if (epDef.provider === 'animehub') {
-              if (animehubSubUrls && animehubSubUrls.has(s.rawUrl)) {
-                return;
-              }
+            } else if (epDef.provider === 'animetsu' || epDef.provider === 'animehub') {
               hasDubAudio = true;
             } else {
               hasDubAudio = !s.rawUrl.includes('shiora');
@@ -3023,6 +2995,7 @@ async function resolveVidnestHls(opts: {
             const dedupLangs = Array.from(new Set(detectedLangs.filter(Boolean)));
             const isEnglishDubProvider =
               epDef.provider === 'hianime' ||
+              epDef.provider === 'animetsu' ||
               epDef.provider === 'animehub' ||
               epDef.provider === 'aniwave';
             const primaryDubLang =
@@ -3043,7 +3016,8 @@ async function resolveVidnestHls(opts: {
               hasMultiAudio
             });
           } else {
-            const isCleanRaw = epDef.provider === 'hianime' || nonThumbTracks.length > 0;
+            const isCleanRaw =
+              epDef.provider === 'hianime' || epDef.provider === 'animetsu' || nonThumbTracks.length > 0;
             let detectedLangs: string[] = ['ja'];
             let hasMultiAudio = false;
             if (idx === 0 && /\.m3u8(\?|$)/i.test(s.rawUrl)) {
@@ -3126,7 +3100,7 @@ export async function resolveHlsFromEndpoints(opts: {
   const inflight = hlsInflight.get(cacheKey);
   if (inflight) return inflight;
 
-  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v4:${cacheKey}`);
+  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v5:${cacheKey}`);
   if (edgeHit && edgeHit.sources.length > 0) {
     capMap(hlsCache, 220);
     hlsCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 4 * 60 * 1000 });
@@ -3138,7 +3112,7 @@ export async function resolveHlsFromEndpoints(opts: {
       capMap(hlsCache, 220);
       hlsCache.set(cacheKey, { data: result, expiresAt: Date.now() + (result.sources.length > 0 ? 4 : 1) * 60 * 1000 });
       if (result.sources.length > 0) {
-        await edgeCachePut(`hls-v4:${cacheKey}`, result, 4 * 60);
+        await edgeCachePut(`hls-v5:${cacheKey}`, result, 4 * 60);
       }
       return result;
     })

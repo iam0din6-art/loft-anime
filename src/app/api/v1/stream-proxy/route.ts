@@ -339,7 +339,9 @@ export async function GET(req: NextRequest) {
       Accept: '*/*',
       'Accept-Encoding': 'identity'
     };
-    if (safeRef) {
+    const isSettlarHost =
+      safeTarget.hostname === 'settlar.io' || safeTarget.hostname.endsWith('.settlar.io');
+    if (safeRef && !isSettlarHost) {
       const isZillaHost = safeTarget.hostname.endsWith('zilla-networks.com');
       reqHeaders.Referer = isZillaHost ? safeRef.toString() : `${safeRef.origin}/`;
       if (!isZillaHost) {
@@ -622,7 +624,9 @@ export async function HEAD(req: NextRequest) {
     Accept: '*/*',
     Range: 'bytes=0-1'
   };
-  if (safeRef) {
+  const isSettlarHead =
+    safeTarget.hostname === 'settlar.io' || safeTarget.hostname.endsWith('.settlar.io');
+  if (safeRef && !isSettlarHead) {
     const isZillaHost = safeTarget.hostname.endsWith('zilla-networks.com');
     reqHeaders.Referer = isZillaHost ? safeRef.toString() : `${safeRef.origin}/`;
     reqHeaders['Sec-Fetch-Dest'] = 'empty';

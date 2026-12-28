@@ -63,7 +63,11 @@ function isAllowedSubtitleHost(raw: string): URL | null {
       host === 'opensubtitles-v3.strem.io' ||
       host.endsWith('.opensubtitles.org') ||
       host === 'jimaku.cc' ||
-      host === 'raw.githubusercontent.com';
+      host === 'raw.githubusercontent.com' ||
+      host === 'mysubsplay.com' ||
+      host.endsWith('.mysubsplay.com') ||
+      host === 'settlar.io' ||
+      host.endsWith('.settlar.io');
     return allowed ? u : null;
   } catch {
     return null;
