@@ -475,7 +475,7 @@ export async function resolveSubtitlesForEpisode(
 
   const task = (async () => {
     try {
-    const edgeSubs = await edgeCacheGet<{ imdbId: string | null; tracks: ResolvedSubtitleTrack[] }>(`sub-v6:${cacheKey}`);
+    const edgeSubs = await edgeCacheGet<{ imdbId: string | null; tracks: ResolvedSubtitleTrack[] }>(`sub-v7:${cacheKey}`);
     if (edgeSubs) {
       capMap(subCache);
       subCache.set(cacheKey, { ...edgeSubs, expiresAt: Date.now() + 30 * 60 * 1000 });
@@ -546,7 +546,7 @@ export async function resolveSubtitlesForEpisode(
       }
     }
 
-    // Backfill only the preferred locale + core languages (PT, EN, ES) to keep latency low and stay well under Cloudflare subrequest limits
+    // Backfill preferred locale + core languages across all 12 supported site languages (capped to stay fast & under Worker subrequest limits)
     const presentIsos = new Set(
       rawSubs.map((s) => {
         const c = (s.lang || '').toLowerCase().trim();
@@ -557,21 +557,41 @@ export async function resolveSubtitlesForEpisode(
       { iso: 'pt', codes: ['pob', 'por'] },
       { iso: 'en', codes: ['eng'] },
       { iso: 'es', codes: ['spa'] },
-      { iso: 'fr', codes: ['fre'] },
-      { iso: 'de', codes: ['ger'] },
-      { iso: 'it', codes: ['ita'] },
+      { iso: 'fr', codes: ['fre', 'fra'] },
+      { iso: 'de', codes: ['ger', 'deu'] },
       { iso: 'ja', codes: ['jpn'] },
       { iso: 'ko', codes: ['kor'] },
-      { iso: 'zh', codes: ['chi', 'zho'] },
       { iso: 'ru', codes: ['rus'] },
-      { iso: 'tr', codes: ['tur'] },
-      { iso: 'pl', codes: ['pol'] }
+      { iso: 'zh', codes: ['chi', 'zho'] },
+      { iso: 'ar', codes: ['ara'] },
+      { iso: 'hi', codes: ['hin'] },
+      { iso: 'bn', codes: ['ben'] },
+      { iso: 'it', codes: ['ita'] }
     ];
-    const allowedBackfillIsos = new Set(['pt', 'en', 'es']);
-    if (prefIso) allowedBackfillIsos.add(prefIso);
+    const priorityOrder = [
+      ...(prefIso ? [prefIso] : []),
+      'pt',
+      'en',
+      'es',
+      'fr',
+      'de',
+      'ko',
+      'ru',
+      'ar',
+      'hi',
+      'bn',
+      'zh',
+      'ja',
+      'it'
+    ];
     const missingTargets = coreTargets
-      .filter((t) => allowedBackfillIsos.has(t.iso) && !presentIsos.has(t.iso))
-      .slice(0, 4);
+      .filter((t) => !presentIsos.has(t.iso))
+      .sort((a, b) => {
+        const ia = priorityOrder.indexOf(a.iso);
+        const ib = priorityOrder.indexOf(b.iso);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      })
+      .slice(0, 6);
     const imdbNum = imdbId.replace(/^tt/i, '');
 
     if (missingTargets.length > 0 && /^\d+$/.test(imdbNum)) {
@@ -700,9 +720,9 @@ export async function resolveSubtitlesForEpisode(
     const ttlMs = tracks.length > 0 ? 30 * 60 * 1000 : 2 * 60 * 1000;
     subCache.set(cacheKey, { imdbId, tracks, expiresAt: Date.now() + ttlMs });
     if (tracks.length > 0) {
-      await edgeCachePut(`sub-v6:${cacheKey}`, { imdbId, tracks }, 30 * 60);
+      await edgeCachePut(`sub-v7:${cacheKey}`, { imdbId, tracks }, 30 * 60);
     } else {
-      await edgeCachePut(`sub-v6:${cacheKey}`, { imdbId, tracks }, 120);
+      await edgeCachePut(`sub-v7:${cacheKey}`, { imdbId, tracks }, 120);
     }
     return { imdbId, tracks };
     } catch {
@@ -1250,15 +1270,26 @@ async function resolveAnimesDigitalStreams(opts: {
   try {
     let bestShow: { url: string; score: number } | null = null;
     for (const q of targetList.slice(0, 3)) {
-      const res = await fetchWithTimeout(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, { headers: ua }, 3000);
+      const res = await fetchWithTimeout(`https://animesdigital.org/?s=${encodeURIComponent(q)}`, { headers: ua }, 3800);
       if (!res.ok) continue;
       const html = await res.text();
-      const matches = Array.from(
-        html.matchAll(/href=["'](https:\/\/animesdigital\.org\/anime\/[^"']+)["'][^>]*title=["']([^"']+)["']/gi)
-      );
-      for (const m of matches) {
+      const candidates: Array<{ url: string; rawTitle: string }> = [];
+      const seenUrls = new Set<string>();
+      for (const m of html.matchAll(/<a[^>]+href=["'](https:\/\/animesdigital\.org\/anime\/[^"']+)["'][^>]*>([\s\S]{0,600}?)<\/a>/gi)) {
         const showUrl = m[1];
-        const rawTitle = m[2];
+        if (seenUrls.has(showUrl)) continue;
+        const openTag = m[0].slice(0, m[0].indexOf('>') + 1);
+        const titleAttr = openTag.match(/\btitle=["']([^"']+)["']/i)?.[1] || '';
+        const altAttr = m[2].match(/\balt=["']([^"']+)["']/i)?.[1] || '';
+        const innerText = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const rawTitle = (titleAttr || altAttr || innerText).trim();
+        if (!rawTitle) continue;
+        seenUrls.add(showUrl);
+        candidates.push({ url: showUrl, rawTitle });
+      }
+      for (const c of candidates) {
+        const showUrl = c.url;
+        const rawTitle = c.rawTitle;
         const isDubEntry = /dublado/i.test(showUrl) || /dublado/i.test(rawTitle);
         if (opts.mode === 'dub' && !isDubEntry) continue;
         if (opts.mode === 'sub' && isDubEntry) continue;
@@ -2410,7 +2441,7 @@ async function resolveAnimeGgStreams(opts: {
         const sRes = await fetchWithTimeout(
           `https://www.animegg.org/search/?q=${encodeURIComponent(q)}`,
           { headers: ua },
-          2800
+          3600
         );
         if (!sRes.ok) continue;
         const html = await sRes.text();
@@ -2549,7 +2580,7 @@ async function resolveExtraLangDubs(opts: {
     .then(([ptSources, enSources, esSources, itSources]) => {
       const merged = [...ptSources, ...enSources, ...esSources, ...itSources];
       const hasAll = ptSources.length > 0 && enSources.length > 0 && esSources.length > 0 && itSources.length > 0;
-      const ttlMs = hasAll ? 12 * 60 * 1000 : 60 * 1000;
+      const ttlMs = hasAll ? 12 * 60 * 1000 : merged.length > 0 ? 5 * 60 * 1000 : 60 * 1000;
       capMap(extraDubCache, 180);
       extraDubCache.set(cacheKey, { sources: merged, expiresAt: Date.now() + ttlMs });
       return merged;

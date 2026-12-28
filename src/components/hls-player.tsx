@@ -41,6 +41,7 @@ import {
   isRpgHudOrScreenSignText,
   SPOKEN_DIALOGUE_START_RE
 } from '@/lib/vtt-clean';
+import { clampSubOffset, readAnimeSubOffset, writeAnimeSubOffset } from '@/lib/player-prefs';
 
 export interface HlsSubtitleTrack {
   url: string;
@@ -595,6 +596,7 @@ export function HlsVideoPlayer({
   const [captionLines, setCaptionLines] = useState<string[]>([]);
   const [secondaryLines, setSecondaryLines] = useState<string[]>([]);
   const [subLoadFailed, setSubLoadFailed] = useState<string | null>(null);
+  const [subFallbackNotice, setSubFallbackNotice] = useState<string | null>(null);
   const [signLines, setSignLines] = useState<string[]>([]);
   const [speed, setSpeed] = useState<number>(defaultSpeed);
   const [isFs, setIsFs] = useState(false);
@@ -1757,12 +1759,14 @@ export function HlsVideoPlayer({
       const detail = (e as CustomEvent<{ url?: string; lang?: string; off?: boolean }>).detail;
       if (!detail) return;
       if (detail.off) {
+        setSubFallbackNotice(null);
         setActiveTrack(-1);
         return;
       }
       if (!orderedTracks.length) return;
       const byUrl = detail.url ? orderedTracks.findIndex((tr) => tr.url === detail.url) : -1;
       if (byUrl >= 0) {
+        setSubFallbackNotice(null);
         setActiveTrack(byUrl);
         return;
       }
@@ -1771,7 +1775,10 @@ export function HlsVideoPlayer({
         const byLang = orderedTracks.findIndex(
           (tr) => !failedSubUrlsRef.current.has(tr.url) && (rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false))
         );
-        if (byLang >= 0) setActiveTrack(byLang);
+        if (byLang >= 0) {
+          setSubFallbackNotice(null);
+          setActiveTrack(byLang);
+        }
       }
     }
     function onSelectSecondaryTrackEvent(e: Event) {
@@ -1805,15 +1812,9 @@ export function HlsVideoPlayer({
         const next = detail.reset
           ? 0
           : typeof detail.value === 'number'
-            ? Math.max(-10, Math.min(10, Math.round(detail.value * 2) / 2))
-            : Math.max(-10, Math.min(10, Math.round((prev + (detail.delta || 0)) * 2) / 2));
-        subOffsetRef.current = next;
-        if (animeId) {
-          try {
-            if (next === 0) localStorage.removeItem(`loft_anime_sub_offset_${animeId}`);
-            else localStorage.setItem(`loft_anime_sub_offset_${animeId}`, String(next));
-          } catch {}
-        }
+            ? clampSubOffset(detail.value)
+            : clampSubOffset(prev + (detail.delta || 0));
+        subOffsetRef.current = writeAnimeSubOffset(animeId, next);
         updateCaptionsForTime(videoRef.current?.currentTime || 0);
         window.dispatchEvent(new CustomEvent('loft:sub-offset-sync', { detail: next }));
         return next;
@@ -1923,13 +1924,16 @@ export function HlsVideoPlayer({
     };
   }, [seekBy, orderedTracks, activeTrack, secondaryTrack, audioTracks, updateCaptionsForTime, downloadActiveVtt, animeId]);
 
-  // Reset failed track memory & secondary track when episode tracks refresh
+  // Reset failed track memory & secondary track when episode tracks refresh, preserving saved per-anime offset
   useEffect(() => {
     failedSubUrlsRef.current.clear();
     setSecondaryTrack(-1);
-    setSubOffset(0);
-    subOffsetRef.current = 0;
-  }, [tracks]);
+    setSubFallbackNotice(null);
+    const savedOffset = readAnimeSubOffset(animeId);
+    setSubOffset(savedOffset);
+    subOffsetRef.current = savedOffset;
+    window.dispatchEvent(new CustomEvent('loft:sub-offset-sync', { detail: savedOffset }));
+  }, [tracks, animeId]);
 
   // Select default subtitle track based on autoSyncSubs + strictPreferredLang + cleanRaw default styling
   useEffect(() => {
@@ -1956,6 +1960,7 @@ export function HlsVideoPlayer({
     const preferredFullIdx = orderedTracks.findIndex((tr) => matchTrack(tr, rx) && !isPartialTrack(tr));
     const preferredIdx = preferredFullIdx >= 0 ? preferredFullIdx : orderedTracks.findIndex((tr) => matchTrack(tr, rx));
     if (preferredIdx >= 0) {
+      setSubFallbackNotice(null);
       setActiveTrack(preferredIdx);
       if (!hasExplicitSubStyleRef.current) {
         setSubStyle(isCleanRawStream ? 'outline' : 'opaque');
@@ -2051,6 +2056,7 @@ export function HlsVideoPlayer({
               (LANG_MATCH_MAP.en.test(cand.label) || (cand.lang ? LANG_MATCH_MAP.en.test(cand.lang) : false))
           );
           if (enFallbackIdx >= 0) {
+            setSubFallbackNotice(targetTrack.label || targetIso.toUpperCase() || 'CC');
             setActiveTrack(enFallbackIdx);
           } else {
             setSubLoadFailed(targetTrack.label || targetIso.toUpperCase() || 'CC');
@@ -3038,18 +3044,24 @@ export function HlsVideoPlayer({
         </div>
       )}
 
-      {subLoadFailed && !errorText && (
+      {(subLoadFailed || subFallbackNotice) && !errorText && (
         <div
           className={`pointer-events-none absolute end-3 top-3 z-20 transition-opacity sm:end-4 sm:top-4 ${
             showControls || !playing ? 'opacity-100' : 'opacity-75'
           }`}
         >
           <span className="rounded-md border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-amber-200 backdrop-blur-md">
-            {preferredLang.startsWith('pt')
-              ? `Legenda indisponível (${subLoadFailed})`
-              : preferredLang.startsWith('es')
-                ? `Subtítulo no disponible (${subLoadFailed})`
-                : `Subtitle unavailable (${subLoadFailed})`}
+            {subLoadFailed
+              ? preferredLang.startsWith('pt')
+                ? `Legenda indisponível (${subLoadFailed})`
+                : preferredLang.startsWith('es')
+                  ? `Subtítulo no disponible (${subLoadFailed})`
+                  : `Subtitle unavailable (${subLoadFailed})`
+              : preferredLang.startsWith('pt')
+                ? `Alternado para EN (${subFallbackNotice} indisponível)`
+                : preferredLang.startsWith('es')
+                  ? `Cambiado a EN (${subFallbackNotice} no disponible)`
+                  : `Switched to EN (${subFallbackNotice} unavailable)`}
           </span>
         </div>
       )}
@@ -3579,6 +3591,7 @@ export function HlsVideoPlayer({
                     value={activeTrack}
                     onChange={(e) => {
                       const nextIdx = Number(e.target.value);
+                      setSubFallbackNotice(null);
                       setActiveTrack(nextIdx);
                       const picked = orderedTracks[nextIdx];
                       if (picked?.lang) onSelectSubLang?.(picked.lang);
@@ -4156,6 +4169,7 @@ export function HlsVideoPlayer({
                     aria-label={labels.subtitles}
                     onChange={(e) => {
                       const nextIdx = Number(e.target.value);
+                      setSubFallbackNotice(null);
                       setActiveTrack(nextIdx);
                       const picked = orderedTracks[nextIdx];
                       if (picked?.lang) onSelectSubLang?.(picked.lang);

@@ -4,20 +4,14 @@ import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server
 import { notFound } from 'next/navigation';
 import { isLocale, rtlLocales, locales } from '@/i18n/config';
 import { AuthProvider } from '@/components/auth-provider';
-import { Mascot } from '@/components/mascot';
-import { DeviceOnboarding } from '@/components/device-onboarding';
 import { ServiceWorkerRegister } from '@/components/service-worker-register';
 import { MobileNav } from '@/components/mobile-nav';
-import { InstallPrompt } from '@/components/install-prompt';
-import { AppUpdater } from '@/components/app-updater';
 import { KeyboardNavigation } from '@/components/keyboard-navigation';
-import { DiscordPresenceTracker } from '@/components/discord-presence-tracker';
 import { OfflineIndicator } from '@/components/offline-indicator';
 import { AmbientBackdrop } from '@/components/ambient-backdrop';
-import { GuardianSentinel, LoftGuardianModal, MaintenanceBanner } from '@/components/loft-guardian';
+import { GuardianSentinel, MaintenanceBanner } from '@/components/loft-guardian';
 import { HolidayBanner } from '@/components/holiday-banner';
-import { CommandPalette } from '@/components/command-palette';
-import { JukeboxPlayer } from '@/components/jukebox-player';
+import { GlobalOverlays } from '@/components/global-overlays';
 import '../globals.css';
 
 export const metadata: Metadata = {
@@ -105,17 +99,10 @@ export default async function LocaleLayout({
             <HolidayBanner />
             {children}
             <KeyboardNavigation />
-            <CommandPalette />
-            <JukeboxPlayer />
-            <DiscordPresenceTracker />
             <MobileNav />
             <OfflineIndicator />
-            <InstallPrompt />
-            <AppUpdater />
-            <Mascot />
             <GuardianSentinel />
-            <LoftGuardianModal />
-            <DeviceOnboarding />
+            <GlobalOverlays />
             <ServiceWorkerRegister />
           </NextIntlClientProvider>
         </AuthProvider>

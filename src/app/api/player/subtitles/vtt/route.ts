@@ -1,8 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchWithTimeout } from '@/lib/edge-cache';
+import { edgeCacheGet, edgeCachePut, fetchWithTimeout } from '@/lib/edge-cache';
 import { normalizeSubtitleToWebVtt } from '@/lib/vtt-clean';
 
 export const dynamic = 'force-dynamic';
+
+const gVtt = globalThis as typeof globalThis & {
+  __loftVttCache?: Map<string, { vtt: string; expiresAt: number }>;
+};
+const vttMemCache = gVtt.__loftVttCache ?? (gVtt.__loftVttCache = new Map());
+const VTT_CACHE_TTL_MS = 60 * 60 * 1000;
+const VTT_MAX_ENTRIES = 120;
+
+function readVttMem(key: string): string | null {
+  const hit = vttMemCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    vttMemCache.delete(key);
+    return null;
+  }
+  return hit.vtt;
+}
+
+function writeVttMem(key: string, vtt: string): void {
+  if (vttMemCache.size >= VTT_MAX_ENTRIES) {
+    const oldest = vttMemCache.keys().next().value;
+    if (oldest) vttMemCache.delete(oldest);
+  }
+  vttMemCache.set(key, { vtt, expiresAt: Date.now() + VTT_CACHE_TTL_MS });
+}
 
 function isAllowedSubtitleHost(raw: string): URL | null {
   try {
@@ -33,6 +58,17 @@ function legacyEncodingForLang(lang: string): string {
   return 'windows-1252';
 }
 
+function vttResponse(vtt: string, status = 200) {
+  return new NextResponse(vtt, {
+    status,
+    headers: {
+      'Content-Type': 'text/vtt; charset=utf-8',
+      ...(status === 200 ? { 'Cache-Control': 'public, max-age=3600, s-maxage=3600' } : {}),
+      'Access-Control-Allow-Origin': '*'
+    }
+  });
+}
+
 export async function GET(req: NextRequest) {
   const rawUrl = req.nextUrl.searchParams.get('url') || '';
   const langHint = req.nextUrl.searchParams.get('lang') || '';
@@ -40,6 +76,16 @@ export async function GET(req: NextRequest) {
 
   if (!target) {
     return NextResponse.json({ error: 'Invalid or disallowed subtitle URL' }, { status: 400 });
+  }
+
+  const cacheKey = `vtt-v2:${langHint.toLowerCase().trim().slice(0, 5)}:${target.toString()}`;
+  const memHit = readVttMem(cacheKey);
+  if (memHit) return vttResponse(memHit);
+
+  const edgeHit = await edgeCacheGet<{ vtt: string }>(cacheKey);
+  if (edgeHit?.vtt) {
+    writeVttMem(cacheKey, edgeHit.vtt);
+    return vttResponse(edgeHit.vtt);
   }
 
   try {
@@ -51,17 +97,11 @@ export async function GET(req: NextRequest) {
           'User-Agent': 'Mozilla/5.0'
         }
       },
-      6500
+      6000
     );
 
     if (!upstream.ok) {
-      return new NextResponse('WEBVTT\n\n', {
-        status: 502,
-        headers: {
-          'Content-Type': 'text/vtt; charset=utf-8',
-          'Access-Control-Allow-Origin': '*'
-        }
-      });
+      return vttResponse('WEBVTT\n\n', 502);
     }
 
     const buf = await upstream.arrayBuffer();
@@ -81,22 +121,13 @@ export async function GET(req: NextRequest) {
       }
     }
     const vtt = normalizeSubtitleToWebVtt(text);
+    if (vtt.length > 16 && vtt.includes('-->')) {
+      writeVttMem(cacheKey, vtt);
+      await edgeCachePut(cacheKey, { vtt }, 3600);
+    }
 
-    return new NextResponse(vtt, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/vtt; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600, s-maxage=3600',
-        'Access-Control-Allow-Origin': '*'
-      }
-    });
+    return vttResponse(vtt);
   } catch {
-    return new NextResponse('WEBVTT\n\n', {
-      status: 502,
-      headers: {
-        'Content-Type': 'text/vtt; charset=utf-8',
-        'Access-Control-Allow-Origin': '*'
-      }
-    });
+    return vttResponse('WEBVTT\n\n', 502);
   }
 }

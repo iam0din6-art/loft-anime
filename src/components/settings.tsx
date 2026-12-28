@@ -23,6 +23,7 @@ import {
   PlaySquare,
   Radio,
   RefreshCw,
+  Search,
   Server,
   ShieldAlert,
   ShieldCheck,
@@ -144,6 +145,7 @@ export function Settings() {
   } = useAuth();
 
   const [tab, setTab] = useState<SettingsTab>('appearance');
+  const [searchQuery, setSearchQuery] = useState('');
   const [theme, setTheme] = useState<Theme>('dark');
   const [seasonPref, setSeasonPref] = useState<SeasonPref>('auto');
   const [holidayPref, setHolidayPref] = useState<HolidayPref>('auto');
@@ -820,8 +822,113 @@ setInterval(pollRelay, POLL_MS);
     { id: 'apps', label: t('tabs.apps'), Icon: Download }
   ];
 
+  const quickSections: { tab: SettingsTab; label: string; keywords: string }[] = useMemo(
+    () => [
+      { tab: 'appearance', label: t('appearance'), keywords: 'theme dark light oled palette color tema cor visual' },
+      { tab: 'appearance', label: t('seasonLabel'), keywords: 'season holiday festive snow sakura estacao feriado' },
+      { tab: 'appearance', label: t('language'), keywords: 'locale lang idioma portugues english espanol' },
+      { tab: 'appearance', label: t('device'), keywords: 'pc tv mobile tablet dispositivo tela' },
+      {
+        tab: 'appearance',
+        label: t('yukiStyleLabel', { name: activeCompanionMeta.name }),
+        keywords: 'mascot companion nagisa kubo sora ren mochi mascote'
+      },
+      { tab: 'appearance', label: t('content'), keywords: 'nsfw 18+ adult privacy privacidade conteudo' },
+      {
+        tab: 'player',
+        label: t('playerEngine'),
+        keywords: 'hls embed subtitle legenda dub audio boost font sync offset speed'
+      },
+      { tab: 'player', label: tp('servers'), keywords: 'server mirror servidor stream fonte' },
+      { tab: 'player', label: t('newEpisodesTitle'), keywords: 'notification alert episodio notificacao' },
+      { tab: 'accounts', label: t('anilist'), keywords: 'anilist sync login conta' },
+      { tab: 'accounts', label: tDc('title'), keywords: 'discord rpc presence status' },
+      { tab: 'accounts', label: t('trackersTitle'), keywords: 'mal myanimelist kitsu xml tracker importar' },
+      { tab: 'accounts', label: t('yourData'), keywords: 'backup export import clear reset dados' },
+      { tab: 'apps', label: t('installApp'), keywords: 'pwa install offline app instalar' },
+      { tab: 'apps', label: t('apiTitle'), keywords: 'api v1 endpoint json dev' },
+      { tab: 'apps', label: tg('title'), keywords: 'guardian help support ajuda' },
+      { tab: 'apps', label: t('community'), keywords: 'community discord github comunidade' }
+    ],
+    [t, tp, tDc, tg, activeCompanionMeta.name]
+  );
+
+  const matchedSections = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return quickSections.filter(
+      (s) => s.label.toLowerCase().includes(q) || s.keywords.includes(q) || s.tab.includes(q)
+    );
+  }, [quickSections, searchQuery]);
+
+  const searchPlaceholder = locale.startsWith('pt')
+    ? 'Buscar configuração (ex: legenda, tema, servidor, PWA)...'
+    : locale.startsWith('es')
+      ? 'Buscar ajuste (ej: subtítulo, tema, servidor, PWA)...'
+      : 'Search settings (e.g. subtitle, theme, server, PWA)...';
+
   return (
     <div className="mx-auto max-w-3xl space-y-5">
+      {/* Quick Search Jump Bar */}
+      <div className="relative">
+        <div className="relative flex items-center">
+          <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            className="min-h-[42px] w-full rounded-xl border border-line/20 bg-surface pl-9 pr-9 text-sm text-text placeholder:text-muted/80 outline-none focus-visible:ring-2 focus-visible:ring-accent-hi"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-raised/60 hover:text-text"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {searchQuery.trim() && (
+          <div className="mt-2 rounded-xl border border-line/20 bg-surface/95 p-2 shadow-lg backdrop-blur">
+            {matchedSections.length > 0 ? (
+              <div className="grid gap-1 sm:grid-cols-2">
+                {matchedSections.map((item) => {
+                  const tabMeta = TABS.find((tb) => tb.id === item.tab);
+                  return (
+                    <button
+                      key={`${item.tab}-${item.label}`}
+                      type="button"
+                      onClick={() => {
+                        setTab(item.tab);
+                        setSearchQuery('');
+                      }}
+                      className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-text transition-colors hover:bg-raised/70"
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <span className="shrink-0 font-mono text-[10px] uppercase tracking-wide text-accent-hi">
+                        {tabMeta?.label ?? item.tab}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="px-3 py-2 text-xs text-muted">
+                {locale.startsWith('pt')
+                  ? 'Nenhuma seção encontrada.'
+                  : locale.startsWith('es')
+                    ? 'No se encontraron secciones.'
+                    : 'No matching settings found.'}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Anilili-style Settings Category Tabs + 24/7 Helper */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 pb-1.5">
         <div

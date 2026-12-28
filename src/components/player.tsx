@@ -85,6 +85,7 @@ import { QrCodeBox } from './qr-code-box';
 import { LeaderboardClaimButton } from './leaderboard-panel';
 import { ContentAdvisoryBanner, ContentRatingBadge } from './content-rating-badge';
 import type { MediaTagLike } from '@/lib/content-rating';
+import { readAnimeSubOffset } from '@/lib/player-prefs';
 
 export interface PlayerAnime {
   id: number;
@@ -363,6 +364,7 @@ export function Player({
   const [hlsTracks, setHlsTracks] = useState<HlsSubtitleTrack[]>([]);
   const [communityTracks, setCommunityTracks] = useState<HlsSubtitleTrack[]>([]);
   const [uploadedTracks, setUploadedTracks] = useState<HlsSubtitleTrack[]>([]);
+  const [autoTranslatedTracks, setAutoTranslatedTracks] = useState<HlsSubtitleTrack[]>([]);
   const [subLoading, setSubLoading] = useState(false);
   const [hlsResolving, setHlsResolving] = useState(true);
   const [hlsQuality, setHlsQuality] = useState('highest');
@@ -787,7 +789,7 @@ export function Player({
     const isPartial = (label?: string) =>
       /\b(signs?\s*(?:&|and)?\s*songs?|forced|karaoke|op\/ed)\b/i.test(label || '');
     const offlineTracks = offlinePlayable?.tracks || [];
-    for (const list of [uploadedTracks, offlineTracks, hlsTracks, communityTracks]) {
+    for (const list of [uploadedTracks, offlineTracks, hlsTracks, communityTracks, autoTranslatedTracks]) {
       for (const tr of list) {
         if (!tr.url || seen.has(tr.url)) continue;
         seen.add(tr.url);
@@ -796,7 +798,7 @@ export function Player({
       }
     }
     return [...fullTracks, ...partialTracks];
-  }, [uploadedTracks, offlinePlayable, hlsTracks, communityTracks]);
+  }, [uploadedTracks, offlinePlayable, hlsTracks, communityTracks, autoTranslatedTracks]);
 
   const handleAutoSyncNearEnd = useCallback(async () => {
     if (!token || autoSyncedEpRef.current.has(ep)) return;
@@ -1415,8 +1417,9 @@ export function Player({
     setHlsDubSources([]);
     setHlsSourceIdx(0);
     setCustomStreamUrl('');
-    setSubOffset(0);
+    setSubOffset(readAnimeSubOffset(anime.id));
     setSecondarySubUrl('');
+    setAutoTranslatedTracks([]);
 
     const reqUrl = `/api/v1/stream/${anime.id}/${ep}?${params.toString()}`;
     const cachedPrefetch = streamRefreshNonce === 0 ? prefetchedNextRef.current.get(reqUrl) : undefined;
@@ -3147,16 +3150,58 @@ export function Player({
 
                   {SITE_LANGUAGES.map((langObj) => {
                     const rx = getLangRegex(langObj.code);
-                    const matchedTrack = combinedTracks.find(
-                      (tr) => rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false)
+                    const nativeTrack = combinedTracks.find(
+                      (tr) =>
+                        !tr.url.startsWith('/api/player/subtitles/translate?') &&
+                        (rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false))
                     );
+                    const autoTrack = !nativeTrack
+                      ? autoTranslatedTracks.find(
+                          (tr) => rx.test(tr.label) || (tr.lang ? rx.test(tr.lang) : false)
+                        )
+                      : undefined;
+                    const matchedTrack = nativeTrack || autoTrack;
+                    const translatableBase = !nativeTrack
+                      ? (() => {
+                          const extractExt = (u: string): string | null => {
+                            if (u.startsWith('/api/player/subtitles/vtt?')) {
+                              try {
+                                const parsed = new URL(u, 'http://localhost');
+                                const inner = parsed.searchParams.get('url') || '';
+                                return inner.startsWith('https://') ? inner : null;
+                              } catch {
+                                return null;
+                              }
+                            }
+                            return u.startsWith('https://') ? u : null;
+                          };
+                          const pool = [...communityTracks, ...hlsTracks].filter(
+                            (tr) => !tr.url.startsWith('/api/player/subtitles/translate?') && Boolean(extractExt(tr.url))
+                          );
+                          const enBase = pool.find((tr) => getLangRegex('en').test(`${tr.label} ${tr.lang || ''}`));
+                          const jaBase = pool.find((tr) => getLangRegex('ja').test(`${tr.label} ${tr.lang || ''}`));
+                          const chosen = enBase || jaBase || pool[0];
+                          if (!chosen) return null;
+                          const extUrl = extractExt(chosen.url);
+                          return extUrl ? { url: extUrl, lang: (chosen.lang || 'auto').slice(0, 2).toLowerCase() } : null;
+                        })()
+                      : null;
                     const isSelected =
                       autoSyncSubs && preferredSubLang.toLowerCase().slice(0, 2) === langObj.code;
+                    const btnTitle = nativeTrack
+                      ? langObj.label
+                      : translatableBase
+                        ? locale === 'pt'
+                          ? `${langObj.label} — tradução automática (${translatableBase.lang.toUpperCase()} → ${langObj.short})`
+                          : locale === 'es'
+                            ? `${langObj.label} — traducción automática (${translatableBase.lang.toUpperCase()} → ${langObj.short})`
+                            : `${langObj.label} — auto-translate (${translatableBase.lang.toUpperCase()} → ${langObj.short})`
+                        : langObj.label;
                     return (
                       <button
                         key={langObj.code}
                         type="button"
-                        title={langObj.label}
+                        title={btnTitle}
                         onClick={() => {
                           setPreferredSubLang(langObj.code);
                           setAutoSyncSubs(true);
@@ -3173,6 +3218,29 @@ export function Player({
                                 detail: { url: matchedTrack.url, lang: langObj.code }
                               })
                             );
+                          } else if (translatableBase) {
+                            const qs = new URLSearchParams({
+                              url: translatableBase.url,
+                              target: langObj.code,
+                              sourceLang: translatableBase.lang
+                            });
+                            const trUrl = `/api/player/subtitles/translate?${qs.toString()}`;
+                            const nextTrack: HlsSubtitleTrack = {
+                              url: trUrl,
+                              label: `${langObj.label} (Auto)`,
+                              lang: langObj.code,
+                              kind: 'subtitles'
+                            };
+                            setAutoTranslatedTracks((prev) =>
+                              prev.some((p) => p.url === trUrl) ? prev : [...prev, nextTrack]
+                            );
+                            window.setTimeout(() => {
+                              window.dispatchEvent(
+                                new CustomEvent('loft:hls-select-track', {
+                                  detail: { url: trUrl, lang: langObj.code }
+                                })
+                              );
+                            }, 30);
                           } else {
                             window.dispatchEvent(
                               new CustomEvent('loft:hls-select-track', { detail: { lang: langObj.code } })
@@ -3182,14 +3250,18 @@ export function Player({
                         className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                           isSelected
                             ? 'bg-accent/25 text-accent-hi ring-1 ring-accent-hi/60'
-                            : matchedTrack
+                            : nativeTrack
                               ? 'bg-surface text-text hover:bg-raised'
-                              : 'bg-surface/45 text-muted/60 hover:bg-surface hover:text-muted'
+                              : autoTrack || translatableBase
+                                ? 'bg-surface/65 text-muted hover:bg-surface hover:text-text'
+                                : 'bg-surface/45 text-muted/60 hover:bg-surface hover:text-muted'
                         }`}
                       >
-                        {matchedTrack && (
+                        {nativeTrack ? (
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                        )}
+                        ) : autoTrack ? (
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+                        ) : null}
                         <span>{langObj.short}</span>
                       </button>
                     );

@@ -14,6 +14,8 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   setRequestLocale(locale);
   const t = await getTranslations('about');
   const tp = await getTranslations('player');
+  const isPt = locale.startsWith('pt');
+  const isEs = locale.startsWith('es');
 
   return (
     <>
@@ -59,9 +61,9 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             <p className="max-w-3xl text-sm leading-relaxed text-muted">{t('hlsShowcaseBody')}</p>
             <div className="grid gap-2.5 text-xs sm:grid-cols-3">
               {[
-                { label: 'HLS 1 · JP', text: tp('hlsRawClean') },
-                { label: 'HLS 2 · DUB', text: tp('hlsLocaleDub') },
-                { label: 'HLS 3 · SUB', text: tp('hlsRaw1') }
+                { label: 'HLS 1 · Clean JP', text: tp('hlsRawClean') },
+                { label: 'HLS 2 · Multi / DUB', text: tp('hlsLocaleDub') },
+                { label: 'HLS 3 · Soft Sub', text: tp('hlsRaw1') }
               ].map(({ label, text }) => (
                 <div
                   key={label}
@@ -130,10 +132,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               {t('join')}
             </a>
             <Link href="/downloads" className="loft-btn loft-btn-secondary">
-              Downloads
+              {isPt ? 'Instalar App (PWA)' : isEs ? 'Instalar App (PWA)' : 'Install App (PWA)'}
             </Link>
             <Link href="/stats" className="loft-btn loft-btn-secondary">
-              Stats
+              {isPt ? 'Estatísticas' : isEs ? 'Estadísticas' : 'Stats'}
             </Link>
           </div>
         </div>
