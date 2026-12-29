@@ -1205,7 +1205,7 @@ function cleanMatchTargets(primary: string, altTitles?: string[]): string[] {
 
 function scoreExternalAnimeTitle(candidateRaw: string, targets: string[], slugUrl = ''): number {
   const cleanedCand = decodeBasicHtmlEntities(candidateRaw)
-    .replace(/\b(assistir|online|em\s*hd|todos\s*os?\s*epis[oó]dios|dublado|legendado|sub\s*ita|ita|uncensored|subbed)\b/gi, ' ')
+    .replace(/\b(animes?\s*online|assistir\s*online|online\s*em\s*hd|online\s*dublado|online\s*legendado|online\s*gr[aá]tis|assistir|em\s*hd|todos\s*os?\s*epis[oó]dios|dublado|legendado|sub\s*ita|ita|uncensored|subbed)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   const candNorm = normMatchText(cleanedCand);
@@ -3430,21 +3430,41 @@ export async function resolveHlsFromEndpoints(opts: {
   customHentaiEndpoint?: string;
   isAdult?: boolean;
   allowAdult?: boolean;
+  fresh?: boolean;
 }): Promise<ResolvedHlsPayload> {
   const adultMode = Boolean(opts.isAdult && opts.allowAdult);
-  const cacheKey = `${opts.anilistId || 0}:${opts.ep}:${opts.audio}:${(opts.dubLang || '').toLowerCase()}:${adultMode ? '18' : 'sfw'}:${(opts.customEndpoint || '').trim()}:${adultMode ? (opts.customHentaiEndpoint || '').trim() : ''}:${normMatchText(opts.title)}`;
-  const cached = hlsCache.get(cacheKey);
-  if (cached && Date.now() < cached.expiresAt) {
-    return cached.data;
-  }
-  const inflight = hlsInflight.get(cacheKey);
-  if (inflight) return inflight;
+  const cacheKey = `${opts.anilistId || 0}:${opts.ep}:${opts.audio}:${adultMode ? '18' : 'sfw'}:${(opts.customEndpoint || '').trim()}:${adultMode ? (opts.customHentaiEndpoint || '').trim() : ''}:${normMatchText(opts.title)}`;
 
-  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v7:${cacheKey}`);
-  if (edgeHit && edgeHit.sources.length > 0) {
-    capMap(hlsCache, 220);
-    hlsCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 4 * 60 * 1000 });
-    return edgeHit;
+  const sortForDubLang = (payload: ResolvedHlsPayload): ResolvedHlsPayload => {
+    const prefDub = (opts.dubLang || '').trim().toLowerCase();
+    if (opts.audio !== 'dub' || !prefDub || prefDub === 'auto' || prefDub === 'ja' || payload.sources.length <= 1) {
+      return payload;
+    }
+    const matchesLang = (item: HlsSourceItem, lang: string) =>
+      item.audioLang === lang || (item.audioLangs || []).includes(lang);
+    const sorted = [...payload.sources].sort((a, b) => {
+      const aMatch = matchesLang(a, prefDub) ? 0 : 1;
+      const bMatch = matchesLang(b, prefDub) ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return getSourceQualityRank(a) - getSourceQualityRank(b);
+    });
+    return { ...payload, sources: sorted };
+  };
+
+  if (!opts.fresh) {
+    const cached = hlsCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      return sortForDubLang(cached.data);
+    }
+    const inflight = hlsInflight.get(cacheKey);
+    if (inflight) return inflight.then(sortForDubLang);
+
+    const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v8:${cacheKey}`);
+    if (edgeHit && edgeHit.sources.length > 0) {
+      capMap(hlsCache, 220);
+      hlsCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 4 * 60 * 1000 });
+      return sortForDubLang(edgeHit);
+    }
   }
 
   const task = resolveHlsFromEndpointsUncached(opts)
@@ -3452,16 +3472,16 @@ export async function resolveHlsFromEndpoints(opts: {
       capMap(hlsCache, 220);
       hlsCache.set(cacheKey, { data: result, expiresAt: Date.now() + (result.sources.length > 0 ? 4 : 1) * 60 * 1000 });
       if (result.sources.length > 0) {
-        await edgeCachePut(`hls-v7:${cacheKey}`, result, 4 * 60);
+        await edgeCachePut(`hls-v8:${cacheKey}`, result, 4 * 60);
       }
       return result;
     })
     .finally(() => {
-      hlsInflight.delete(cacheKey);
+      if (!opts.fresh) hlsInflight.delete(cacheKey);
     });
 
-  hlsInflight.set(cacheKey, task);
-  return task;
+  if (!opts.fresh) hlsInflight.set(cacheKey, task);
+  return task.then(sortForDubLang);
 }
 
 async function resolveHlsFromEndpointsUncached(opts: {
