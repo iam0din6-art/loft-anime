@@ -599,7 +599,19 @@
     "touchUnlockHint": "انقر مرتين لفتح القفل",
     "nextEpCountdown": "التالي",
     "castQrHint": "امسح بكاميرا الهاتف للفتح على الجوال أو التلفاز",
-    "embedUnavailable": "انتهت مهلة جميع الخوادم المضمنة. اختر خادمًا يدويًا أو أعد المحاولة."
+    "embedUnavailable": "انتهت مهلة جميع الخوادم المضمنة. اختر خادمًا يدويًا أو أعد المحاولة.",
+    "customAudioBtn": "رابط / صوت خارجي",
+    "customAudioHint": "لغتك غير متوفرة في المصادر الحالية. الصق رابط فيديو (.m3u8/.mp4) أو أضف مسار صوت خارجي متزامن.",
+    "customVideoPlaceholder": "https://.../video.m3u8 أو .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 أو .m4a",
+    "customAudioFile": "رفع صوت",
+    "customApply": "تطبيق",
+    "customClear": "إزالة",
+    "customInvalidUrl": "أدخل رابطًا صالحًا يبدأ بـ http:// أو https://",
+    "customAudioError": "تعذر تحميل مسار الصوت (رابط غير صالح أو محظور بواسطة CORS).",
+    "customAudioActive": "صوت خارجي",
+    "customVideoActive": "رابط خارجي",
+    "customAudioSync": "مزامنة"
   },
   "sorts": {
     "popular": "شائع",

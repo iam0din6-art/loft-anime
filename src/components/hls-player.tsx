@@ -443,7 +443,10 @@ export function HlsVideoPlayer({
   onProgress,
   onNearEnd,
   onEnded,
-  onStreamError
+  onStreamError,
+  externalAudioUrl,
+  externalAudioOffset = 0,
+  onExternalAudioError
 }: {
   animeId?: number;
   src: string;
@@ -526,8 +529,16 @@ export function HlsVideoPlayer({
   onNearEnd?: () => void;
   onEnded?: () => void;
   onStreamError?: () => void;
+  externalAudioUrl?: string;
+  externalAudioOffset?: number;
+  onExternalAudioError?: (failed: boolean) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const externalAudioRef = useRef<HTMLAudioElement>(null);
+  const externalAudioOffsetRef = useRef(externalAudioOffset);
+  externalAudioOffsetRef.current = externalAudioOffset;
+  const onExternalAudioErrorRef = useRef(onExternalAudioError);
+  onExternalAudioErrorRef.current = onExternalAudioError;
   const containerRef = useRef<HTMLDivElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -1924,6 +1935,88 @@ export function HlsVideoPlayer({
     };
   }, [seekBy, orderedTracks, activeTrack, secondaryTrack, audioTracks, updateCaptionsForTime, downloadActiveVtt, animeId]);
 
+  // Sync optional external dub audio track with video playback, seeking, rate, volume, and mute
+  useEffect(() => {
+    const v = videoRef.current;
+    const a = externalAudioRef.current;
+    if (!v) return;
+    if (!externalAudioUrl || !a) {
+      if (a) {
+        a.pause();
+      }
+      v.muted = muted;
+      return;
+    }
+
+    v.muted = true;
+    a.muted = muted;
+    a.volume = muted ? 0 : Math.max(0, Math.min(1, volume));
+    a.playbackRate = speedRef.current;
+
+    const targetTime = () => Math.max(0, (v.currentTime || 0) + externalAudioOffsetRef.current);
+    const syncTime = (force = false) => {
+      const target = targetTime();
+      if (force || Math.abs(a.currentTime - target) > 0.35) {
+        try {
+          if (Number.isFinite(target)) a.currentTime = target;
+        } catch {
+          // Audio element may not be ready yet
+        }
+      }
+    };
+    const onPlay = () => {
+      a.playbackRate = v.playbackRate || speedRef.current;
+      syncTime(true);
+      a.play().catch(() => {});
+    };
+    const onPause = () => {
+      a.pause();
+    };
+    const onSeeked = () => {
+      syncTime(true);
+      if (!v.paused) a.play().catch(() => {});
+    };
+    const onRateChange = () => {
+      a.playbackRate = v.playbackRate || speedRef.current;
+    };
+    const onWaiting = () => {
+      a.pause();
+    };
+    const onPlaying = () => {
+      a.playbackRate = v.playbackRate || speedRef.current;
+      syncTime(false);
+      a.play().catch(() => {});
+    };
+    const onTimeUpdate = () => {
+      if (!v.paused && !a.paused) {
+        syncTime(false);
+      }
+    };
+
+    syncTime(true);
+    if (!v.paused) {
+      a.play().catch(() => {});
+    }
+
+    v.addEventListener('play', onPlay);
+    v.addEventListener('pause', onPause);
+    v.addEventListener('seeked', onSeeked);
+    v.addEventListener('ratechange', onRateChange);
+    v.addEventListener('waiting', onWaiting);
+    v.addEventListener('playing', onPlaying);
+    v.addEventListener('timeupdate', onTimeUpdate);
+    return () => {
+      v.removeEventListener('play', onPlay);
+      v.removeEventListener('pause', onPause);
+      v.removeEventListener('seeked', onSeeked);
+      v.removeEventListener('ratechange', onRateChange);
+      v.removeEventListener('waiting', onWaiting);
+      v.removeEventListener('playing', onPlaying);
+      v.removeEventListener('timeupdate', onTimeUpdate);
+      a.pause();
+    };
+  }, [externalAudioUrl, externalAudioOffset, volume, muted, speed]);
+
   // Reset failed track memory & secondary track when episode tracks refresh, preserving saved per-anime offset
   useEffect(() => {
     failedSubUrlsRef.current.clear();
@@ -2408,7 +2501,7 @@ export function HlsVideoPlayer({
     if (v) {
       v.volume = clamped;
       if (clamped > 0 && muted) {
-        v.muted = false;
+        v.muted = Boolean(externalAudioUrl);
         setMuted(false);
         localStorage.setItem('loft_hls_muted', '0');
       } else if (clamped === 0 && !muted) {
@@ -2416,6 +2509,12 @@ export function HlsVideoPlayer({
         setMuted(true);
         localStorage.setItem('loft_hls_muted', '1');
       }
+    }
+    const a = externalAudioRef.current;
+    if (a && externalAudioUrl) {
+      a.volume = clamped;
+      if (clamped > 0) a.muted = false;
+      else a.muted = true;
     }
   }
 
@@ -2861,7 +2960,7 @@ export function HlsVideoPlayer({
           setDuration(v.duration || 0);
           if (v.videoHeight > 0) setMeasuredHeight(v.videoHeight);
           v.volume = volume;
-          v.muted = muted;
+          v.muted = Boolean(externalAudioUrl) || muted;
           if (pendingQualitySeekRef.current > 1 && (!v.duration || pendingQualitySeekRef.current < v.duration - 2)) {
             const target = pendingQualitySeekRef.current;
             pendingQualitySeekRef.current = 0;
@@ -2905,6 +3004,18 @@ export function HlsVideoPlayer({
           videoFit === 'cover' ? 'object-cover' : videoFit === 'fill' ? 'object-fill' : 'object-contain'
         }`}
       />
+      <audio
+        ref={externalAudioRef}
+        src={externalAudioUrl || undefined}
+        preload="auto"
+        className="hidden"
+        onError={() => {
+          if (externalAudioUrl) onExternalAudioErrorRef.current?.(true);
+        }}
+        onCanPlay={() => {
+          if (externalAudioUrl) onExternalAudioErrorRef.current?.(false);
+        }}
+      />
 
       {/* Subtle Buffering Indicator when active stream stalls waiting for fragments */}
       {!errorText && buffering && playing && (
@@ -2923,12 +3034,17 @@ export function HlsVideoPlayer({
             e.stopPropagation();
             const v = videoRef.current;
             if (v) {
-              v.muted = false;
+              v.muted = Boolean(externalAudioUrl);
               if (v.volume === 0) v.volume = 1;
               const graph = VIDEO_AUDIO_GRAPH_CACHE.get(v);
               if (graph && (graph.ctx.state === 'suspended' || (graph.ctx.state as string) === 'interrupted')) {
                 graph.ctx.resume().catch(() => {});
               }
+            }
+            const a = externalAudioRef.current;
+            if (a && externalAudioUrl) {
+              a.muted = false;
+              if (a.volume === 0) a.volume = 1;
             }
             setMuted(false);
             setVolume((prev) => (prev === 0 ? 1 : prev));
@@ -4013,7 +4129,9 @@ export function HlsVideoPlayer({
                   const next = !muted;
                   setMuted(next);
                   localStorage.setItem('loft_hls_muted', next ? '1' : '0');
-                  if (v) v.muted = next;
+                  if (v) v.muted = Boolean(externalAudioUrl) || next;
+                  const a = externalAudioRef.current;
+                  if (a && externalAudioUrl) a.muted = next;
                   scheduleHide();
                 }}
                 aria-label={labels.volume || 'Volume'}

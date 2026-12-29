@@ -599,7 +599,19 @@
     "touchUnlockHint": "Appuyez deux fois pour déverrouiller",
     "nextEpCountdown": "À suivre",
     "castQrHint": "Scannez avec votre téléphone pour ouvrir sur mobile ou TV",
-    "embedUnavailable": "Tous les serveurs intégrés ont expiré. Choisissez-en un manuellement ou réessayez."
+    "embedUnavailable": "Tous les serveurs intégrés ont expiré. Choisissez-en un manuellement ou réessayez.",
+    "customAudioBtn": "URL / audio externe",
+    "customAudioHint": "Votre langue n’est pas disponible dans les sources actuelles. Collez une URL vidéo (.m3u8/.mp4) ou ajoutez une piste audio externe synchronisée.",
+    "customVideoPlaceholder": "https://.../video.m3u8 ou .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 ou .m4a",
+    "customAudioFile": "Importer audio",
+    "customApply": "Appliquer",
+    "customClear": "Retirer",
+    "customInvalidUrl": "Entrez une URL valide commençant par http:// ou https://",
+    "customAudioError": "Impossible de charger cette piste audio (URL invalide ou bloquée par CORS).",
+    "customAudioActive": "Audio externe",
+    "customVideoActive": "URL externe",
+    "customAudioSync": "Synchro"
   },
   "sorts": {
     "popular": "Populaires",

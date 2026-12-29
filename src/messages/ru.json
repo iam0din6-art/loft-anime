@@ -599,7 +599,19 @@
     "touchUnlockHint": "Нажмите дважды для разблокировки",
     "nextEpCountdown": "Далее",
     "castQrHint": "Отсканируйте камерой телефона, чтобы открыть на ТВ или мобильном",
-    "embedUnavailable": "Время ожидания всех встроенных серверов истекло. Выберите сервер вручную или повторите попытку."
+    "embedUnavailable": "Время ожидания всех встроенных серверов истекло. Выберите сервер вручную или повторите попытку.",
+    "customAudioBtn": "Внешний URL / аудио",
+    "customAudioHint": "Ваш язык недоступен в текущих источниках. Вставьте URL видео (.m3u8/.mp4) или добавьте внешнюю синхронизированную аудиодорожку.",
+    "customVideoPlaceholder": "https://.../video.m3u8 или .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 или .m4a",
+    "customAudioFile": "Загрузить аудио",
+    "customApply": "Применить",
+    "customClear": "Убрать",
+    "customInvalidUrl": "Введите корректный URL, начинающийся с http:// или https://",
+    "customAudioError": "Не удалось загрузить аудиодорожку (неверный URL или блокировка CORS).",
+    "customAudioActive": "Внешнее аудио",
+    "customVideoActive": "Внешний URL",
+    "customAudioSync": "Синхрон"
   },
   "sorts": {
     "popular": "Популярные",

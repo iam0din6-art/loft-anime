@@ -599,7 +599,19 @@
     "touchUnlockHint": "আনলক করতে দুইবার ট্যাপ করুন",
     "nextEpCountdown": "পরবর্তী পর্ব",
     "castQrHint": "মোবাইল বা টিভিতে খুলতে ফোনের ক্যামেরায় স্ক্যান করুন",
-    "embedUnavailable": "সব এম্বেড সার্ভারের সময়সীমা শেষ হয়েছে। নিজে একটি সার্ভার বেছে নিন বা আবার চেষ্টা করুন।"
+    "embedUnavailable": "সব এম্বেড সার্ভারের সময়সীমা শেষ হয়েছে। নিজে একটি সার্ভার বেছে নিন বা আবার চেষ্টা করুন।",
+    "customAudioBtn": "বাহ্যিক URL / অডিও",
+    "customAudioHint": "বর্তমান উৎসগুলোতে আপনার ভাষা নেই। ভিডিও URL (.m3u8/.mp4) পেস্ট করুন অথবা সিঙ্ক করা বাহ্যিক অডিও ট্র্যাক যোগ করুন।",
+    "customVideoPlaceholder": "https://.../video.m3u8 বা .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 বা .m4a",
+    "customAudioFile": "অডিও আপলোড",
+    "customApply": "প্রয়োগ",
+    "customClear": "সরান",
+    "customInvalidUrl": "http:// বা https:// দিয়ে শুরু হওয়া বৈধ URL দিন",
+    "customAudioError": "অডিও ট্র্যাক লোড করা যায়নি (অবৈধ URL বা CORS ব্লক)।",
+    "customAudioActive": "বাহ্যিক অডিও",
+    "customVideoActive": "বাহ্যিক URL",
+    "customAudioSync": "সিঙ্ক"
   },
   "sorts": {
     "popular": "জনপ্রিয়",

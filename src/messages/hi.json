@@ -599,7 +599,19 @@
     "touchUnlockHint": "अनलॉक करने के लिए दो बार टैप करें",
     "nextEpCountdown": "अगला एपिसोड",
     "castQrHint": "मोबाइल या टीवी पर खोलने के लिए स्कैन करें",
-    "embedUnavailable": "सभी एम्बेड सर्वर का समय समाप्त हो गया। सर्वर स्वयं चुनें या फिर से प्रयास करें।"
+    "embedUnavailable": "सभी एम्बेड सर्वर का समय समाप्त हो गया। सर्वर स्वयं चुनें या फिर से प्रयास करें।",
+    "customAudioBtn": "बाहरी URL / ऑडियो",
+    "customAudioHint": "वर्तमान स्रोतों में आपकी भाषा उपलब्ध नहीं है। वीडियो URL (.m3u8/.mp4) पेस्ट करें या सिंक किया हुआ बाहरी ऑडियो ट्रैक जोड़ें।",
+    "customVideoPlaceholder": "https://.../video.m3u8 या .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 या .m4a",
+    "customAudioFile": "ऑडियो अपलोड",
+    "customApply": "लागू करें",
+    "customClear": "हटाएँ",
+    "customInvalidUrl": "http:// या https:// से शुरू होने वाला मान्य URL दर्ज करें",
+    "customAudioError": "ऑडियो ट्रैक लोड नहीं हो सका (अमान्य URL या CORS ब्लॉक)।",
+    "customAudioActive": "बाहरी ऑडियो",
+    "customVideoActive": "बाहरी URL",
+    "customAudioSync": "सिंक"
   },
   "sorts": {
     "popular": "लोकप्रिय",

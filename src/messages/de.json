@@ -599,7 +599,19 @@
     "touchUnlockHint": "Zum Entsperren zweimal tippen",
     "nextEpCountdown": "Nächste Folge",
     "castQrHint": "Mit der Handykamera scannen zum Öffnen",
-    "embedUnavailable": "Alle Embed-Server haben das Zeitlimit überschritten. Wähle einen manuell aus oder versuche es erneut."
+    "embedUnavailable": "Alle Embed-Server haben das Zeitlimit überschritten. Wähle einen manuell aus oder versuche es erneut.",
+    "customAudioBtn": "Externe URL / Audio",
+    "customAudioHint": "Deine Sprache ist in den aktuellen Quellen nicht verfügbar. Füge eine Video-URL (.m3u8/.mp4) oder eine synchronisierte externe Audiospur hinzu.",
+    "customVideoPlaceholder": "https://.../video.m3u8 oder .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 oder .m4a",
+    "customAudioFile": "Audio hochladen",
+    "customApply": "Anwenden",
+    "customClear": "Entfernen",
+    "customInvalidUrl": "Gib eine gültige URL beginnend mit http:// oder https:// ein",
+    "customAudioError": "Diese Audiospur konnte nicht geladen werden (ungültige URL oder CORS-Blockade).",
+    "customAudioActive": "Externes Audio",
+    "customVideoActive": "Externe URL",
+    "customAudioSync": "Sync"
   },
   "sorts": {
     "popular": "Beliebt",

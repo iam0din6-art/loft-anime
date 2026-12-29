@@ -599,7 +599,19 @@
     "touchUnlockHint": "2回タップしてロック解除",
     "nextEpCountdown": "次のエピソード",
     "castQrHint": "スマホカメラでスキャンして開く",
-    "embedUnavailable": "すべての埋め込みサーバーがタイムアウトしました。サーバーを手動で選ぶか、再試行してください。"
+    "embedUnavailable": "すべての埋め込みサーバーがタイムアウトしました。サーバーを手動で選ぶか、再試行してください。",
+    "customAudioBtn": "外部URL / 音声",
+    "customAudioHint": "現在のソースにこの言語はありません。動画URL（.m3u8/.mp4）を貼り付けるか、同期する外部音声トラックを追加できます。",
+    "customVideoPlaceholder": "https://.../video.m3u8 または .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 または .m4a",
+    "customAudioFile": "音声を追加",
+    "customApply": "適用",
+    "customClear": "解除",
+    "customInvalidUrl": "http:// または https:// で始まる有効なURLを入力してください",
+    "customAudioError": "音声トラックを読み込めませんでした（URL無効またはCORSブロック）。",
+    "customAudioActive": "外部音声",
+    "customVideoActive": "外部URL",
+    "customAudioSync": "同期"
   },
   "sorts": {
     "popular": "人気順",

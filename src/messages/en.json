@@ -599,7 +599,19 @@
     "touchUnlockHint": "Tap twice anywhere to unlock",
     "nextEpCountdown": "Up next",
     "castQrHint": "Scan with phone camera to open on mobile or TV",
-    "embedUnavailable": "All embed servers timed out. Choose a server manually or retry."
+    "embedUnavailable": "All embed servers timed out. Choose a server manually or retry.",
+    "customAudioBtn": "External URL / audio",
+    "customAudioHint": "Your language is not available in the current sources. Paste a video URL (.m3u8/.mp4) or add a synced external audio track.",
+    "customVideoPlaceholder": "https://.../video.m3u8 or .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 or .m4a",
+    "customAudioFile": "Upload audio",
+    "customApply": "Apply",
+    "customClear": "Remove",
+    "customInvalidUrl": "Enter a valid URL starting with http:// or https://",
+    "customAudioError": "Could not load that audio track (invalid URL or blocked by CORS).",
+    "customAudioActive": "External audio",
+    "customVideoActive": "External URL",
+    "customAudioSync": "Sync"
   },
   "sorts": {
     "popular": "Popular",

@@ -599,7 +599,19 @@
     "touchUnlockHint": "双击屏幕任意位置解锁",
     "nextEpCountdown": "即将播放",
     "castQrHint": "使用手机相机扫码即可在手机或电视上打开",
-    "embedUnavailable": "所有嵌入服务器均已超时。请手动选择服务器或重试。"
+    "embedUnavailable": "所有嵌入服务器均已超时。请手动选择服务器或重试。",
+    "customAudioBtn": "外部URL / 音轨",
+    "customAudioHint": "当前片源暂无你的语言。可粘贴视频地址（.m3u8/.mp4）或添加同步的外部音轨。",
+    "customVideoPlaceholder": "https://.../video.m3u8 或 .mp4",
+    "customAudioPlaceholder": "https://.../audio.mp3 或 .m4a",
+    "customAudioFile": "上传音频",
+    "customApply": "应用",
+    "customClear": "移除",
+    "customInvalidUrl": "请输入以 http:// 或 https:// 开头的有效地址",
+    "customAudioError": "无法加载该音轨（地址无效或被 CORS 拦截）。",
+    "customAudioActive": "外部音轨",
+    "customVideoActive": "外部URL",
+    "customAudioSync": "同步"
   },
   "sorts": {
     "popular": "热门",

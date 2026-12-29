@@ -361,6 +361,14 @@ export function Player({
   const [hlsSourceIdx, setHlsSourceIdx] = useState(0);
   const [customStreamUrl, setCustomStreamUrl] = useState('');
   const [customStreamInput, setCustomStreamInput] = useState('');
+  const [externalAudioUrl, setExternalAudioUrl] = useState('');
+  const [externalAudioLabel, setExternalAudioLabel] = useState('');
+  const [externalAudioInput, setExternalAudioInput] = useState('');
+  const [externalAudioOffset, setExternalAudioOffset] = useState(0);
+  const [externalAudioError, setExternalAudioError] = useState(false);
+  const [customSourceError, setCustomSourceError] = useState('');
+  const [showExternalSourcePanel, setShowExternalSourcePanel] = useState(false);
+  const externalAudioBlobRef = useRef('');
   const [hlsTracks, setHlsTracks] = useState<HlsSubtitleTrack[]>([]);
   const [communityTracks, setCommunityTracks] = useState<HlsSubtitleTrack[]>([]);
   const [uploadedTracks, setUploadedTracks] = useState<HlsSubtitleTrack[]>([]);
@@ -528,6 +536,14 @@ export function Player({
     );
     return unique;
   }, [audioAvailability, playableDubCodes]);
+
+  const userLangCode = normalizeAudioLanguage(locale).toUpperCase();
+  const missingUserDubLang =
+    audioAvailability !== null &&
+    Boolean(userLangCode && userLangCode !== 'JA') &&
+    !playableDubCodes.includes(userLangCode);
+  const showExternalSourceTrigger =
+    missingUserDubLang || Boolean(customStreamUrl) || Boolean(externalAudioUrl);
 
   const hasHealthyDubEmbed = useMemo(
     () =>
@@ -1417,6 +1433,15 @@ export function Player({
     setHlsDubSources([]);
     setHlsSourceIdx(0);
     setCustomStreamUrl('');
+    if (externalAudioBlobRef.current) {
+      URL.revokeObjectURL(externalAudioBlobRef.current);
+      externalAudioBlobRef.current = '';
+    }
+    setExternalAudioUrl('');
+    setExternalAudioLabel('');
+    setExternalAudioOffset(0);
+    setExternalAudioError(false);
+    setCustomSourceError('');
     setSubOffset(readAnimeSubOffset(anime.id));
     setSecondarySubUrl('');
     setAutoTranslatedTracks([]);
@@ -1909,13 +1934,93 @@ export function Player({
     }
   }
 
-  function applyDirectHlsUrl(e: React.FormEvent) {
-    e.preventDefault();
-    const cleaned = customStreamInput.trim();
-    if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith('/api/')) {
-      setCustomStreamUrl(cleaned);
+  function isSafeExternalMediaUrl(raw: string): string | null {
+    const cleaned = raw.trim();
+    if (!cleaned) return null;
+    if (cleaned.startsWith('/api/')) return cleaned;
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.toString();
+      }
+      return null;
+    } catch {
+      return null;
     }
   }
+
+  function applyDirectHlsUrl(e: React.FormEvent) {
+    e.preventDefault();
+    const safeUrl = isSafeExternalMediaUrl(customStreamInput);
+    if (!safeUrl) {
+      setCustomSourceError(t('customInvalidUrl'));
+      return;
+    }
+    setCustomSourceError('');
+    setOfflineMode(false);
+    setCustomStreamUrl(safeUrl);
+    if (engine !== 'hls') setEngine('hls');
+  }
+
+  function applyExternalAudioUrl(e: React.FormEvent) {
+    e.preventDefault();
+    const safeUrl = isSafeExternalMediaUrl(externalAudioInput);
+    if (!safeUrl || safeUrl.startsWith('/api/')) {
+      setCustomSourceError(t('customInvalidUrl'));
+      return;
+    }
+    if (externalAudioBlobRef.current) {
+      URL.revokeObjectURL(externalAudioBlobRef.current);
+      externalAudioBlobRef.current = '';
+    }
+    setCustomSourceError('');
+    setExternalAudioError(false);
+    setExternalAudioUrl(safeUrl);
+    try {
+      const host = new URL(safeUrl).hostname.replace(/^www\./, '');
+      setExternalAudioLabel(host.slice(0, 24));
+    } catch {
+      setExternalAudioLabel(t('customAudioActive'));
+    }
+    if (engine !== 'hls' && activeHlsUrl) setEngine('hls');
+  }
+
+  function handleExternalAudioUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (externalAudioBlobRef.current) {
+      URL.revokeObjectURL(externalAudioBlobRef.current);
+    }
+    const blobUrl = URL.createObjectURL(file);
+    externalAudioBlobRef.current = blobUrl;
+    setCustomSourceError('');
+    setExternalAudioError(false);
+    setExternalAudioUrl(blobUrl);
+    setExternalAudioLabel(file.name.replace(/\.[^.]+$/, '').slice(0, 24) || t('customAudioActive'));
+    if (engine !== 'hls' && activeHlsUrl) setEngine('hls');
+  }
+
+  function clearExternalAudio() {
+    if (externalAudioBlobRef.current) {
+      URL.revokeObjectURL(externalAudioBlobRef.current);
+      externalAudioBlobRef.current = '';
+    }
+    setExternalAudioUrl('');
+    setExternalAudioLabel('');
+    setExternalAudioOffset(0);
+    setExternalAudioError(false);
+    setCustomSourceError('');
+  }
+
+  useEffect(() => {
+    return () => {
+      if (externalAudioBlobRef.current) {
+        URL.revokeObjectURL(externalAudioBlobRef.current);
+        externalAudioBlobRef.current = '';
+      }
+    };
+  }, []);
 
   function handleSubtitleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -2378,7 +2483,14 @@ export function Player({
                 <HlsVideoPlayer
                   animeId={anime.id}
                   src={activeHlsUrl}
-                  forceHls={activeHlsMeta?.isM3U8 !== false}
+                  forceHls={
+                    customStreamUrl
+                      ? /\.m3u8(\?|#|$)/i.test(customStreamUrl)
+                      : activeHlsMeta?.isM3U8 !== false
+                  }
+                  externalAudioUrl={externalAudioUrl || undefined}
+                  externalAudioOffset={externalAudioOffset}
+                  onExternalAudioError={setExternalAudioError}
                   poster={anime.cover}
                   backdropArt={episodeMeta[ep]?.thumbnail || anime.banner || undefined}
                   mediaTitle={anime.title}
@@ -3118,6 +3230,22 @@ export function Player({
                       ))}
                     </div>
 
+                    {showExternalSourceTrigger && (
+                      <button
+                        type="button"
+                        onClick={() => setShowExternalSourcePanel((v) => !v)}
+                        aria-expanded={showExternalSourcePanel}
+                        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 font-semibold transition-colors ${
+                          customStreamUrl || externalAudioUrl || showExternalSourcePanel
+                            ? 'border-accent-hi/60 bg-accent/20 text-accent-hi'
+                            : 'border-line/20 bg-surface text-text hover:bg-raised'
+                        }`}
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('customAudioBtn')}</span>
+                      </button>
+                    )}
+
                     <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl border border-line/20 bg-surface px-3 py-1 font-semibold text-text transition-colors hover:bg-raised">
                       <Upload className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
                       <span>{t('uploadSub')}</span>
@@ -3125,6 +3253,123 @@ export function Player({
                     </label>
                   </div>
                 </div>
+
+                {/* Contextual External Video URL / Audio Track Panel (only when user language dub is missing or active) */}
+                {showExternalSourceTrigger && (showExternalSourcePanel || customStreamUrl || externalAudioUrl) && (
+                  <div className="space-y-2.5 rounded-xl border border-line/20 bg-surface/80 p-3">
+                    {missingUserDubLang && !customStreamUrl && !externalAudioUrl && (
+                      <p className="text-[11px] leading-relaxed text-muted">{t('customAudioHint')}</p>
+                    )}
+
+                    {(customStreamUrl || externalAudioUrl) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {customStreamUrl && (
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-accent-hi/40 bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-text">
+                            <span>{t('customVideoActive')}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomStreamUrl('');
+                                setCustomSourceError('');
+                              }}
+                              aria-label={t('customClear')}
+                              className="text-muted hover:text-text"
+                            >
+                              <X className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </span>
+                        )}
+                        {externalAudioUrl && (
+                          <div className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
+                            <span>
+                              {t('customAudioActive')}: {externalAudioLabel}
+                            </span>
+                            <span className="text-muted">|</span>
+                            <span className="text-[10px] text-muted">{t('customAudioSync')}</span>
+                            <button
+                              type="button"
+                              onClick={() => setExternalAudioOffset((o) => Math.round((o - 0.5) * 10) / 10)}
+                              className="rounded border border-line/20 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text hover:bg-raised"
+                            >
+                              −0.5s
+                            </button>
+                            <span className="min-w-[34px] text-center font-mono text-[10px] text-text">
+                              {externalAudioOffset > 0 ? `+${externalAudioOffset.toFixed(1)}` : externalAudioOffset.toFixed(1)}s
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setExternalAudioOffset((o) => Math.round((o + 0.5) * 10) / 10)}
+                              className="rounded border border-line/20 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text hover:bg-raised"
+                            >
+                              +0.5s
+                            </button>
+                            <button
+                              type="button"
+                              onClick={clearExternalAudio}
+                              aria-label={t('customClear')}
+                              className="ms-1 text-muted hover:text-text"
+                            >
+                              <X className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {showExternalSourcePanel && (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <form onSubmit={applyDirectHlsUrl} className="flex items-center gap-1.5">
+                          <input
+                            type="url"
+                            value={customStreamInput}
+                            onChange={(e) => setCustomStreamInput(e.target.value)}
+                            placeholder={t('customVideoPlaceholder')}
+                            className="min-h-[34px] min-w-0 flex-1 rounded-lg border border-line/20 bg-card px-2.5 text-[11px] text-text placeholder:text-muted/70 outline-none focus:border-accent-hi"
+                          />
+                          <button
+                            type="submit"
+                            className="min-h-[34px] shrink-0 rounded-lg bg-accent px-3 text-[11px] font-bold text-white hover:bg-accent-hi"
+                          >
+                            {t('customApply')}
+                          </button>
+                        </form>
+
+                        <form onSubmit={applyExternalAudioUrl} className="flex items-center gap-1.5">
+                          <input
+                            type="url"
+                            value={externalAudioInput}
+                            onChange={(e) => setExternalAudioInput(e.target.value)}
+                            placeholder={t('customAudioPlaceholder')}
+                            className="min-h-[34px] min-w-0 flex-1 rounded-lg border border-line/20 bg-card px-2.5 text-[11px] text-text placeholder:text-muted/70 outline-none focus:border-accent-hi"
+                          />
+                          <button
+                            type="submit"
+                            className="min-h-[34px] shrink-0 rounded-lg bg-accent px-3 text-[11px] font-bold text-white hover:bg-accent-hi"
+                          >
+                            {t('customApply')}
+                          </button>
+                          <label className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-line/20 bg-card px-2.5 text-[11px] font-semibold text-text hover:bg-raised">
+                            <Upload className="h-3.5 w-3.5 text-accent-hi" aria-hidden="true" />
+                            <span className="hidden md:inline">{t('customAudioFile')}</span>
+                            <input
+                              type="file"
+                              accept="audio/*"
+                              onChange={handleExternalAudioUpload}
+                              className="sr-only"
+                            />
+                          </label>
+                        </form>
+                      </div>
+                    )}
+
+                    {customSourceError && (
+                      <p className="text-[11px] font-medium text-amber-300">{customSourceError}</p>
+                    )}
+                    {externalAudioError && externalAudioUrl && (
+                      <p className="text-[11px] font-medium text-red-300">{t('customAudioError')}</p>
+                    )}
+                  </div>
+                )}
 
                 {/* 12-Language Subtitle Switcher */}
                 <div className="flex flex-wrap items-center gap-1.5">
