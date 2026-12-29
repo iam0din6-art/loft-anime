@@ -188,9 +188,18 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    const sourceHost = sourceUrl.hostname.toLowerCase();
+    const fetchHeaders: Record<string, string> = {
+      Accept: 'text/vtt, text/plain, */*',
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+    };
+    if (sourceHost === 'mysubsplay.com' || sourceHost.endsWith('.mysubsplay.com')) {
+      fetchHeaders.Referer = 'https://megaplay.buzz/';
+    }
     const upstream = await fetchWithTimeout(
       sourceUrl.toString(),
-      { headers: { Accept: 'text/vtt, text/plain, */*', 'User-Agent': 'Mozilla/5.0' } },
+      { headers: fetchHeaders },
       6500
     );
     if (!upstream.ok) {

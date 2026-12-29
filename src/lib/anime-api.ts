@@ -3696,6 +3696,7 @@ async function resolveHlsFromEndpointsUncached(opts: {
           ...(prefDub !== 'pt' ? allDubPool.filter((s) => matchesLang(s, 'pt')) : []),
           ...(prefDub !== 'es' ? allDubPool.filter((s) => matchesLang(s, 'es')) : []),
           ...(prefDub !== 'it' ? allDubPool.filter((s) => matchesLang(s, 'it')) : []),
+          ...(prefDub !== 'ru' ? allDubPool.filter((s) => matchesLang(s, 'ru')) : []),
           ...(prefDub !== 'en' ? allDubPool.filter((s) => matchesLang(s, 'en')) : []),
           ...allDubPool
         ]

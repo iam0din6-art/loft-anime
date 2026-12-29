@@ -3164,7 +3164,10 @@ export function Player({
                     const translatableBase = !nativeTrack
                       ? (() => {
                           const extractExt = (u: string): string | null => {
-                            if (u.startsWith('/api/player/subtitles/vtt?')) {
+                            if (
+                              u.startsWith('/api/player/subtitles/vtt?') ||
+                              u.startsWith('/api/v1/stream-proxy?')
+                            ) {
                               try {
                                 const parsed = new URL(u, 'http://localhost');
                                 const inner = parsed.searchParams.get('url') || '';
