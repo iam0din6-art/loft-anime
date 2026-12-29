@@ -34,6 +34,7 @@ export interface HlsSourceItem {
     | 'allanime'
     | 'animesdigital'
     | 'animesonline'
+    | 'meusanimes'
     | 'animeav1'
     | 'animeworld'
     | 'aniliberty'
@@ -2681,13 +2682,219 @@ async function resolveAniLibertyRuDub(opts: {
   }
 }
 
+async function resolveMeusAnimesPtDub(opts: {
+  title: string;
+  altTitles?: string[];
+  ep: number;
+}): Promise<HlsSourceItem[]> {
+  const ua = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    Accept: 'text/html,application/xhtml+xml'
+  };
+  const targetList = cleanExternalSearchQueries(opts.title, opts.altTitles);
+  const matchTargets = cleanMatchTargets(opts.title, opts.altTitles);
+  if (!targetList.length) return [];
+
+  try {
+    let bestShow: { url: string; score: number } | null = null;
+    const queries = targetList.slice(0, 2);
+    const searchResults = await Promise.all(
+      queries.map(async (q) => {
+        try {
+          const res = await fetchWithTimeout(
+            `https://meusanimes.blog/?s=${encodeURIComponent(q)}`,
+            { headers: ua },
+            4200
+          );
+          if (!res.ok) return '';
+          return await res.text();
+        } catch {
+          return '';
+        }
+      })
+    );
+
+    const compactNorm = (s: string) => normMatchText(s).replace(/\s+/g, '');
+    const seenUrls = new Set<string>();
+    const targetCompacts = new Set(matchTargets.map(compactNorm).filter((s) => s.length >= 4));
+    const hasDigitOrSequel = (s: string) => /\b(0|2|3|4|ii|iii|iv|movie|filme|ova|special|roze)\b/i.test(s);
+    const targetHasSequel = matchTargets.some(hasDigitOrSequel);
+
+    for (const html of searchResults) {
+      if (!html) continue;
+      for (const m of html.matchAll(
+        /<a[^>]+href=["'](https:\/\/meusanimes\.blog\/a\/[^"'?#]+)["'][^>]*>([\s\S]{0,1200}?)<\/a>/gi
+      )) {
+        const showUrl = m[1];
+        if (seenUrls.has(showUrl)) continue;
+        seenUrls.add(showUrl);
+        if (!/dublado/i.test(showUrl)) continue;
+        const slugRaw = decodeURIComponent(showUrl.split('/').filter(Boolean).pop() || '');
+        const slugClean = slugRaw.replace(/-?dublado$/i, '').replace(/-/g, ' ').trim();
+        const innerText = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const slugCompact = compactNorm(slugClean);
+        if (!targetHasSequel && hasDigitOrSequel(slugClean)) continue;
+
+        let sc = Math.max(
+          scoreExternalAnimeTitle(slugClean, matchTargets, showUrl),
+          innerText ? scoreExternalAnimeTitle(innerText, matchTargets, showUrl) : -1000
+        );
+        if (sc < 500 && targetCompacts.has(slugCompact)) {
+          sc = 960;
+        }
+        if (sc >= 500 && (!bestShow || sc > bestShow.score)) {
+          bestShow = { url: showUrl, score: sc };
+        }
+      }
+    }
+
+    if (!bestShow || !isSafeExternalHttpsUrl(bestShow.url)) return [];
+    const showRes = await fetchWithTimeout(bestShow.url, { headers: ua }, 4200);
+    if (!showRes.ok) return [];
+    const showHtml = await showRes.text();
+
+    const epUrls = Array.from(
+      new Set(
+        Array.from(
+          showHtml.matchAll(/href=["'](https:\/\/meusanimes\.blog\/e\/[^"'?#]+)["']/gi),
+          (m) => m[1]
+        )
+      )
+    );
+    if (!epUrls.length) return [];
+
+    const exactEpUrl = epUrls.find((u) => {
+      const m = u.match(/episodio[\s_-]*0*(\d{1,4})\/?$/i);
+      return m ? Number(m[1]) === opts.ep : false;
+    });
+    if (!exactEpUrl || !isSafeExternalHttpsUrl(exactEpUrl)) return [];
+
+    const epRes = await fetchWithTimeout(
+      exactEpUrl,
+      { headers: { ...ua, Referer: bestShow.url } },
+      4200
+    );
+    if (!epRes.ok) return [];
+    const epHtml = decodeBasicHtmlEntities(await epRes.text()).replace(/\\\//g, '/');
+
+    const vidMatch = epHtml.match(/#\/video\/([^/"'\s]+)\/([^/"'\s]+)\/([^/"'\s]+)/i);
+    if (!vidMatch) return [];
+    const [, tmdb, season, epNum] = vidMatch;
+
+    const baseApi = 'https://serv01.meusdoramas.club/';
+    const apiUrl = `${baseApi}posts/get-video.php?tmdb=${encodeURIComponent(tmdb)}&season_number=${encodeURIComponent(season)}&episode_number=${encodeURIComponent(epNum)}`;
+    if (!isSafeExternalHttpsUrl(apiUrl)) return [];
+
+    const apiRes = await fetchWithTimeout(
+      apiUrl,
+      { headers: { ...ua, Referer: baseApi, Accept: 'application/json' } },
+      4500
+    );
+    if (!apiRes.ok) return [];
+    const apiJson = (await apiRes.json()) as {
+      success?: boolean;
+      videoUrl?: string | Array<{ src?: string; url?: string; file?: string; label?: string }>;
+    };
+    if (!apiJson?.success || !apiJson.videoUrl) return [];
+
+    const extractBlogger = async (bloggerUrl: string): Promise<HlsSourceItem[]> => {
+      if (!isSafeExternalHttpsUrl(bloggerUrl)) return [];
+      const bRes = await fetchWithTimeout(
+        bloggerUrl,
+        { headers: { ...ua, Referer: baseApi } },
+        4500
+      );
+      if (!bRes.ok) return [];
+      const bHtml = decodeBasicHtmlEntities(await bRes.text())
+        .replace(/\\u0026/g, '&')
+        .replace(/\\u003d/g, '=')
+        .replace(/\\\//g, '/');
+      const gvMatches = Array.from(
+        bHtml.matchAll(/https:\/\/[a-z0-9.-]+\.googlevideo\.com\/videoplayback[^"'\s<>\\]+/g),
+        (m) => m[0]
+      );
+      const byItag = new Map<string, { url: string; quality?: string; prio: number }>();
+      for (const c of gvMatches) {
+        const parsed = isSafeExternalHttpsUrl(c);
+        if (!parsed || !parsed.hostname.endsWith('.googlevideo.com')) continue;
+        const itag = parsed.searchParams.get('itag') || '';
+        const mime = (parsed.searchParams.get('mime') || '').toLowerCase();
+        if (!itag || (mime && !mime.startsWith('video/'))) continue;
+        if (!byItag.has(itag)) {
+          const quality =
+            itag === '37' ? '1080p' : itag === '22' ? '720p' : itag === '59' ? '480p' : itag === '18' ? '360p' : undefined;
+          const prio = itag === '37' ? 0 : itag === '22' ? 1 : itag === '59' ? 2 : itag === '18' ? 3 : 4;
+          byItag.set(itag, { url: parsed.toString(), quality, prio });
+        }
+      }
+      const sorted = Array.from(byItag.values()).sort((a, b) => a.prio - b.prio);
+      const hd = sorted.filter((x) => x.quality === '1080p' || x.quality === '720p');
+      return (hd.length ? hd : sorted).slice(0, 2).map((item) => ({
+        url: buildStreamProxyUrl(item.url, null, 'mp4'),
+        isM3U8: false,
+        provider: 'meusanimes' as const,
+        cleanRaw: true,
+        quality: item.quality,
+        audioLang: 'pt',
+        audioLangs: ['pt'],
+        hasMultiAudio: false
+      }));
+    };
+
+    if (typeof apiJson.videoUrl === 'string') {
+      if (/blogger\.com\/video\.g/i.test(apiJson.videoUrl)) {
+        return await extractBlogger(apiJson.videoUrl);
+      }
+      if (/\.(m3u8|mp4)(\?|$)/i.test(apiJson.videoUrl) && isSafeExternalHttpsUrl(apiJson.videoUrl)) {
+        const isM3u8 = /\.m3u8(\?|$)/i.test(apiJson.videoUrl);
+        return [
+          {
+            url: buildStreamProxyUrl(apiJson.videoUrl, baseApi, isM3u8 ? 'm3u8' : 'mp4'),
+            isM3U8: isM3u8,
+            provider: 'meusanimes',
+            cleanRaw: true,
+            audioLang: 'pt',
+            audioLangs: ['pt'],
+            hasMultiAudio: false
+          }
+        ];
+      }
+      return [];
+    }
+
+    const out: HlsSourceItem[] = [];
+    for (const entry of apiJson.videoUrl.slice(0, 2)) {
+      const candidate = (entry?.src || entry?.url || entry?.file || '').trim();
+      if (!candidate || !isSafeExternalHttpsUrl(candidate)) continue;
+      if (/blogger\.com\/video\.g/i.test(candidate)) {
+        out.push(...(await extractBlogger(candidate)));
+      } else if (/\.(m3u8|mp4)(\?|$)/i.test(candidate)) {
+        const isM3u8 = /\.m3u8(\?|$)/i.test(candidate);
+        out.push({
+          url: buildStreamProxyUrl(candidate, baseApi, isM3u8 ? 'm3u8' : 'mp4'),
+          isM3U8: isM3u8,
+          provider: 'meusanimes',
+          cleanRaw: true,
+          audioLang: 'pt',
+          audioLangs: ['pt'],
+          hasMultiAudio: false
+        });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 async function resolveExtraLangDubs(opts: {
   anilistId?: number;
   title: string;
   altTitles?: string[];
   ep: number;
 }): Promise<HlsSourceItem[]> {
-  const cacheKey = `v5:${opts.anilistId || 0}:${opts.ep}:${normMatchText(opts.title)}`;
+  const cacheKey = `v6:${opts.anilistId || 0}:${opts.ep}:${normMatchText(opts.title)}`;
   const cached = extraDubCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt) {
     return cached.sources;
@@ -2697,15 +2904,16 @@ async function resolveExtraLangDubs(opts: {
 
   const task = Promise.all([
     resolveAnimesDigitalPtDub({ title: opts.title, altTitles: opts.altTitles, ep: opts.ep }),
+    resolveMeusAnimesPtDub({ title: opts.title, altTitles: opts.altTitles, ep: opts.ep }),
     resolveAnimesOnlineCloudPtDub({ title: opts.title, altTitles: opts.altTitles, ep: opts.ep }),
     resolveAnimeAv1Streams({ title: opts.title, altTitles: opts.altTitles, ep: opts.ep, mode: 'dub' }),
     resolveAnimeWorldItDub({ title: opts.title, altTitles: opts.altTitles, ep: opts.ep }),
     resolveAniLibertyRuDub({ title: opts.title, altTitles: opts.altTitles, ep: opts.ep })
   ])
-    .then(([ptSources, ptBackupSources, esSources, itSources, ruSources]) => {
-      const merged = [...ptSources, ...ptBackupSources, ...esSources, ...itSources, ...ruSources];
+    .then(([ptSources, ptMeusSources, ptBackupSources, esSources, itSources, ruSources]) => {
+      const merged = [...ptSources, ...ptMeusSources, ...ptBackupSources, ...esSources, ...itSources, ...ruSources];
       const hasMajor =
-        (ptSources.length > 0 || ptBackupSources.length > 0) &&
+        (ptSources.length > 0 || ptMeusSources.length > 0 || ptBackupSources.length > 0) &&
         esSources.length > 0 &&
         (itSources.length > 0 || ruSources.length > 0);
       const ttlMs = hasMajor ? 12 * 60 * 1000 : merged.length > 0 ? 5 * 60 * 1000 : 60 * 1000;
@@ -3232,7 +3440,7 @@ export async function resolveHlsFromEndpoints(opts: {
   const inflight = hlsInflight.get(cacheKey);
   if (inflight) return inflight;
 
-  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v6:${cacheKey}`);
+  const edgeHit = await edgeCacheGet<ResolvedHlsPayload>(`hls-v7:${cacheKey}`);
   if (edgeHit && edgeHit.sources.length > 0) {
     capMap(hlsCache, 220);
     hlsCache.set(cacheKey, { data: edgeHit, expiresAt: Date.now() + 4 * 60 * 1000 });
@@ -3244,7 +3452,7 @@ export async function resolveHlsFromEndpoints(opts: {
       capMap(hlsCache, 220);
       hlsCache.set(cacheKey, { data: result, expiresAt: Date.now() + (result.sources.length > 0 ? 4 : 1) * 60 * 1000 });
       if (result.sources.length > 0) {
-        await edgeCachePut(`hls-v6:${cacheKey}`, result, 4 * 60);
+        await edgeCachePut(`hls-v7:${cacheKey}`, result, 4 * 60);
       }
       return result;
     })
